@@ -955,7 +955,7 @@ public final class WidgetTools {
 					result.put("reason", failure); //$NON-NLS-1$
 				} else {
 					org.eclipse.swt.graphics.Point after = display.getCursorLocation();
-					boolean disturbed = DragTool.disturbed(point, after);
+					boolean disturbed = disturbed(point, after);
 					result.put("pointerDisturbed", Boolean.valueOf(disturbed)); //$NON-NLS-1$
 					if (disturbed) {
 						result.put("pointerAfterPress", after.x + "," + after.y); //$NON-NLS-1$ //$NON-NLS-2$
@@ -964,6 +964,11 @@ public final class WidgetTools {
 				}
 				return result;
 			});
+		}
+
+		/** Whether the pointer is off where it was put, by more than the rounding of a scaled display. */
+		public static boolean disturbed(org.eclipse.swt.graphics.Point expected, org.eclipse.swt.graphics.Point pointer) {
+			return Math.abs(pointer.x - expected.x) > 2 || Math.abs(pointer.y - expected.y) > 2;
 		}
 
 		private static final String OFF_TARGET_NOTE = "The pointer is over something other than the addressed widget, such as a menu, a popup or another window, so whatever opens at the pointer opens there."; //$NON-NLS-1$
