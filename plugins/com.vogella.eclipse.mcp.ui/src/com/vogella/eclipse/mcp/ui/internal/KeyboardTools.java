@@ -21,6 +21,7 @@ import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IEditorPart;
@@ -203,7 +204,7 @@ public final class KeyboardTools {
 
 		@Override
 		public String getDescription() {
-			return "Posts real key events through Display.post to whatever control has focus, for the cases the document API cannot reach: Ctrl+Space to open content assist, Escape to close a popup, Enter to accept a proposal, arrow keys to move the selection in a proposal table, Tab, Backspace. CHANGES WHAT THE IDE DOES, which is whatever that key does with the current focus. Take a key like 'Ctrl+Space', 'Escape', 'Down', 'Enter', 'Tab', 'BackSpace', or a single character. There is no Menu key: Shift+F10 opens the focused control's context menu instead, and on GTK it opens at the pointer rather than at the selected row, so put the pointer there first with eclipse_click and button none. Display.post goes to the window that has OS focus, so this refuses when the IDE is not the active window rather than sending the key somewhere else; it first waits up to waitForForegroundMillis (0 disables the wait) for focus that is merely late, and foregroundWaitMillis in the answer is the time waited, foregroundWaitState how the wait ended (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped whether what was left of the call cut it short, all null when no wait was made because waitForForegroundMillis is 0, the delivery is synthetic or the call runs on the UI thread; a call cancelled before the key is sent answers an error and sends no key. On Wayland Display.post is often ignored by the compositor; the answer reports whether the post was accepted and whether focus was inside the IDE, and for entering plain characters eclipse_type_text is the reliable path. On Cocoa a single character the keyboard layout types with Shift, such as an upper case letter or '!', gets Shift added (shiftAdded), since Display.post there would type the unshifted key; keyboardLayoutUnread true means the layout could not be read, so only upper case letters got Shift and a character like '!' may have arrived unshifted. count repeats the key. delivery synthetic, or auto when the post is refused or the IDE is inactive, sends the key at SWT level instead: Tab, Shift+Tab, Escape, Enter and Ctrl+PageUp/PageDown traverse as SWT would, other keys reach the KeyDown and KeyUp listeners of the focus control or of path; the answer says synthetic true. A synthetic key whose listener opens a dialog answers as soon as the dialog is open, with dialogOpen and its title, instead of waiting for somebody to close it."; //$NON-NLS-1$
+			return "Posts real key events through Display.post to whatever control has focus, for the cases the document API cannot reach: Ctrl+Space to open content assist, Escape to close a popup, Enter to accept a proposal, arrow keys to move the selection in a proposal table, Tab, Backspace. CHANGES WHAT THE IDE DOES, which is whatever that key does with the current focus. Take a key like 'Ctrl+Space', 'Escape', 'Down', 'Enter', 'Tab', 'BackSpace', or a single character. There is no Menu key: Shift+F10 opens the focused control's context menu instead, and on GTK it opens at the pointer rather than at the selected row, so put the pointer there first with eclipse_click and button none. Display.post goes to the window that has OS focus, so this refuses when the IDE is not the active window rather than sending the key somewhere else; it first waits up to waitForForegroundMillis (0 disables the wait) for focus that is merely late, and foregroundWaitMillis in the answer is the time waited, foregroundWaitState how the wait ended (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped whether what was left of the call cut it short, all null when no wait was made because waitForForegroundMillis is 0, the delivery is synthetic or the call runs on the UI thread; a call cancelled before the key is sent answers an error and sends no key. On X11, when no window holds the input focus, as happens without a window manager, an IDE shell is given it first (focusTaken). On Wayland Display.post is often ignored by the compositor; the answer reports whether the post was accepted and whether focus was inside the IDE, and for entering plain characters eclipse_type_text is the reliable path. On Cocoa a single character the keyboard layout types with Shift, such as an upper case letter or '!', gets Shift added (shiftAdded), since Display.post there would type the unshifted key; keyboardLayoutUnread true means the layout could not be read, so only upper case letters got Shift and a character like '!' may have arrived unshifted. count repeats the key. delivery synthetic, or auto when the post is refused or the IDE is inactive, sends the key at SWT level instead: Tab, Shift+Tab, Escape, Enter and Ctrl+PageUp/PageDown traverse as SWT would, other keys reach the KeyDown and KeyUp listeners of the focus control or of path; the answer says synthetic true. A synthetic key whose listener opens a dialog answers as soon as the dialog is open, with dialogOpen and its title, instead of waiting for somebody to close it."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -252,6 +253,13 @@ public final class KeyboardTools {
 			String path = args.getString("path"); //$NON-NLS-1$
 			int waitMillis = args.getInt("waitForForegroundMillis", ForegroundWait.DEFAULT_MILLIS, 0, //$NON-NLS-1$
 					ForegroundWait.MAX_MILLIS);
+			AtomicBoolean focusTaken = new AtomicBoolean();
+			if (delivery != SyntheticInput.Delivery.SYNTHETIC && Workbenches.running()) {
+				UiThread.run(UI_TIMEOUT_SECONDS, () -> {
+					focusTaken.set(claimFocus());
+					return new JsonObject();
+				});
+			}
 			Long budget = ForegroundWait.budgetMillis(delivery == SyntheticInput.Delivery.SYNTHETIC, UiThread.onUiThread(),
 					waitMillis, CallBudget.leftMillis());
 			BooleanSupplier cancelled = () -> (monitor != null && monitor.isCanceled())
@@ -287,7 +295,8 @@ public final class KeyboardTools {
 						}
 					} else {
 						JsonObject posted = postKey(display, key, stroke, count).put("foregroundWaitMillis", waited) //$NON-NLS-1$
-								.put("foregroundWaitState", waitState).put("foregroundWaitClamped", clamped); //$NON-NLS-1$ //$NON-NLS-2$
+								.put("foregroundWaitState", waitState).put("foregroundWaitClamped", clamped) //$NON-NLS-1$ //$NON-NLS-2$
+								.put("focusTaken", focusTaken.get() ? Boolean.TRUE : null); //$NON-NLS-1$
 						Object accepted = posted.remove("posted"); //$NON-NLS-1$
 						posted.put("posted", accepted); //$NON-NLS-1$
 						if (delivery == SyntheticInput.Delivery.OS || Boolean.TRUE.equals(accepted)) {
@@ -378,6 +387,33 @@ public final class KeyboardTools {
 				return null;
 			}
 		}
+
+		/** Gives an IDE shell the input focus when no X11 window holds it, which no wait would change. */
+		private static boolean claimFocus() {
+			if (HeadlessInput.applies() || MonitorPlacement.isWayland() || XTestInput.unavailableReason() != null
+					|| !XTestInput.focusUnclaimed()) {
+				return false;
+			}
+			Display display = Workbenches.display();
+			Shell target = display.getActiveShell();
+			if (target == null) {
+				// the newest visible shell, a modal one before any other
+				for (Shell shell : display.getShells()) {
+					if (shell.isVisible() && (target == null || (shell.getStyle() & MODAL) != 0
+							|| (target.getStyle() & MODAL) == 0)) {
+						target = shell;
+					}
+				}
+			}
+			if (target == null) {
+				return false;
+			}
+			// without a window manager GDK sets the X input focus itself
+			target.forceActive();
+			return true;
+		}
+
+		private static final int MODAL = SWT.PRIMARY_MODAL | SWT.APPLICATION_MODAL | SWT.SYSTEM_MODAL;
 
 		/** Posts the key through the window system; the answer keeps "posted" so the caller can decide on a fallback. */
 		private static JsonObject postKey(Display display, String key, Stroke given, int count) {

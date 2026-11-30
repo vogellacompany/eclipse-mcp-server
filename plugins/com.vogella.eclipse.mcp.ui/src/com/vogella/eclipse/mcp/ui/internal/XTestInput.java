@@ -127,9 +127,26 @@ final class XTestInput {
 		return outcome instanceof Boolean down ? down : null;
 	}
 
+	/** Whether no window holds the X input focus, as happens to a new shell where no window manager runs. */
+	static boolean focusUnclaimed() {
+		Object outcome = withConnection((x, connection) -> {
+			try (Arena arena = Arena.ofConfined()) {
+				MemorySegment window = arena.allocate(JAVA_LONG);
+				// the result has to be consumed, or invokeExact throws on the return type
+				int answered = (int) x.inputFocus().invokeExact(connection, window, arena.allocate(JAVA_INT));
+				long focus = window.get(JAVA_LONG, 0);
+				// None, PointerRoot or the root window
+				return Boolean.valueOf(answered != 0
+						&& (focus <= 1 || focus == (long) x.rootWindow().invokeExact(connection)));
+			}
+		});
+		return Boolean.TRUE.equals(outcome);
+	}
+
 	/** The libX11 and libXtst entry points this class uses. */
 	private record X(MethodHandle open, MethodHandle sync, MethodHandle fakeButton,
-			MethodHandle fakeMotion, MethodHandle rootWindow, MethodHandle queryPointer) {
+			MethodHandle fakeMotion, MethodHandle rootWindow, MethodHandle queryPointer,
+			MethodHandle inputFocus) {
 	}
 
 	private interface XCall {
@@ -157,7 +174,9 @@ final class XTestInput {
 							FunctionDescriptor.of(JAVA_LONG, ADDRESS)),
 					linker.downcallHandle(x11.findOrThrow("XQueryPointer"), //$NON-NLS-1$
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS,
-									ADDRESS, ADDRESS, ADDRESS)));
+									ADDRESS, ADDRESS, ADDRESS)),
+					linker.downcallHandle(x11.findOrThrow("XGetInputFocus"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS)));
 			handles = x;
 		}
 		return x;

@@ -46,7 +46,6 @@ import com.vogella.eclipse.mcp.ui.internal.AccessibleNames;
 import com.vogella.eclipse.mcp.ui.internal.ClipboardTool;
 import com.vogella.eclipse.mcp.ui.internal.CloseWatch;
 import com.vogella.eclipse.mcp.ui.internal.DismissDialogTool;
-import com.vogella.eclipse.mcp.ui.internal.DragTool;
 import com.vogella.eclipse.mcp.ui.internal.NativeDialogs;
 import com.vogella.eclipse.mcp.ui.internal.NativeForeground;
 import com.vogella.eclipse.mcp.ui.internal.Shells;
@@ -442,8 +441,8 @@ class DialogShellsTest {
 	@Test
 	void onlyAMoveBeyondRoundingDisturbsThePointer() {
 		Point at = new Point(100, 100);
-		assertFalse(DragTool.disturbed(at, new Point(102, 98)));
-		assertTrue(DragTool.disturbed(at, new Point(103, 100)));
-		assertTrue(DragTool.disturbed(at, new Point(100, 90)));
+		assertFalse(WidgetTools.Click.disturbed(at, new Point(102, 98)));
+		assertTrue(WidgetTools.Click.disturbed(at, new Point(103, 100)));
+		assertTrue(WidgetTools.Click.disturbed(at, new Point(100, 90)));
 	}
 }
