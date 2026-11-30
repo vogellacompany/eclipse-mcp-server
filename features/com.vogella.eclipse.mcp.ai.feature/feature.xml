@@ -2,7 +2,7 @@
 <feature
       id="com.vogella.eclipse.mcp.ai.feature"
       label="Eclipse AI Perspective"
-      version="5.0.0.qualifier"
+      version="5.1.0.qualifier"
       provider-name="vogella GmbH">
 
    <description>
@@ -21,7 +21,7 @@
 
    <requires>
       <!-- for its JSON reader only; required rather than included, since a second copy of this singleton beside the server's would not resolve -->
-      <import plugin="com.vogella.eclipse.mcp.core" version="5.0.0" match="compatible"/>
+      <import plugin="com.vogella.eclipse.mcp.core" version="5.1.0" match="compatible"/>
    </requires>
 
    <plugin id="com.vogella.eclipse.mcp.ai" download-size="0" install-size="0" version="0.0.0" unpack="false"/>
