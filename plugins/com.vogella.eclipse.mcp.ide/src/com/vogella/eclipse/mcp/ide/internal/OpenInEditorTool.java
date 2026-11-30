@@ -7,14 +7,18 @@ import org.eclipse.core.filesystem.IFileStore;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IPath;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.BadLocationException;
+import org.eclipse.ui.IEditorDescriptor;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchWindow;
+import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.ide.FileStoreEditorInput;
 import org.eclipse.ui.ide.IDE;
 import org.eclipse.ui.texteditor.ITextEditor;
 
@@ -39,7 +43,7 @@ public final class OpenInEditorTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Opens a file in an Eclipse editor and optionally reveals a line, so that the person at the IDE is looking at what you are talking about instead of copying a path. The path is a workspace path first, and when no workspace file matches, an absolute path on disk, which opens the way File > Open File does, in the default editor for the name with the file outside the workspace; the answer says which of the two it was under external. CHANGES WHAT THE IDE SHOWS but writes nothing."; //$NON-NLS-1$
+		return "Opens a file in an Eclipse editor and optionally reveals a line, so that the person at the IDE is looking at what you are talking about instead of copying a path. The path is a workspace path first, and when no workspace file matches, an absolute path on disk, which opens the way File > Open File does, in the default editor for the name with the file outside the workspace; the answer says which of the two it was under external. A name whose default editor is an external program opens in the Generic Editor instead and the answer says so under note, unless useSystemEditor is true, which LAUNCHES THAT PROGRAM on the desktop. CHANGES WHAT THE IDE SHOWS but writes nothing."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,7 +55,8 @@ public final class OpenInEditorTool implements IMcpTool {
 				  "properties": {
 				    "path": {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java, or an absolute path on disk for a file outside the workspace."},
 				    "line": {"type":"integer","minimum":1,"description":"Line to reveal, 1 based."},
-				    "activate": {"type":"boolean","default":true,"description":"Bring the editor to the front."}
+				    "activate": {"type":"boolean","default":true,"description":"Bring the editor to the front."},
+				    "useSystemEditor": {"type":"boolean","default":false,"description":"Where the default editor is an external program, launch it instead of opening the file in the Generic Editor."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
@@ -91,10 +96,12 @@ public final class OpenInEditorTool implements IMcpTool {
 		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE); //$NON-NLS-1$
 		boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
 
+		boolean useSystemEditor = args.getBoolean("useSystemEditor", false); //$NON-NLS-1$
+
 		IFile workspaceFile = file;
 		IFileStore store = external;
 		return UiThread.call(UI_TIMEOUT_SECONDS,
-				() -> store == null ? open(workspaceFile, line, activate) : openExternal(store, line, activate));
+				() -> open(workspaceFile, store, line, activate, useSystemEditor));
 	}
 
 	/** The path parsed for the disk, or null when the text is not a syntactically valid path. */
@@ -119,7 +126,8 @@ public final class OpenInEditorTool implements IMcpTool {
 		return null;
 	}
 
-	private static JsonObject openExternal(IFileStore store, int line, boolean activate) {
+	/** Opens the workspace file, or the file outside the workspace when {@code store} is set. */
+	private static JsonObject open(IFile file, IFileStore store, int line, boolean activate, boolean useSystemEditor) {
 		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 		IWorkbenchPage page = window == null ? null : window.getActivePage();
 		if (page == null) {
@@ -127,41 +135,46 @@ public final class OpenInEditorTool implements IMcpTool {
 					.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		try {
-			IEditorPart editor = IDE.openEditorOnFileStore(page, store);
-			if (activate) {
-				page.activate(editor);
-			}
+			// never interactive, since the unassociated file strategy may otherwise ask in a dialog
+			IEditorDescriptor descriptor = store == null ? IDE.getEditorDescriptor(file, true, false)
+					: IDE.getEditorDescriptorForFileStore(store, false);
+			boolean external = descriptor.isOpenExternal();
+			String editorId = external && !useSystemEditor ? textEditorId() : descriptor.getId();
+			IEditorPart editor = store == null ? IDE.openEditor(page, file, editorId, activate)
+					: page.openEditor(new FileStoreEditorInput(store), editorId, activate);
 			JsonObject result = new JsonObject().put("opened", true) //$NON-NLS-1$
-					.put("path", store.toString()) //$NON-NLS-1$
-					.put("external", true) //$NON-NLS-1$
-					.put("editor", editor.getTitle()); //$NON-NLS-1$
+					.put("path", store == null ? file.getFullPath().toString() : store.toString()) //$NON-NLS-1$
+					.put("external", store != null) //$NON-NLS-1$
+					.put("editorId", editorId); //$NON-NLS-1$
+			if (editor == null) {
+				// the system editor leaves no part in the workbench
+				return result.put("editor", null) //$NON-NLS-1$
+						.put("launchedExternally", true) //$NON-NLS-1$
+						.put("note", "Handed to the external program '%s', so no editor opened in Eclipse." //$NON-NLS-1$ //$NON-NLS-2$
+								.formatted(label(descriptor)));
+			}
+			result.put("editor", editor.getTitle()); //$NON-NLS-1$
+			if (external && !useSystemEditor) {
+				result.put("note", "The default editor for this name is the external program '%s', so the file was opened in a text editor of Eclipse instead; pass useSystemEditor to launch the program." //$NON-NLS-1$ //$NON-NLS-2$
+						.formatted(label(descriptor)));
+			}
 			result.put("revealedLine", line > 0 ? Integer.valueOf(reveal(editor, line)) : null); //$NON-NLS-1$
 			return result;
-		} catch (org.eclipse.ui.PartInitException e) {
+		} catch (PartInitException | OperationCanceledException e) {
 			return new JsonObject().put("opened", false) //$NON-NLS-1$
 					.put("reason", e.getMessage()); //$NON-NLS-1$
 		}
 	}
 
-	private static JsonObject open(IFile file, int line, boolean activate) {
-		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
-		IWorkbenchPage page = window == null ? null : window.getActivePage();
-		if (page == null) {
-			return new JsonObject().put("opened", false) //$NON-NLS-1$
-					.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
-		}
-		try {
-			IEditorPart editor = IDE.openEditor(page, file, activate);
-			JsonObject result = new JsonObject().put("opened", true) //$NON-NLS-1$
-					.put("path", file.getFullPath().toString()) //$NON-NLS-1$
-					.put("external", false) //$NON-NLS-1$
-					.put("editor", editor.getTitle()); //$NON-NLS-1$
-			result.put("revealedLine", line > 0 ? Integer.valueOf(reveal(editor, line)) : null); //$NON-NLS-1$
-			return result;
-		} catch (org.eclipse.ui.PartInitException e) {
-			return new JsonObject().put("opened", false) //$NON-NLS-1$
-					.put("reason", e.getMessage()); //$NON-NLS-1$
-		}
+	private static String label(IEditorDescriptor descriptor) {
+		return descriptor.getLabel().replace("&", ""); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	/** The Generic Editor, or the plain text editor where it is not installed. */
+	private static String textEditorId() {
+		String generic = "org.eclipse.ui.genericeditor.GenericEditor"; //$NON-NLS-1$
+		return PlatformUI.getWorkbench().getEditorRegistry().findEditor(generic) != null ? generic
+				: "org.eclipse.ui.DefaultTextEditor"; //$NON-NLS-1$
 	}
 
 	/** Returns the line actually revealed, which is clamped to the end of the file. */
