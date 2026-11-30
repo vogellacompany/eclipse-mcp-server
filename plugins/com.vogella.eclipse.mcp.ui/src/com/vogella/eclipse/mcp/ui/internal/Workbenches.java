@@ -69,11 +69,18 @@ public final class Workbenches {
 	}
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */
-	static String describe(Throwable e) {
+	public static String describe(Throwable e) {
 		if (e instanceof IllegalStateException && fromPlatformUi(e) && !ide() && running()) {
 			return NEEDS_IDE;
 		}
-		return "The request failed: " + e; //$NON-NLS-1$
+		return isRefusal(e) ? e.getMessage() : "The request failed: " + e; //$NON-NLS-1$
+	}
+
+	/** Whether a tool threw it to say why it will not act, so its message is the whole answer. */
+	private static boolean isRefusal(Throwable e) {
+		StackTraceElement[] stack = e.getStackTrace();
+		return e.getClass() == IllegalStateException.class && e.getMessage() != null && e.getCause() == null
+				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp."); //$NON-NLS-1$
 	}
 
 	/** Whether PlatformUI threw it, since a tool's own IllegalStateException carries its own explanation. */
