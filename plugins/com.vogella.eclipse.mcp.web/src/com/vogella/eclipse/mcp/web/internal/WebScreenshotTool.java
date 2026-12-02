@@ -42,23 +42,41 @@ public final class WebScreenshotTool implements IMcpTool {
 
 	@Override
 	public String getInputSchema() {
+		return inputSchema(""); //$NON-NLS-1$
+	}
+
+	/** The schema with more members of {@code properties}, each followed by a comma, for a tool that builds on this one. */
+	static String inputSchema(String extraProperties) {
 		return """
 				{
 				  "type": "object",
 				  "properties": {
 				%s,
-				    "fullPage": {"type":"boolean","default":false,"description":"Capture the whole page rather than the viewport, up to 8192 pixels wide, 16384 high and 16.7 megapixels in all (about 13100 high at 1280 wide); cutAtHeight or cutAtWidth says where a larger page was cut."}
+				%s    "fullPage": {"type":"boolean","default":false,"description":"Capture the whole page rather than the viewport, up to 8192 pixels wide, 16384 high and 16.7 megapixels in all (about 13100 high at 1280 wide); cutAtHeight or cutAtWidth says where a larger page was cut."}
 				  },
 				  "additionalProperties": false
-				}""".formatted(WebPage.TARGET_PROPERTIES.indent(4).stripTrailing()); //$NON-NLS-1$
+				}""".formatted(WebPage.TARGET_PROPERTIES.indent(4).stripTrailing(), extraProperties); //$NON-NLS-1$
+	}
+
+	/**
+	 * Draws onto a capture before it is answered, for a tool that builds on this one. {@code originX} and
+	 * {@code originY} are the document coordinates, in CSS pixels, of the image's top left pixel; {@code width} and
+	 * {@code height} are the size the capture covers in CSS pixels. Runs while the page is held, so what it asks the
+	 * page is what was captured.
+	 */
+	@FunctionalInterface
+	interface Marker {
+
+		byte[] mark(WebBrowser browser, byte[] png, double originX, double originY, double width, double height,
+				JsonObject answer) throws IOException;
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-		return WebPage.exclusive(() -> run(arguments));
+		return WebPage.exclusive(() -> run(arguments, null));
 	}
 
-	private static McpToolResult run(Map<String, Object> arguments) {
+	static McpToolResult run(Map<String, Object> arguments, Marker marker) {
 		ToolArguments args = ToolArguments.of(arguments);
 		WebBrowser browser = WebBrowser.current();
 		if (browser == null) {
@@ -66,6 +84,10 @@ public final class WebScreenshotTool implements IMcpTool {
 		}
 		try {
 			JsonObject params = new JsonObject().put("format", "png"); //$NON-NLS-1$ //$NON-NLS-2$
+			double originX = 0;
+			double originY = 0;
+			double sizeX;
+			double sizeY;
 			JsonObject answer = browser.describe();
 			boolean element = args.has("ref") || args.has("selector"); //$NON-NLS-1$ //$NON-NLS-2$
 			if (element) {
@@ -77,6 +99,8 @@ public final class WebScreenshotTool implements IMcpTool {
 				double top = target.y() - target.height() / 2 + target.scrollY();
 				double wide = Math.min(target.width(), MAX_WIDTH);
 				double captured = Math.min(target.height(), maxHeight(wide));
+				originX = left;
+				originY = top;
 				params.put("clip", clip(left, top, wide, captured)); //$NON-NLS-1$
 				params.put("captureBeyondViewport", Boolean.TRUE); //$NON-NLS-1$
 				answer.put("element", target.tag()); //$NON-NLS-1$
@@ -84,6 +108,8 @@ public final class WebScreenshotTool implements IMcpTool {
 					answer.put("matches", Integer.valueOf(target.matches())); //$NON-NLS-1$
 				}
 				size(answer, wide, captured);
+				sizeX = wide;
+				sizeY = captured;
 				if (captured < target.height()) {
 					answer.put("cutAtHeight", Double.valueOf(captured)).put("elementHeight", Double.valueOf(target.height())); //$NON-NLS-1$ //$NON-NLS-2$
 				}
@@ -105,6 +131,8 @@ public final class WebScreenshotTool implements IMcpTool {
 				params.put("clip", clip(0, 0, wide, captured)); //$NON-NLS-1$
 				params.put("captureBeyondViewport", Boolean.TRUE); //$NON-NLS-1$
 				size(answer, wide, captured);
+				sizeX = wide;
+				sizeY = captured;
 				if (captured < height) {
 					answer.put("cutAtHeight", Double.valueOf(captured)).put("pageHeight", Double.valueOf(height)); //$NON-NLS-1$ //$NON-NLS-2$
 				}
@@ -118,15 +146,24 @@ public final class WebScreenshotTool implements IMcpTool {
 				double width = WebPage.number(view.get("width")); //$NON-NLS-1$
 				double height = WebPage.number(view.get("height")); //$NON-NLS-1$
 				// a clip at scale 1, so a window on a HiDPI display answers the CSS pixels the answer reports
-				params.put("clip", clip(WebPage.number(view.get("x")), WebPage.number(view.get("y")), width, height)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				originX = WebPage.number(view.get("x")); //$NON-NLS-1$
+				originY = WebPage.number(view.get("y")); //$NON-NLS-1$
+				params.put("clip", clip(originX, originY, width, height)); //$NON-NLS-1$
 				size(answer, width, height);
+				sizeX = width;
+				sizeY = height;
 			}
 			if (element) {
 				answer.put("hiddenOverlays", Long.valueOf(Math.round(WebPage.number(browser.evaluate(PageScripts.HIDE_OVERLAYS))))); //$NON-NLS-1$
 			}
 			Map<String, Object> shot;
+			byte[] image = null;
 			try {
 				shot = browser.send("Page.captureScreenshot", params); //$NON-NLS-1$
+				if (marker != null && shot.get("data") instanceof String data) { //$NON-NLS-1$
+					image = marker.mark(browser, Base64.getDecoder().decode(data), originX, originY, sizeX, sizeY,
+							answer);
+				}
 			} finally {
 				if (element) {
 					try {
@@ -141,7 +178,8 @@ public final class WebScreenshotTool implements IMcpTool {
 				return WebPage.refused("The browser answered no image."); //$NON-NLS-1$
 			}
 			WebPage.addDialogs(browser, answer);
-			return McpToolResult.of(answer.toString()).withImage(Base64.getDecoder().decode(data), "image/png"); //$NON-NLS-1$
+			return McpToolResult.of(answer.toString())
+					.withImage(image != null ? image : Base64.getDecoder().decode(data), "image/png"); //$NON-NLS-1$
 		} catch (IOException e) {
 			return WebPage.failure(e);
 		}

@@ -239,6 +239,31 @@ final class PageScripts {
 			}""";
 
 	/**
+	 * Where the element a tool addresses sits in the document, without scrolling to it, so a capture can mark
+	 * several elements that are not all in view. Answers the box in document coordinates, or the reason there is none.
+	 */
+	private static final String BOUNDS = """
+			(ref, selector) => {
+			  let el, matches = 1;
+			  if (ref) {
+			    el = window.__mcpRefs && window.__mcpRefs.get(ref);
+			    if (!el) return JSON.stringify({error: 'No element ' + ref + ' in the last eclipse_web_snapshot of this page: it is gone, hidden, or the page navigated since. Take a new snapshot.'});
+			    if (!el.isConnected) return JSON.stringify({error: 'Element ' + ref + ' was removed from the page since the snapshot; take a new snapshot.'});
+			  } else {
+			    let all;
+			    try { all = document.querySelectorAll(selector); }
+			    catch (e) { return JSON.stringify({error: JSON.stringify(selector) + ' is not a valid CSS selector.'}); }
+			    if (!all.length) return JSON.stringify({error: 'No element matches ' + selector});
+			    el = all[0];
+			    matches = all.length;
+			  }
+			  const box = el.getBoundingClientRect();
+			  if (box.width === 0 && box.height === 0) return JSON.stringify({error: 'The ' + el.tagName.toLowerCase() + ' has no size on the page.'});
+			  return JSON.stringify({left: box.left + window.scrollX, top: box.top + window.scrollY, width: box.width,
+			      height: box.height, tag: el.tagName.toLowerCase(), matches});
+			}""";
+
+	/**
 	 * Hides the fixed and sticky elements outside the located element, such as a site header, which would otherwise be
 	 * painted over an element capture that reaches under them; answers how many it hid.
 	 */
@@ -375,6 +400,10 @@ final class PageScripts {
 
 	static String locate(String ref, String selector) {
 		return call(LOCATE, Json.write(ref), Json.write(selector));
+	}
+
+	static String bounds(String ref, String selector) {
+		return call(BOUNDS, Json.write(ref), Json.write(selector));
 	}
 
 	static String call(String function, String... arguments) {
