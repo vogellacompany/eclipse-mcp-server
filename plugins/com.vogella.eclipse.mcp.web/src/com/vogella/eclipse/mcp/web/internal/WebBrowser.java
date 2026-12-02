@@ -54,6 +54,8 @@ final class WebBrowser {
 	private final String targetId;
 	private final boolean headless;
 	private final CdpConnection page;
+	/** Pixels per CSS pixel this browser was started with; 1 for a connected one, whose own setting is not known. */
+	private double scale = 1;
 
 	private final Object state = new Object();
 	/** Requests in flight, by request id, with the loader id of the document that made them. */
@@ -97,6 +99,17 @@ final class WebBrowser {
 	 */
 	static synchronized WebBrowser start(String browserPath, Boolean requestedHeadless, String connect)
 			throws IOException {
+		return start(browserPath, requestedHeadless, connect, null);
+	}
+
+	/**
+	 * As {@link #start(String, Boolean, String)}, with the device scale factor a browser this IDE starts renders at,
+	 * or {@code null} for whatever the open one has. A factor above 1 makes a screencast deliver frames at that many
+	 * pixels per CSS pixel, which an emulated factor does not; it cannot change in a running browser, so a different
+	 * one replaces the open browser.
+	 */
+	static synchronized WebBrowser start(String browserPath, Boolean requestedHeadless, String connect, Double scale)
+			throws IOException {
 		boolean headless = requestedHeadless == null || requestedHeadless.booleanValue();
 		String connectUrl = connect != null && connect.endsWith("/") ? connect.substring(0, connect.length() - 1) //$NON-NLS-1$
 				: connect;
@@ -112,6 +125,7 @@ final class WebBrowser {
 				sameKind = browserPath == null;
 			} else {
 				sameKind = (requestedHeadless == null || open.headless == headless)
+						&& (scale == null || open.scale == scale.doubleValue())
 						&& (browserPath == null || BrowserLocator.locate(browserPath).equals(open.executable));
 			}
 			if (sameKind) {
@@ -119,7 +133,7 @@ final class WebBrowser {
 			}
 		}
 		// the new page first, so a request that fails leaves the page that worked open
-		WebBrowser started = connectUrl == null ? launch(browserPath, headless) : connect(connectUrl);
+		WebBrowser started = connectUrl == null ? launch(browserPath, headless, scale == null ? 1 : scale.doubleValue()) : connect(connectUrl);
 		if (open != null) {
 			open.dispose();
 		}
@@ -147,11 +161,11 @@ final class WebBrowser {
 		return endpoint.toLowerCase(Locale.ROOT).replace("://localhost:", "://127.0.0.1:").replace("://[::1]:", "://127.0.0.1:"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 	}
 
-	private static WebBrowser launch(String browserPath, boolean headless) throws IOException {
+	private static WebBrowser launch(String browserPath, boolean headless, double scale) throws IOException {
 		Path executable = BrowserLocator.locate(browserPath);
 		Path profile = Files.createTempDirectory("mcp-web-"); //$NON-NLS-1$
 		try {
-			return launch(executable, profile, headless);
+			return launch(executable, profile, headless, scale);
 		} catch (IOException | RuntimeException e) {
 			// also when the process could not even be started
 			deleteQuietly(profile);
@@ -159,11 +173,15 @@ final class WebBrowser {
 		}
 	}
 
-	private static WebBrowser launch(Path executable, Path profile, boolean headless) throws IOException {
+	private static WebBrowser launch(Path executable, Path profile, boolean headless, double scale)
+			throws IOException {
 		List<String> command = new ArrayList<>(List.of(executable.toString(), "--remote-debugging-port=0", //$NON-NLS-1$
 				"--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				"--disable-background-networking", "--disable-sync", "--disable-features=Translate", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				"--window-size=1280,800")); //$NON-NLS-1$
+		if (scale > 1) {
+			command.add("--force-device-scale-factor=" + scale); //$NON-NLS-1$
+		}
 		if (headless) {
 			command.add("--headless=new"); //$NON-NLS-1$
 			command.add("--hide-scrollbars"); //$NON-NLS-1$
@@ -185,7 +203,8 @@ final class WebBrowser {
 			connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))), //$NON-NLS-1$
 					launchBudgetMillis(10_000));
 			WebBrowser browser = new WebBrowser(process, executable, profile, endpoint,
-					String.valueOf(target.get("id")), headless, connection); //$NON-NLS-1$
+					String.valueOf(target.get("id")), headless, connection);
+			browser.scale = scale;
 			browser.attach();
 			// a fixed wait: at JVM exit the preferences the call budget reads may already be gone
 			browser.shutdownHook = new Thread(() -> browser.killProcess(3_000), "mcp-web-browser-shutdown"); //$NON-NLS-1$
@@ -621,6 +640,19 @@ final class WebBrowser {
 			return String.valueOf(map.get("url")); //$NON-NLS-1$
 		}
 		return null;
+	}
+
+	double deviceScaleFactor() {
+		return scale;
+	}
+
+	/** Hands the page's DevTools events, such as screencast frames, to a tool that records them. */
+	void addListener(java.util.function.BiConsumer<String, Map<String, Object>> listener) {
+		page.addListener(listener);
+	}
+
+	void removeListener(java.util.function.BiConsumer<String, Map<String, Object>> listener) {
+		page.removeListener(listener);
 	}
 
 	boolean launchedHere() {

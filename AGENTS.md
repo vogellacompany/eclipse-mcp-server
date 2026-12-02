@@ -144,6 +144,8 @@ JavaScript dialogs block the page until answered, so `WebBrowser` answers each a
 Every DevTools command waits at most what is left of the call, and the settle wait leaves `ANSWER_SECONDS` for reading the page afterwards, so the answer is never what the call timeout kills.
 `WebToolsTest` drives a real headless browser and is skipped where none is installed or the one found cannot start; the surefire `argLine` sets `com.vogella.eclipse.mcp.web.noSandbox` because CI agents and containers often cannot set up Chromium's sandbox. Install Chrome or Chromium on the Jenkins agent, or the web tools go untested there.
 
+A fragment of the web bundle reaches its package-private classes, and the bundle keeps small hooks for such add-ons: `WebScreenshotTool.Marker` and `inputSchema` to draw on a capture, `WebPage.boundsOf` to locate an element without scrolling, `WebBrowser.addListener` for DevTools events and `WebBrowser.start` with a device scale factor, which only a browser launched with `--force-device-scale-factor` honours in a screencast.
+
 **The AI perspective is not part of the MCP server.**
 `com.vogella.eclipse.mcp.ai` has its own feature, because it requires the Eclipse terminal and `org.eclipse.jface.notifications`, which an RCP product with the server need not have; it uses core only for its JSON reader.
 It reads Claude Code's files (`~/.claude/sessions/<pid>.json`, the transcripts under `~/.claude/projects`) and never its messaging socket, which is internal to Claude Code.
