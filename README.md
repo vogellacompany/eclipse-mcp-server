@@ -191,7 +191,7 @@ Tools marked ✎ change something; the rest are read-only.
 | Tool | Purpose |
 |---|---|
 | `eclipse_list_breakpoints`, ✎ `eclipse_set_breakpoint` | Read and edit breakpoints |
-| `eclipse_list_launch_configurations`, ✎ `eclipse_save_launch_configuration`, ✎ `eclipse_debug_launch` | List, save (dry run by default) and start launches; a dialog that keeps a launch from coming up is named with its rows, such as PDE's missing constraints |
+| `eclipse_list_launch_configurations`, ✎ `eclipse_save_launch_configuration`, ✎ `eclipse_delete_launch_configuration`, ✎ `eclipse_debug_launch` | List, save any attribute, delete (both dry run by default) and start launches; a dialog that keeps a launch from coming up is named with its rows, such as PDE's missing constraints |
 | `eclipse_debug_status`, `eclipse_debug_get_frames`, `eclipse_get_launch_output` | Sessions, threads, frames and variables, and the console output and exit code of a launch, on request with the log of a launched Eclipse application |
 | ✎ `eclipse_debug_evaluate`, `eclipse_debug_control` | Evaluate expressions, step, resume and terminate |
 
@@ -227,7 +227,7 @@ Needs Buildship; without it the tools say so.
 | ✎ `eclipse_dismiss_dialog` | Answer an open dialog |
 | ✎ `eclipse_reset_dialog_settings` | Forget the answers wizards and dialogs remembered |
 | `eclipse_list_commands`, ✎ `eclipse_run_workbench_command` | List and run workbench commands |
-| ✎ `eclipse_run_launch_shortcut` | Invoke a Run As or Debug As shortcut on workspace resources (dry run by default), reporting the configurations it created and the launches it started |
+| ✎ `eclipse_run_launch_shortcut` | Invoke a Run As or Debug As shortcut on workspace resources (dry run by default), optionally recreating a product's configuration, reporting the configurations it created and the launches it started |
 | ✎ `eclipse_select_menu_item` | Pick a main menu or context menu entry by its labels, without a native menu appearing |
 | ✎ `eclipse_show_view`, `eclipse_hide_view`, `eclipse_move_part`, `eclipse_set_part_state` | Arrange views |
 | `eclipse_list_perspectives`, ✎ `eclipse_switch_perspective`, `eclipse_reset_perspective` | Perspectives |
