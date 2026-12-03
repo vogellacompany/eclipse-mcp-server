@@ -253,6 +253,10 @@ Do not undo these without understanding why they are there.
 - `com.vogella.eclipse.mcp.pde` needs `Bundle-ActivationPolicy: lazy` for its `BundleContext`.
 - `eclipse_edit_manifest` refuses a manifest with any attribute or directive outside `version`, `x-internal`, `x-friends`, `bundle-version`, `visibility` and `resolution` (including `uses:`), because `apply()` rewrites the whole header and would drop them.
 
+- `eclipse_validate_launch_configuration` resolves through the x-friends API of `org.eclipse.pde.launching`, all of it in `LaunchBundles`; creating the two delegates there registers their application requirements.
+  It never runs `EclipsePluginValidationOperation` or `LaunchPluginValidator`, whose status handlers can open a dialog.
+  `resolves` is what the tab's Validate button resolves; `org.eclipse.osgi`, which only an OSGi launch adds, is reported apart under `atLaunch`.
+
 ### UI
 
 - `eclipse_import_project` uses the `x-internal` `SmartImportJob` deliberately, which is why it lives in the ide bundle rather than basic. It always sets the directories to import (avoiding a modal question), uses `getImportProposals` as the dry run, and restores the auto-build state the job can leave off.

@@ -198,6 +198,7 @@ Tools marked ✎ change something; the rest are read-only.
 | Tool | Purpose |
 |---|---|
 | `eclipse_get_bundle_info`, `eclipse_analyze_dependencies` | Bundles as PDE resolved them, declared versus used dependencies |
+| `eclipse_validate_launch_configuration` | Resolve the bundles of Eclipse Application and OSGi Framework launches without launching: missing constraints and what could provide them, configured bundles that exist nowhere, and what `automaticAdd` pulls in |
 | ✎ `eclipse_edit_manifest`, `eclipse_set_bree` | Edit manifest headers, set the execution environment |
 | `eclipse_get_target_platform`, ✎ `eclipse_set_target_platform` | Read and set the active target platform |
 | ✎ `eclipse_install_bundle`, `eclipse_substitute_bundle` | Install a bundle into the live framework, or run a workspace bundle in place of the installed one |
