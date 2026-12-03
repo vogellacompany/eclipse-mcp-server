@@ -11,8 +11,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IConfigurationElement;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.debug.core.DebugPlugin;
@@ -20,6 +22,7 @@ import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.ILaunchConfiguration;
 import org.eclipse.debug.core.ILaunchListener;
 import org.eclipse.debug.core.ILaunchManager;
+import org.eclipse.debug.ui.IDebugUIConstants;
 import org.eclipse.debug.ui.ILaunchShortcut;
 import org.eclipse.jface.viewers.StructuredSelection;
 
@@ -38,6 +41,11 @@ public final class LaunchShortcutTool implements IMcpTool {
 
 	private static final String EXTENSION_POINT = "org.eclipse.debug.ui.launchShortcuts"; //$NON-NLS-1$
 
+	// PDE's ids, spelled out so the bundle does not require PDE
+	private static final String ECLIPSE_APPLICATION = "org.eclipse.pde.ui.RuntimeWorkbench"; //$NON-NLS-1$
+
+	private static final String PRODUCT_FILE = "productFile"; //$NON-NLS-1$
+
 	@Override
 	public String getName() {
 		return "eclipse_run_launch_shortcut"; //$NON-NLS-1$
@@ -45,7 +53,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Invokes a Run As or Debug As shortcut with a selection built from workspace paths or project names. RUNS PROJECT CODE when dryRun is false. This creates a custom launch configuration when no saved configuration exists, which eclipse_debug_launch cannot do. Identify one shortcut by shortcutId, label, or launchConfigurationTypeId. The answer lists the launch configurations the shortcut created and the launches it started. Stop a debug mode launch with eclipse_debug_control action terminate (see eclipse_debug_status for its session); a run mode launch has no session there, so end it from the Debug view or by closing its process. The Errors in Workspace prompt is answered with continue for the duration of the call, and the answer reports the setting that was in effect. A shortcut can open a modal dialog, so a timeout reports that it may still run and points to eclipse_dismiss_dialog."; //$NON-NLS-1$
+		return "Invokes a Run As or Debug As shortcut with a selection built from workspace paths or project names. RUNS PROJECT CODE when dryRun is false. This creates a custom launch configuration when no saved configuration exists, which eclipse_debug_launch cannot do. Identify one shortcut by shortcutId, label, or launchConfigurationTypeId. The answer lists the launch configurations the shortcut created and the launches it started. Stop a debug mode launch with eclipse_debug_control action terminate (see eclipse_debug_status for its session); a run mode launch has no session there, so end it from the Debug view or by closing its process. The Errors in Workspace prompt is answered with continue for the duration of the call, and the answer reports the setting that was in effect. With recreateFromProduct true and a single .product file, the PDE Eclipse Application shortcut starts from a fresh configuration: the saved ones made from that file are DELETED first (the dry run lists them under productConfigurations), since the shortcut would otherwise reuse and only partly refresh them. A shortcut can open a modal dialog, so a timeout reports that it may still run and points to eclipse_dismiss_dialog."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -61,6 +69,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 				    "launchConfigurationTypeId": {"type":"string","description":"A launch configuration type declared by the shortcut."},
 				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":120,"default":20,"description":"Wait for the shortcut call, bounded by the server timeout."},
 				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100,"description":"Maximum ambiguous shortcuts, new configurations or launches to report."},
+				    "recreateFromProduct": {"type":"boolean","default":false,"description":"Delete the launch configurations made from the .product file in 'elements' so the Eclipse Application shortcut creates a new one."},
 				    "dryRun": {"type":"boolean","default":true,"description":"Report the shortcut and selection without invoking it."}
 				  },
 				  "required": ["elements"],
@@ -116,13 +125,37 @@ public final class LaunchShortcutTool implements IMcpTool {
 
 		Candidate shortcut = matches.get(0);
 		JsonObject result = result(shortcut, mode, elements.size(), unresolved);
-		if (args.getBoolean("dryRun", true)) { //$NON-NLS-1$
+		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
+		int maxResults = args.getInt("maxResults", 100, 1, 2000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
+		List<ILaunchConfiguration> replaced = List.of();
+		if (args.getBoolean("recreateFromProduct", false)) { //$NON-NLS-1$
+			if (requested.size() != 1 || !(elements.get(0) instanceof IFile product)
+					|| !"product".equals(product.getFileExtension())) { //$NON-NLS-1$
+				return McpToolResult.error("recreateFromProduct needs exactly one element, a .product file."); //$NON-NLS-1$
+			}
+			if (!declares(shortcut.element(), ECLIPSE_APPLICATION)) {
+				return McpToolResult.error("recreateFromProduct needs the shortcut for %s.".formatted(ECLIPSE_APPLICATION)); //$NON-NLS-1$
+			}
+			replaced = productConfigurations(manager, product);
+			JsonArray names = new JsonArray();
+			replaced.stream().limit(maxResults).forEach(configuration -> names.add(configuration.getName()));
+			result.put("productConfigurationsTotal", Integer.valueOf(replaced.size())) //$NON-NLS-1$
+					.put("productConfigurationsTruncated", Boolean.valueOf(replaced.size() > maxResults)) //$NON-NLS-1$
+					.put("productConfigurations", names); //$NON-NLS-1$
+		}
+		if (dryRun) {
 			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).toString()); //$NON-NLS-1$
 		}
-		int maxResults = args.getInt("maxResults", 100, 1, 2000); //$NON-NLS-1$
+		try {
+			for (ILaunchConfiguration configuration : replaced) {
+				delete(manager, configuration);
+			}
+		} catch (CoreException e) {
+			return McpToolResult.error("Could not delete the product's launch configurations: " + e.getMessage()); //$NON-NLS-1$
+		}
 		int requestedTimeout = args.getInt("timeoutSeconds", 20, 1, 120); //$NON-NLS-1$
 		int timeout = CallBudget.boundedWaitSeconds(requestedTimeout);
-		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
 		Set<ILaunchConfiguration> knownConfigurations = configurations(manager);
 		Set<ILaunch> knownLaunches = new HashSet<>(List.of(manager.getLaunches()));
 		List<ILaunch> started = new CopyOnWriteArrayList<>();
@@ -151,7 +184,8 @@ public final class LaunchShortcutTool implements IMcpTool {
 		try {
 			UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> launch(shortcut, elements, mode));
 			if (outcome.error() != null) {
-				return McpToolResult.error(outcome.error());
+				return McpToolResult.error(replaced.isEmpty() ? outcome.error()
+						: outcome.error() + " The product's previous launch configurations were already deleted."); //$NON-NLS-1$
 			}
 			if (outcome.timedOut()) {
 				return McpToolResult.of(report(result, manager, knownConfigurations, started, maxResults)
@@ -173,6 +207,32 @@ public final class LaunchShortcutTool implements IMcpTool {
 			manager.removeLaunchListener(listener);
 			CompileErrorPrompt.restore();
 		}
+	}
+
+	/** The saved configurations the product launch of this file would reuse. */
+	public static List<ILaunchConfiguration> productConfigurations(ILaunchManager manager, IFile product) {
+		List<ILaunchConfiguration> result = new ArrayList<>();
+		for (ILaunchConfiguration configuration : configurations(manager)) {
+			try {
+				if (ECLIPSE_APPLICATION.equals(configuration.getType().getIdentifier())
+						&& !configuration.getAttribute(IDebugUIConstants.ATTR_PRIVATE, false)
+						&& product.getFullPath()
+								.equals(IPath.fromOSString(configuration.getAttribute(PRODUCT_FILE, "")))) { //$NON-NLS-1$
+					result.add(configuration);
+				}
+			} catch (CoreException e) {
+				// unreadable, so the shortcut cannot reuse it either
+			}
+		}
+		return result;
+	}
+
+	private static void delete(ILaunchManager manager, ILaunchConfiguration configuration) throws CoreException {
+		if (configuration.isLocal() && !configuration.exists()) {
+			// delete() ignores a configuration without a file and leaves it cached, so write one first
+			manager.getLaunchConfigurationType(ECLIPSE_APPLICATION).newInstance(null, configuration.getName()).doSave();
+		}
+		configuration.delete();
 	}
 
 	private static boolean awaitLaunch(CountDownLatch firstLaunch, long deadline) {
