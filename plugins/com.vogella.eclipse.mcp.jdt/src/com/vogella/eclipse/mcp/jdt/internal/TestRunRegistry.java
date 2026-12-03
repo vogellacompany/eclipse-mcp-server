@@ -29,6 +29,7 @@ import org.eclipse.jdt.junit.model.ITestRunSession;
 import org.eclipse.pde.launching.IPDELauncherConstants;
 
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
+import com.vogella.eclipse.mcp.core.LaunchDialogs;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -100,6 +101,27 @@ public final class TestRunRegistry {
 		/** Which launcher was used, kept so a polled result can say what it is waiting on. */
 		public void launchedAs(String value) {
 			launchedAs = value;
+		}
+
+		private volatile LaunchDialogs.Watch dialogs;
+
+		void dialogs(LaunchDialogs.Watch value) {
+			dialogs = value;
+		}
+
+		/** Like {@link #await}, ending early when a dialog keeps the launch from returning. */
+		void awaitUnlessBlocked(long seconds) throws InterruptedException {
+			if (dialogs == null || !dialogs.active()) {
+				await(seconds);
+				return;
+			}
+			long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+			while (running && System.nanoTime() < deadline) {
+				if (finished.await(500, TimeUnit.MILLISECONDS)
+						|| launch == null && !dialogs.poll(0).isEmpty()) {
+					return;
+				}
+			}
 		}
 
 		String launchName() {
@@ -430,6 +452,15 @@ public final class TestRunRegistry {
 		if (passed + failed + errors + ignored + unclassified != cases.size()) {
 			counted.put("countsInconsistent", //$NON-NLS-1$
 					"The counters do not sum to total; trust the tests array."); //$NON-NLS-1$
+		}
+		LaunchDialogs.Watch watch = run.dialogs;
+		if (run.running && run.launch == null && watch != null) {
+			List<LaunchDialogs.Dialog> holding = watch.confirm(maxResults);
+			if (!holding.isEmpty() && run.launch == null) {
+				counted.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
+						.put("dialogs", LaunchDialogs.describe(holding)) //$NON-NLS-1$
+						.put("dialogNote", LaunchDialogs.blockedBy(holding)); //$NON-NLS-1$
+			}
 		}
 		return counted.put("runId", run.id) //$NON-NLS-1$
 				.put("scope", run.scope) //$NON-NLS-1$

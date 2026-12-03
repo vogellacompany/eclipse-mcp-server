@@ -191,7 +191,7 @@ Tools marked ✎ change something; the rest are read-only.
 | Tool | Purpose |
 |---|---|
 | `eclipse_list_breakpoints`, ✎ `eclipse_set_breakpoint` | Read and edit breakpoints |
-| `eclipse_list_launch_configurations`, ✎ `eclipse_save_launch_configuration`, ✎ `eclipse_delete_launch_configuration`, ✎ `eclipse_debug_launch` | List, save any attribute, delete (both dry run by default) and start launches |
+| `eclipse_list_launch_configurations`, ✎ `eclipse_save_launch_configuration`, ✎ `eclipse_delete_launch_configuration`, ✎ `eclipse_debug_launch` | List, save any attribute, delete (both dry run by default) and start launches; a dialog that keeps a launch from coming up is named with its rows, such as PDE's missing constraints |
 | `eclipse_debug_status`, `eclipse_debug_get_frames`, `eclipse_get_launch_output` | Sessions, threads, frames and variables, and the console output and exit code of a launch, on request with the log of a launched Eclipse application |
 | ✎ `eclipse_debug_evaluate`, `eclipse_debug_control` | Evaluate expressions, step, resume and terminate |
 
