@@ -56,6 +56,10 @@ final class CdpConnection implements AutoCloseable {
 		listeners.add(listener);
 	}
 
+	void removeListener(BiConsumer<String, Map<String, Object>> listener) {
+		listeners.remove(listener);
+	}
+
 	boolean isOpen() {
 		return !closed.isDone() && !socket.isOutputClosed();
 	}

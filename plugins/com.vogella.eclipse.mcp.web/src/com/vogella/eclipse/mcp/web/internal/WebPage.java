@@ -87,6 +87,23 @@ final class WebPage {
 				found.get("newTab") instanceof String url ? url : null, null); //$NON-NLS-1$
 	}
 
+	/** The box of an element in document coordinates, in CSS pixels, or the error to answer with. */
+	record Bounds(double left, double top, double width, double height, String tag, int matches, String error) {
+	}
+
+	/** Where the element named by {@code ref} or {@code selector} is, without scrolling to it. */
+	static Bounds boundsOf(WebBrowser browser, String ref, String selector) throws IOException {
+		if (ref == null && selector == null) {
+			return new Bounds(0, 0, 0, 0, null, 0, "Pass ref, from eclipse_web_snapshot, or a CSS selector."); //$NON-NLS-1$
+		}
+		Map<String, Object> found = parse(browser.evaluate(PageScripts.bounds(ref, ref == null ? selector : null)));
+		if (found.get("error") instanceof String error) { //$NON-NLS-1$
+			return new Bounds(0, 0, 0, 0, null, 0, error);
+		}
+		return new Bounds(number(found.get("left")), number(found.get("top")), number(found.get("width")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				number(found.get("height")), String.valueOf(found.get("tag")), (int) number(found.get("matches")), null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	}
+
 	private static Target failed(String error) {
 		return new Target(0, 0, 0, 0, 0, 0, null, 0, false, false, null, error);
 	}
