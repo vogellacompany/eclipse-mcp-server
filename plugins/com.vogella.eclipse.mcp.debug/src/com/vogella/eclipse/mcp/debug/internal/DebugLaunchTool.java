@@ -222,7 +222,7 @@ public final class DebugLaunchTool implements IMcpTool {
 			DebugSupport.describeProcesses(json, session);
 			if (session.terminated()) {
 				json.put("outputNote", //$NON-NLS-1$
-						"The program has already ended; read its console and exit code with eclipse_get_launch_output for this sessionId."); //$NON-NLS-1$
+						"The program has already ended; read its console and exit code with eclipse_get_launch_output for this sessionId, with includeLog for the log of a launched Eclipse application."); //$NON-NLS-1$
 			}
 			return McpToolResult.of(json.toString());
 		} catch (InterruptedException e) {

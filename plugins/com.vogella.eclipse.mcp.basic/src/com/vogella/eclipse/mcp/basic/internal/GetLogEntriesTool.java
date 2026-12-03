@@ -20,6 +20,7 @@ import org.eclipse.core.runtime.Platform;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
+import com.vogella.eclipse.mcp.core.PlatformLogFile;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -139,7 +140,7 @@ public final class GetLogEntriesTool implements IMcpTool {
 
 		JsonArray reported = new JsonArray();
 		for (PlatformLogFile.Entry entry : matching.subList(0, Math.min(maxResults, matching.size()))) {
-			reported.add(toJson(entry, includeStackTraces));
+			reported.add(PlatformLogFile.toJson(entry, includeStackTraces));
 		}
 		JsonObject result = new JsonObject().put("logFile", logFile.toString()) //$NON-NLS-1$
 				.put("total", matching.size()) //$NON-NLS-1$
@@ -190,26 +191,6 @@ public final class GetLogEntriesTool implements IMcpTool {
 		return since == null || (entry.time() != null && !entry.time().isBefore(since));
 	}
 
-	private static JsonObject toJson(PlatformLogFile.Entry entry, boolean includeStackTraces) {
-		JsonObject json = new JsonObject().put("plugin", entry.plugin()) //$NON-NLS-1$
-				.put("severity", severityName(entry.severity())) //$NON-NLS-1$
-				.put("code", entry.code()) //$NON-NLS-1$
-				.put("timestamp", entry.time() == null ? null : entry.time().toString()) //$NON-NLS-1$
-				.put("message", entry.message()) //$NON-NLS-1$
-				.put("exception", entry.exception()); //$NON-NLS-1$
-		if (includeStackTraces) {
-			json.put("stackTrace", entry.stackTrace()); //$NON-NLS-1$
-		}
-		if (!entry.children().isEmpty()) {
-			JsonArray children = new JsonArray();
-			for (PlatformLogFile.Entry child : entry.children()) {
-				children.add(toJson(child, includeStackTraces));
-			}
-			json.put("children", children); //$NON-NLS-1$
-		}
-		return json;
-	}
-
 	/** Returns the status severity to match, {@code null} for {@code all} and for unknown names. */
 	private static Integer severityOf(String severity) {
 		return switch (severity) {
@@ -217,16 +198,6 @@ public final class GetLogEntriesTool implements IMcpTool {
 		case "warning" -> Integer.valueOf(IStatus.WARNING); //$NON-NLS-1$
 		case "info" -> Integer.valueOf(IStatus.INFO); //$NON-NLS-1$
 		default -> null;
-		};
-	}
-
-	private static String severityName(int severity) {
-		return switch (severity) {
-		case IStatus.ERROR -> "error"; //$NON-NLS-1$
-		case IStatus.WARNING -> "warning"; //$NON-NLS-1$
-		case IStatus.INFO -> "info"; //$NON-NLS-1$
-		case IStatus.CANCEL -> "cancel"; //$NON-NLS-1$
-		default -> "ok"; //$NON-NLS-1$
 		};
 	}
 

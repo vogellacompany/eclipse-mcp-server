@@ -198,7 +198,7 @@ Do not undo these without understanding why they are there.
   With a marker it defaults to every severity and reports `buildsSinceMarker`, counted workspace-wide by a `POST_BUILD` listener that `BuildCounter` registers on first use, with `staleness` when it is 0; a check of a change that was not built otherwise reads as clean.
 - Everything slow runs inside the build job, the refresh included: `BuildRegistry.Request` carries it, `scopes` limits it, and `refreshMillis` and `buildMillis` are reported apart.
 - `BuildManager` swallows builder exceptions, so `collectLogged` adds platform log errors and warnings from the build's time window to `builderFailures`; over-reporting is intended.
-- `eclipse_get_log_entries` parses `.metadata/.log` rather than listening to `ILog`, which misses everything before the listener and from earlier sessions. `PlatformLogFile` is `x-friends` to the tests.
+- `eclipse_get_log_entries` parses `.metadata/.log` rather than listening to `ILog`, which misses everything before the listener and from earlier sessions. `PlatformLogFile` lives in core, shared by basic and debug.
 - UI freezes are logged as WARNING, so the log defaults to `severity: all` while problems default to `error`; do not align them.
 - `eclipse_mark_log` returns a byte position that `eclipse_get_log_entries` takes as `marker`; prefer it to `since`, which compares clocks and cannot see a rotation (`markerStale`).
 - `eclipse_clear_log` deletes the log file, which Equinox reopens per write, and verifies by writing and reading back an entry (`stillLogging`, `LogStateToolsTest.clearingLeavesTheLogWritableAndReadable`).
@@ -279,6 +279,8 @@ Do not undo these without understanding why they are there.
 ### Debug
 
 - `eclipse_get_launch_output` reads the `IStreamMonitor` buffers of the launch's processes, which the platform fills from process start, so it needs no listener and shows output printed before the first call; `eclipse_debug_launch` points to it in `outputNote` when the program has already ended.
+- `eclipse_get_launch_output` `includeLog` reads the launched application's `.metadata/.log` and its rotated backups, filtered by the launch's start and terminate timestamps, since the log is appended across runs.
+  Prompt variables are never substituted while resolving the workspace, since they open a dialog.
 - `eclipse_debug_launch` `waitForOutput` (regex over both streams) and `waitForPort` (localhost) poll within `CallBudget` and answer `ready`, `terminated` with the exit code and output tail, or `timedOut`, never an error; either one makes the default suspend wait 0, which would only delay a running program. Run-mode launches this server started are registered too, so the output tool reads them; run-mode launches a person started are not adopted.
 - `eclipse_list_launch_configurations` finds `.launch` files of types no plug-in contributes by scanning open projects and the debug state `.launches` folder, because the launch manager drops them silently, and lists them with `launchable` false and `missingType`. `eclipse_save_launch_configuration` is a dry run by default, merges only the attributes it is given into an existing configuration of the same type, and refuses to replace one of another type without `allowTypeChange`.
 - `eclipse_debug_launch` `environment` is merged over the configuration's own variables on the working copy that is launched, with `ATTR_APPEND_ENVIRONMENT_VARIABLES` set, and the working copy is never saved, so a user's saved configuration keeps its environment.
