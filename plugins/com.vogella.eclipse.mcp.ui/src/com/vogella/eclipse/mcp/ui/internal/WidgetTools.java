@@ -1215,7 +1215,14 @@ public final class WidgetTools {
 				move.y = point.y;
 				if (!display.post(move)) {
 					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-					return new Warp(null, "Display.post refused to move the pointer, which is what GTK4 does with every posted event."); //$NON-NLS-1$
+					return new Warp(null, switch (SWT.getPlatform()) {
+					case "win32" -> "Display.post refused to move the pointer, so %s. Windows refuses posted input on a locked screen or the secure desktop and while an elevated window has the input; retry, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+							.formatted(nothing);
+					case "cocoa" -> "Display.post refused to move the pointer, so %s. macOS refuses posted events unless the IDE's process has the Accessibility permission; grant it, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+							.formatted(nothing);
+					default -> "Display.post refused to move the pointer, so %s. GTK4 refuses every posted event." //$NON-NLS-1$
+							.formatted(nothing);
+					});
 				}
 			}
 			org.eclipse.swt.graphics.Point arrived = arrival(display, previous, point, result);
