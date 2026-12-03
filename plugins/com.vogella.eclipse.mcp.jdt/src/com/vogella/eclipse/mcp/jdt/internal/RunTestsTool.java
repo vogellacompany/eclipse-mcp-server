@@ -44,6 +44,7 @@ import org.eclipse.pde.launching.IPDELauncherConstants;
 import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
+import com.vogella.eclipse.mcp.core.LaunchDialogs;
 import com.vogella.eclipse.mcp.core.LaunchRecording;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -83,7 +84,7 @@ public final class RunTestsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Runs JUnit tests through the IDE's own test runner and reports the failures with their stack traces, expected and actual values. RUNS PROJECT CODE. The JUnit version is detected from the project's own build path and the runtime classpath is the one Run As > JUnit Test would use, so nothing has to be configured. Runs as a launched JVM and returns a runId to poll through eclipse_get_test_results. A plug-in project is run as a JUnit Plug-in Test by default, which launches a second Eclipse with a running platform in its own cleared workspace, because tests needing OSGi produce meaningless errors under a plain JUnit launch. That is slower. The UI test application, which opens a workbench window, is opt-in. launchedAs in the answer says which was used. With 'debug' the tests launch under the debugger instead, which is how a failing run is inspected at the moment of failure; the debug tools address that session."; //$NON-NLS-1$
+		return "Runs JUnit tests through the IDE's own test runner and reports the failures with their stack traces, expected and actual values. RUNS PROJECT CODE. The JUnit version is detected from the project's own build path and the runtime classpath is the one Run As > JUnit Test would use, so nothing has to be configured. Runs as a launched JVM and returns a runId to poll through eclipse_get_test_results. A plug-in project is run as a JUnit Plug-in Test by default, which launches a second Eclipse with a running platform in its own cleared workspace, because tests needing OSGi produce meaningless errors under a plain JUnit launch. That is slower. The UI test application, which opens a workbench window, is opt-in. launchedAs in the answer says which was used. While a dialog, such as PDE's plug-in validation, keeps the launch from starting, the answer carries dialogOpen and 'dialogs' with its title, buttons and rows. With 'debug' the tests launch under the debugger instead, which is how a failing run is inspected at the moment of failure; the debug tools address that session."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -226,6 +227,7 @@ public final class RunTestsTool implements IMcpTool {
 				// launched in a job: preLaunchCheck alone can outlast wait:false
 				run.launchedAs(launchedAs);
 				boolean debug = args.getBoolean("debug", false); //$NON-NLS-1$
+				run.dialogs(LaunchDialogs.watch());
 				Job.create("MCP test launch " + run.id(), progress -> { //$NON-NLS-1$
 					CompileErrorPrompt.suppress();
 					try {
@@ -245,7 +247,7 @@ public final class RunTestsTool implements IMcpTool {
 
 				if (args.getBoolean("wait", !asPlugin)) { //$NON-NLS-1$
 					try {
-						run.await(args.getInt("timeoutSeconds", 25, 1, 3600)); //$NON-NLS-1$
+						run.awaitUnlessBlocked(args.getInt("timeoutSeconds", 25, 1, 3600)); //$NON-NLS-1$
 					} catch (InterruptedException e) {
 						Thread.currentThread().interrupt();
 					}
