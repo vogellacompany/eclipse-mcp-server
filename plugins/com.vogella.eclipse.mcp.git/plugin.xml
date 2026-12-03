@@ -8,6 +8,8 @@
       <tool class="com.vogella.eclipse.mcp.git.internal.RevertFilesTool"/>
       <tool class="com.vogella.eclipse.mcp.git.internal.AddGitRepositoryTool"/>
       <tool class="com.vogella.eclipse.mcp.git.internal.FetchPullRequestTool"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.PullTool"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.ResetTool"/>
    </extension>
 
 </plugin>
