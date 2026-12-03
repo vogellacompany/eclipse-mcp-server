@@ -10,6 +10,7 @@
       <tool class="com.vogella.eclipse.mcp.pde.internal.GetTargetPlatformTool"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.SetTargetPlatformTool"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.FindResourcesTool"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.ValidateLaunchConfigurationTool"/>
    </extension>
 
 </plugin>
