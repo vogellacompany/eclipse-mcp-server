@@ -1,4 +1,4 @@
-package com.vogella.eclipse.mcp.basic.internal;
+package com.vogella.eclipse.mcp.core;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -11,6 +11,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.eclipse.core.runtime.IStatus;
+
+import com.vogella.eclipse.mcp.core.json.JsonArray;
+import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
  * Reads the entries of the platform log, the file behind the Error Log view.
@@ -53,6 +58,37 @@ public final class PlatformLogFile {
 	/** Whether the file still holds everything up to {@code position}. */
 	public static boolean stillHas(Path file, long position) throws IOException {
 		return Files.size(file) >= position;
+	}
+
+	/** The answer shape of one entry, children included. */
+	public static JsonObject toJson(Entry entry, boolean includeStackTraces) {
+		JsonObject json = new JsonObject().put("plugin", entry.plugin()) //$NON-NLS-1$
+				.put("severity", severityName(entry.severity())) //$NON-NLS-1$
+				.put("code", entry.code()) //$NON-NLS-1$
+				.put("timestamp", entry.time() == null ? null : entry.time().toString()) //$NON-NLS-1$
+				.put("message", entry.message()) //$NON-NLS-1$
+				.put("exception", entry.exception()); //$NON-NLS-1$
+		if (includeStackTraces) {
+			json.put("stackTrace", entry.stackTrace()); //$NON-NLS-1$
+		}
+		if (!entry.children().isEmpty()) {
+			JsonArray children = new JsonArray();
+			for (Entry child : entry.children()) {
+				children.add(toJson(child, includeStackTraces));
+			}
+			json.put("children", children); //$NON-NLS-1$
+		}
+		return json;
+	}
+
+	private static String severityName(int severity) {
+		return switch (severity) {
+		case IStatus.ERROR -> "error"; //$NON-NLS-1$
+		case IStatus.WARNING -> "warning"; //$NON-NLS-1$
+		case IStatus.INFO -> "info"; //$NON-NLS-1$
+		case IStatus.CANCEL -> "cancel"; //$NON-NLS-1$
+		default -> "ok"; //$NON-NLS-1$
+		};
 	}
 
 	/**

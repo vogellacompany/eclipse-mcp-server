@@ -1,5 +1,6 @@
 package com.vogella.eclipse.mcp.debug.internal;
 
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -20,8 +21,8 @@ import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
- * Reads the console output of the processes of a debug session, which is where a program that
- * died during startup says why.
+ * Reads the console output of the processes of a debug session, and on request the platform log of a launched
+ * Eclipse application.
  */
 public final class GetLaunchOutputTool implements IMcpTool {
 
@@ -35,7 +36,7 @@ public final class GetLaunchOutputTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads the console output of a launch's processes: the last tailLines lines of stdout and of stderr, kept apart, plus terminated and exitValue per process. Read only. Use it when eclipse_debug_launch or eclipse_debug_status shows a program that ended or never suspended, since the reason, such as a startup exception, is only in the output. Works for sessions this server started and for launches a person started that eclipse_debug_status lists. The IDE buffers output from the start of the process, so lines printed before the first call are included."; //$NON-NLS-1$
+		return "Reads the console output of a launch's processes: the last tailLines lines of stdout and of stderr, kept apart, plus terminated and exitValue per process. Read only. Use it when eclipse_debug_launch or eclipse_debug_status shows a program that ended or never suspended, since the reason, such as a startup exception, is only in the output. Works for sessions this server started and for launches a person started that eclipse_debug_status lists. The IDE buffers output from the start of the process, so lines printed before the first call are included. A launched Eclipse or RCP application usually prints nothing and reports its errors in its own workspace's .metadata/.log: pass includeLog to get those entries under log, newest first, by default only the ones written while this launch ran. The workspace comes from the -data program argument or PDE's workspace location in the launch configuration."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -45,8 +46,12 @@ public final class GetLaunchOutputTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "sessionId": {"type":"string","description":"The id eclipse_debug_launch or eclipse_debug_status reported. Optional when exactly one session is live, or exactly one exists."},
-				    "pattern":   {"type":"string","description":"Regular expression; only lines containing a match are returned, and total counts those lines."},
-				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Lines kept from the end of each stream; total and truncated say what was left out."}
+				    "pattern":   {"type":"string","description":"Regular expression; only lines containing a match are returned, and total counts those lines. For log entries it is matched against message and stack trace, children included."},
+				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Lines kept from the end of each stream; total and truncated say what was left out."},
+				    "includeLog": {"type":"boolean","default":false,"description":"Also read the platform log of the launched application's workspace."},
+				    "logAllRuns": {"type":"boolean","default":false,"description":"With includeLog, return the entries of earlier and later runs too, not only those of this launch."},
+				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"With includeLog, the most log entries returned; log.total and log.truncated say what was left out."},
+				    "includeStackTraces": {"type":"boolean","default":true,"description":"With includeLog, include the stack trace of every log entry."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
@@ -56,6 +61,8 @@ public final class GetLaunchOutputTool implements IMcpTool {
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
 		int tailLines = args.getInt("tailLines", 200, 1, 5000); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", 50, 1, 500); //$NON-NLS-1$
+		boolean includeLog = args.getBoolean("includeLog", false); //$NON-NLS-1$
 		Pattern pattern = null;
 		if (args.getString("pattern") != null) { //$NON-NLS-1$
 			try {
@@ -76,6 +83,16 @@ public final class GetLaunchOutputTool implements IMcpTool {
 		JsonObject json = new JsonObject().put("sessionId", session.id()) //$NON-NLS-1$
 				.put("terminated", Boolean.valueOf(session.terminated())) //$NON-NLS-1$
 				.put("processes", processes); //$NON-NLS-1$
+		if (includeLog) {
+			json.put("log", LaunchedApplicationLog.describe(launch, args.getBoolean("logAllRuns", false), pattern, //$NON-NLS-1$ //$NON-NLS-2$
+					maxResults, args.getBoolean("includeStackTraces", true))); //$NON-NLS-1$
+		} else {
+			LaunchedApplicationLog.Workspace workspace = LaunchedApplicationLog.workspaceOf(launch);
+			if (workspace.path() != null && Files.exists(workspace.logFile())) {
+				json.put("logNote", "The launched application has its own log at %s; pass includeLog to read it." //$NON-NLS-1$ //$NON-NLS-2$
+						.formatted(workspace.logFile()));
+			}
+		}
 		if (processes.size() == 0) {
 			json.put("note", "No process is registered for this launch yet, or none was started."); //$NON-NLS-1$ //$NON-NLS-2$
 		}

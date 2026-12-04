@@ -27,6 +27,7 @@ import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
+import com.vogella.eclipse.mcp.core.PlatformLogFile;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 
 /**
