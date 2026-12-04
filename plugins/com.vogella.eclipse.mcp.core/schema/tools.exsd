@@ -53,6 +53,13 @@
                </appInfo>
             </annotation>
          </attribute>
+         <attribute name="toolSet" type="string">
+            <annotation>
+               <documentation>
+                  The tool sets the tool belongs to, comma separated, such as java or ui,pde. A server restricted to some sets publishes the tool when one of them is enabled; a tool without this attribute is always published. A contribution that replaces another one without naming sets keeps those of the tool it replaces.
+               </documentation>
+            </annotation>
+         </attribute>
          <attribute name="priority" type="string">
             <annotation>
                <documentation>

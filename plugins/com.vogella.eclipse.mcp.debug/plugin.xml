@@ -3,17 +3,17 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.debug.internal.ListBreakpointsTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.SetBreakpointTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugLaunchTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.ListLaunchConfigurationsTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugStatusTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.GetLaunchOutputTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.SaveLaunchConfigurationTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.DeleteLaunchConfigurationTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.GetFramesTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.EvaluateTool"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.ControlTool"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.ListBreakpointsTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.SetBreakpointTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugLaunchTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.ListLaunchConfigurationsTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugStatusTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.GetLaunchOutputTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.SaveLaunchConfigurationTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.DeleteLaunchConfigurationTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.GetFramesTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.EvaluateTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.ControlTool" toolSet="debug"/>
    </extension>
 
 </plugin>

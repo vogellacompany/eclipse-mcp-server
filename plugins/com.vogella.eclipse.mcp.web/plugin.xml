@@ -3,12 +3,12 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebOpenTool"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebSnapshotTool"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebClickTool"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebTypeTool"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebScreenshotTool"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebCloseTool"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebOpenTool" toolSet="web"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebSnapshotTool" toolSet="web"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebClickTool" toolSet="web"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebTypeTool" toolSet="web"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebScreenshotTool" toolSet="web"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebCloseTool" toolSet="web"/>
    </extension>
 
 </plugin>

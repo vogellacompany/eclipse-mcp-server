@@ -3,13 +3,13 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.git.internal.GetGitStatusTool"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.CheckoutTool"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.RevertFilesTool"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.AddGitRepositoryTool"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.FetchPullRequestTool"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.PullTool"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.ResetTool"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.GetGitStatusTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.CheckoutTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.RevertFilesTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.AddGitRepositoryTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.FetchPullRequestTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.PullTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.ResetTool" toolSet="git"/>
    </extension>
 
 </plugin>

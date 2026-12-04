@@ -5,11 +5,16 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.jetty.ee11.servlet.FilterHolder;
@@ -38,6 +43,7 @@ import com.vogella.eclipse.mcp.server.internal.ProtocolRouter;
 import com.vogella.eclipse.mcp.server.internal.ReadyGate;
 import com.vogella.eclipse.mcp.server.internal.StatelessTools;
 import com.vogella.eclipse.mcp.server.internal.ToolReferences;
+import com.vogella.eclipse.mcp.server.internal.ToolSelection;
 import com.vogella.eclipse.mcp.server.internal.TracePageStore;
 import com.vogella.eclipse.mcp.server.internal.TraceServlet;
 import com.vogella.eclipse.mcp.server.internal.TokenStore;
@@ -121,6 +127,8 @@ public final class McpServerService {
 
 	private boolean portEphemeral;
 
+	private Set<String> toolSets = Set.of();
+
 	private String lastError;
 	private boolean lastErrorIsPort;
 
@@ -150,18 +158,53 @@ public final class McpServerService {
 		return portEphemeral;
 	}
 
-	/** The instructions, plus the tools they or the descriptions name that this installation does not have. */
-	private static String withMissingTools(String instructions) {
-		var tools = McpToolRegistry.getInstance().getTools();
-		List<String> texts = new ArrayList<>(List.of(instructions));
-		tools.forEach(tool -> {
+	/** The registered tools the enabled tool sets publish. */
+	private static List<IMcpTool> publishedTools(Set<String> enabled) {
+		McpToolRegistry registry = McpToolRegistry.getInstance();
+		if (!enabled.isEmpty()) {
+			var unknown = new TreeSet<>(enabled);
+			unknown.removeAll(McpToolRegistry.declaredToolSets());
+			unknown.remove(McpPreferences.CORE_TOOL_SET);
+			if (!unknown.isEmpty()) {
+				ILog.get().warn("Unknown MCP tool set(s) %s, the installed ones are %s".formatted(unknown, //$NON-NLS-1$
+						McpToolRegistry.declaredToolSets()));
+			}
+		}
+		// sorted, so that both generations list the tools in the same, stable order
+		return registry.getTools().stream()
+				.filter(tool -> ToolSelection.publishes(enabled, registry.getToolSets(tool.getName())))
+				.sorted(Comparator.comparing(IMcpTool::getName)).toList();
+	}
+
+	/**
+	 * The instructions without what names a tool the selection hides, plus the tools they or the
+	 * published descriptions name that this installation does not have.
+	 */
+	private static String adjust(String instructions, List<IMcpTool> published, Set<String> enabled) {
+		List<String> installed = McpToolRegistry.getInstance().getTools().stream().map(IMcpTool::getName).toList();
+		var hidden = new HashSet<>(installed);
+		published.forEach(tool -> hidden.remove(tool.getName()));
+		String text = ToolSelection.withoutSentencesNaming(instructions, hidden);
+		if (!hidden.isEmpty()) {
+			String sets = enabled.stream().filter(set -> !McpPreferences.CORE_TOOL_SET.equals(set))
+					.collect(Collectors.joining(", ")); //$NON-NLS-1$
+			text += sets.isEmpty() ? " This server publishes only the tools in no tool set, so tools/list is what exists." //$NON-NLS-1$
+					: " This server is restricted to the tool sets %s, so tools/list is what exists.".formatted(sets); //$NON-NLS-1$
+		}
+		List<String> texts = new ArrayList<>(List.of(text));
+		published.forEach(tool -> {
 			texts.add(tool.getDescription());
 			texts.add(tool.getInputSchema());
 		});
-		var missing = ToolReferences.missing(tools.stream().map(tool -> tool.getName()).toList(), texts);
-		return missing.isEmpty() ? instructions
-				: instructions + " This installation has only some of the bundles, so tools/list is what exists, and these tools named in the text are not installed: " //$NON-NLS-1$
+		var missing = ToolReferences.missing(installed, texts);
+		return missing.isEmpty() ? text
+				: text + " This installation has only some of the bundles, so tools/list is what exists, and these tools named in the text are not installed: " //$NON-NLS-1$
 						+ String.join(", ", missing) + "."; //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	/** The tool sets the running server was started with, empty when it publishes every tool. */
+	public synchronized Set<String> getToolSets() {
+		return toolSets;
 	}
 
 	/** The endpoint clients have to talk to, or {@code null} while the server is stopped. */
@@ -337,14 +380,13 @@ public final class McpServerService {
 		// that a client reconnecting after a restart waits in the ready gate instead of being refused
 		List<SyncToolSpecification> specifications;
 		try {
-			// sorted, so that both generations list the tools in the same, stable order
-			List<IMcpTool> tools = McpToolRegistry.getInstance().getTools().stream()
-					.sorted(Comparator.comparing(IMcpTool::getName)).toList();
+			toolSets = Collections.unmodifiableSortedSet(McpPreferences.getToolSets());
+			List<IMcpTool> tools = publishedTools(toolSets);
 			specifications = tools.stream()
 					.map(tool -> McpToolAdapter.toSpecification(tool, jsonMapper, toolExecutor)).toList();
 			McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp", //$NON-NLS-1$
 					version(), DEFAULT_INSTRUCTIONS));
-			String instructions = withMissingTools(description.instructions());
+			String instructions = adjust(description.instructions(), tools, toolSets);
 			BundleJsonSchemaValidator schemaValidator = new BundleJsonSchemaValidator();
 			mcpServer = McpServer.sync(transport).serverInfo(description.name(), description.version())
 					.instructions(instructions)
@@ -376,7 +418,8 @@ public final class McpServerService {
 		}
 		lastError = null;
 		readyGate.open();
-		ILog.get().info("MCP server listening on %s with %d tool(s)".formatted(endpoint.url(), specifications.size())); //$NON-NLS-1$
+		ILog.get().info("MCP server listening on %s with %d tool(s)%s".formatted(endpoint.url(), specifications.size(), //$NON-NLS-1$
+				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 	}
 
 	/** Stops the server and removes the discovery file. Does nothing when it is not running. */

@@ -48,6 +48,18 @@ Every push to `main` publishes to the update site.
 * **UI thread wait**, `25` seconds by default: how long a tool waits for a busy UI thread before it withdraws the request, capped by the tool call timeout
 
 Changes apply immediately.
+
+### Tool sets
+
+Every tool is published unless the server is restricted to some tool sets, which saves a client the tokens of the others.
+Check the sets on the preference page, set the preference `com.vogella.eclipse.mcp.server/toolSets` to a comma separated list such as `java,debug`, or pass `-Dcom.vogella.eclipse.mcp.server.toolSets=java,debug`, which wins over the preference.
+The sets are `java`, `debug`, `pde`, `ui`, `web`, `git`, `gradle`, `p2` and `workspace` (files, projects, preferences and commands).
+Add-ons can bring further sets, such as `perf` of MCP Pro for sampling, flight recording and startup timing; the preference page lists every installed one.
+Problems, builds, refresh, listing and importing projects, reading the Error Log and exiting the IDE are in no set and always published, so `core` publishes only those; `all` or an empty value publishes everything.
+The instructions leave out sentences that name a hidden tool.
+This reduces what a client is offered and is not a security boundary.
+An add-on places a tool with the `toolSet` attribute of its `com.vogella.eclipse.mcp.core.tools` contribution, in one of these sets or a new one; without the attribute the tool is always published.
+
 The page also shows the URL, the bearer token and the discovery file, and can regenerate the token.
 By default, if the configured port is taken, the server stays down and the page says why.
 To enable best-effort port reuse, add `-Dcom.vogella.eclipse.mcp.server.ephemeralPort=true` after `-vmargs` in `eclipse.ini`; the page then disables the port field, and the stored value applies again once the property is gone.
