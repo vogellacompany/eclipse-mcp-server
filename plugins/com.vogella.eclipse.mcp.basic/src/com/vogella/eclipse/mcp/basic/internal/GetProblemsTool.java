@@ -49,7 +49,7 @@ public final class GetProblemsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns compilation errors and warnings from the Eclipse workspace, as computed by the incremental builder. It refreshes from disk by default, scoped to the project when one is named, and WAITS for a build already running, reporting waitedForBuild so an answer taken while one was in flight is not mistaken for a settled one, but it NEVER STARTS ONE. Asking for markers used to start an incremental build that JDT turned into a batch compile of every open project, so reading them cost thirty seconds; starting a build is eclipse_build's job. With auto-build off the markers are therefore from the last build and upToDate says so. messageFilter narrows to problems whose message contains a substring, which is how to ask for deprecation warnings alone rather than pulling every warning and filtering them yourself. types and excludeTypes filter by marker type with subtypes included: markers from a builder that did not rerun can appear and disappear across rebuilds of an unchanged commit, so excluding that builder's type is how a before/after comparison stops reporting them as regressions. byType counts what came back, so which builders contribute is visible without asking twice. With a marker from eclipse_mark_problems the answer is only what appeared and went away since, at every severity unless severity is given, and buildsSinceMarker counts the builds anywhere in the workspace in between: 0 means the change was not built yet and the answer is the marker's own state."; //$NON-NLS-1$
+		return "Returns the compile errors and warnings of the workspace as the incremental builder computed them. To check whether code compiles, call this directly: it needs no project name, listing or build first. Refreshes from disk and waits for a running build, but never starts one: use eclipse_build for that, and upToDate says whether the markers are current. With a marker from eclipse_mark_problems it reports only what appeared and went away since, at every severity unless severity is given; buildsSinceMarker 0 means the change was not built yet."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -64,9 +64,9 @@ public final class GetProblemsTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
 				    "marker":     {"type":"string","description":"A marker from eclipse_mark_problems. Reports only the problems that appeared since it, plus the ones that went away, instead of everything."},
 				    "messageFilter": {"type":"string","description":"Only problems whose message contains this text, case insensitive. Use 'deprecated' for deprecation warnings."},
-				    "types":        {"type":"array","items":{"type":"string"},"description":"Only markers of these types, subtypes included, e.g. ['org.eclipse.jdt.core.problem'] for compilation problems alone."},
-				    "excludeTypes": {"type":"array","items":{"type":"string"},"description":"Drop markers of these types, subtypes included. ['org.eclipse.pde.api.tools.version_numbering'] removes the API Tools version markers, which flicker in and out across rebuilds of an unchanged commit and otherwise read as regressions in a before/after comparison."},
-				    "refresh":    {"type":"boolean","default":true,"description":"Read changes made outside the IDE into the workspace first, restricted to 'project' when one is named. It walks every file in scope: seconds in a small workspace, tens of seconds in one of hundreds of projects, even when nothing changed."}
+				    "types":        {"type":"array","items":{"type":"string"},"description":"Only these marker types, subtypes included."},
+				    "excludeTypes": {"type":"array","items":{"type":"string"},"description":"Drop these marker types, such as org.eclipse.pde.api.tools.version_numbering, which flickers across rebuilds."},
+				    "refresh":    {"type":"boolean","default":true,"description":"Read changes made outside the IDE first; slow in a large workspace unless project is given."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

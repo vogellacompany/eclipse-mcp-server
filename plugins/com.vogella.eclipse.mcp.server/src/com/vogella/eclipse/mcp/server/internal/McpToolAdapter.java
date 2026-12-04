@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -54,7 +55,15 @@ public final class McpToolAdapter {
 	/** Calls that outlived their timeout and whose tool body has not returned yet. */
 	private static final Map<String, Running> ABANDONED = new LinkedHashMap<>();
 
+	/** Tools a client that defers tool schemas should load up front, saving it a search round trip. */
+	private static final Set<String> ALWAYS_LOADED = Set.of("eclipse_find_references", "eclipse_get_problems", //$NON-NLS-1$ //$NON-NLS-2$
+			"eclipse_run_tests"); //$NON-NLS-1$
+
 	private McpToolAdapter() {
+	}
+
+	private static Map<String, Object> meta(IMcpTool tool) {
+		return ALWAYS_LOADED.contains(tool.getName()) ? Map.of("anthropic/alwaysLoad", Boolean.TRUE) : null; //$NON-NLS-1$
 	}
 
 	public static SyncToolSpecification toSpecification(IMcpTool tool, McpJsonMapper jsonMapper,
@@ -66,7 +75,7 @@ public final class McpToolAdapter {
 	public static SyncToolSpecification toSpecification(IMcpTool tool, McpJsonMapper jsonMapper,
 			ExecutorService executor, Path installation) {
 		Tool descriptor = Tool.builder().name(tool.getName()).description(tool.getDescription())
-				.inputSchema(jsonMapper, tool.getInputSchema()).build();
+				.inputSchema(jsonMapper, tool.getInputSchema()).meta(meta(tool)).build();
 		return SyncToolSpecification.builder().tool(descriptor)
 				.callHandler((exchange, request) -> toSessionResult(call(tool, request.arguments(), executor, installation)))
 				.build();
@@ -81,7 +90,8 @@ public final class McpToolAdapter {
 	public static McpSyncTool toStatelessTool(IMcpTool tool, McpJsonMapper jsonMapper, ExecutorService executor,
 			Path installation) {
 		var descriptor = io.modelcontextprotocol.modern.McpSchema.Tool
-				.builder(tool.getName(), jsonMapper, tool.getInputSchema()).description(tool.getDescription()).build();
+				.builder(tool.getName(), jsonMapper, tool.getInputSchema()).description(tool.getDescription())
+				.meta(meta(tool)).build();
 		return McpSyncTool.of(descriptor, (context, request) -> McpSyncResponse
 				.result(toStatelessResult(call(tool, request.arguments(), executor, installation))));
 	}

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
@@ -57,7 +58,7 @@ public final class FindReferencesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Finds all references to a Java type, method or field across the workspace, using the JDT search engine. Far more accurate than a text search because it resolves overloads and inheritance. For fields it also splits the references into reads and writes, which decides whether a field is actually used: one written in four places and read in none is dead, though a text search sees four live occurrences. A field initializer counts as a write but is a declaration rather than a reference, so byKind need not sum to total; with accessKind 'write' the initializer IS among the matches, and it is marked with declaration true and counted separately in byKind, so 'is this ever assigned outside its own declaration', which is what decides whether a field can be final, is one call. Every match carries an origin of source or binary: a binary match is inside a compiled jar on some project's build path, not in anyone's source, and byOrigin counts the two separately. Judge 'how many consumers does this API have' from the source count. resolvedFrom names the jar or source folder the type was resolved from, and matchedBy says whether the search followed the compiled binding or matched the qualified name; a type that exists only in jars is searched by name, because binding to one copy of a library silently misses every reference compiled against another. Overloads are addressable: every match carries the signature of the overload it belongs to, byMember gives one count per overload, and paramTypes restricts the search to a single one, so 'is this overload dead while its sibling has sixteen callers' is answerable rather than merged into one number. One physical file reached through several projects that link it counts once: linkedDuplicates says how many were folded away and alsoIn names the other projects, because a source file shared by seven fragments otherwise multiplies every call site by seven."; //$NON-NLS-1$
+		return "Finds the references to a Java type, method or field, such as the callers of a method, across the whole workspace with no project or prior call needed, with the compiler's search, so overloads and inheritance are resolved where a text search guesses. paramTypes picks one overload; byMember counts each. Fields are split into reads and writes (a field initializer counts as a write). Matches in jars count separately in byOrigin. Each match is path, line and enclosing element; files lie under projectLocations. A source file linked into several projects counts once."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -73,6 +74,7 @@ public final class FindReferencesTool implements IMcpTool {
 				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload of memberName by its parameter types, simple or qualified: ['String','int','int'] or ['java.lang.String']. Generics are erased, ... is accepted for varargs, Map$Entry is Map.Entry, and a qualified name must match the package too. An empty array is the no-argument overload. Without it all overloads are searched and byMember splits the counts."},
 				    "project":    {"type":"string","description":"Optional project used to resolve the type. It scopes the search to that project AND everything on its build path, which includes other workspace projects and jars, so it narrows less than it looks. Defaults to the whole workspace."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
+				    "detail":     {"type":"boolean","default":false,"description":"Adds origin, project, offset, length and file location to every match."},
 				    "accessKind": {"type":"string","enum":["all","read","write"],"default":"all","description":"Restrict to read or to write accesses. Only meaningful for fields. With 'all', field results additionally carry a byKind summary and a kind per match. A field initializer is a write but not a reference, so byKind counts can exceed total. With 'read' or 'write' the matches include the declaration itself, marked with declaration true and counted under declaration in byKind."},
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
@@ -161,23 +163,49 @@ public final class FindReferencesTool implements IMcpTool {
 		}
 
 		LineIndex lines = new LineIndex();
+		boolean detail = args.getBoolean("detail", false); //$NON-NLS-1$
+		JsonObject locations = new JsonObject();
 		JsonArray reported = new JsonArray();
 		for (Hit hit : hits.subList(0, Math.min(maxResults, hits.size()))) {
 			SearchMatch match = hit.match();
 			IResource resource = match.getResource();
 			JsonObject entry = new JsonObject();
-			JavaModelSupport.describeLocation(match, entry);
 			int line = lines.lineOf(resource, match.getOffset());
-			entry.put("line", line < 0 ? null : Integer.valueOf(line)); //$NON-NLS-1$
-			entry.put("offset", match.getOffset()); //$NON-NLS-1$
-			entry.put("length", match.getLength()); //$NON-NLS-1$
-			entry.put("signature", hit.signature()); //$NON-NLS-1$
+			String enclosing = match.getElement() instanceof IJavaElement element ? JavaModelSupport.describe(element)
+					: null;
+			String kind = kindOf(match, accessKind, reads, writes);
 			// a linked file's workspace path does not exist on disk
-			entry.put("location", isBinary(match) || resource == null || resource.getLocation() == null ? null //$NON-NLS-1$
-					: resource.getLocation().toString());
-			entry.put("enclosingElement", //$NON-NLS-1$
-					match.getElement() instanceof IJavaElement element ? JavaModelSupport.describe(element) : null);
-			entry.put("kind", kindOf(match, accessKind, reads, writes)); //$NON-NLS-1$
+			String location = isBinary(match) || resource == null || resource.getLocation() == null ? null
+					: resource.getLocation().toString();
+			if (detail) {
+				JavaModelSupport.describeLocation(match, entry);
+				entry.put("offset", match.getOffset()); //$NON-NLS-1$
+				entry.put("length", match.getLength()); //$NON-NLS-1$
+				entry.put("location", location); //$NON-NLS-1$
+			} else if (isBinary(match)) {
+				JavaModelSupport.describeLocation(match, entry);
+				entry.remove("path"); //$NON-NLS-1$
+				entry.remove("project"); //$NON-NLS-1$
+			} else {
+				entry.put("path", resource == null ? null : resource.getFullPath().toString()); //$NON-NLS-1$
+				if (location != null) {
+					IProject project = resource.getProject();
+					String root = project.getLocation() == null ? null : project.getLocation().toString();
+					if (root != null && location.equals(root + '/' + resource.getProjectRelativePath())) {
+						locations.put(project.getName(), root);
+					} else {
+						entry.put("location", location); //$NON-NLS-1$
+					}
+				}
+			}
+			entry.put("line", line < 0 ? null : Integer.valueOf(line)); //$NON-NLS-1$
+			entry.put("enclosingElement", enclosing); //$NON-NLS-1$
+			if (detail || searched.size() > 1) {
+				entry.put("signature", hit.signature()); //$NON-NLS-1$
+			}
+			if (detail || kind != null) {
+				entry.put("kind", kind); //$NON-NLS-1$
+			}
 			if (declarations.contains(locationOf(match))) {
 				entry.put("declaration", Boolean.TRUE); //$NON-NLS-1$
 			}
@@ -245,7 +273,11 @@ public final class FindReferencesTool implements IMcpTool {
 					"'%s' resolved to a copy inside build output (%s). No project compiles against that, so treat this count with suspicion." //$NON-NLS-1$
 							.formatted(type.getFullyQualifiedName(), JavaModelSupport.originOf(type)));
 		}
-		refreshed.report(result).put("matches", reported); //$NON-NLS-1$
+		refreshed.report(result);
+		if (!detail) {
+			result.put("projectLocations", locations); //$NON-NLS-1$
+		}
+		result.put("matches", reported); //$NON-NLS-1$
 		return McpToolResult.of(result.toString());
 	}
 

@@ -1,5 +1,8 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
+import com.vogella.eclipse.mcp.core.json.JsonRaw;
+import java.util.concurrent.TimeUnit;
+import java.util.HashMap;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
@@ -83,7 +86,7 @@ public final class RunTestsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Runs JUnit tests through the IDE's own test runner and reports the failures with their stack traces, expected and actual values. RUNS PROJECT CODE. The JUnit version is detected from the project's own build path and the runtime classpath is the one Run As > JUnit Test would use, so nothing has to be configured. Runs as a launched JVM and returns a runId to poll through eclipse_get_test_results. A plug-in project is run as a JUnit Plug-in Test by default, which launches a second Eclipse with a running platform in its own cleared workspace, because tests needing OSGi produce meaningless errors under a plain JUnit launch. That is slower. The UI test application, which opens a workbench window, is opt-in. launchedAs in the answer says which was used. With 'debug' the tests launch under the debugger instead, which is how a failing run is inspected at the moment of failure; the debug tools address that session."; //$NON-NLS-1$
+		return "Runs JUnit tests with the IDE's test runner and reports failures with stack trace, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -91,35 +94,97 @@ public final class RunTestsTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["project"],
-				  "properties": {
-				    "project":        {"type":"string","description":"Project holding the tests."},
+				  				  "properties": {
+				    "project":        {"type":"string","description":"Project holding the tests. Optional when testClass or testClasses names a type found in one project."},
 				    "testClass":      {"type":"string","description":"Fully qualified test class. Omit to run every test in the project."},
+				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several fully qualified test classes, run one after the other; the answer lists one result per class in runs."},
 				    "testMethod":     {"type":"string","description":"Single method of testClass."},
- 				    "pluginTest":     {"type":"string","enum":["auto","true","false"],"default":"auto","description":"Run as a JUnit Plug-in Test, which launches a second Eclipse with a running platform. 'auto' uses it when the project is a plug-in project. Tests that need OSGi fail as plain JUnit with errors that look like broken tests rather than real results."},
-				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"Build the launch's projects before launching. auto builds incrementally when auto-build is off, which is when nothing else would. full rebuilds them completely, which is the only thing that regenerates the OSGI-INF declarative services descriptors for sources that have not changed: those are written by a compilation participant, so they appear only for units that are actually recompiled. Use full once after turning descriptor generation on, not on every run: in a large workspace it costs minutes."},
-				    "display":        {"type":"string","description":"X display for a UI run, e.g. :1 for a VNC server or :99 for Xvfb, so the workbench opens there instead of on the user's screen. GDK_BACKEND=x11 is set with it, without which GTK takes the Wayland compositor and ignores the display. X11 only, so GTK platforms; on Windows and macOS SWT does not draw through X11 and the answer says the display was not applied rather than pretending it was. Start the server yourself: a display this tool started would be a process nobody owns."},
-				    "workspacePlugins": {"type":"string","enum":["required","all"],"default":"required","description":"Which workspace plug-ins the launched platform gets. required is the test bundle and what it needs; all adds every plug-in in the workspace, which is the PDE launch tab's own default and which breaks a UI test launch in a workspace holding unbuilt copies of platform bundles."},
-				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen. Off by default: a launched IDE should never be a surprise. A UI launch depends on generated artefacts being current in a way the headless one does not: the OSGI-INF declarative services descriptors carry the wiring between components, they are build output rather than committed source, and no compilation error flags a mismatch. A run that comes back with zero tests is usually that, so read descriptorGeneration and buildBeforeLaunch in the answer before suspecting the test bundle."},
-				    "debug":          {"type":"boolean","default":false,"description":"Launch in debug mode instead of plain run. The session appears in eclipse_debug_status and its state at a failure is readable through eclipse_debug_get_frames and eclipse_debug_evaluate."},
-				    "vmArguments":    {"type":"string","description":"VM arguments for the test JVM, as in a launch configuration's Arguments tab."},
-				    "runtimeWorkspace": {"type":"string","description":"Workspace directory for the launched platform. Defaults to a sibling junit-workspace, and it is cleared on every run."},
-				    "maxResults":     {"type":"integer","default":50,"minimum":1,"maximum":2000,"description":"Reported cases. A suite of several hundred truncates; omitted says how many were dropped and eclipse_get_test_results returns the rest."},
+ 				    "pluginTest":     {"type":"string","enum":["auto","true","false"],"default":"auto","description":"'auto' launches a platform for a plug-in project."},
+				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"full also regenerates OSGi component descriptors; costly in a large workspace."},
+				    "display":        {"type":"string","description":"X display for a UI run, such as :99; GTK only."},
+				    "workspacePlugins": {"type":"string","enum":["required","all"],"default":"required","description":"required: the test bundle and its dependencies; all: every workspace plug-in."},
+				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
+				    "debug":          {"type":"boolean","default":false,"description":"Launch in the debugger."},
+				    "vmArguments":    {"type":"string","description":"VM arguments for the test JVM."},
+				    "runtimeWorkspace": {"type":"string","description":"Workspace of the launched platform, cleared on every run."},
+				    "maxResults":     {"type":"integer","default":50,"minimum":1,"maximum":2000,"description":"Reported cases."},
 				    "flightRecording":{"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the test JVM with Java Flight Recorder. 'profile' includes allocation and execution samples at a few percent overhead, 'default' covers GC and threads at about one percent. The file is written when the test JVM EXITS and opens in JDK Mission Control or with 'jfr print'. This is what answers why a suite is slow or where its memory goes: recording the IDE records the IDE's process, not the one the tests run in."},
-				    "dryRun":         {"type":"boolean","default":false,"description":"List the test types that would run, without running anything."},
-				    "wait":           {"type":"boolean","default":true,"description":"Defaults to false for a plug-in test: launching a second Eclipse takes tens of seconds, well past the server's call timeout, so waiting would abandon the call rather than answer it."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Keep below the server's tool call timeout; poll with eclipse_get_test_results for longer runs."}
+				    "dryRun":         {"type":"boolean","default":false,"description":"Only list the test types."},
+				    "wait":           {"type":"boolean","default":true,"description":"Defaults to false for a plug-in test."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Keep below the server's call timeout."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
 	}
 
+	/** Runs one class after the other, since two runs must not overlap, and stops at one that does not finish in time. */
+	private McpToolResult runEach(Map<String, Object> arguments, List<?> classes, IProgressMonitor monitor)
+			throws McpToolException {
+		if (arguments.get("testClass") != null || arguments.get("testMethod") != null) { //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.error("Give either 'testClasses' or 'testClass'."); //$NON-NLS-1$
+		}
+		int seconds = ToolArguments.of(arguments).getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+		JsonArray runs = new JsonArray();
+		JsonArray notRun = new JsonArray();
+		boolean stopped = false;
+		for (Object name : classes) {
+			long left = TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime());
+			if (stopped || left < 1) {
+				notRun.add(String.valueOf(name));
+				continue;
+			}
+			Map<String, Object> one = new HashMap<>(arguments);
+			one.remove("testClasses"); //$NON-NLS-1$
+			one.put("testClass", String.valueOf(name)); //$NON-NLS-1$
+			one.put("wait", Boolean.TRUE); //$NON-NLS-1$
+			one.put("timeoutSeconds", Long.valueOf(left)); //$NON-NLS-1$
+			McpToolResult result = call(one, monitor);
+			if (result.isError()) {
+				runs.add(new JsonObject().put("testClass", String.valueOf(name)).put("error", result.text())); //$NON-NLS-1$ //$NON-NLS-2$
+			} else {
+				runs.add(new JsonRaw(result.text()));
+			}
+			stopped = TestRunRegistry.getInstance().findRunning() != null;
+		}
+		JsonObject answer = new JsonObject().put("runs", runs); //$NON-NLS-1$
+		if (notRun.size() > 0) {
+			answer.put("notRun", notRun); //$NON-NLS-1$
+		}
+		return McpToolResult.of(answer.toString());
+	}
+
+	private static List<String> projectsDeclaring(String typeName) throws McpToolException {
+		try {
+			List<String> names = new ArrayList<>();
+			for (IJavaProject project : JavaCore.create(ResourcesPlugin.getWorkspace().getRoot()).getJavaProjects()) {
+				IType type = project.findType(typeName);
+				if (type != null && !type.isBinary() && project.equals(type.getJavaProject())
+						&& project.getProject().equals(type.getResource().getProject())) {
+					names.add(project.getElementName());
+				}
+			}
+			return names;
+		} catch (JavaModelException e) {
+			throw new McpToolException("Could not search the workspace for " + typeName, e); //$NON-NLS-1$
+		}
+	}
+
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
+		if (arguments.get("testClasses") instanceof List<?> classes && !classes.isEmpty()) { //$NON-NLS-1$
+			return runEach(arguments, classes, monitor);
+		}
 		String projectName = args.getString("project"); //$NON-NLS-1$
 		if (projectName == null) {
-			return McpToolResult.error("The argument 'project' is required."); //$NON-NLS-1$
+			String wanted = args.getString("testClass"); //$NON-NLS-1$
+			List<String> holding = wanted == null ? List.of() : projectsDeclaring(wanted);
+			if (holding.size() != 1) {
+				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace." //$NON-NLS-1$
+						: "'%s' is declared in %s, so give 'project'.".formatted(wanted, String.join(", ", holding))); //$NON-NLS-1$ //$NON-NLS-2$
+			}
+			projectName = holding.get(0);
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.isAccessible()) {

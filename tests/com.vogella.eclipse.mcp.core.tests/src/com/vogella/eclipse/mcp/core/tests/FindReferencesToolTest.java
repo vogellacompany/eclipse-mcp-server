@@ -366,6 +366,24 @@ class FindReferencesToolTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void matchesAreShortUnlessDetailIsAskedFor() throws Exception {
+		createFixtureProject();
+		Map<String, Object> call = Map.of("typeName", "example.Greeter", "project", PROJECT);
+
+		Map<String, Object> brief = TestFixture.callAndParse("eclipse_find_references", call);
+		Map<String, Object> match = ((List<Map<String, Object>>) brief.get("matches")).get(0);
+		assertTrue(((Map<String, Object>) brief.get("projectLocations")).containsKey(PROJECT), "got " + brief);
+		assertTrue(!match.containsKey("offset") && !match.containsKey("location"), "got " + match);
+
+		Map<String, Object> detailed = new HashMap<>(call);
+		detailed.put("detail", Boolean.TRUE);
+		match = ((List<Map<String, Object>>) TestFixture.callAndParse("eclipse_find_references", detailed)
+				.get("matches")).get(0);
+		assertTrue(match.containsKey("offset") && match.containsKey("location"), "got " + match);
+	}
+
+	@Test
 	void reportsTruncation() throws Exception {
 		createFixtureProject();
 

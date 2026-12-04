@@ -300,6 +300,31 @@ class RunTestsToolTest {
 	}
 
 	@Test
+	void runsSeveralClassesAndFindsTheirProject() throws Exception {
+		IJavaProject project = withTests();
+		TestFixture.addType(project, "sample", "OtherTest", """
+				package sample;
+				import org.junit.jupiter.api.Test;
+				public class OtherTest {
+					@Test
+					public void passes() {
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("testClasses",
+				List.of("sample.SampleTest", "sample.OtherTest"), "timeoutSeconds", Integer.valueOf(120)));
+
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> runs = (List<Map<String, Object>>) result.get("runs");
+		assertEquals(2, runs.size(), String.valueOf(result));
+		assertEquals(Integer.valueOf(2), runs.get(0).get("total"));
+		assertEquals(Integer.valueOf(1), runs.get(1).get("total"));
+		assertNull(result.get("notRun"));
+	}
+
+	@Test
 	void rejectsAMethodWithoutAClass() throws Exception {
 		withTests();
 
