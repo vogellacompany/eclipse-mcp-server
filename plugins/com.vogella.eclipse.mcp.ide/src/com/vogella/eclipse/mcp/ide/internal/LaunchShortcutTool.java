@@ -29,6 +29,7 @@ import org.eclipse.jface.viewers.StructuredSelection;
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.LaunchDialogs;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
@@ -53,7 +54,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Invokes a Run As or Debug As shortcut with a selection built from workspace paths or project names. RUNS PROJECT CODE when dryRun is false. This creates a custom launch configuration when no saved configuration exists, which eclipse_debug_launch cannot do. Identify one shortcut by shortcutId, label, or launchConfigurationTypeId. The answer lists the launch configurations the shortcut created and the launches it started. Stop a debug mode launch with eclipse_debug_control action terminate (see eclipse_debug_status for its session); a run mode launch has no session there, so end it from the Debug view or by closing its process. The Errors in Workspace prompt is answered with continue for the duration of the call, and the answer reports the setting that was in effect. With recreateFromProduct true and a single .product file, the PDE Eclipse Application shortcut starts from a fresh configuration: the saved ones made from that file are DELETED first (the dry run lists them under productConfigurations), since the shortcut would otherwise reuse and only partly refresh them. A shortcut can open a modal dialog, so a timeout reports that it may still run and points to eclipse_dismiss_dialog."; //$NON-NLS-1$
+		return "Invokes a Run As or Debug As shortcut with a selection built from workspace paths or project names. RUNS PROJECT CODE when dryRun is false. This creates a custom launch configuration when no saved configuration exists, which eclipse_debug_launch cannot do. Identify one shortcut by shortcutId, label, or launchConfigurationTypeId. The answer lists the launch configurations the shortcut created and the launches it started. Stop a debug mode launch with eclipse_debug_control action terminate (see eclipse_debug_status for its session); a run mode launch has no session there, so end it from the Debug view or by closing its process. The Errors in Workspace prompt is answered with continue for the duration of the call, and the answer reports the setting that was in effect. With recreateFromProduct true and a single .product file, the PDE Eclipse Application shortcut starts from a fresh configuration: the saved ones made from that file are DELETED first (the dry run lists them under productConfigurations), since the shortcut would otherwise reuse and only partly refresh them. A shortcut can open a modal dialog, such as the save prompt or PDE's plug-in validation: one that keeps a launch from coming up is reported as dialogOpen with 'dialogs' naming its title, buttons and rows, and is answered with eclipse_dismiss_dialog."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -68,7 +69,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 				    "label": {"type":"string","description":"Case-insensitive substring of its menu label."},
 				    "launchConfigurationTypeId": {"type":"string","description":"A launch configuration type declared by the shortcut."},
 				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":120,"default":20,"description":"Wait for the shortcut call, bounded by the server timeout."},
-				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100,"description":"Maximum ambiguous shortcuts, new configurations or launches to report."},
+				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100,"description":"Maximum ambiguous shortcuts, new configurations, launches or dialog detail lines to report."},
 				    "recreateFromProduct": {"type":"boolean","default":false,"description":"Delete the launch configurations made from the .product file in 'elements' so the Eclipse Application shortcut creates a new one."},
 				    "dryRun": {"type":"boolean","default":true,"description":"Report the shortcut and selection without invoking it."}
 				  },
@@ -178,6 +179,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 			}
 		};
 		manager.addLaunchListener(listener);
+		LaunchDialogs.Watch dialogs = LaunchDialogs.watch();
 		String promptWas = CompileErrorPrompt.suppress();
 		result.put("compileErrorPromptWas", promptWas); //$NON-NLS-1$
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeout);
@@ -188,7 +190,8 @@ public final class LaunchShortcutTool implements IMcpTool {
 						: outcome.error() + " The product's previous launch configurations were already deleted."); //$NON-NLS-1$
 			}
 			if (outcome.timedOut()) {
-				return McpToolResult.of(report(result, manager, knownConfigurations, started, maxResults)
+				return McpToolResult.of(describeDialogs(report(result, manager, knownConfigurations, started, maxResults),
+						dialogs.confirm(maxResults))
 						.put("timedOut", Boolean.TRUE) //$NON-NLS-1$
 						.put("waitedSeconds", Integer.valueOf(timeout)) //$NON-NLS-1$
 						.put("clamped", Boolean.valueOf(timeout < requestedTimeout)) //$NON-NLS-1$
@@ -196,9 +199,12 @@ public final class LaunchShortcutTool implements IMcpTool {
 						.toString());
 			}
 			// the shortcut hands the launch to a job, so it shows up after the call returned
-			boolean launched = awaitLaunch(firstLaunch, deadline);
+			boolean launched = awaitLaunch(firstLaunch, started, dialogs, deadline);
 			result.put("invoked", Boolean.TRUE); //$NON-NLS-1$
-			if (!launched) {
+			List<LaunchDialogs.Dialog> holding = launched && allCameUp(manager, started) ? List.of()
+					: dialogs.confirm(maxResults);
+			describeDialogs(result, holding);
+			if (!launched && holding.isEmpty()) {
 				result.put("note", "No launch appeared within the wait; the shortcut may have been refused, or the launch may still be coming up. Check eclipse_debug_status.") //$NON-NLS-1$ //$NON-NLS-2$
 						.put("launchPending", Boolean.TRUE); //$NON-NLS-1$
 			}
@@ -235,19 +241,48 @@ public final class LaunchShortcutTool implements IMcpTool {
 		configuration.delete();
 	}
 
-	private static boolean awaitLaunch(CountDownLatch firstLaunch, long deadline) {
+	/** Waits for a launch to appear and, where dialogs can be seen, to come up or be held by one. */
+	private static boolean awaitLaunch(CountDownLatch firstLaunch, List<ILaunch> started, LaunchDialogs.Watch dialogs,
+			long deadline) {
+		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
 		try {
-			long remaining = deadline - System.nanoTime();
-			if (remaining > 0 && firstLaunch.await(remaining, TimeUnit.NANOSECONDS)) {
-				// a shortcut can start several launches, and a debug target joins them shortly after
-				Thread.sleep(300);
-				return true;
+			while (System.nanoTime() < deadline) {
+				if (firstLaunch.getCount() == 0) {
+					// a shortcut can start several launches, and a debug target joins them shortly after
+					Thread.sleep(300);
+					if (!dialogs.active() || allCameUp(manager, started)) {
+						return true;
+					}
+				}
+				if (!dialogs.poll(0).isEmpty()) {
+					break;
+				}
+				if (firstLaunch.getCount() == 0) {
+					Thread.sleep(200);
+				} else {
+					firstLaunch.await(Math.min(deadline - System.nanoTime(), TimeUnit.MILLISECONDS.toNanos(300)),
+							TimeUnit.NANOSECONDS);
+				}
 			}
-			return false;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return false;
 		}
+		return firstLaunch.getCount() == 0;
+	}
+
+	private static boolean allCameUp(ILaunchManager manager, List<ILaunch> started) {
+		Set<ILaunch> registered = Set.of(manager.getLaunches());
+		return started.stream().allMatch(launch -> !registered.contains(launch) || launch.getProcesses().length > 0
+				|| launch.getDebugTargets().length > 0);
+	}
+
+	private static JsonObject describeDialogs(JsonObject result, List<LaunchDialogs.Dialog> holding) {
+		if (!holding.isEmpty()) {
+			result.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
+					.put("dialogs", LaunchDialogs.describe(holding)) //$NON-NLS-1$
+					.put("dialogNote", LaunchDialogs.blockedBy(holding)); //$NON-NLS-1$
+		}
+		return result;
 	}
 
 	private static Set<ILaunchConfiguration> configurations(ILaunchManager manager) {

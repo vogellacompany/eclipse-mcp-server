@@ -20,7 +20,7 @@ public final class GetTestResultsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports a test run started through eclipse_run_tests: how many passed, failed, errored and were ignored, and the failing cases with their stack traces and expected and actual values. Passing tests are omitted by default, because the failures are what the question was about. Pass abandon to give up on a run that is still going: only one run may be active at a time, so a run that never reports would otherwise block every later one."; //$NON-NLS-1$
+		return "Reports a test run started through eclipse_run_tests: how many passed, failed, errored and were ignored, and the failing cases with their stack traces and expected and actual values. Passing tests are omitted by default, because the failures are what the question was about. A run whose launch is held by a dialog reports dialogOpen and 'dialogs' with its title, buttons and rows. Pass abandon to give up on a run that is still going: only one run may be active at a time, so a run that never reports would otherwise block every later one."; //$NON-NLS-1$
 	}
 
 	@Override

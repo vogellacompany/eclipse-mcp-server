@@ -47,6 +47,7 @@ import org.eclipse.pde.launching.IPDELauncherConstants;
 import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
+import com.vogella.eclipse.mcp.core.LaunchDialogs;
 import com.vogella.eclipse.mcp.core.LaunchRecording;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -86,7 +87,7 @@ public final class RunTestsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Runs JUnit tests with the IDE's test runner and reports failures with stack trace, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results."; //$NON-NLS-1$
+		return "Runs JUnit tests with the IDE's test runner and reports failures with stack trace, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results. While a dialog keeps the launch from starting, the answer carries dialogOpen and 'dialogs'."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -291,6 +292,7 @@ public final class RunTestsTool implements IMcpTool {
 				// launched in a job: preLaunchCheck alone can outlast wait:false
 				run.launchedAs(launchedAs);
 				boolean debug = args.getBoolean("debug", false); //$NON-NLS-1$
+				run.dialogs(LaunchDialogs.watch());
 				Job.create("MCP test launch " + run.id(), progress -> { //$NON-NLS-1$
 					CompileErrorPrompt.suppress();
 					try {
@@ -310,7 +312,7 @@ public final class RunTestsTool implements IMcpTool {
 
 				if (args.getBoolean("wait", !asPlugin)) { //$NON-NLS-1$
 					try {
-						run.await(args.getInt("timeoutSeconds", 25, 1, 3600)); //$NON-NLS-1$
+						run.awaitUnlessBlocked(args.getInt("timeoutSeconds", 25, 1, 3600)); //$NON-NLS-1$
 					} catch (InterruptedException e) {
 						Thread.currentThread().interrupt();
 					}

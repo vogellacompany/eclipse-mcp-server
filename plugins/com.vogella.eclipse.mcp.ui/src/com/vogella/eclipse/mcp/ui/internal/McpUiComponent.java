@@ -4,6 +4,7 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
 
+import com.vogella.eclipse.mcp.core.LaunchDialogs;
 import com.vogella.eclipse.mcp.core.LogClearedHandlers;
 import com.vogella.eclipse.mcp.core.TracePages;
 import com.vogella.eclipse.mcp.core.UiDispatch;
@@ -29,6 +30,7 @@ public final class McpUiComponent {
 		LogClearedHandlers.set(errorLogRefresh);
 		UiDispatch.set(UiThread.EXECUTOR);
 		TracePages.setOpener(browserOpener);
+		LaunchDialogs.set(DialogContents.PROBE);
 	}
 
 	@Deactivate
@@ -36,6 +38,7 @@ public final class McpUiComponent {
 		LogClearedHandlers.unset(errorLogRefresh);
 		UiDispatch.unset(UiThread.EXECUTOR);
 		TracePages.unsetOpener(browserOpener);
+		LaunchDialogs.unset(DialogContents.PROBE);
 		// a hidden window has no menu to bring it back, so the plug-in going away
 		// must not be the moment the IDE becomes unrecoverable
 		VisibilityTool.restoreIfHidden();
