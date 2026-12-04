@@ -3,13 +3,13 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.pde.internal.SetBreeTool"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.GetBundleInfoTool"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.EditManifestTool"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.AnalyzeDependenciesTool"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.GetTargetPlatformTool"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.SetTargetPlatformTool"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.FindResourcesTool"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.SetBreeTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.GetBundleInfoTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.EditManifestTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.AnalyzeDependenciesTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.GetTargetPlatformTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.SetTargetPlatformTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.pde.internal.FindResourcesTool" toolSet="pde"/>
    </extension>
 
 </plugin>

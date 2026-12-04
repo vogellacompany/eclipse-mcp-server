@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.core.internal.registry.ExtensionRegistry;
 import org.eclipse.core.runtime.ContributorFactoryOSGi;
@@ -74,6 +75,15 @@ class ToolPriorityTest {
 
 		assertTrue(McpToolRegistry.getInstance().findTool("eclipse_list_projects").isPresent());
 		assertEquals(1, McpToolRegistry.getInstance().getTools().stream().filter(t -> NAME.equals(t.getName())).count());
+	}
+
+	@Test
+	void aReplacementThatNamesNoToolSetKeepsThoseOfTheReplacedTool() {
+		contribute("<tool class=\"%s\" toolSet=\"Java, ui\"/><tool class=\"%s\" priority=\"1\"/>".formatted(
+				Plain.class.getName(), Richer.class.getName()));
+
+		assertEquals(Richer.class, tool().getClass());
+		assertEquals(Set.of("java", "ui"), McpToolRegistry.getInstance().getToolSets(NAME));
 	}
 
 	private static IMcpTool tool() {

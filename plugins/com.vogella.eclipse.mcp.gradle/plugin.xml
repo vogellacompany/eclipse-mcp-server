@@ -3,10 +3,10 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.gradle.internal.RefreshGradleProjectTool"/>
-      <tool class="com.vogella.eclipse.mcp.gradle.internal.ListGradleTasksTool"/>
-      <tool class="com.vogella.eclipse.mcp.gradle.internal.RunGradleTasksTool"/>
-      <tool class="com.vogella.eclipse.mcp.gradle.internal.GetGradleRunTool"/>
+      <tool class="com.vogella.eclipse.mcp.gradle.internal.RefreshGradleProjectTool" toolSet="gradle"/>
+      <tool class="com.vogella.eclipse.mcp.gradle.internal.ListGradleTasksTool" toolSet="gradle"/>
+      <tool class="com.vogella.eclipse.mcp.gradle.internal.RunGradleTasksTool" toolSet="gradle"/>
+      <tool class="com.vogella.eclipse.mcp.gradle.internal.GetGradleRunTool" toolSet="gradle"/>
    </extension>
 
 </plugin>

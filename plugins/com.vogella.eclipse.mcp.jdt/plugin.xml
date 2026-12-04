@@ -3,27 +3,27 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindReferencesTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTypeHierarchyTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetSourceTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetOutlineTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.SearchTypesTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.OrganizeImportsTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.FormatTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetClasspathTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetCallHierarchyTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindImplementationsTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RenameTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RunTestsTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.SetJavaVersionTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTestResultsTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.ListDeclarationsTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.DeleteTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RemoveUnusedImportsTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.CleanUpTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetQuickFixesTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.ApplyQuickFixTool"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.HotCodeReplaceTool"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindReferencesTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTypeHierarchyTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetSourceTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetOutlineTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.SearchTypesTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.OrganizeImportsTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.FormatTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetClasspathTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetCallHierarchyTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindImplementationsTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RenameTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RunTestsTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.SetJavaVersionTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTestResultsTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.ListDeclarationsTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.DeleteTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RemoveUnusedImportsTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.CleanUpTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetQuickFixesTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.ApplyQuickFixTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.HotCodeReplaceTool" toolSet="debug,pde"/>
    </extension>
 
 </plugin>

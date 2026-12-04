@@ -59,7 +59,8 @@ A workaround for an Eclipse bug is recorded in `docs/platform-bugs.md` with what
 1. Implement `com.vogella.eclipse.mcp.core.IMcpTool`.
 2. Contribute it through the `com.vogella.eclipse.mcp.core.tools` extension point in the `plugin.xml` of the bundle whose dependencies it needs.
 3. To replace a tool another bundle contributes under the same name, for example with a richer version of it, give the contribution a higher `priority`; the highest wins while both are installed.
-4. Add a test. `McpToolRegistryTest` already checks that every registered tool has a name, a description and an input schema that parses as JSON.
+4. Give it the `toolSet` of its area in the contribution; a tool without one is published even by a server restricted to some tool sets, which is meant for the few every task needs, `eclipse_import_project` and `eclipse_exit` among them because a headless run calls them.
+5. Add a test. `McpToolRegistryTest` already checks that every registered tool has a name, a description and an input schema that parses as JSON.
 
 ## Architecture rules
 
@@ -68,6 +69,7 @@ No reference to the MCP SDK, Jetty or any UI bundle, so tools are written and te
 When a tool outside the UI bundle needs UI integration, core declares a hook and the immediate DS component `McpUiComponent` registers the implementation; the ui bundle has no activator and no `org.eclipse.ui.startup` extension, as `LogClearedHandlers` and `UiDispatch` do.
 A failing handler never turns a completed operation into a failed call.
 Core remains provider-independent and must not depend on basic.
+Tool sets filter what `McpServerService` publishes, never `McpToolRegistry`, and instruction sentences that name a hidden tool are dropped, so keep tools of different sets in separate sentences.
 The server name, version and instructions come from `McpServerDescription`, which reads the `com.vogella.eclipse.mcp.core.server` extension point each time the server starts; `withMissingTools` runs over the composed text, so `eclipse_*` tools named in a product's instructions also get the note on tools that are not installed.
 
 **The server starts through a declarative service, not `org.eclipse.ui.startup`.**

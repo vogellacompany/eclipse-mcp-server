@@ -2,6 +2,8 @@ package com.vogella.eclipse.mcp.ui.internal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.Status;
@@ -36,6 +38,7 @@ import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.preferences.ScopedPreferenceStore;
 import org.osgi.service.prefs.BackingStoreException;
 
+import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.server.McpEndpoint;
 import com.vogella.eclipse.mcp.server.McpPreferences;
 import com.vogella.eclipse.mcp.server.McpServerException;
@@ -55,6 +58,8 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 	private final List<Button> copyButtons = new ArrayList<>();
 
 	private IntegerFieldEditor portField;
+
+	private final List<Button> toolSetButtons = new ArrayList<>();
 
 	private static IPreferenceStore serverPreferences;
 
@@ -126,9 +131,68 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		Control fields = super.createContents(page);
 		fields.setLayoutData(new GridData(SWT.FILL, SWT.BEGINNING, true, false));
 
+		createToolSetGroup(page);
 		createEndpointGroup(page);
 		refresh();
 		return page;
+	}
+
+	private void createToolSetGroup(Composite parent) {
+		Group group = new Group(parent, SWT.NONE);
+		group.setText("Published tool sets");
+		group.setLayout(new GridLayout(5, false));
+		group.setLayoutData(new GridData(SWT.FILL, SWT.BEGINNING, true, false));
+		boolean overridden = System.getProperty(McpPreferences.TOOL_SETS_PROPERTY) != null;
+		SortedSet<String> enabled = McpPreferences.getToolSets();
+		for (String set : McpToolRegistry.declaredToolSets()) {
+			Button button = new Button(group, SWT.CHECK);
+			button.setText(set);
+			button.setData(set);
+			button.setSelection(enabled.isEmpty() || enabled.contains(set));
+			button.setEnabled(!overridden);
+			toolSetButtons.add(button);
+		}
+		Label hint = new Label(group, SWT.WRAP);
+		hint.setText(overridden
+				? "Set by the system property " + McpPreferences.TOOL_SETS_PROPERTY + "."
+				: "Publishing fewer tools costs clients fewer tokens. Problems, builds and the Error Log are always published.");
+		GridData hintLayout = new GridData(SWT.FILL, SWT.BEGINNING, true, false, 5, 1);
+		hintLayout.widthHint = FIELD_WIDTH_HINT;
+		hint.setLayoutData(hintLayout);
+	}
+
+	/** Writes the checked tool sets, keeping enabled ones that no installed tool declares. */
+	private void storeToolSets() {
+		if (toolSetButtons.stream().anyMatch(button -> !button.isEnabled())) {
+			return;
+		}
+		IEclipsePreferences node = InstanceScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
+		if (toolSetButtons.stream().allMatch(Button::getSelection)) {
+			node.remove(McpPreferences.KEY_TOOL_SETS);
+		} else {
+			SortedSet<String> enabled = new TreeSet<>(McpPreferences.getToolSets());
+			enabled.remove(McpPreferences.CORE_TOOL_SET);
+			for (Button button : toolSetButtons) {
+				if (button.getSelection()) {
+					enabled.add((String) button.getData());
+				} else {
+					enabled.remove(button.getData());
+				}
+			}
+			node.put(McpPreferences.KEY_TOOL_SETS,
+					enabled.isEmpty() ? McpPreferences.CORE_TOOL_SET : String.join(",", enabled));
+		}
+		try {
+			node.flush();
+		} catch (BackingStoreException e) {
+			ILog.get().error("Could not save the MCP server tool sets", e);
+		}
+	}
+
+	@Override
+	protected void performDefaults() {
+		toolSetButtons.stream().filter(Button::isEnabled).forEach(button -> button.setSelection(true));
+		super.performDefaults();
 	}
 
 	private void createEndpointGroup(Composite parent) {
@@ -223,6 +287,7 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 	@Override
 	public boolean performOk() {
 		boolean result = super.performOk();
+		storeToolSets();
 		reconcile(McpPreferences.isEnabled());
 		return result;
 	}

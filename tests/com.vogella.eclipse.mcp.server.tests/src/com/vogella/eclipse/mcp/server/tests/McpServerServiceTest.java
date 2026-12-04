@@ -214,6 +214,30 @@ class McpServerServiceTest {
 	}
 
 	@Test
+	void publishesOnlyTheEnabledToolSets() throws Exception {
+		McpServerService service = McpServerService.getInstance();
+		try {
+			service.stop();
+			System.setProperty(McpPreferences.TOOL_SETS_PROPERTY, "java");
+			service.start();
+			try (McpSyncClient client = connect()) {
+				String instructions = client.initialize().instructions();
+				List<String> served = client.listTools().tools().stream().map(Tool::name).toList();
+
+				assertTrue(served.contains("eclipse_find_references"), served.toString());
+				assertTrue(served.contains("eclipse_get_problems"), "A tool in no set is always published");
+				assertFalse(served.contains("eclipse_run_command"), served.toString());
+				assertFalse(instructions.contains("eclipse_substitute_bundle"), instructions);
+				assertTrue(instructions.contains("restricted to the tool sets java"), instructions);
+			}
+		} finally {
+			System.clearProperty(McpPreferences.TOOL_SETS_PROPERTY);
+			service.stop();
+			service.start();
+		}
+	}
+
+	@Test
 	void listensOnTheConfiguredLoopbackPort() {
 		assertTrue(McpServerService.getInstance().isRunning());
 		assertEquals(testPort, McpServerService.getInstance().getPort());

@@ -37,6 +37,16 @@ class McpToolRegistryTest {
 	}
 
 	@Test
+	void theToolsAHeadlessRunNeedsAreInNoToolSet() {
+		McpToolRegistry registry = McpToolRegistry.getInstance();
+		for (String name : List.of("eclipse_import_project", "eclipse_exit", "eclipse_get_problems", "eclipse_build")) {
+			assertTrue(registry.findTool(name).isPresent(), name);
+			assertEquals(Set.of(), registry.getToolSets(name), name);
+		}
+		assertEquals(Set.of("java"), registry.getToolSets("eclipse_find_references"));
+	}
+
+	@Test
 	void toolNamesAreUnique() {
 		List<String> names = McpToolRegistry.getInstance().getTools().stream().map(IMcpTool::getName).toList();
 		assertEquals(names.size(), names.stream().distinct().count(), "Duplicate tool names in " + names);

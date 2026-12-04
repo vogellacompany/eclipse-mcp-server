@@ -1,6 +1,10 @@
 package com.vogella.eclipse.mcp.server;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import org.eclipse.core.runtime.Platform;
 
@@ -22,6 +26,17 @@ public final class McpPreferences {
 
 	/** How long a tool waits for a busy UI thread before withdrawing its request; read by {@code CallBudget.uiWaitSeconds}. */
 	public static final String KEY_UI_WAIT_SECONDS = CallBudget.UI_WAIT_KEY;
+
+	/** The tool sets to publish, comma separated; empty or {@value #ALL_TOOL_SETS} publishes every tool. */
+	public static final String KEY_TOOL_SETS = "toolSets"; //$NON-NLS-1$
+
+	/** The system property that overrides {@link #KEY_TOOL_SETS}. */
+	public static final String TOOL_SETS_PROPERTY = "com.vogella.eclipse.mcp.server.toolSets"; //$NON-NLS-1$
+
+	public static final String ALL_TOOL_SETS = "all"; //$NON-NLS-1$
+
+	/** Names no set of its own: selecting only this publishes just the tools that are in no set. */
+	public static final String CORE_TOOL_SET = "core"; //$NON-NLS-1$
 
 	/** A process that listens on a socket and answers questions about the user's code must be opt-in. */
 	public static final boolean DEFAULT_ENABLED = false;
@@ -48,6 +63,20 @@ public final class McpPreferences {
 
 	public static int getPort() {
 		return Platform.getPreferencesService().getInt(QUALIFIER, KEY_PORT, DEFAULT_PORT, null);
+	}
+
+	/** The enabled tool sets, empty when every tool is published. */
+	public static SortedSet<String> getToolSets() {
+		String value = System.getProperty(TOOL_SETS_PROPERTY);
+		if (value == null || value.isBlank()) {
+			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_TOOL_SETS, "", null); //$NON-NLS-1$
+		}
+		SortedSet<String> sets = new TreeSet<>(Arrays.stream(value.split(",")) //$NON-NLS-1$
+				.map(set -> set.strip().toLowerCase(Locale.ROOT)).filter(set -> !set.isEmpty()).toList());
+		if (sets.contains(ALL_TOOL_SETS)) {
+			sets.clear();
+		}
+		return sets;
 	}
 
 	/** How long a single tool call may run before the server abandons it. */

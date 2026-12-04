@@ -18,13 +18,19 @@ public final class ToolReferences {
 	public static Set<String> missing(Collection<String> installed, Collection<String> texts) {
 		Set<String> missing = new TreeSet<>();
 		for (String text : texts) {
-			Matcher matcher = TOOL_NAME.matcher(text);
-			while (matcher.find()) {
-				if (!installed.contains(matcher.group())) {
-					missing.add(matcher.group());
-				}
-			}
+			missing.addAll(named(text));
 		}
+		missing.removeAll(installed);
 		return missing;
+	}
+
+	/** The tool names in {@code text}, sorted. */
+	public static Set<String> named(String text) {
+		Set<String> named = new TreeSet<>();
+		Matcher matcher = TOOL_NAME.matcher(text);
+		while (matcher.find()) {
+			named.add(matcher.group());
+		}
+		return named;
 	}
 }

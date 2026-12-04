@@ -1,12 +1,17 @@
 package com.vogella.eclipse.mcp.core;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IConfigurationElement;
@@ -26,9 +31,13 @@ public final class McpToolRegistry {
 
 	private static final String ATTRIBUTE_PRIORITY = "priority"; //$NON-NLS-1$
 
+	private static final String ATTRIBUTE_TOOL_SET = "toolSet"; //$NON-NLS-1$
+
 	private static final McpToolRegistry INSTANCE = new McpToolRegistry();
 
 	private Map<String, IMcpTool> tools;
+
+	private final Map<String, Set<String>> toolSets = new HashMap<>();
 
 	private McpToolRegistry() {
 	}
@@ -46,6 +55,24 @@ public final class McpToolRegistry {
 		return Optional.ofNullable(load().get(name));
 	}
 
+	/** The tool sets the named tool belongs to, empty for a tool that is in none. */
+	public synchronized Set<String> getToolSets(String name) {
+		load();
+		return toolSets.getOrDefault(name, Set.of());
+	}
+
+	/** Every tool set a contribution names, read without creating any tool. */
+	public static SortedSet<String> declaredToolSets() {
+		SortedSet<String> declared = new TreeSet<>();
+		IExtensionRegistry registry = Platform.getExtensionRegistry();
+		if (registry != null) {
+			for (IConfigurationElement element : registry.getConfigurationElementsFor(EXTENSION_POINT_ID)) {
+				declared.addAll(toolSetsOf(element));
+			}
+		}
+		return declared;
+	}
+
 	/** Drops the cached tools so that the next access reads the extension registry again. */
 	public synchronized void reset() {
 		tools = null;
@@ -57,6 +84,8 @@ public final class McpToolRegistry {
 		}
 		Map<String, IMcpTool> discovered = new TreeMap<>();
 		Map<String, Integer> priorities = new HashMap<>();
+		Map<String, Integer> toolSetPriorities = new HashMap<>();
+		toolSets.clear();
 		IExtensionRegistry registry = Platform.getExtensionRegistry();
 		if (registry == null) {
 			ILog.get().warn("No extension registry available, no MCP tools contributed"); //$NON-NLS-1$
@@ -77,6 +106,12 @@ public final class McpToolRegistry {
 					continue;
 				}
 				int priority = priorityOf(element);
+				Set<String> sets = toolSetsOf(element);
+				// from the highest priority that names any, so a replacement stays where the replaced tool was
+				if (!sets.isEmpty() && priority > toolSetPriorities.getOrDefault(name, Integer.MIN_VALUE)) {
+					toolSets.put(name, sets);
+					toolSetPriorities.put(name, Integer.valueOf(priority));
+				}
 				Integer previous = priorities.get(name);
 				if (previous == null || priority > previous.intValue()) {
 					IMcpTool replaced = discovered.put(name, tool);
@@ -98,6 +133,14 @@ public final class McpToolRegistry {
 		}
 		tools = discovered;
 		return tools;
+	}
+
+	private static Set<String> toolSetsOf(IConfigurationElement element) {
+		String value = element.getAttribute(ATTRIBUTE_TOOL_SET);
+		if (value == null) {
+			return Set.of();
+		}
+		return Set.copyOf(Arrays.stream(value.split(",")).map(set -> set.strip().toLowerCase(Locale.ROOT)).filter(set -> !set.isEmpty()).toList()); //$NON-NLS-1$
 	}
 
 	/** The priority a contribution declares, 0 when it declares none or one that is not a number. */
