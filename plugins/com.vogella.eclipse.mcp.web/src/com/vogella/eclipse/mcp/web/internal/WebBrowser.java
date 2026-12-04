@@ -133,7 +133,10 @@ final class WebBrowser {
 			}
 		}
 		// the new page first, so a request that fails leaves the page that worked open
-		WebBrowser started = connectUrl == null ? launch(browserPath, headless, scale == null ? 1 : scale.doubleValue()) : connect(connectUrl);
+		// a restart for another mode or scale keeps the executable, which may not be one that is found by itself
+		String path = browserPath == null && open != null && open.process != null ? open.executable.toString()
+				: browserPath;
+		WebBrowser started = connectUrl == null ? launch(path, headless, scale == null ? 1 : scale.doubleValue()) : connect(connectUrl);
 		if (open != null) {
 			open.dispose();
 		}
