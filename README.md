@@ -201,6 +201,7 @@ Tools marked ✎ change something; the rest are read-only.
 |---|---|
 | `eclipse_get_git_status` | Repository state through EGit |
 | ✎ `eclipse_add_git_repository`, `eclipse_checkout`, `eclipse_fetch_pull_request` | Register a repository, switch branches, fetch a GitHub pull request |
+| ✎ `eclipse_pull`, `eclipse_reset` | Fetch and fast-forward one or all registered repositories, reset a branch |
 | ✎ `eclipse_revert_files` | Revert files to HEAD, keeping the discarded content in local history |
 
 **Gradle**
