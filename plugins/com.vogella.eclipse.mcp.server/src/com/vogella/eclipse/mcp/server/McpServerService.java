@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -29,6 +30,7 @@ import org.osgi.framework.FrameworkUtil;
 import com.vogella.eclipse.mcp.core.ClientSessions;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpServerDescription;
+import com.vogella.eclipse.mcp.core.McpSkill;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.TracePages;
 import com.vogella.eclipse.mcp.server.internal.ActiveSessions;
@@ -41,7 +43,10 @@ import com.vogella.eclipse.mcp.server.internal.McpToolAdapter;
 import com.vogella.eclipse.mcp.server.internal.PendingRequestManager;
 import com.vogella.eclipse.mcp.server.internal.ProtocolRouter;
 import com.vogella.eclipse.mcp.server.internal.ReadyGate;
+import com.vogella.eclipse.mcp.server.internal.SkillCatalog;
+import com.vogella.eclipse.mcp.server.internal.SkillsFeature;
 import com.vogella.eclipse.mcp.server.internal.StatelessTools;
+import com.vogella.eclipse.mcp.server.internal.TasksFeature;
 import com.vogella.eclipse.mcp.server.internal.ToolReferences;
 import com.vogella.eclipse.mcp.server.internal.ToolSelection;
 import com.vogella.eclipse.mcp.server.internal.TracePageStore;
@@ -52,6 +57,7 @@ import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapperSupplier;
 import io.modelcontextprotocol.modern.McpSchema.CacheScope;
 import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.server.feature.ResourcesFeature;
 import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
 import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
 import io.modelcontextprotocol.server.McpServer;
@@ -92,6 +98,14 @@ public final class McpServerService {
 	/** The system property that enables best-effort reuse of an OS-assigned port. */
 	public static final String EPHEMERAL_PORT_PROPERTY = "com.vogella.eclipse.mcp.server.ephemeralPort"; //$NON-NLS-1$
 
+	/**
+	 * The system property that sets after how many milliseconds a tool call from a client that
+	 * declares the Tasks extension is answered with a task instead of its result.
+	 */
+	public static final String TASK_AFTER_PROPERTY = "com.vogella.eclipse.mcp.server.taskAfterMillis"; //$NON-NLS-1$
+
+	private static final long DEFAULT_TASK_AFTER_MILLIS = 5_000;
+
 	/** How long a request waits for the tools to load, kept below the 30 seconds Claude Code gives a connection. */
 	private static final long READY_WAIT_MILLIS = 25_000;
 
@@ -114,6 +128,10 @@ public final class McpServerService {
 	private io.modelcontextprotocol.modern.server.McpServer statelessServer;
 
 	private PendingRequestManager statelessRequests;
+
+	private TasksFeature tasks;
+
+	private int skillCount;
 
 	private HttpServletMcpTransport statelessTransport;
 
@@ -394,11 +412,22 @@ public final class McpServerService {
 					.jsonSchemaValidator(schemaValidator).tools(specifications).build();
 			StatelessTools statelessTools = new StatelessTools(tools.stream()
 					.map(tool -> McpToolAdapter.toStatelessTool(tool, jsonMapper, toolExecutor)).toList());
-			statelessServer = io.modelcontextprotocol.modern.server.McpServer.builder()
+			tasks = new TasksFeature(
+					ToolsFeature.ofSync(statelessTools, jsonMapper, schemaValidator, 0L, CacheScope.PRIVATE),
+					jsonMapper, Duration.ofMillis(Long.getLong(TASK_AFTER_PROPERTY, DEFAULT_TASK_AFTER_MILLIS)));
+			var stateless = io.modelcontextprotocol.modern.server.McpServer.builder()
 					.serverInfo(new Implementation(description.name(), null, description.version(), null, null, null))
 					.instructions(instructions).supportedVersions(STATELESS_VERSIONS).jsonMapper(jsonMapper)
-					.feature(ToolsFeature.ofSync(statelessTools, jsonMapper, schemaValidator, 0L, CacheScope.PRIVATE))
-					.build();
+					.feature(tasks);
+			// the Skills extension is 2026-07-28 only, so the session server has no skills
+			SkillCatalog skillCatalog = SkillCatalog.of(McpSkill.read(), tools.stream().map(IMcpTool::getName).toList());
+			skillCount = skillCatalog.skills().size();
+			if (!skillCatalog.isEmpty()) {
+				SkillsFeature skills = new SkillsFeature(skillCatalog);
+				stateless.feature(skills)
+						.feature(ResourcesFeature.ofSync(skills.resources(), jsonMapper, 0L, CacheScope.PRIVATE));
+			}
+			statelessServer = stateless.build();
 			statelessRequests.set(statelessServer);
 			runningPort = listeningPort;
 			portEphemeral = ephemeralPort;
@@ -418,8 +447,10 @@ public final class McpServerService {
 		}
 		lastError = null;
 		readyGate.open();
-		ILog.get().info("MCP server listening on %s with %d tool(s)%s".formatted(endpoint.url(), specifications.size(), //$NON-NLS-1$
-				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		ILog.get().info("MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(), //$NON-NLS-1$
+				specifications.size(),
+				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				Integer.valueOf(skillCount)));
 	}
 
 	/** Stops the server and removes the discovery file. Does nothing when it is not running. */
@@ -521,6 +552,11 @@ public final class McpServerService {
 			statelessServer.closeGracefully();
 			statelessServer = null;
 		}
+		if (tasks != null) {
+			tasks.close();
+			tasks = null;
+		}
+		skillCount = 0;
 		if (jetty != null) {
 			try {
 				jetty.stop();

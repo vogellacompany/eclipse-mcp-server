@@ -148,6 +148,8 @@ public final class McpToolAdapter {
 									: " %d calls are now abandoned and still running in this IDE; they hold locks that block builds and refreshes, so a restart is worth considering." //$NON-NLS-1$
 											.formatted(Integer.valueOf(abandoned))));
 		} catch (InterruptedException e) {
+			// a cancelled task interrupts its call, which has to stop a cooperative tool as a timeout does
+			monitor.setCanceled(true);
 			pending.cancel(true);
 			Thread.currentThread().interrupt();
 			return McpToolResult.error("The call to '%s' was interrupted.".formatted(tool.getName())); //$NON-NLS-1$

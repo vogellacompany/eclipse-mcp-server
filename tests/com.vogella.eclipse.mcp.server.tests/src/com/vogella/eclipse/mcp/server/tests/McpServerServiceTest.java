@@ -843,6 +843,118 @@ class McpServerServiceTest {
 		};
 	}
 
+	@Test
+	void advertisesTheSkillsAndTasksExtensionsOnDiscover() throws Exception {
+		var extensions = connectStateless("stateless-probe").discover().capabilities().extensions();
+
+		assertNotNull(extensions, "no extensions advertised");
+		assertTrue(extensions.containsKey("io.modelcontextprotocol/skills"), extensions.toString());
+		assertTrue(extensions.containsKey("io.modelcontextprotocol/tasks"), extensions.toString());
+	}
+
+	@Test
+	void listsOnlySkillsWhoseToolsArePublishedAndServesTheirFiles() throws Exception {
+		Map<?, ?> listed = (Map<?, ?>) statelessCall("skills/list", null, "{}", false).get("result");
+		List<?> skills = (List<?>) listed.get("skills");
+		List<?> names = skills.stream().map(skill -> ((Map<?, ?>) ((Map<?, ?>) skill).get("frontmatter")).get("name"))
+				.toList();
+		// the platform-change skill names eclipse_restart, which the ui bundle of this test runtime lacks
+		assertTrue(names.contains("eclipse-java-fix-loop"), names.toString());
+		assertFalse(names.contains("eclipse-platform-change"), names.toString());
+		assertEquals("complete", listed.get("resultType"));
+		assertNotNull(listed.get("ttlMs"));
+
+		String uri = "skill://eclipse-java-fix-loop/SKILL.md";
+		Map<?, ?> entry = (Map<?, ?>) ((Map<?, ?>) statelessCall("skills/get", null,
+				"{\"uri\":\"%s\"}".formatted(uri), false).get("result")).get("skill");
+		Map<?, ?> file = (Map<?, ?>) ((List<?>) entry.get("resources")).get(0);
+		assertEquals(uri, file.get("uri"));
+
+		var read = connectStateless("stateless-probe").resource(uri).read();
+		String text = ((io.modelcontextprotocol.modern.McpSchema.TextResourceContents) read.contents().get(0)).text();
+		byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+		assertEquals(((Number) file.get("size")).longValue(), bytes.length);
+		assertEquals(file.get("digest"), "sha256:" + java.util.HexFormat.of()
+				.formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
+		assertTrue(text.startsWith("---\nname: eclipse-java-fix-loop\n"), text);
+
+		Map<?, ?> unknown = (Map<?, ?>) statelessCall("skills/get", null, "{\"uri\":\"skill://nope/SKILL.md\"}", false)
+				.get("error");
+		assertEquals(-32602, ((Number) unknown.get("code")).intValue());
+	}
+
+	@Test
+	void answersALongCallWithATaskTheClientPollsToItsResult() throws Exception {
+		McpServerService service = McpServerService.getInstance();
+		service.stop();
+		System.setProperty(McpServerService.TASK_AFTER_PROPERTY, "0");
+		try {
+			service.start();
+			String params = "{\"name\":\"eclipse_get_problems\",\"arguments\":{\"project\":\"%s\"}}".formatted(PROJECT);
+
+			Map<?, ?> created = (Map<?, ?>) statelessCall("tools/call", "eclipse_get_problems", params, true)
+					.get("result");
+			assertEquals("task", created.get("resultType"), created.toString());
+			assertEquals("working", created.get("status"));
+			String taskId = (String) created.get("taskId");
+
+			Map<?, ?> task = created;
+			long deadline = System.nanoTime() + 30_000_000_000L;
+			while ("working".equals(task.get("status")) && System.nanoTime() < deadline) {
+				Thread.sleep(100);
+				task = (Map<?, ?>) statelessCall("tasks/get", null, "{\"taskId\":\"%s\"}".formatted(taskId), true)
+						.get("result");
+				assertEquals("complete", task.get("resultType"));
+			}
+			assertEquals("completed", task.get("status"), task.toString());
+			Map<?, ?> result = (Map<?, ?>) task.get("result");
+			assertNotEquals(Boolean.TRUE, result.get("isError"), result.toString());
+			assertFalse(((List<?>) result.get("content")).isEmpty());
+
+			Map<?, ?> undeclared = (Map<?, ?>) statelessCall("tasks/get", null,
+					"{\"taskId\":\"%s\"}".formatted(taskId), false).get("error");
+			assertEquals(-32021, ((Number) undeclared.get("code")).intValue());
+			Map<?, ?> unknown = (Map<?, ?>) statelessCall("tasks/get", null, "{\"taskId\":\"no-such-task\"}", true)
+					.get("error");
+			assertEquals(-32602, ((Number) unknown.get("code")).intValue());
+
+			Map<?, ?> direct = (Map<?, ?>) statelessCall("tools/call", "eclipse_get_problems", params, false)
+					.get("result");
+			assertEquals("complete", direct.get("resultType"), "a client without the extension gets the result itself");
+		} finally {
+			System.clearProperty(McpServerService.TASK_AFTER_PROPERTY);
+			service.stop();
+			service.start();
+		}
+	}
+
+	/**
+	 * Sends one request of the 2026-07-28 revision by hand, for the methods the SDK's client
+	 * does not know, and answers the JSON-RPC response.
+	 */
+	private static Map<?, ?> statelessCall(String method, String name, String params, boolean declareTasks)
+			throws Exception {
+		String capabilities = declareTasks ? "{\"extensions\":{\"io.modelcontextprotocol/tasks\":{}}}" : "{}";
+		String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"%s\",\"io.modelcontextprotocol/clientCapabilities\":%s}"
+				.formatted(STATELESS_VERSION, capabilities);
+		String body = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"%s\",\"params\":%s}".formatted(method,
+				params.equals("{}") ? "{" + meta + "}" : params.substring(0, params.length() - 1) + "," + meta + "}");
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(endpoint().url()))
+				.header("Authorization", "Bearer " + endpoint().token()).header("Content-Type", "application/json")
+				.header("Accept", "application/json, text/event-stream").header("Mcp-Method", method)
+				.header("MCP-Protocol-Version", STATELESS_VERSION).POST(HttpRequest.BodyPublishers.ofString(body));
+		if (name != null) {
+			request.header("Mcp-Name", name);
+		}
+		try (HttpClient client = HttpClient.newHttpClient()) {
+			String answer = client.send(request.build(), HttpResponse.BodyHandlers.ofString()).body();
+			String json = answer.strip().startsWith("{") ? answer
+					: answer.lines().filter(line -> line.startsWith("data:")).map(line -> line.substring(5).strip())
+							.reduce((first, last) -> last).orElse(answer);
+			return (Map<?, ?>) com.vogella.eclipse.mcp.core.json.Json.parse(json);
+		}
+	}
+
 	private static McpSyncClient connect() {
 		HttpClientStreamableHttpTransport transport = HttpClientStreamableHttpTransport
 				.builder("http://127.0.0.1:%d".formatted(McpServerService.getInstance().getPort())).endpoint("/mcp")
