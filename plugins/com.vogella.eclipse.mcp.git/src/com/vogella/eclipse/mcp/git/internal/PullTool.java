@@ -61,7 +61,7 @@ public final class PullTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Brings the main (or master, or given) branch of one repository, or of all repositories registered with EGit, up to date with its remote: a fetch followed by a FAST-FORWARD ONLY update. CHANGES THE REPOSITORIES AND, WHERE THAT BRANCH IS CHECKED OUT OR checkout IS SET, THE WORKING TREE, and runs as a DRY RUN unless dryRun is set to false; the dry run asks the remote but fetches nothing. Nothing is ever merged, rebased, discarded or pushed: a diverged or ahead branch, a working tree with uncommitted changes to tracked files that would have to change, and a branch checked out in another worktree are skipped and reported per repository. It goes through EGit, so the affected projects refresh, and no dialog is opened: only credentials from an SSH agent, an SSH key without passphrase or .netrc are used, and a repository needing more fails. A run that outlasts the wait answers with a runId; call again with that runId to read the rest. Needs EGit installed."; //$NON-NLS-1$
+		return "Fetches and FAST-FORWARDS the default or given branch of one or all EGit repositories. CHANGES THE REPOSITORIES AND POSSIBLY THE WORKING TREE; DRY RUN unless dryRun is false. Never merges, rebases, discards or pushes; repositories that cannot be fast-forwarded are skipped and reported. Credentials only from SSH agent, passphrase-less key or .netrc. A long run answers with a runId."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -72,13 +72,13 @@ public final class PullTool implements IMcpTool {
 				  "properties": {
 				    "all":            {"type":"boolean","default":false,"description":"Update every repository registered with EGit."},
 				    "project":        {"type":"string","description":"Project whose repository to update."},
-				    "directory":      {"type":"string","description":"Working tree or .git directory of the repository to update."},
-				    "remote":         {"type":"string","default":"origin","description":"Remote to update from. A repository with a single remote uses that one when this is left out."},
-				    "branch":         {"type":"string","description":"Branch to update. Defaults to the remote's default branch, else main, else master."},
-				    "checkout":       {"type":"boolean","default":false,"description":"Also switch the working tree to the branch."},
-				    "dryRun":         {"type":"boolean","default":true,"description":"Report what would happen without fetching or changing anything."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":0,"description":"How long to wait before answering with a runId."},
-				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Most repositories listed; total counts all of them."},
+				    "directory":      {"type":"string","description":"Working tree or .git directory."},
+				    "remote":         {"type":"string","default":"origin","description":"A single remote is used when omitted."},
+				    "branch":         {"type":"string","description":"Defaults to the remote's default branch, else main or master."},
+				    "checkout":       {"type":"boolean","default":false,"description":"Also switch to the branch."},
+				    "dryRun":         {"type":"boolean","default":true},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":0,"description":"Wait before answering with a runId."},
+				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Repositories listed."},
 				    "runId":          {"type":"string","description":"Read an earlier run instead of starting one."},
 				    "cancel":         {"type":"boolean","default":false,"description":"With runId, cancel that run."}
 				  },

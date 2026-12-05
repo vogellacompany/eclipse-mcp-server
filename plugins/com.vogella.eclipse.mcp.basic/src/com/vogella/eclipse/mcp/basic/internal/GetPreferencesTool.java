@@ -39,7 +39,7 @@ public final class GetPreferencesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads Eclipse preferences for a qualifier, for example org.eclipse.jdt.core or org.eclipse.core.resources, and reports which scope each value comes from. Use it to find out what has actually been customized in this workspace or project, for instance whether auto-build is off (org.eclipse.core.resources, key description.autobuilding)."; //$NON-NLS-1$
+		return "Reads the preferences of a qualifier and the scope each value comes from."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -48,12 +48,12 @@ public final class GetPreferencesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "qualifier":       {"type":"string","description":"Preference qualifier, usually a bundle symbolic name such as org.eclipse.jdt.core."},
-				    "key":             {"type":"string","description":"Exact preference key. Omit to list the keys of the qualifier."},
-				    "keyPattern":      {"type":"string","description":"Glob over keys for discovery, '*' and '?' allowed, case insensitive."},
-				    "scope":           {"type":"string","enum":["instance","project","configuration","default","all"],"default":"instance","description":"Only list keys that are set in this scope. 'all' lists keys set in any scope."},
-				    "project":         {"type":"string","description":"Project name, required for the project scope."},
-				    "includeDefaults": {"type":"boolean","default":false,"description":"Also list keys that are only set in the default scope. The default value of a listed key is always reported, whatever this is set to."},
+				    "qualifier":       {"type":"string","description":"Usually a bundle symbolic name, such as org.eclipse.jdt.core."},
+				    "key":             {"type":"string","description":"Exact key. Omit to list keys."},
+				    "keyPattern":      {"type":"string","description":"Glob over keys, '*' and '?', case insensitive."},
+				    "scope":           {"type":"string","enum":["instance","project","configuration","default","all"],"default":"instance","description":"Only list keys set in this scope."},
+				    "project":         {"type":"string","description":"Required for project scope."},
+				    "includeDefaults": {"type":"boolean","default":false,"description":"Also list keys set only in the default scope."},
 				    "maxResults":      {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "required": ["qualifier"],

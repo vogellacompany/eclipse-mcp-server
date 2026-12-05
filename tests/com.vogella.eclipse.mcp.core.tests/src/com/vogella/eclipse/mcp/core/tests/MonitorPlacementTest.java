@@ -62,7 +62,7 @@ class MonitorPlacementTest {
 
 		String result = MonitorPlacement.move(this::onThisThread, shell, 99, null, null, null, null, null).toString();
 
-		assertTrue(result.contains("\"changed\": false"), result);
+		assertTrue(result.contains("\"changed\":false"), result);
 		assertTrue(result.contains("No monitor 99"), result);
 		assertEquals(before, shell.getBounds());
 	}
@@ -71,9 +71,9 @@ class MonitorPlacementTest {
 	void theShellLandsOnTheMonitorItIsAlreadyOn() {
 		String result = MonitorPlacement.move(this::onThisThread, shell, 0, null, null, null, null, null).toString();
 
-		assertTrue(result.contains("\"onRequestedMonitor\": true"), result);
-		assertTrue(result.contains("\"placement\": \"bounds\""), result);
-		assertTrue(result.contains("\"monitor\": 0"), result);
+		assertTrue(result.contains("\"onRequestedMonitor\":true"), result);
+		assertTrue(result.contains("\"placement\":\"bounds\""), result);
+		assertTrue(result.contains("\"monitor\":0"), result);
 	}
 
 	@Test

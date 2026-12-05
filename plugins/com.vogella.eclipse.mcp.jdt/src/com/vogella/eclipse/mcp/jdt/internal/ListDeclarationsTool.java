@@ -59,7 +59,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Enumerates the types, methods or fields a project declares in its own source, or reports on a list of types you already have through typeNames, and cross-checks each one against the places an Eclipse runtime instantiates a class by name. This is the candidate generation step of a dead code sweep; eclipse_find_references is the confirm step, and neither replaces the other. Binary types are never listed, so a class that exists a dozen times over inside built jars appears once, as source. registryStatus is THREE valued and the distinction matters: 'dead' means only that no registry position this tool understands names it, never that deleting it is safe; 'live-via-registry' means not provably dead, not that anything still uses it, since an extension can be contributed to a point nobody reads; 'undecidable' means something names it in a position that cannot be judged. Extension attributes are resolved through the extension point's .exsd schema, so only attributes the schema declares java-typed count, and a class name in a comment or a changelog counts for nothing. It also answers which declarations are deprecated, semantically rather than by text search: the @Deprecated annotation and the @deprecated Javadoc tag are reported separately, because they routinely disagree. An annotation added in a later bulk sweep dates the deprecation to the sweep and not to the deprecation, and a tag without an annotation raises no warning at any call site. For deprecated USAGES ask eclipse_get_problems with a messageFilter instead, which is the compiler's own answer and resolves inheritance and binary types."; //$NON-NLS-1$
+		return "Lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' (no known registry names it, not proof it is safe to delete), 'live-via-registry' (not provably dead) or 'undecidable'. Use for dead code candidates. Confirm them with eclipse_find_references."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -68,17 +68,17 @@ public final class ListDeclarationsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":    {"type":"string","description":"Project to enumerate. Omit both this and 'projects' for every open Java project, which walks the whole workspace and is rarely what you want."},
-				    "projects":   {"type":"array","items":{"type":"string"},"description":"Several projects. Use instead of 'project'."},
-				    "typeNames":  {"type":"array","items":{"type":"string"},"description":"Report only these fully qualified types, resolved directly instead of by walking a project. Use this when you already have candidates and want the registry and API verdict for each."},
+				    "project":    {"type":"string","description":"Omit this and 'projects' for all Java projects."},
+				    "projects":   {"type":"array","items":{"type":"string"}},
+				    "typeNames":  {"type":"array","items":{"type":"string"},"description":"Report only these qualified types."},
 				    "kinds":      {"type":"array","items":{"type":"string","enum":["types","methods","fields"]},"default":["types"]},
-				    "visibility": {"type":"array","items":{"type":"string","enum":["public","protected","package","private"]},"description":"Report only these. Omit for all."},
-				    "status":     {"type":"string","enum":["dead","live-via-registry","undecidable","all"],"default":"all","description":"Report only declarations with this verdict."},
-				    "deprecated": {"type":"string","enum":["all","yes","no","forRemoval","annotationOnly","javadocOnly"],"default":"all","description":"Filter by deprecation. 'yes' is either mark, 'forRemoval' only @Deprecated(forRemoval=true). 'annotationOnly' and 'javadocOnly' find the two marks disagreeing, which is what dates a deprecation wrongly."},
-				    "includeTest":{"type":"boolean","default":false,"description":"Include source folders the build path marks as test."},
-				    "includeReflection":{"type":"boolean","default":true,"description":"Scan source for Class.forName and loadClass. A literal name counts as a registry position; a name built at runtime makes every dead verdict in that project provisional, which is reported either way."},
+				    "visibility": {"type":"array","items":{"type":"string","enum":["public","protected","package","private"]},"description":"Omit for all."},
+				    "status":     {"type":"string","enum":["dead","live-via-registry","undecidable","all"],"default":"all","description":"Filter by registryStatus."},
+				    "deprecated": {"type":"string","enum":["all","yes","no","forRemoval","annotationOnly","javadocOnly"],"default":"all","description":"'yes' is annotation or Javadoc tag; 'annotationOnly'/'javadocOnly' find mismatches."},
+				    "includeTest":{"type":"boolean","default":false,"description":"Include test source folders."},
+				    "includeReflection":{"type":"boolean","default":true,"description":"Count Class.forName and loadClass literals as registry positions."},
 				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000},
-				    """ + JavaModelSupport.refreshProperty("Read changes made outside the IDE into the whole workspace first, whatever projects are named, because the registry evidence comes from every project's plugin.xml, manifest, OSGI-INF and application models.") + """
+				    """ + JavaModelSupport.refreshProperty("Refresh external file changes in the whole workspace first.") + """
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

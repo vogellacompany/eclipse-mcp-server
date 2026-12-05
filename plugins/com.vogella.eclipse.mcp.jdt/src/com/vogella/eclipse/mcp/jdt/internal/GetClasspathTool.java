@@ -36,7 +36,7 @@ public final class GetClasspathTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports the build path of a Java project as JDT resolved it: containers expanded to the jars behind them, the JRE actually bound to the JRE container, source and output folders, access rules, and which raw entry each resolved entry came from. Reading .classpath does not answer this. A JavaSE-1.8 container says nothing about which JDK the IDE bound to it, and that binding is what decides whether a --release compile works."; //$NON-NLS-1$
+		return "Reports a Java project's resolved build path: jars, bound JRE, source and output folders, access rules."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -46,8 +46,8 @@ public final class GetClasspathTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["project"],
 				  "properties": {
-				    "project":    {"type":"string","description":"Project name."},
-				    "resolved":   {"type":"boolean","default":true,"description":"Expand containers and variables. With false, only the raw entries of .classpath are reported."},
+				    "project":    {"type":"string"},
+				    "resolved":   {"type":"boolean","default":true,"description":"False reports only the raw .classpath entries."},
 				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000}
 				  },
 				  "additionalProperties": false

@@ -167,7 +167,7 @@ public final class SelectionTools {
 
 		@Override
 		public String getDescription() {
-			return "Reports the workbench selection as the handler framework sees it, which is what command enablement is decided from, and the part it came from. Changes nothing. TWO SELECTIONS ARE REPORTED ON PURPOSE: handlerSelection is the ACTIVE_CURRENT_SELECTION variable of the evaluation context, which is what an enabledWhen expression is tested against, and serviceSelection is what the active page's selection service holds. They disagree whenever a part has not published its selection into the context yet, and an enablement question answered from the wrong one is answered wrongly. Each element carries its class, label, whether it adapts to IResource, and the resource's path, project and accessibility, since most enablement expressions test exactly those. Use eclipse_set_selection to put a selection in place first."; //$NON-NLS-1$
+			return "Reports the workbench selection and its part: handlerSelection (what command enablement tests) and serviceSelection (the page's selection service), which can differ. Read only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -198,7 +198,7 @@ public final class SelectionTools {
 
 		@Override
 		public String getDescription() {
-			return "Sets the selection of a view or editor through its own selection provider, the way clicking rows would, so a command's enablement can then be asked for that selection with eclipse_run_workbench_command. CHANGES WHAT IS SELECTED IN THE IDE, which is visible to whoever is at it, and the previous selection is reported so it can be put back. A part whose provider only relays its viewer, the e4 model editor among them, gets its row paths selected on the Tree or Table, and an empty array cleared on its Tree, the way a click does, so the highlight and the details follow, and selectedThroughWidget says so; mixing row paths with workspace paths there falls back to the provider. A resource is matched to the item an expanded tree shows for it, and matchedToViewerElements counts those matches, or is null when the part shows no tree; a resource without an item is handed to the part's own selectReveal when it has one and reveal is on, which expands the tree down to it, and selectRevealCalled says so (after shows whether it took); treeSearchTruncated says the search for items hit its cap. This is the way to build a selection that no key can reach here: a view may register no Select All handler, and eclipse_press_key cannot deliver Ctrl+A on a backgrounded Wayland session. Elements are addressed as workspace paths ('/org.eclipse.compare'), project names ('g'), or widget tree row paths ('0/0/0/r7') from eclipse_get_widget_tree with includeRows, which is what reaches an element that is not a resource. A closed project resolves like any other, since whether the selection may contain one is exactly what an enablement test is about. THE ANSWER REPORTS WHAT THE SELECTION SERVICE HOLDS AFTERWARDS rather than what was requested, because a viewer silently drops an element it does not have, and a selection that did not take would otherwise be visible only as a wrong enablement answer later."; //$NON-NLS-1$
+			return "Sets the selection of a view or editor. CHANGES WHAT IS SELECTED IN THE IDE; the previous selection is returned. The answer reports what the selection service holds afterwards; unknown elements are dropped. For trees see matchedToViewerElements, selectRevealCalled, selectedThroughWidget and treeSearchTruncated."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -207,10 +207,10 @@ public final class SelectionTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":     {"type":"string","description":"Part id whose selection to set, e.g. org.eclipse.jdt.ui.PackageExplorer. Defaults to the active part. Several parts with one id: id@editor input path or title."},
-					    "elements": {"type":"array","items":{"type":"string"},"description":"What to select: workspace paths ('/org.eclipse.compare'), project names ('g'), or widget tree row paths ('0/0/1/r4'). A ROW PATH COMES FROM eclipse_get_widget_tree WITH includeRows TRUE, which is a different flag from includeItems: includeItems enumerates ToolItems and CTabItems and reports no tree rows at all, so a tree looks empty and the path has to be guessed. Guessing does not work, and a row path that names nothing is reported in unresolved rather than selected. An empty array clears the selection."},
-					    "reveal":   {"type":"boolean","default":true,"description":"Scroll the viewer to the selection."},
-					    "activate": {"type":"boolean","default":true,"description":"Activate the part first, so the selection reaches the handler evaluation context. Without it a command asked afterwards may still see the old active part's selection."}
+					    "part":{"type":"string","description":"Part id, default the active part; id@editor input path or title if ambiguous."},
+					    "elements":{"type":"array","items":{"type":"string"},"description":"Workspace paths, project names, or row paths from eclipse_get_widget_tree with includeRows. Empty clears."},
+					    "reveal":{"type":"boolean","default":true},
+					    "activate":{"type":"boolean","default":true,"description":"Activate the part first, so commands see the selection."}
 					  },
 					  "required": ["elements"],
 					  "additionalProperties": false

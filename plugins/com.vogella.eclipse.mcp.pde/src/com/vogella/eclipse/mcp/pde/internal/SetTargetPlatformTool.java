@@ -29,7 +29,7 @@ public final class SetTargetPlatformTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Resolves a target definition and sets it as the active target platform, which is what the 'Set as Active Target Platform' link in the target editor does. CHANGES THE IDE: it replaces the bundles every plug-in project compiles against, PDE recomputes the plug-in classpaths, and problem markers across the workspace change with it. Resolving a target that is not cached downloads from its p2 repositories and can take many minutes, so the work runs as a job and a call that does not finish in time comes back with state 'running', to be polled through eclipse_get_target_platform. Use resolveOnly to find out whether a definition resolves without activating it, which is also how to see the jre field before committing to it. IT ALSO BINDS A JRE, AND THAT BINDING IS STICKY: a target definition may name one, and activating overwrites the workspace default VM with it, which every project whose JRE container names no execution environment then follows. Activating a different target afterwards does NOT put the old VM back. The answer resolves that container to the install it actually means and warns when the install cannot compile, for instance a JDK whose lib/ct.sym is missing, which fails every plug-in project with a message about ct.sym that mentions no target at all."; //$NON-NLS-1$
+		return "Resolves a target definition and activates it. CHANGES THE IDE: plug-in classpaths and problem markers change, and a JRE named by the target PERMANENTLY replaces the workspace default VM. Not a dry run; use resolveOnly to only check. A slow resolve answers state 'running'; poll eclipse_get_target_platform."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -38,14 +38,14 @@ public final class SetTargetPlatformTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "file":             {"type":"string","description":"The .target file: a workspace path such as /target-platform/example.target, or an absolute file system path."},
-				    "memento":          {"type":"string","description":"Instead of a file, a target handle memento as reported by eclipse_get_target_platform with includeKnown."},
-				    "resolveOnly":      {"type":"boolean","default":false,"description":"Resolve and report, without making the definition the active target platform."},
-				    "wait":             {"type":"boolean","default":true,"description":"Wait for the job to finish before answering."},
-				    "timeoutSeconds":   {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait before returning with state 'running'. Keep this below the server's tool call timeout, which is set in Preferences > General > MCP Server. The job keeps running either way."},
-				    "includeLocations": {"type":"boolean","default":true,"description":"Report each location of the definition with its resolution status."},
-				    "maxProblems":      {"type":"integer","default":50,"minimum":1,"maximum":1000,"description":"Cap on the reported bundles that failed to resolve."},
-			    "maxResults":       {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Cap on the reported locations."}
+				    "file":             {"type":"string","description":".target file, workspace or absolute path."},
+				    "memento":          {"type":"string","description":"Target handle memento, instead of file."},
+				    "resolveOnly":      {"type":"boolean","default":false,"description":"Resolve without activating."},
+				    "wait":             {"type":"boolean","default":true,"description":"Wait for the job."},
+				    "timeoutSeconds":   {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait before answering 'running'; the job continues."},
+				    "includeLocations": {"type":"boolean","default":true,"description":"Report locations with status."},
+				    "maxProblems":      {"type":"integer","default":50,"minimum":1,"maximum":1000,"description":"Unresolved bundles reported."},
+			    "maxResults":       {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Locations reported."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

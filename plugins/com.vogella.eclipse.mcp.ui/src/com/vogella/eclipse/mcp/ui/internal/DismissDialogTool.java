@@ -33,7 +33,7 @@ public final class DismissDialogTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Closes an open dialog, or presses one of its buttons, including on Windows a native file picker or message box, whose button labels follow the language of Windows; such a dialog is matched by shellTitle, not by shell. PRESSING A BUTTON DOES WHATEVER THAT BUTTON DOES, which may be destructive, so this reports the dialog and its buttons and changes nothing unless dryRun is set to false. With no button named it closes the dialog, which for a JFace dialog is the same as cancelling; that is the safe way to unblock an IDE waiting on a prompt nobody meant to answer. With neither shell nor shellTitle it closes the active modal dialog, or, when none is open, a transient popup such as the content assist proposal list, which has no title and cannot be matched by name, or else a non-modal dialog. Use eclipse_list_ui_targets first to see what is open. A workbench window is refused, since closing one is not dismissing a dialog."; //$NON-NLS-1$
+		return "Closes a dialog or presses one of its buttons, including native Windows file pickers and message boxes (match those by shellTitle). PRESSING A BUTTON DOES WHATEVER THAT BUTTON DOES; dry run by default. Without a button it closes (cancels) the dialog. Without shell or shellTitle it targets the active modal dialog, else a popup or non-modal dialog. Refuses workbench windows."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -42,10 +42,10 @@ public final class DismissDialogTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "shell":      {"type":"string","description":"The dialog independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-				    "shellTitle": {"type":"string","description":"Title of the dialog, or a substring. Omit both for the active modal dialog."},
-				    "button":     {"type":"string","description":"Label of the button to press, mnemonics ignored, case insensitive. Omit to close the dialog, which cancels it."},
-				    "dryRun":     {"type":"boolean","default":true,"description":"Report the dialog and its buttons without touching it."}
+				    "shell":      {"type":"string","description":"'popup', an index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+				    "shellTitle": {"type":"string","description":"Dialog title or substring."},
+				    "button":     {"type":"string","description":"Button label, case insensitive, mnemonics ignored. Omit to cancel."},
+				    "dryRun":     {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

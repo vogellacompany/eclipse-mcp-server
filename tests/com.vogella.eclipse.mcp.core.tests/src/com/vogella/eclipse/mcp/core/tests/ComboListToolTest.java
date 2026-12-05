@@ -58,7 +58,7 @@ class ComboListToolTest {
 	@Test
 	void refusesToOpenTheListOfAHiddenCombo() {
 		String answer = ComboListTool.apply(combo, Boolean.TRUE, true, 100, new ComboListTool.Capture()).toString();
-		assertTrue(answer.contains("\"found\": true") && answer.contains("refused") && answer.contains("not visible"), answer);
+		assertTrue(answer.contains("\"found\":true") && answer.contains("refused") && answer.contains("not visible"), answer);
 		assertFalse(combo.getListVisible());
 	}
 
@@ -72,8 +72,8 @@ class ComboListToolTest {
 		byte[] png = picture.finish();
 		String answer = opened.toString();
 		assertTrue(combo.getListVisible(), answer);
-		assertTrue(answer.contains("\"highlightedRow\": 1"), answer);
-		assertTrue(answer.contains("\"onScreen\": true"), answer);
+		assertTrue(answer.contains("\"highlightedRow\":1"), answer);
+		assertTrue(answer.contains("\"onScreen\":true"), answer);
 		assertTrue(answer.contains("Second"), answer);
 		assertTrue(answer.contains("fill"), answer);
 		assertNotNull(png, answer);
@@ -108,10 +108,10 @@ class ComboListToolTest {
 		shell.open();
 		String answer = ComboListTool.apply(combo, Boolean.TRUE, false, 50, new ComboListTool.Capture()).toString();
 		combo.setListVisible(false);
-		assertTrue(answer.contains("\"total\": 60"), answer);
-		assertTrue(answer.contains("\"truncated\": true"), answer);
+		assertTrue(answer.contains("\"total\":60"), answer);
+		assertTrue(answer.contains("\"truncated\":true"), answer);
 		assertTrue(answer.contains("Item 49") && !answer.contains("Item 50"), answer);
-		assertTrue(answer.contains("\"onScreen\": true") && answer.contains("\"onScreen\": false"), answer);
+		assertTrue(answer.contains("\"onScreen\":true") && answer.contains("\"onScreen\":false"), answer);
 	}
 
 	@Test
@@ -119,7 +119,7 @@ class ComboListToolTest {
 		assumeFalse("win32".equals(SWT.getPlatform()), "Windows reads the native list");
 		ComboListTool.Capture picture = new ComboListTool.Capture();
 		String answer = ComboListTool.apply(combo, null, true, 100, picture).toString();
-		assertTrue(answer.contains("\"found\": true") && answer.contains("\"dropDown\": true"), answer);
+		assertTrue(answer.contains("\"found\":true") && answer.contains("\"dropDown\":true"), answer);
 		assertTrue(answer.contains("nativeListNote"), answer);
 		assertFalse(answer.contains("\"nativeList\"") || answer.contains("nativeListFailure"), answer);
 		assertNull(picture.finish(), answer);
@@ -129,7 +129,7 @@ class ComboListToolTest {
 	void aSimpleComboIsNotADropDown() {
 		Combo simple = new Combo(shell, SWT.SIMPLE);
 		String answer = ComboListTool.apply(simple, null, false, 100, new ComboListTool.Capture()).toString();
-		assertTrue(answer.contains("\"dropDown\": false"), answer);
+		assertTrue(answer.contains("\"dropDown\":false"), answer);
 	}
 
 	@Test

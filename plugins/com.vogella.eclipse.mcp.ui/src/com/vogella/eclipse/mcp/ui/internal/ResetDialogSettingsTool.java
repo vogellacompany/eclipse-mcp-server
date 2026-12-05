@@ -44,7 +44,7 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "RESETS the answers wizards and dialogs remembered (IDialogSettings), such as the last choices in PDE's New Plug-in Project wizard, so the next wizard opens with its defaults without restarting the IDE. Defaults to a dry run that lists what would be reset. For each bundle it DELETES <workspace>/.metadata/.plugins/<bundle>/dialog_settings.xml and reloads the in-memory settings, which then start empty. Without bundles it acts on every installed bundle that has settings in memory or on disk; onDisk and inMemory say which of the two each bundle had, and reload says whether its in-memory settings are reloaded. A named bundle with neither is listed under nothingToReset; when the platform's list of loaded settings cannot be read (inMemoryKnown false) only bundles with a file are reloaded. Modal dialogs open at the time are listed under openDialogs, since they save the old answers back when they close."; //$NON-NLS-1$
+		return "RESETS remembered wizard and dialog answers (IDialogSettings) by DELETING each bundle's dialog_settings.xml and reloading. Dry run by default. Dialogs listed under openDialogs save the old answers back when they close."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -53,9 +53,9 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "bundles": {"type":"array","items":{"type":"string"},"description":"Bundle symbolic names to reset, for example org.eclipse.pde.ui. Default: every installed bundle with dialog settings in memory or on disk."},
-				    "dryRun": {"type":"boolean","default":true,"description":"Only report what would be reset."},
-				    "maxResults": {"type":"integer","minimum":1,"default":200}
+				    "bundles":{"type":"array","items":{"type":"string"},"description":"Bundle symbolic names. Default: every bundle with dialog settings."},
+				    "dryRun":{"type":"boolean","default":true},
+				    "maxResults":{"type":"integer","minimum":1,"default":200}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -37,7 +37,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "CREATES OR UPDATES A SAVED LAUNCH CONFIGURATION, visible to the person in the Run and Debug dialogs. DRY RUN BY DEFAULT: with dryRun true (the default) nothing is written and the answer shows the attributes that would be set. Only the attributes you pass are set; on an existing configuration of the same name and type the others are kept, and 'environment' is merged over its variables. 'attributes', 'stringSets' and 'removeAttributes' reach any other attribute, for example those of a PDE Eclipse Application; the answer shows under 'previous' what a changed or removed one held. It refuses to replace a configuration of the same name that has another type unless allowTypeChange is true. A new configuration defaults to a local Java Application, an existing one keeps its type. Start the result with eclipse_debug_launch by name."; //$NON-NLS-1$
+		return "CREATES OR UPDATES A SAVED LAUNCH CONFIGURATION; DRY RUN unless dryRun is false. Only passed attributes change; environment is merged. A new one defaults to Java Application."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -46,20 +46,20 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "name":              {"type":"string","description":"Name of the configuration."},
-				    "type":              {"type":"string","description":"Launch configuration type id, as eclipse_list_launch_configurations lists them. Defaults to the existing configuration's, else org.eclipse.jdt.launching.localJavaApplication."},
-				    "project":           {"type":"string","description":"Project the program runs in; with storage 'project' also where the .launch file goes."},
+				    "name":              {"type":"string"},
+				    "type":              {"type":"string","description":"Launch configuration type id; defaults to the existing one, else Java Application."},
+				    "project":           {"type":"string","description":"Project the program runs in."},
 				    "mainType":          {"type":"string","description":"Fully qualified main class."},
 				    "vmArguments":       {"type":"string"},
 				    "programArguments":  {"type":"string"},
-				    "environment":       {"type":"object","additionalProperties":{"type":"string"},"description":"Extra environment variables, merged over the IDE's own and over the configuration's existing ones."},
-				    "classpathProvider": {"type":"string","description":"Classpath provider id, for example org.eclipse.buildship.core.classpathprovider."},
-				    "attributes":        {"type":"object","description":"Any other attributes by key. A string, boolean or 32-bit integer is stored as such, an array of strings as a list (as a set where the attribute already is one) and an object with string values as a map."},
-				    "stringSets":        {"type":"object","additionalProperties":{"type":"array","items":{"type":"string"}},"description":"Attributes to store as sets of strings, for example selected_workspace_bundles."},
+				    "environment":       {"type":"object","additionalProperties":{"type":"string"},"description":"Environment variables, merged."},
+				    "classpathProvider": {"type":"string","description":"Classpath provider id."},
+				    "attributes":        {"type":"object","description":"Other attributes by key: string, boolean, int, string array (list or set) or string map."},
+				    "stringSets":        {"type":"object","additionalProperties":{"type":"array","items":{"type":"string"}},"description":"Attributes stored as string sets."},
 				    "removeAttributes":  {"type":"array","items":{"type":"string"},"description":"Attribute keys to remove."},
-				    "storage":           {"type":"string","enum":["workspace","project"],"default":"workspace","description":"'workspace' keeps it in the workspace metadata, 'project' writes a .launch file into the project, which needs 'project'."},
-				    "dryRun":            {"type":"boolean","default":true,"description":"Show the attributes without writing anything."},
-				    "allowTypeChange":   {"type":"boolean","default":false,"description":"Replace an existing configuration of the same name that has another type."}
+				    "storage":           {"type":"string","enum":["workspace","project"],"default":"workspace","description":"'project' writes a .launch file into project."},
+				    "dryRun":            {"type":"boolean","default":true},
+				    "allowTypeChange":   {"type":"boolean","default":false,"description":"Replace a same-named configuration of another type."}
 				  },
 				  "required": ["name"],
 				  "additionalProperties": false

@@ -51,7 +51,7 @@ public final class FetchPullRequestTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Fetches a GitHub pull request into a local branch and checks it out, which is what 'Fetch GitHub Pull Request' in the Git Repositories view does. CHANGES THE REPOSITORY AND THE WORKING TREE: it downloads the pull request's commits, creates or fast-forwards a local branch, and switches to it unless checkout is false. Runs as a dry run unless dryRun is set to false. GitHub advertises every pull request as the git ref refs/pull/N/head, so the fetch is a plain git fetch through EGit with the credentials the user already configured, and works without any token. The local branch is NAMED AFTER THE BRANCH THE PULL REQUEST WAS OPENED FROM, which the GitHub REST API is asked for; when the API cannot be reached, or the repository is private and neither GH_TOKEN nor GITHUB_TOKEN is set, the branch falls back to pr-N and the answer says why. Pass branch to choose the name yourself. A local branch of that name that already exists is reused when it points at the same commit, fast-forwarded when the pull request moved on, and refused when it has commits of its own. The switch goes through EGit, so the affected projects refresh as part of it. Needs EGit; without it the tools say so rather than guessing. Nothing is merged and nothing is pushed."; //$NON-NLS-1$
+		return "Fetches a GitHub pull request (refs/pull/N/head) into a local branch and checks it out, through EGit. CHANGES THE REPOSITORY AND THE WORKING TREE; DRY RUN unless dryRun is false. The branch is named after the pull request's head branch, else pr-N; an existing one is only fast-forwarded and refused if it has own commits. Nothing is merged or pushed."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -60,13 +60,13 @@ public final class FetchPullRequestTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "number":    {"type":"integer","minimum":1,"description":"The pull request number."},
-				    "project":   {"type":"string","description":"Project whose repository to fetch into, resolved the way the Git Repositories view resolves it."},
-				    "directory": {"type":"string","description":"Working tree or .git directory, for a repository that is not in the workspace. Ignored when project is given."},
-				    "remote":    {"type":"string","default":"origin","description":"The remote that points at the GitHub repository the pull request was opened against."},
-				    "branch":    {"type":"string","description":"Name for the local branch. Defaults to the branch the pull request was opened from, or pr-N when that cannot be determined."},
-				    "checkout":  {"type":"boolean","default":true,"description":"Switch the working tree to the branch after fetching."},
-				    "dryRun":    {"type":"boolean","default":true,"description":"Report what would be fetched, which branch would be created and whether the remote advertises the pull request, without changing anything."}
+				    "number":    {"type":"integer","minimum":1,"description":"Pull request number."},
+				    "project":   {"type":"string","description":"Project whose repository to use."},
+				    "directory": {"type":"string","description":"Working tree or .git directory; ignored when project is given."},
+				    "remote":    {"type":"string","default":"origin","description":"Remote pointing at the GitHub repository."},
+				    "branch":    {"type":"string","description":"Local branch name."},
+				    "checkout":  {"type":"boolean","default":true,"description":"Switch to the branch after fetching."},
+				    "dryRun":    {"type":"boolean","default":true}
 				  },
 				  "required": ["number"],
 				  "additionalProperties": false

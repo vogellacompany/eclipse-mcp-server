@@ -41,7 +41,7 @@ public final class EditWorkingCopyTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Replaces one passage in the working copy of a workspace file: the shared text buffer that an open editor, a compare view or a refactoring holds. CHANGES THE UNSAVED TEXT THE USER SEES AND DOES NOT SAVE IT: the file on disk stays as it was, the editor shows the change at once as unsaved, and Undo in the editor reverts it. Use it for a file open in an editor, particularly one with unsaved changes, where eclipse_edit_file would write the disk underneath the editor; build oldText from eclipse_read_working_copy, not from eclipse_read_file. Matching works as in eclipse_edit_file: oldText that matches nothing is refused, more than one match is refused unless replaceAll is set, and text given with LF matches a CRLF document. The file is refreshed first, so a working copy without unsaved changes picks up edits made through a shell. The edit is REFUSED when the working copy has unsaved changes and the file also changed on disk, since either side would then be lost, and when the UI thread does not answer, for example behind a modal dialog; nothing falls back to the disk. When nothing holds a working copy the answer says workingCopy false and eclipse_edit_file is the one to use. The answer reports dirty, which is true after any real change because nothing was saved; changes reach the compiler and eclipse_get_problems only once the user or a save writes them."; //$NON-NLS-1$
+		return "Replaces one passage in the open editor buffer of a workspace file. CHANGES THE UNSAVED TEXT THE USER SEES AND DOES NOT SAVE IT. Refused if oldText matches nothing, or more than once without replaceAll. Also refused if unsaved changes conflict with a change on disk. workingCopy false means no buffer is open."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,11 +51,11 @@ public final class EditWorkingCopyTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path", "oldText", "newText"],
 				  "properties": {
-				    "path":       {"type":"string","description":"Workspace path of the file, e.g. /my.project/src/example/Sample.java."},
-				    "oldText":    {"type":"string","description":"The exact text to replace, whitespace included, as eclipse_read_working_copy returned it. Give enough context to occur once."},
-				    "newText":    {"type":"string","description":"What to put in its place. Empty deletes the passage."},
-				    "replaceAll": {"type":"boolean","default":false,"description":"Replace every occurrence instead of refusing when there is more than one."},
-				    "dryRun":     {"type":"boolean","default":false,"description":"Report what would change, including the match count and the context, and change nothing."}
+				    "path":       {"type":"string","description":"Workspace path, e.g. /my.project/src/example/Sample.java."},
+				    "oldText":    {"type":"string","description":"Exact text from the working copy, with enough context to occur once."},
+				    "newText":    {"type":"string","description":"Replacement; empty deletes."},
+				    "replaceAll": {"type":"boolean","default":false},
+				    "dryRun":     {"type":"boolean","default":false,"description":"Report the match count and context, change nothing."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

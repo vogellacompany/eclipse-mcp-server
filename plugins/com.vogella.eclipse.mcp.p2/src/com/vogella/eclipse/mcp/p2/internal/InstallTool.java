@@ -38,7 +38,7 @@ public final class InstallTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Installs an installable unit into this IDE. MODIFIES THE INSTALLATION BY FETCHING AND RUNNING CODE FROM THE NETWORK, which is a larger step than any other tool here takes. Only repositories the IDE is already configured with may be used; an unknown URL is refused rather than added, because adding it is a decision for the person at the IDE. Runs as a job and returns an operationId to poll through eclipse_get_provisioning_status. The installed code is not active until the IDE restarts. The install resolves against the one repository the unit was found in plus what is already installed, so it cannot swap an installed dependency for another version some other site offers; pass contactAllSites when the unit really needs software from another configured site. The answer lists under plan every installed unit the install would replace, remove or install a second version beside, and unless allowChangingInstalled is set the install is refused when it would change an installed unit, or, for an upgrade of something installed, remove one or install a second version beside one; dryRun shows that list without installing. A BUNDLE THAT AN INSTALLED FEATURE PINS CANNOT BE REPLACED THIS WAY: a feature requires each of its bundles at one exact version, so p2 refuses a differently versioned build of it with 'Only one of the following can be installed at once', and in an SDK almost every bundle is pinned by a feature that another feature pins in turn. This path works for a unit nothing pins, and for a whole feature built and installed together; for running one changed workspace bundle instead of an installed one, eclipse_substitute_bundle is the tool, at the price of leaving p2's picture of the installation untrue."; //$NON-NLS-1$
+		return "Installs an installable unit. MODIFIES THE INSTALLATION BY FETCHING AND RUNNING CODE FROM THE NETWORK. Only already configured repositories; an unknown URL is refused rather than added. Returns an operationId to poll with eclipse_get_provisioning_status; active after restart. plan lists installed units that would change, and such an install is refused unless allowChangingInstalled. Not a dry run by default."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -48,15 +48,15 @@ public final class InstallTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["unit"],
 				  "properties": {
-				    "unit":           {"type":"string","description":"Installable unit id, usually a feature id ending in .feature.group."},
-				    "repository":     {"type":"string","description":"Repository URL to install from. Must already be configured in this IDE. Omit to search every configured repository."},
-				    "version":        {"type":"string","description":"Exact version. Omit for the newest available."},
-				    "contactAllSites": {"type":"boolean","default":false,"description":"Resolve dependencies against every configured repository instead of only the one the unit was found in. Off by default, because the planner then also re-plans installed units and can replace them with versions from other sites."},
-				    "allowChangingInstalled": {"type":"boolean","default":false,"description":"Install even though the plan changes units that are already installed: for a new unit any replaced, removed or second version, for an upgrade a removed unit or a second version. Check plan in a dry run first."},
-				    "dryRun":         {"type":"boolean","default":false,"description":"Resolve and report the plan without installing anything."},
-				    "trustUnsigned":  {"type":"boolean","default":true,"description":"Accept unsigned content, or content signed by a certificate this IDE does not trust. On by default, because an install performed by this server is unattended and there is nobody to answer the dialog p2 would otherwise raise. This is NOT bounded by which sites are configured, because eclipse_add_repository can configure a new one: whoever can call these tools decides what gets installed. Nothing is added to the IDE's permanent trust store, and whatever was accepted is reported. Set false to refuse unsigned content instead."},
-				    "wait":           {"type":"boolean","default":false,"description":"Wait for the install instead of returning an operationId to poll."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait when wait is true. Bounded in practice by the server's own call timeout."}
+				    "unit":           {"type":"string","description":"Unit id, usually ending in .feature.group."},
+				    "repository":     {"type":"string","description":"Configured repository URL; omit to search all."},
+				    "version":        {"type":"string","description":"Omit for newest."},
+				    "contactAllSites": {"type":"boolean","default":false,"description":"Resolve dependencies against all configured repositories; may replace installed units."},
+				    "allowChangingInstalled": {"type":"boolean","default":false,"description":"Allow replacing or removing installed units; check plan in a dry run first."},
+				    "dryRun":         {"type":"boolean","default":false,"description":"Report the plan only."},
+				    "trustUnsigned":  {"type":"boolean","default":true,"description":"Accept unsigned or untrusted content (reported); false refuses it."},
+				    "wait":           {"type":"boolean","default":false,"description":"Wait for the job."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait limit when wait is true."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

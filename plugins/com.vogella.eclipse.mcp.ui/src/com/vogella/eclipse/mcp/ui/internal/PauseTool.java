@@ -24,7 +24,7 @@ public final class PauseTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Waits for the given number of milliseconds and returns. Changes nothing. This is the pause a demonstration needs so a person can read a step before the next one, and it is the honest form of what eclipse_wait_until_settled with quietRounds was being used for. The wait is capped at the call timeout less a margin, and the answer says so under clamped when the cap applied, so a longer hold is several calls. On SWT's headless backend the pause runs on the display clock, which with swt.headless.clock=controlled steps through timers instead of sleeping: pausedMillis is then the wall time and displayMillis what a recording shows. Refused inside a batch of tools run in one UI turn, where it would freeze the UI thread for the whole time and nothing would repaint."; //$NON-NLS-1$
+		return "Waits the given milliseconds, e.g. between demonstration steps. Changes nothing. Capped below the call timeout (clamped). On the headless backend displayMillis is the time a recording shows."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -34,7 +34,7 @@ public final class PauseTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["millis"],
 				  "properties": {
-				    "millis": {"type":"integer","minimum":1,"maximum":600000,"description":"How long to wait. Capped at the call timeout less a margin."}
+				    "millis": {"type":"integer","minimum":1,"maximum":600000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

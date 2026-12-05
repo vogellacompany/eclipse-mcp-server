@@ -37,7 +37,7 @@ public final class ListProjectsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists the projects in the Eclipse workspace, with their natures and open/closed state. A closed project still reports its natures, read from its .project file on disk, because the Java model cannot answer for a project it has not opened. natureSource says which of the two answered, so 'has no natures' is never confused with 'could not be asked'. Pass summary true for counts only (total, open, closed and projects per nature), which is the cheap answer to how big a workspace is; a platform workspace lists several hundred projects."; //$NON-NLS-1$
+		return "Lists workspace projects: name and open state. detail adds natures and location; summary answers counts only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -47,7 +47,8 @@ public final class ListProjectsTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":5000},
-				    "summary":    {"type":"boolean","default":false,"description":"Answer with counts only and no per-project entries."}
+				    "summary":    {"type":"boolean","default":false,"description":"Counts only."},
+				    "detail":     {"type":"boolean","default":false,"description":"Add natures, natureSource and location."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
@@ -58,6 +59,7 @@ public final class ListProjectsTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		int maxResults = args.getInt("maxResults", 200, 1, 5000); //$NON-NLS-1$
 		boolean summary = args.getBoolean("summary", false); //$NON-NLS-1$
+		boolean detail = args.getBoolean("detail", false); //$NON-NLS-1$
 		JsonArray projects = new JsonArray();
 		int total = 0;
 		int open = 0;
@@ -87,6 +89,10 @@ public final class ListProjectsTool implements IMcpTool {
 			JsonObject entry = new JsonObject();
 			entry.put("name", project.getName()); //$NON-NLS-1$
 			entry.put("open", project.isOpen()); //$NON-NLS-1$
+			if (!detail) {
+				projects.add(entry);
+				continue;
+			}
 			if (project.isOpen()) {
 				JsonArray natures = new JsonArray();
 				try {

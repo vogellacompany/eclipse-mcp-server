@@ -23,7 +23,7 @@ public final class GetBuildStatusTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports the state of work started through eclipse_build or eclipse_refresh: running, done, failed or cancelled, how long the refresh and the build each took, the builder failures it hit and the error and warning counts that followed it. Without a buildId it reports the most recent build. EVERY ANSWER ALSO CARRIES 'jobs', which is the live job manager rather than this server's own record: the auto-build is started by the workspace and by nobody's tool, so after a restart the IDE builds for a minute or two while no build here has a state at all. Ask that before timing anything. eclipse_wait_until_quiet waits for it instead of asking."; //$NON-NLS-1$
+		return "Reports a build or refresh by buildId: state, timings, builder failures and problem counts. jobs shows the live jobs, including auto-build, which has no buildId."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -32,8 +32,8 @@ public final class GetBuildStatusTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "buildId": {"type":"string","description":"Identifier returned by eclipse_build. Omit for the most recent build."},
-				    "includeBuiltProjects": {"type":"boolean","default":false,"description":"List the names of the projects that were built, not only builtProjectCount. A workspace build of a platform workspace names several hundred."}
+				    "buildId": {"type":"string","description":"From eclipse_build or eclipse_refresh. Omit for the most recent."},
+				    "includeBuiltProjects": {"type":"boolean","default":false,"description":"List built project names, not only the count."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

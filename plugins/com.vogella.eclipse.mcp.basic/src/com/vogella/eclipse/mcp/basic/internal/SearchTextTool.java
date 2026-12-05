@@ -44,7 +44,7 @@ public final class SearchTextTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Searches the text of workspace files, including the ones the Java model cannot see: plugin.xml, .exsd schemas, .project, manifests, properties. Read-only. For Java elements eclipse_find_references answers better, because it resolves overloads and inheritance and this does not; this is for everything that is not Java, and for a client that has no filesystem of its own because the IDE is on another machine or hidden. It searches through Eclipse's own text search, so resources Eclipse marks derived are excluded by default rather than returned as duplicate noise, and fileNamePattern narrows to the files that matter. Maven and Gradle output under target and build is NOT marked derived and is therefore not covered by that; use excludePathPattern, for example */target/*, to drop it."; //$NON-NLS-1$
+		return "Text search over workspace files, including non-Java files such as plugin.xml and manifests. Read-only. Derived resources are skipped; Maven and Gradle output is not marked derived."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -54,15 +54,15 @@ public final class SearchTextTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["pattern"],
 				  "properties": {
-				    "pattern":         {"type":"string","description":"Text to find, or a regular expression when isRegex is true."},
-				    "isRegex":         {"type":"boolean","default":false,"description":"Read pattern as a Java regular expression instead of as literal text."},
+				    "pattern":         {"type":"string","description":"Literal text, or a Java regex with isRegex."},
+				    "isRegex":         {"type":"boolean","default":false},
 				    "isCaseSensitive": {"type":"boolean","default":false},
-				    "projects":        {"type":"array","items":{"type":"string"},"description":"Restrict to these projects. Omit for the whole workspace."},
-				    "path":            {"type":"string","description":"Restrict to this workspace folder or file, e.g. /app/src."},
-				    "fileNamePattern": {"type":"string","description":"Glob over file names, e.g. *.exsd or plugin.xml. Omit for every file."},
-				    "excludePathPattern": {"type":"string","description":"Glob over the workspace path, matches are skipped, e.g. */target/* to drop Maven build output. Maven and Gradle output is not marked derived, so includeDerived does not exclude it."},
-				    "refresh":         {"type":"boolean","default":true,"description":"Read changes made outside the IDE into the searched scope first. Without it a file created outside the IDE is not searched and a deleted one still is."},
-				    "includeDerived":  {"type":"boolean","default":false,"description":"Include derived resources, which is build output."},
+				    "projects":        {"type":"array","items":{"type":"string"},"description":"Omit for the whole workspace."},
+				    "path":            {"type":"string","description":"Workspace folder or file, e.g. /app/src."},
+				    "fileNamePattern": {"type":"string","description":"Glob over file names, e.g. *.exsd."},
+				    "excludePathPattern": {"type":"string","description":"Glob over workspace paths to skip, e.g. */target/*."},
+				    "refresh":         {"type":"boolean","default":true,"description":"Read outside changes first."},
+				    "includeDerived":  {"type":"boolean","default":false,"description":"Include build output marked derived."},
 				    "maxResults":      {"type":"integer","default":200,"minimum":1,"maximum":5000}
 				  },
 				  "additionalProperties": false

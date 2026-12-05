@@ -59,7 +59,7 @@ public final class CompareTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Opens the Eclipse compare editor on a workspace file against another file, against content you supply, against a Git revision, or against a version from its local history, so a person can review a change side by side with syntax colouring and the structural Java compare instead of reading a patch in chat. Comparing against 'content' is the way to show a proposed edit before anything is written. Both sides are READ ONLY: this opens a view of a difference and never modifies a file. CHANGES WHAT THE IDE SHOWS. With the preference org.eclipse.compare.UnifiedDiff set, the file opens in its own editor instead and the difference is drawn into it; 'unifiedDiff' in the answer says which. Comparing against a revision needs the org.eclipse.jgit bundle, which every Eclipse with EGit has and a bare Platform SDK does not."; //$NON-NLS-1$
+		return "Opens the compare editor for a workspace file against another file, supplied content (e.g. a proposed edit), a Git revision or a local history version. CHANGES WHAT THE IDE SHOWS but never modifies a file."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -69,14 +69,14 @@ public final class CompareTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["left"],
 				  "properties": {
-				    "left":       {"type":"string","description":"Workspace path of the file to compare, e.g. /app/src/com/example/Main.java"},
-				    "right":      {"type":"string","description":"Workspace path of the file to compare it against."},
-				    "content":    {"type":"string","description":"Text to compare it against, for reviewing a proposed edit."},
-				    "revision":   {"type":"string","description":"Git revision to compare it against, e.g. HEAD, HEAD~1, a branch, a tag or a commit id."},
-				    "historyTimestamp": {"type":"integer","description":"Local history version to compare it against, by the timestamp eclipse_get_local_history reports."},
-				    "leftLabel":  {"type":"string","description":"Label over the left side. Defaults to the workspace path."},
-				    "rightLabel": {"type":"string","description":"Label over the right side. Defaults to what the right side is."},
-				    "activate":   {"type":"boolean","default":true,"description":"Bring the compare editor to the front."}
+				    "left":       {"type":"string","description":"Workspace path of the file."},
+				    "right":      {"type":"string","description":"Workspace path to compare against."},
+				    "content":    {"type":"string","description":"Text to compare against."},
+				    "revision":   {"type":"string","description":"Git revision, e.g. HEAD, a branch or commit id."},
+				    "historyTimestamp": {"type":"integer","description":"Local history timestamp, as reported by eclipse_get_local_history."},
+				    "leftLabel":  {"type":"string"},
+				    "rightLabel": {"type":"string"},
+				    "activate":   {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

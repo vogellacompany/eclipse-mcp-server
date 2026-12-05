@@ -245,10 +245,10 @@ class RunTestsToolTest {
 
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> tests = (List<Map<String, Object>>) result.get("tests");
-		assertEquals(1, tests.size(), "only the failure should be reported by default");
-		Map<String, Object> failure = tests.get(0);
+		assertEquals(1, cases(tests).size(), "only the failure should be reported by default");
+		assertEquals("sample.SampleTest", tests.get(0).get("class"));
+		Map<?, ?> failure = (Map<?, ?>) cases(tests).get(0);
 		assertEquals("fails", failure.get("method"));
-		assertEquals("sample.SampleTest", failure.get("class"));
 		assertEquals("expected", failure.get("expected"));
 		assertEquals("actual", failure.get("actual"));
 		assertNotNull(failure.get("trace"));
@@ -266,7 +266,7 @@ class RunTestsToolTest {
 		Map<String, Object> polled = TestFixture.callAndParse("eclipse_get_test_results",
 				Map.of("runId", (String) result.get("runId"), "includePassed", Boolean.TRUE));
 		assertEquals(result.get("runId"), polled.get("runId"));
-		assertEquals(2, ((List<?>) polled.get("tests")).size(), "includePassed should report both");
+		assertEquals(2, cases((List<?>) polled.get("tests")).size(), "includePassed should report both");
 	}
 
 	@Test
@@ -352,5 +352,10 @@ class RunTestsToolTest {
 
 		assertTrue(result.isError());
 		assertTrue(result.text().contains("not a Java project"), result.text());
+	}
+
+	/** The cases of the per class groups under 'tests'. */
+	private static List<?> cases(List<?> groups) {
+		return groups.stream().flatMap(group -> ((List<?>) ((Map<?, ?>) group).get("methods")).stream()).toList();
 	}
 }

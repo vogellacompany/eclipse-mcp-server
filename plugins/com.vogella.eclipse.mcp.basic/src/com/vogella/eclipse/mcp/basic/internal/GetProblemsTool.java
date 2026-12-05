@@ -49,7 +49,7 @@ public final class GetProblemsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns the compile errors and warnings of the workspace as the incremental builder computed them. To check whether code compiles, call this directly: it needs no project name, listing or build first. Refreshes from disk and waits for a running build, but never starts one: use eclipse_build for that, and upToDate says whether the markers are current. With a marker from eclipse_mark_problems it reports only what appeared and went away since, at every severity unless severity is given; buildsSinceMarker 0 means the change was not built yet."; //$NON-NLS-1$
+		return "Returns workspace compile errors and warnings; no project listing or build needed first. Refreshes and waits for a running build but never starts one; upToDate says whether markers are current. With a marker, reports only new and gone problems; buildsSinceMarker 0 means the change was not built yet."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -58,15 +58,15 @@ public final class GetProblemsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "severity":   {"type":"string","enum":["error","warning","info","all"],"description":"Only return problems of exactly this severity. Use 'all' for every severity. Defaults to 'error', or to 'all' with a marker, since a change usually breaks something as a warning first."},
-				    "project":    {"type":"string","description":"Restrict to this project name."},
-				    "pathPrefix": {"type":"string","description":"Restrict to workspace paths starting with this prefix."},
+				    "severity":   {"type":"string","enum":["error","warning","info","all"],"description":"Exact severity. Default error, or all with a marker."},
+				    "project":    {"type":"string"},
+				    "pathPrefix": {"type":"string","description":"Workspace path prefix."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
-				    "marker":     {"type":"string","description":"A marker from eclipse_mark_problems. Reports only the problems that appeared since it, plus the ones that went away, instead of everything."},
-				    "messageFilter": {"type":"string","description":"Only problems whose message contains this text, case insensitive. Use 'deprecated' for deprecation warnings."},
+				    "marker":     {"type":"string","description":"From eclipse_mark_problems."},
+				    "messageFilter": {"type":"string","description":"Message substring, case insensitive."},
 				    "types":        {"type":"array","items":{"type":"string"},"description":"Only these marker types, subtypes included."},
-				    "excludeTypes": {"type":"array","items":{"type":"string"},"description":"Drop these marker types, such as org.eclipse.pde.api.tools.version_numbering, which flickers across rebuilds."},
-				    "refresh":    {"type":"boolean","default":true,"description":"Read changes made outside the IDE first; slow in a large workspace unless project is given."}
+				    "excludeTypes": {"type":"array","items":{"type":"string"},"description":"Marker types to drop."},
+				    "refresh":    {"type":"boolean","default":true,"description":"Read outside changes first; slow in large workspaces without project."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

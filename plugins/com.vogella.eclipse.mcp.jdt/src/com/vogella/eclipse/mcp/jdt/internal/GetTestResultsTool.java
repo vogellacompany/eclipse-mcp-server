@@ -20,7 +20,7 @@ public final class GetTestResultsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports a test run started through eclipse_run_tests: how many passed, failed, errored and were ignored, and the failing cases with their stack traces and expected and actual values. Passing tests are omitted by default, because the failures are what the question was about. A run whose launch is held by a dialog reports dialogOpen and 'dialogs' with its title, buttons and rows. Pass abandon to give up on a run that is still going: only one run may be active at a time, so a run that never reports would otherwise block every later one."; //$NON-NLS-1$
+		return "Reports a test run: counts and failures with stack traces, expected and actual. A blocking dialog is reported as dialogOpen with 'dialogs'."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -29,10 +29,10 @@ public final class GetTestResultsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "runId":         {"type":"string","description":"Identifier returned by eclipse_run_tests. Omit for the most recent run."},
-				    "includePassed": {"type":"boolean","default":false,"description":"Also list the tests that passed. Off by default, because a green suite is thousands of lines saying nothing."},
+				    "runId":         {"type":"string","description":"From eclipse_run_tests; omit for the latest."},
+				    "includePassed": {"type":"boolean","default":false},
 				    "maxResults":    {"type":"integer","default":50,"minimum":1,"maximum":2000},
-				    "abandon":       {"type":"boolean","default":false,"description":"Give up on a run that is still going, terminating its launch. Only one run may be active at a time, so a run that never reports would otherwise block every later run."}
+				    "abandon":       {"type":"boolean","default":false,"description":"TERMINATES a run still going, which otherwise blocks later runs."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

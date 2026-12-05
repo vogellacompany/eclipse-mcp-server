@@ -71,9 +71,9 @@ class SetSashToolTest {
 
 		assertEquals(150, left.getBounds().width, result);
 		assertEquals(2, heard.get(), "other listeners on the sash hear the move and the release");
-		assertTrue(result.contains("\"position\": 150"), result);
-		assertTrue(result.contains("\"clamped\": false"), result);
-		assertTrue(result.contains("\"path\": \"0/0\""), result);
+		assertTrue(result.contains("\"position\":150"), result);
+		assertTrue(result.contains("\"clamped\":false"), result);
+		assertTrue(result.contains("\"path\":\"0/0\""), result);
 		int[] weights = form.getWeights();
 		assertTrue(weights[0] < weights[1], "the weights follow the drag: " + result);
 	}
@@ -83,8 +83,8 @@ class SetSashToolTest {
 		String result = SetSashTool.set(sash(1), null, 100, null).toString();
 
 		assertEquals(100, middle.getBounds().width, result);
-		assertTrue(result.contains("\"sashIndex\": 1"), result);
-		assertTrue(SetSashTool.set(sash(1), Integer.valueOf(0), 100, null).toString().contains("\"changed\": false"));
+		assertTrue(result.contains("\"sashIndex\":1"), result);
+		assertTrue(SetSashTool.set(sash(1), Integer.valueOf(0), 100, null).toString().contains("\"changed\":false"));
 	}
 
 	@Test
@@ -93,9 +93,9 @@ class SetSashToolTest {
 
 		String result = SetSashTool.set(form, Integer.valueOf(0), 5, null).toString();
 
-		assertTrue(result.contains("\"clamped\": true"), result);
+		assertTrue(result.contains("\"clamped\":true"), result);
 		assertEquals(20, left.getBounds().width, result);
-		assertTrue(result.contains("\"position\": 20"), result);
+		assertTrue(result.contains("\"position\":20"), result);
 		assertEquals(rightX, right.getBounds().x, "the control after the next sash stays put: " + result);
 	}
 
@@ -107,9 +107,9 @@ class SetSashToolTest {
 		String result = SetSashTool.set(form, null, 150, "").toString();
 
 		assertEquals(150, left.getBounds().width, result);
-		assertTrue(result.contains("\"clamped\": false"), result);
+		assertTrue(result.contains("\"clamped\":false"), result);
 		assertTrue(result.contains("\"boundsInShell\""), result);
-		assertTrue(result.contains("\"path\": \"0\""), "a SashForm at the root has unprefixed child paths: " + result);
+		assertTrue(result.contains("\"path\":\"0\""), "a SashForm at the root has unprefixed child paths: " + result);
 	}
 
 	@Test
@@ -120,13 +120,13 @@ class SetSashToolTest {
 		String result = SetSashTool.set(form, null, 80, null).toString();
 
 		assertEquals(80, left.getBounds().height, result);
-		assertTrue(result.contains("\"orientation\": \"vertical\""), result);
+		assertTrue(result.contains("\"orientation\":\"vertical\""), result);
 	}
 
 	@Test
 	void whatIsNotASashFormIsRefused() {
-		assertTrue(SetSashTool.set(left, null, 10, null).toString().contains("\"changed\": false"));
-		assertTrue(SetSashTool.set(form, Integer.valueOf(5), 10, null).toString().contains("\"changed\": false"));
+		assertTrue(SetSashTool.set(left, null, 10, null).toString().contains("\"changed\":false"));
+		assertTrue(SetSashTool.set(form, Integer.valueOf(5), 10, null).toString().contains("\"changed\":false"));
 		form.setMaximizedControl(left);
 		assertTrue(SetSashTool.set(form, null, 10, null).toString().contains("maximized"));
 	}

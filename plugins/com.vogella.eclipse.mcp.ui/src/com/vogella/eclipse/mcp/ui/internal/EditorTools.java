@@ -39,7 +39,7 @@ public final class EditorTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists the open editors in tab order, with the file each one shows, which is active, and which have unsaved changes. Read-only. This is the tool that answers 'is there unsaved work', which eclipse_restart refuses on and which nothing else here reports on its own. It matters more once the IDE is hidden or on another machine, since a person cannot look at a window they cannot see, and a long session leaves editors open that nobody is watching."; //$NON-NLS-1$
+			return "Lists open editors in tab order with file, active and unsaved state. Read-only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -93,7 +93,7 @@ public final class EditorTools {
 
 		@Override
 		public String getDescription() {
-			return "Closes open editors, by workspace path, by title, or all of them. CHANGES WHAT THE IDE SHOWS. Closing a clean editor loses nothing. A DIRTY EDITOR IS REFUSED unless you pass save, which saves it first, or discardUnsaved, which throws the changes away and is never a default. Nothing here opens a save prompt: the save happens through the editor rather than by asking, so an unattended call cannot leave a dialog waiting for somebody. Use eclipse_list_editors first to see what is open and what is unsaved."; //$NON-NLS-1$
+			return "Closes editors by path, title or all. CHANGES WHAT THE IDE SHOWS. A dirty editor is refused unless save or discardUnsaved (LOSES THE CHANGES) is passed. No save prompt opens."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -102,11 +102,11 @@ public final class EditorTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "path":           {"type":"string","description":"Workspace path of the file whose editor to close."},
-					    "title":          {"type":"string","description":"Editor tab title, or a substring of it."},
-					    "all":            {"type":"boolean","default":false,"description":"Close every open editor."},
-					    "save":           {"type":"boolean","default":false,"description":"Save a dirty editor before closing it."},
-					    "discardUnsaved": {"type":"boolean","default":false,"description":"Close a dirty editor and lose its changes."}
+					    "path":           {"type":"string","description":"Workspace path of the editor's file."},
+					    "title":          {"type":"string","description":"Editor tab title or substring."},
+					    "all":            {"type":"boolean","default":false},
+					    "save":           {"type":"boolean","default":false,"description":"Save a dirty editor before closing."},
+					    "discardUnsaved": {"type":"boolean","default":false,"description":"Close a dirty editor and LOSE its changes."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

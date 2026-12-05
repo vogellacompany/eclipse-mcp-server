@@ -35,7 +35,7 @@ public final class ListGradleTasksTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists the Gradle tasks of a project and its subprojects, with each one's Gradle project path, group and description, read from the Gradle model Buildship exposes, so that a client sees which tasks exist before it runs one through eclipse_run_gradle_tasks. Changes nothing in the workspace, but RUNS GRADLE configuration, which executes the project's build scripts and may start a Gradle daemon and download a distribution. A first call can outlast the call timeout; it then answers with state running while the model loads, and asking again returns the list. Only public tasks, the ones with a group, are listed unless includeAll is set. Honours maxResults and reports total and truncated. Needs Buildship and a project with the Gradle nature; without them the tool says so."; //$NON-NLS-1$
+		return "Lists Gradle tasks of a project and subprojects. RUNS GRADLE configuration, executing build scripts and possibly downloading. If state is running, call again."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -44,10 +44,10 @@ public final class ListGradleTasksTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":     {"type":"string","description":"Name of the Gradle project, as listed by eclipse_list_projects."},
-				    "projectPath": {"type":"string","description":"Only the tasks of this Gradle project, for example ':app'. Default: every project of the build."},
-				    "includeAll":  {"type":"boolean","default":false,"description":"Also list the tasks Gradle marks as not public, which have no group."},
-				    "maxResults":  {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"How many tasks to list. total always counts them all."}
+				    "project":     {"type":"string","description":"Gradle project name."},
+				    "projectPath": {"type":"string","description":"Only this Gradle project, e.g. ':app'."},
+				    "includeAll":  {"type":"boolean","default":false,"description":"Include non-public tasks (no group)."},
+				    "maxResults":  {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "required": ["project"],
 				  "additionalProperties": false

@@ -28,7 +28,7 @@ public final class CancelBuildTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Cancels the builds currently running: the ones eclipse_build started and the workspace's own auto-build and manual build jobs. CANCELS WORK IN PROGRESS, and what a half finished build leaves behind is a partly built workspace, so the problem counts afterwards describe nothing until something builds again. CANCELLING IS A REQUEST, NOT A KILL: a builder only stops where it checks its progress monitor, so one that never checks runs to the end of what it is doing; the answer reports for each job whether it had actually ended by the time of answering. Auto-build is the usual reason to reach for this and the one case where cancelling buys the least: while autobuilding is on it starts again for the next change, so the answer says whether it is on, and turning it off through eclipse_set_preference with description.autobuilding is the thing that actually stops it coming back."; //$NON-NLS-1$
+		return "CANCELS WORK IN PROGRESS: running tool builds, auto-build and manual builds, which can leave the workspace partly built. Cancelling is only a request; the answer says per job whether it ended. Auto-build starts again on the next change while enabled."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -37,7 +37,7 @@ public final class CancelBuildTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "waitSeconds": {"type":"integer","default":5,"minimum":0,"maximum":20,"description":"How long to watch for the cancelled jobs to end before answering. The answer reports what was still running when the time was up rather than waiting longer."}
+				    "waitSeconds": {"type":"integer","default":5,"minimum":0,"maximum":20,"description":"How long to watch for the jobs to end."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -30,7 +30,7 @@ public final class ReadWorkingCopyTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads the working copy of a workspace file: the shared text buffer that an open editor, a compare view or a refactoring holds, UNSAVED CHANGES INCLUDED. Read-only. eclipse_read_file reads the file as saved and says unsavedInEditor when the two differ; this is the tool that then returns what the user actually sees. eclipse_edit_working_copy changes this text in place; eclipse_edit_file and eclipse_write_file work on the saved file, so do not build their oldText from unsaved text. When nothing holds a working copy of the file the answer says workingCopy false and eclipse_read_file is the one to use. The file is refreshed first, so a working copy without unsaved changes picks up edits made outside Eclipse, for example through a shell. dirty says the text differs from the saved file; synchronized false says the file changed on disk while the working copy had unsaved changes, which the refresh does not overwrite, so the text and the disk have diverged. The buffer is read on the UI thread, so a modal dialog or a busy IDE can make this time out while eclipse_read_file still works."; //$NON-NLS-1$
+		return "Reads the open editor buffer of a workspace file, UNSAVED CHANGES INCLUDED. Read-only. workingCopy false means no buffer is open; synchronized false means the disk changed under unsaved edits."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -40,11 +40,11 @@ public final class ReadWorkingCopyTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "path":     {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java"},
-				    "offset":   {"type":"integer","minimum":1,"description":"First line to return, 1 based. Omit for the start of the file."},
-				    "limit":    {"type":"integer","minimum":1,"maximum":100000,"description":"How many lines to return. Omit for the rest of the file."},
-				    "maxBytes": {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Refuse rather than return more than this."},
-				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes into the workspace first."}
+				    "path":     {"type":"string","description":"Workspace path, e.g. /app/src/com/example/Main.java"},
+				    "offset":   {"type":"integer","minimum":1,"description":"First line, 1 based."},
+				    "limit":    {"type":"integer","minimum":1,"maximum":100000,"description":"Number of lines."},
+				    "maxBytes": {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Larger content is refused."},
+				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes first."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

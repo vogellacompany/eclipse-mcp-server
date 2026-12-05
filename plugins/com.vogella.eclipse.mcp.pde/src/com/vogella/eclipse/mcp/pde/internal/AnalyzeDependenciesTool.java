@@ -60,7 +60,7 @@ public final class AnalyzeDependenciesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Compares what a plug-in declares in Require-Bundle and Import-Package with the bundles its source actually resolves against, which is the analysis a reexport or dependency cleanup needs and which cannot be done by hand at any scale. Read-only. Reports declared, actuallyUsed, unused, and viaReexport: bundles the source uses that are only reachable because a declared bundle reexports them, which is exactly the list a consumer must gain before that reexport can be dropped. 'unused' IS NOT A DELETION INSTRUCTION for the same reason 'dead' is not in eclipse_list_declarations: a bundle can be needed for a class named in plugin.xml, an OSGi service, or a Class.forName that no type reference reveals, and an optional or platform-filtered requirement that does not resolve on this machine is not unused either. Both are reported rather than judged."; //$NON-NLS-1$
+		return "Compares a plug-in's Require-Bundle and Import-Package with what its source uses: actuallyUsed, unused, viaReexport. Read-only. unused is not proof: plugin.xml, services, reflection and unresolved optional requirements are not seen."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -69,8 +69,8 @@ public final class AnalyzeDependenciesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":  {"type":"string","description":"Plug-in project to analyse."},
-				    "projects": {"type":"array","items":{"type":"string"},"description":"Several projects."},
+				    "project":  {"type":"string"},
+				    "projects": {"type":"array","items":{"type":"string"}},
 				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500}
 				  },
 				  "additionalProperties": false

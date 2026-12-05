@@ -73,7 +73,7 @@ public final class RestartTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Restarts the Eclipse IDE, into the same workspace or into another one, which is what makes an installed or updated feature active. The answer names the workspace it will return to and the one it is leaving, so a caller that switches can find its way back. PASS workspace TO SWITCH: an absolute path, created when it is not there, which is how a measurement gets a workspace of its own instead of sharing the one somebody works in. The IDE that comes up is this same installation with this same server in it, reachable at the configured port in fixed-port mode. In ephemeral-port mode it tries the last bound port and falls back to an OS-assigned port if that port is unavailable; endpointFile names the actual URL. The bearer token remains the same, but everything workspace-shaped is different: other projects, other preferences, a build from nothing, and the local history and the element tree of the old workspace stay behind. WHETHER THE SERVER RUNS IS ITSELF A WORKSPACE PREFERENCE, so it is written into the target workspace before the relaunch, which the answer reports under server; without that the IDE comes up in a workspace that has never had the server switched on and nothing can reach it. The discovery file is per workspace too, so a client that reads it has to read the new one; the answer names its absolute path under endpointFile, for the workspace being restarted into, so it does not have to be constructed. THE CONNECTION WILL DROP BY DESIGN: this tool answers first and restarts a couple of seconds later, so a dropped connection right after a successful result is the expected outcome and not a failure. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME, because the server dies with the IDE and cannot report its own success: verify with startedAt in the discovery file. A restart the platform vetoes, which a save prompt or a listener can do, leaves the IDE running and is reported as previousRestartFailed by the next call and in the Error Log, rather than being silently indistinguishable from success. Reconnect with the same bearer token, which survives restarts and updates; fixed-port mode keeps the configured port, while ephemeral mode may reuse its previous port or fall back to another. Rediscover the actual URL from endpoint.json in the workspace. NOT EVERY CLIENT RECONNECTS ON ITS OWN: one that connects its MCP servers once per session keeps failing with a refused connection while the new server is up and answering, and then needs its user to reconnect it, in Claude Code through /mcp. Plan for that before restarting a session nobody is watching. Refuses when anything is unsaved or a modal dialog is open, naming which of the two fired, unless save or force is passed; the check covers every dirty part in every window, which is the set the platform itself would prompt for. force DISCARDS that work outright, closing dirty editors without saving, because leaving it to the platform means a prompt on an IDE nobody is looking at and a restart that never happens; a dialog the product itself raises while closing, such as an exit confirmation, is answered with its Yes or OK button and the Error Log records it. Without force, or without such a button, that dialog holds the restart and the IDE stays up behind it, reported as previousRestartFailed with heldByDialog by the next call and in the Error Log. A blocking dialog is better cleared with eclipse_dismiss_dialog than forced past. It works independently of eclipse_update, so a half applied update can still be recovered by restarting. Pass splash false to come back without the splash screen: this appends -nosplash to the arguments the workbench hands the launcher, the same channel it uses to pass the workspace, and splashSuppressed reports whether that argument was added, not what the launcher then did with it. PASS flightRecording TO TRACE STARTUP: sampling and recordings die with the old JVM and the server comes up after most of startup is over, so nothing else covers it. The new JVM records with Java Flight Recorder from its own initialization, before any Eclipse code runs, into the file the answer names under flightRecording. That file is EMPTY until it is written, by default 60 seconds into the new JVM and without ending the IDE, so open it after that in JDK Mission Control. The sample rate decides what startup shows: raise it with eventSettings, for example jdk.ExecutionSample#period=1ms. stackDepth keeps 256 frames by default, since the 64 of JFR truncates most startup stacks. vmArgs adds other JVM arguments the same way. Both apply to THIS ONE RELAUNCH. They are tried on a throwaway JVM first and refused when it does not start, because a refused argument leaves the launcher's error dialog and no server. An argument that makes the JVM exit or run something else, such as -version or -jar, is refused by name, and a development mode IDE refuses them all."; //$NON-NLS-1$
+		return "RESTARTS the IDE, into the same or another workspace, e.g. to activate installed features. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME: the connection drops; verify with startedAt in endpointFile and reread the URL there (same token). Some clients must be reconnected by their user (Claude Code: /mcp). Refuses on unsaved changes or a modal dialog unless save or force; force DISCARDS unsaved work. A vetoed restart shows as previousRestartFailed on the next call. flightRecording and vmArgs apply to THIS ONE RELAUNCH and are refused if a test JVM does not start with them; a development mode IDE refuses them."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -82,19 +82,19 @@ public final class RestartTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "save":  {"type":"boolean","default":false,"description":"Save dirty editors first, then restart."},
-				    "force":  {"type":"boolean","default":false,"description":"Restart even with unsaved changes or an open modal dialog. DISCARDS that work: dirty editors are closed without saving and dirty views are marked clean, so the platform has nothing left to prompt about, and a dialog the product raises while closing is answered with its Yes or OK button."},
-				    "splash": {"type":"boolean","default":true,"description":"False comes back without the splash screen. The argument is added to the relaunch arguments; whether the launcher honours it is not something this server can observe."},
-				    "clean":  {"type":"boolean","description":"Relaunch with -clean, which discards the registry and resolver caches. Defaults to true when this session hot installed or substituted a bundle, because the caches written at shutdown then describe the wrong contributions and the editors restored at the next start fail with InvalidRegistryObjectException; false otherwise. The answer reports clean and cleanReason."},
-				    "workspace": {"type":"string","description":"Absolute path of the workspace to start into. Omit to come back into the current one. The directory is created when it does not exist, because a path that is not there opens the workspace chooser and waits for a person. A workspace another IDE has open cannot be taken over, and that is only visible once the relaunch has happened."},
-				    "flightRecording": {"type":["object","string"],"description":"Record the new JVM with Java Flight Recorder from its start, for this one relaunch. An object, where an empty one takes every default, or a string as in eclipse_debug_launch and eclipse_run_tests: 'off' for no recording, 'default' or 'profile' for those settings with every other default.","properties":{
-				      "settings": {"type":"string","default":"profile","description":"'profile', 'default', or the absolute path of a .jfc file."},
-				      "file": {"type":"string","description":"Absolute path of the .jfr file, which must not exist yet. Defaults to a new temporary file."},
-				      "stackDepth": {"type":"integer","minimum":1,"maximum":2048,"default":256,"description":"Frames each stack keeps, 256 by default because the JVM's own 64 truncates most startup stacks."},
-				      "seconds": {"type":"integer","minimum":0,"maximum":86400,"default":60,"description":"Write the file this long after the recording starts, without ending the IDE, and end the recording there. 0 records until the IDE exits."},
-				      "eventSettings": {"type":"array","items":{"type":"string"},"description":"Event settings added to the settings, such as jdk.ExecutionSample#period=1ms or jdk.NativeMethodSample#period=1ms. An event the JVM does not know is refused."}
+				    "save":{"type":"boolean","default":false,"description":"Save dirty editors first."},
+				    "force":{"type":"boolean","default":false,"description":"DISCARDS unsaved work and answers the product's exit confirmation with Yes or OK."},
+				    "splash":{"type":"boolean","default":true},
+				    "clean":{"type":"boolean","description":"Relaunch with -clean. Defaults to true after a hot install or bundle substitution."},
+				    "workspace":{"type":"string","description":"Absolute workspace path to switch to, created if missing. Must not be open in another IDE."},
+				    "flightRecording":{"type":["object","string"],"description":"JFR from JVM start: an object ({} for defaults), or 'off', 'default' or 'profile'.","properties":{
+				      "settings":{"type":"string","default":"profile","description":"'profile', 'default' or absolute .jfc path."},
+				      "file":{"type":"string","description":"New absolute .jfr path, default a temporary file."},
+				      "stackDepth":{"type":"integer","minimum":1,"maximum":2048,"default":256},
+				      "seconds":{"type":"integer","minimum":0,"maximum":86400,"default":60,"description":"File is written after this long; empty until then. 0 records until exit."},
+				      "eventSettings":{"type":"array","items":{"type":"string"},"description":"Such as jdk.ExecutionSample#period=1ms."}
 				    },"additionalProperties":false},
-				    "vmArgs": {"type":"array","items":{"type":"string"},"description":"Further JVM arguments for this one relaunch, one per item without quotes, added after those of eclipse.ini so that they win. A value belongs in the same item as its option. An argument that makes the JVM exit or run something else, such as -version or -jar, is refused."}
+				    "vmArgs":{"type":"array","items":{"type":"string"},"description":"Extra JVM arguments, one per item, unquoted. Ones that exit or replace the program are refused."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
@@ -402,9 +402,7 @@ public final class RestartTool implements IMcpTool {
 							"The server settings could not be written to that workspace (%s), so the IDE will come up there WITHOUT this server and has to be switched on by hand in Preferences > General > MCP Server." //$NON-NLS-1$
 									.formatted(e.getMessage()));
 		}
-		return json.put("carriedOver", Boolean.TRUE) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"The server is switched on for that workspace. Fixed-port mode uses the configured port; ephemeral-port mode tries its last port and falls back to an OS-assigned port if unavailable. The bearer token is the same because it belongs to the user, and clients must rediscover the URL from the new workspace's .metadata/.plugins/com.vogella.eclipse.mcp.server/endpoint.json."); //$NON-NLS-1$
+		return json.put("carriedOver", Boolean.TRUE); //$NON-NLS-1$
 	}
 
 	/**
@@ -526,12 +524,10 @@ public final class RestartTool implements IMcpTool {
 				.put("server", server) //$NON-NLS-1$
 				.put("endpointFile", endpointFile(Path.of(target == null ? workspaceLocation() : target)).toString()) //$NON-NLS-1$
 				.put("savedEditors", save) //$NON-NLS-1$
-				.put("verifyRestartWith", //$NON-NLS-1$
-						"Read startedAt from endpointFile above before and after; it changes only when a new server process comes up.") //$NON-NLS-1$
 				.put("note", //$NON-NLS-1$
-						"REQUESTED, NOT YET DONE: this answer is sent BEFORE the restart, so it reports what was asked for and cannot report the outcome. The old server keeps answering for a couple of seconds, so a reachability check right after this succeeds against the process that is about to die; compare startedAt in the discovery file instead. A restart the platform refuses leaves the IDE up and is reported as previousRestartFailed by the next call to this tool, and in the Error Log. Reconnect with the same bearer token, which survives restarts and updates. The IDE is relaunched into the workspace named above; if it comes back asking which workspace to use, the relaunch lost its arguments and a human has to answer the chooser." //$NON-NLS-1$
+						"Requested, not done yet: a new server is up once startedAt in endpointFile changes." //$NON-NLS-1$
 								+ (workspace == null ? "" //$NON-NLS-1$
-										: " THIS IS A DIFFERENT WORKSPACE: check what came up before measuring anything in it, because a workspace another IDE holds open is refused by the lock and the chooser opens instead. previousWorkspace is the way back.")); //$NON-NLS-1$
+										: " This is a different workspace; check what came up, since one another IDE holds open ends in the chooser.")); //$NON-NLS-1$
 		if (!vmArguments.isEmpty()) {
 			vmArguments.addTo(result);
 		}
@@ -676,9 +672,7 @@ public final class RestartTool implements IMcpTool {
 			parts.add(part.getLabel() == null ? part.getElementId() : part.getLabel());
 			part.setDirty(false);
 		}
-		return new JsonObject().put("editorsClosed", editors).put("partsMarkedClean", parts) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("note", //$NON-NLS-1$
-						"force discards unsaved work rather than letting the platform prompt for it, because a prompt on an IDE nobody is looking at stalls the close and the restart never happens."); //$NON-NLS-1$
+		return new JsonObject().put("editorsClosed", editors).put("partsMarkedClean", parts); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
 	/**
@@ -738,9 +732,7 @@ public final class RestartTool implements IMcpTool {
 		if (builds > 0) {
 			jobs.cancel(org.eclipse.core.resources.ResourcesPlugin.FAMILY_MANUAL_BUILD);
 			jobs.cancel(org.eclipse.core.resources.ResourcesPlugin.FAMILY_AUTO_BUILD);
-			cleared.put("buildsCancelled", Integer.valueOf(builds)) //$NON-NLS-1$
-					.put("buildNote", //$NON-NLS-1$
-							"Cancelled rather than waited for: a build has no state worth carrying across a restart, and the workspace rebuilds afterwards."); //$NON-NLS-1$
+			cleared.put("buildsCancelled", Integer.valueOf(builds)); //$NON-NLS-1$
 		}
 		JsonArray terminated = new JsonArray();
 		JsonArray leftRunning = new JsonArray();
@@ -757,9 +749,7 @@ public final class RestartTool implements IMcpTool {
 			}
 		}
 		if (terminated.size() > 0 || leftRunning.size() > 0) {
-			cleared.put("launchesTerminated", terminated) //$NON-NLS-1$
-					.put("launchNote", //$NON-NLS-1$
-							"Only launches this server started. A launch the person at the IDE started is left alone, and it will outlive the restart."); //$NON-NLS-1$
+			cleared.put("launchesTerminated", terminated); //$NON-NLS-1$
 		}
 		if (leftRunning.size() > 0) {
 			cleared.put("launchesLeftRunning", leftRunning) //$NON-NLS-1$

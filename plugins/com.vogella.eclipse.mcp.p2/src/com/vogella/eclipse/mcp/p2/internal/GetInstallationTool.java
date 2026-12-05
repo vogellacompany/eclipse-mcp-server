@@ -37,7 +37,7 @@ public final class GetInstallationTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports the product, the installed feature groups with their versions, the configuration timestamps this installation can be reverted to, and whether the bundles that ACTUALLY STARTED match what p2 records. Changes nothing. The feature list is the p2 profile's view, which is what p2 believes is installed rather than what the framework loaded; those are the same answer only while nothing has gone wrong, and when they differ the profile is the confident one and the wrong one. So 'runtime' compares every bundle p2 knows about against the live OSGi framework and reports each disagreement as profileSays versus actuallyRunning, because an update reported as landed while the IDE goes on running the previous build is the failure this tool exists to catch. It confirms that an install or an update actually landed, and answers 'which version of the MCP server is this IDE running', neither of which the other tools can: eclipse_check_for_updates only reports units that HAVE an update, so it says nothing at all when everything is current, and eclipse_get_bundle_info describes the active TARGET PLATFORM rather than the running installation, which looks like the same question and is not. Use 'filter' to narrow the feature list, because an SDK installs a lot of feature groups; it does not narrow runtime.mismatches, which names every diverging bundle whatever the filter. currentTimestamp is the one eclipse_update reports as previousConfiguration, so a caller can name what a revert would go back to."; //$NON-NLS-1$
+		return "Reports the product, installed feature groups with versions and the current configuration timestamp; runtime.mismatches lists bundles where what p2 records differs from what is actually running, e.g. an update not yet in effect. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -46,9 +46,9 @@ public final class GetInstallationTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "filter":     {"type":"string","description":"Only feature groups whose id or name contains this text, case insensitive, e.g. 'vogella' or 'jdt'. The total counts everything installed, not only what matched."},
+				    "filter":     {"type":"string","description":"Feature id or name substring; does not filter runtime.mismatches."},
 				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000},
-				    "timestamps": {"type":"boolean","default":false,"description":"Also list the configuration timestamps that can be reverted to, newest first. Off by default because an IDE that is updated often has many."}
+				    "timestamps": {"type":"boolean","default":false,"description":"Also list the revertible configuration timestamps."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

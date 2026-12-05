@@ -300,7 +300,7 @@ class RelaunchVmArgumentsTest {
 
 		JsonObject answer = new JsonObject();
 		arguments.addTo(answer);
-		assertTrue(answer.toString().contains("\"stackDepth\": 2048"), answer.toString());
+		assertTrue(answer.toString().contains("\"stackDepth\":2048"), answer.toString());
 	}
 
 	@Test

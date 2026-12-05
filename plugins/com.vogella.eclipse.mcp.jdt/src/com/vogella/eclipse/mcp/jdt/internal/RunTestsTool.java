@@ -96,9 +96,9 @@ public final class RunTestsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  				  "properties": {
-				    "project":        {"type":"string","description":"Project holding the tests. Optional when testClass or testClasses names a type found in one project."},
-				    "testClass":      {"type":"string","description":"Fully qualified test class. Omit to run every test in the project."},
-				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several fully qualified test classes, run one after the other; the answer lists one result per class in runs."},
+				    "project":        {"type":"string","description":"Optional if the test class is found in one project."},
+				    "testClass":      {"type":"string","description":"Fully qualified; omit to run all tests of the project."},
+				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several classes, one result each in runs."},
 				    "testMethod":     {"type":"string","description":"Single method of testClass."},
  				    "pluginTest":     {"type":"string","enum":["auto","true","false"],"default":"auto","description":"'auto' launches a platform for a plug-in project."},
 				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"full also regenerates OSGi component descriptors; costly in a large workspace."},
@@ -107,9 +107,9 @@ public final class RunTestsTool implements IMcpTool {
 				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
 				    "debug":          {"type":"boolean","default":false,"description":"Launch in the debugger."},
 				    "vmArguments":    {"type":"string","description":"VM arguments for the test JVM."},
-				    "runtimeWorkspace": {"type":"string","description":"Workspace of the launched platform, cleared on every run."},
+				    "runtimeWorkspace": {"type":"string","description":"Workspace of the launched platform, CLEARED on every run."},
 				    "maxResults":     {"type":"integer","default":50,"minimum":1,"maximum":2000,"description":"Reported cases."},
-				    "flightRecording":{"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the test JVM with Java Flight Recorder. 'profile' includes allocation and execution samples at a few percent overhead, 'default' covers GC and threads at about one percent. The file is written when the test JVM EXITS and opens in JDK Mission Control or with 'jfr print'. This is what answers why a suite is slow or where its memory goes: recording the IDE records the IDE's process, not the one the tests run in."},
+				    "flightRecording":{"type":"string","enum":["off","default","profile"],"default":"off","description":"Java Flight Recorder for the test JVM; the file is written when it exits."},
 				    "dryRun":         {"type":"boolean","default":false,"description":"Only list the test types."},
 				    "wait":           {"type":"boolean","default":true,"description":"Defaults to false for a plug-in test."},
 				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Keep below the server's call timeout."}
@@ -368,15 +368,15 @@ public final class RunTestsTool implements IMcpTool {
 					result.put("launchedWithCompileErrors", broken) //$NON-NLS-1$
 							.put("compileErrorPromptWas", compileErrorPromptWas) //$NON-NLS-1$
 							.put("compileErrorNote", //$NON-NLS-1$
-									"These projects do not compile. Eclipse would normally ask whether to launch anyway; this server answered yes, because a dialog would block a call nobody is watching. Failures may be stale classes rather than real results."); //$NON-NLS-1$
+									"These do not compile; the launch-anyway prompt was answered yes, so failures may come from stale classes."); //$NON-NLS-1$
 				}
 				if (asPlugin && !ui) {
 					result.put("headless", //$NON-NLS-1$
-							"Running the core test application, which has no workbench. Tests that need a Display fail here; pass ui true to run them in a real workbench window."); //$NON-NLS-1$
+							"No workbench: tests that need a Display fail here, pass ui true for them."); //$NON-NLS-1$
 				}
 				if (debug) {
 					result.put("debug", Boolean.TRUE).put("debugNote", //$NON-NLS-1$ //$NON-NLS-2$
-							"The tests are being debugged: the launch is a debug session, visible through eclipse_debug_status and addressable by its sessionId. Set a breakpoint first and the run suspends there; eclipse_debug_get_frames and eclipse_debug_evaluate read the state at it.");
+							"A debug session, see eclipse_debug_status; a breakpoint set beforehand suspends the run.");
 				}
 				if (!asPlugin && project.hasNature(PLUGIN_NATURE)) {
 					result.put("caveat", //$NON-NLS-1$
@@ -510,7 +510,7 @@ public final class RunTestsTool implements IMcpTool {
 				.put("truncated", Boolean.valueOf(projects.size() < total)) //$NON-NLS-1$
 				.put("autoBuilding", Boolean.valueOf(autoBuilding)) //$NON-NLS-1$
 				.put("note", //$NON-NLS-1$
-						"The UI test application starts a workbench. With workspacePlugins all, every workspace plug-in is on this launch's bundle list, so a workspace copy without compiled classes shadows the installed bundle and the workbench fails to start. That reports as a run with no tests rather than as an error. These are PDE's markers only, so with auto-build off they can be stale and an empty list proves nothing; build the workspace if the run comes back with total 0."); //$NON-NLS-1$
+						"With workspacePlugins all, a workspace plug-in without compiled classes shadows the installed one and the run reports no tests; with total 0, build first."); //$NON-NLS-1$
 	}
 
 	/**
@@ -524,10 +524,12 @@ public final class RunTestsTool implements IMcpTool {
 		JsonObject result = new JsonObject().put("requested", buildFirst) //$NON-NLS-1$
 				.put("autoBuilding", Boolean.valueOf(autoBuilding)); //$NON-NLS-1$
 		if (!wanted) {
-			return result.put("built", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", autoBuilding //$NON-NLS-1$
-							? "Auto-build is on, so the workspace is already current." //$NON-NLS-1$
-							: "Auto-build is OFF and no build was run, so this launch may be using stale generated artefacts. Pass buildFirst auto or full to build first."); //$NON-NLS-1$
+			result.put("built", Boolean.FALSE); //$NON-NLS-1$
+			if (!autoBuilding) {
+				result.put("note", //$NON-NLS-1$
+						"Auto-build is OFF and no build was run, so this launch may use stale artefacts; pass buildFirst auto or full."); //$NON-NLS-1$
+			}
+			return result;
 		}
 		JsonArray builtProjects = new JsonArray();
 		long started = System.nanoTime();
@@ -598,8 +600,7 @@ public final class RunTestsTool implements IMcpTool {
 					"Descriptor generation is on for this project but nothing is under %s, which is what a project looks like when the preference was turned on and nothing has been recompiled since. The descriptors come from a compilation participant, so run once with buildFirst full." //$NON-NLS-1$
 							.formatted(path));
 		}
-		return result.put("note", //$NON-NLS-1$
-				"Descriptor generation is on and descriptors are present, so an incremental build keeps them current. Whether they MATCH the current source cannot be checked from here: a descriptor generated against older source is a file like any other, and that failure is invisible until the launched platform misbehaves."); //$NON-NLS-1$
+		return result;
 	}
 
 	/**

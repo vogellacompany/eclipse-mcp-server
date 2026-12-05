@@ -27,7 +27,7 @@ public final class RemoveRepositoryTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Removes a p2 repository from this IDE, so that a scratch site added for one install does not linger. CHANGES IDE CONFIGURATION, and runs as a dry run unless dryRun is set to false. It will just as happily remove a site the person at the IDE configured by hand, so read the dry run before committing to it. Nothing that was installed from the repository is uninstalled."; //$NON-NLS-1$
+		return "Removes a p2 repository from the IDE, including ones the user configured; nothing is uninstalled. CHANGES IDE CONFIGURATION; DRY RUN unless dryRun is false."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -36,8 +36,8 @@ public final class RemoveRepositoryTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "url":    {"type":"string","description":"Repository URL to remove, exactly as it is configured."},
-				    "dryRun": {"type":"boolean","default":true,"description":"Report what would be removed without changing anything. On by default."}
+				    "url":    {"type":"string","description":"Repository URL exactly as configured."},
+				    "dryRun": {"type":"boolean","default":true}
 				  },
 				  "required": ["url"],
 				  "additionalProperties": false

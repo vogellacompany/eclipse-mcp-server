@@ -30,7 +30,7 @@ public final class ReadImageTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns a PNG, JPEG, GIF or WebP file from the workspace as an image you can look at, together with its format, size in bytes and pixel dimensions. Read-only. Use it for icons, screenshots in documentation, splash screens and anything else checked into a project; eclipse_screenshot is the tool for what the IDE shows right now. The format is read from the file's content, not its extension. SVG is text and is read with eclipse_read_file; BMP and ICO are refused because clients do not accept them as images."; //$NON-NLS-1$
+		return "Returns a PNG, JPEG, GIF or WebP workspace file as an image, with its dimensions. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -40,9 +40,9 @@ public final class ReadImageTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "path":     {"type":"string","description":"Workspace path of the image, e.g. /app/icons/sample.png"},
-				    "maxBytes": {"type":"integer","minimum":1,"maximum":20000000,"default":3750000,"description":"Refuse rather than return a larger file. The default is 5 MB once encoded, which is what common clients accept."},
-				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes into the workspace first."}
+				    "path":     {"type":"string","description":"Workspace path, e.g. /app/icons/sample.png"},
+				    "maxBytes": {"type":"integer","minimum":1,"maximum":20000000,"default":3750000,"description":"Larger files are refused."},
+				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes first."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

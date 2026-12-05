@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -26,7 +27,7 @@ class ListProjectsToolTest {
 	void reportsAProjectCreatedByTheTest() throws Exception {
 		fixture.createJavaProject("mcp-list-projects-test");
 
-		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects", Map.of());
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects", Map.of("detail", Boolean.TRUE));
 		List<Map<String, Object>> projects = (List<Map<String, Object>>) result.get("projects");
 		Map<String, Object> project = projects.stream()
 				.filter(entry -> "mcp-list-projects-test".equals(entry.get("name"))).findFirst()
@@ -73,9 +74,21 @@ class ListProjectsToolTest {
 		assertTrue(((Number) byNature.get("org.eclipse.jdt.core.javanature")).intValue() >= 2, "got " + result);
 	}
 
+	@Test
+	@SuppressWarnings("unchecked")
+	void listsOnlyNameAndStateWithoutDetail() throws Exception {
+		fixture.createJavaProject("mcp-list-plain-test");
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects", Map.of());
+
+		for (Map<String, Object> entry : (List<Map<String, Object>>) result.get("projects")) {
+			assertEquals(Set.of("name", "open"), entry.keySet());
+		}
+	}
+
 	@SuppressWarnings("unchecked")
 	private static Map<String, Object> find(String name) throws Exception {
-		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects", Map.of());
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects", Map.of("detail", Boolean.TRUE));
 		List<Map<String, Object>> projects = (List<Map<String, Object>>) result.get("projects");
 		return projects.stream().filter(entry -> name.equals(entry.get("name"))).findFirst()
 				.orElseThrow(() -> new AssertionError("Test project not reported, got " + projects));

@@ -36,7 +36,7 @@ public final class ListBreakpointsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists the Java breakpoints of the workspace: line and exception breakpoints with their id, type, line, enabled and installed state, hit count, condition and whether it is enabled, suspend policy and the file they are attached to. Read only. The id is what eclipse_set_breakpoint takes to update or remove one again. Use eclipse_debug_status to see whether a session is stopped at one."; //$NON-NLS-1$
+		return "Lists Java line and exception breakpoints with id, location, enabled and installed state, hit count, condition and suspend policy. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -45,8 +45,8 @@ public final class ListBreakpointsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "filter":     {"type":"string","description":"Only breakpoints whose type name contains this text, case insensitive."},
-				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000,"description":"Reported breakpoints."}
+				    "filter":     {"type":"string","description":"Type name substring."},
+				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

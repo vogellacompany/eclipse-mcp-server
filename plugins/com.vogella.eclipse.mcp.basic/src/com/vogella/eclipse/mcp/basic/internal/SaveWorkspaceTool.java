@@ -33,7 +33,7 @@ public final class SaveWorkspaceTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Saves the workspace, which is what the IDE otherwise only does while shutting down. MODIFIES THE WORKSPACE METADATA, and a full save is NOT a read-only operation: it writes the element tree, the markers and the sync info of every project, moves the save number on, deletes the snapshots and runs the local history pruning, which removes file states by the history policy. That is the same work an exit does, so it is repeatable and measurable here rather than only observable once per process. It takes the workspace root scheduling rule, so nothing else can change the workspace while it runs, and it runs in a job rather than on the calling thread. THE INTERESTING PART OF THE ANSWER IS THE STATUS: each save participant contributes its own child status, so a plug-in that fails or complains while saving is named instead of vanishing into one number. mode snapshot writes only what changed since the last full save and skips the pruning, which is what the workspace does periodically by itself. A SERIES OF SAVES DOES NOT MEASURE A SHUTDOWN SAVE: the expensive part of the first one is the delta chain, a tree per save participant and per builder of every open project, and once those trees are unchanged the comparison short circuits, so every save after the first is systematically cheaper and stays cheap even across a restart, because the builders read their trees back from the same chain. The costly case returns only after builders have really rebuilt. Measured here at about 1.5 seconds repeated against nearly 4 seconds for the first save of a session. THE DURATION IS REPORTED IN TWO PARTS, because the save takes the workspace root rule and therefore queues behind a running build: waitedForRuleMillis is that queueing and saveMillis is the save, and only the second is comparable between runs. jobsWhenRequested says what the job manager was doing when the request arrived."; //$NON-NLS-1$
+		return "Saves the workspace and reports the status of each save participant. MODIFIES THE WORKSPACE METADATA; a full save also PRUNES LOCAL HISTORY, deleting file versions. Dry run by default. For timing compare saveMillis, not waitedForRuleMillis; repeated saves are much cheaper than the first."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -42,9 +42,9 @@ public final class SaveWorkspaceTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "mode":           {"type":"string","enum":["full","snapshot"],"default":"full","description":"'full' is the exit-time save: whole tree, all markers and sync info, snapshots reset, local history pruned. 'snapshot' only appends what changed and prunes nothing."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":600,"description":"How long to wait before answering with state 'running'. The save keeps going either way; it holds the workspace rule until it is done."},
-				    "dryRun":         {"type":"boolean","default":true,"description":"Report what a save would work on and change nothing: the projects, the marker count, and for a full save how much local history there is against the policy that would prune it. On by default like every other changing tool here, because that pruning deletes file versions somebody may want back; pass false to actually save."}
+				    "mode":           {"type":"string","enum":["full","snapshot"],"default":"full","description":"full: the exit-time save, prunes history. snapshot: only changes, no pruning."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":600,"description":"Then answers with state running; the save continues."},
+				    "dryRun":         {"type":"boolean","default":true,"description":"Report what a save would do; false saves."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

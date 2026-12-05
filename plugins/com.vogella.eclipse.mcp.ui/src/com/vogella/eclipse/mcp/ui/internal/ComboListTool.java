@@ -29,7 +29,7 @@ public final class ComboListTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads a Combo's drop-down list, and with 'visible' OPENS OR CLOSES IT, WHICH CHANGES WHAT IS ON SCREEN, without moving the pointer. On Windows the list is a native window with no SWT control, painted by Windows, so eclipse_get_widget_tree does not see it and eclipse_inspect_widget only reports what the CSS engine knows. The answer has found, dropDown and listVisible, 'refused' when the list was not opened, and on Windows nativeList (or nativeListFailure) with 'failure' when the list window is unknown, captureNote or captureFailure when there is no picture, and otherwise hwndList, the list's screen bounds, highlightedRow, topRow and the rows up to maxResults with total and truncated; each row says onScreen and carries its bounds in the list's client area. Measures are native pixels; divide by zoom / 100 for SWT points. An open list is captured with PrintWindow, independent of windows in front, and attached as an image, and each row on screen then reports 'fill', its commonest colour, and 'otherPixels', the pixels of any other colour, so a row with no text on screen has none. A closed list is not captured and captureNote says so. Elsewhere only 'visible' and listVisible work, and nativeListNote says so. A list left open closes on the next click or focus change, so close it again with visible false. A CCombo's list is an SWT shell of its own, so eclipse_list_ui_targets and the other widget tools reach it instead."; //$NON-NLS-1$
+		return "Reads a Combo's drop-down state; 'visible' OPENS OR CLOSES THE LIST, CHANGING WHAT IS ON SCREEN. Rows, bounds (native pixels; divide by zoom / 100 for points) and an image of the open list are Windows only; per row 'fill' and 'otherPixels' describe its colours. An open list closes on the next click or focus change, so close it with visible false. Not for CCombo, whose list is its own shell."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -39,13 +39,13 @@ public final class ComboListTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "part":       {"type":"string","description":"Part id the path is rooted in. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-				    "shellTitle": {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-				    "shell":      {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-				    "path":       {"type":"string","description":"Path of the Combo, from eclipse_get_widget_tree."},
-				    "visible":    {"type":"boolean","description":"true opens the list, false closes it. Omit to only read."},
-				    "capture":    {"type":"boolean","default":true,"description":"Attach a picture of an open list and report each row's fill."},
-				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Rows to report."}
+				    "part":       {"type":"string","description":"Part id the path is rooted in; id@editor input path or title if several. See eclipse_list_ui_targets."},
+				    "shellTitle": {"type":"string","description":"Shell title substring; omit shell and shellTitle for the active shell."},
+				    "shell":      {"type":"string","description":"'popup', an index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+				    "path":       {"type":"string","description":"Combo path from eclipse_get_widget_tree."},
+				    "visible":    {"type":"boolean","description":"true opens, false closes, omit to only read."},
+				    "capture":    {"type":"boolean","default":true,"description":"Attach a picture of an open list."},
+				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

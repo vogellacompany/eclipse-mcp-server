@@ -41,7 +41,7 @@ public final class GetLogEntriesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns entries from the Eclipse platform log, the file behind the Error Log view, including the stack traces and the nested child statuses of a multi status. This is where UI freezes reported by org.eclipse.ui.monitoring and exceptions thrown by builders end up; those never become problem markers, so eclipse_get_problems does not see them. Note that UI freezes are logged as warnings, which is why the default severity here is 'all' rather than 'error'."; //$NON-NLS-1$
+		return "Returns Error Log entries with stack traces and child statuses, including UI freezes (logged as warnings) and builder exceptions, which are not problem markers."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -50,14 +50,14 @@ public final class GetLogEntriesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "severity":           {"type":"string","enum":["error","warning","info","all"],"default":"all","description":"Only return entries of exactly this severity. UI freezes are warnings."},
-				    "plugin":             {"type":"string","description":"Restrict to this bundle symbolic name, for example org.eclipse.ui.monitoring."},
-				    "messageFilter":      {"type":"string","description":"Only return entries whose message contains this text, case insensitive."},
-				    "marker":             {"type":"string","description":"A marker from eclipse_mark_log. Reports only what was logged after that point, with no dependence on the caller's clock."},
-				    "since":              {"type":"string","description":"Only return entries logged at or after this local timestamp, for example 2026-08-20T11:00 or 2026-08-20."},
+				    "severity":           {"type":"string","enum":["error","warning","info","all"],"default":"all"},
+				    "plugin":             {"type":"string","description":"Bundle symbolic name."},
+				    "messageFilter":      {"type":"string","description":"Message substring, case insensitive."},
+				    "marker":             {"type":"string","description":"From eclipse_mark_log; only entries logged after it."},
+				    "since":              {"type":"string","description":"Local timestamp, e.g. 2026-08-20T11:00 or 2026-08-20."},
 				    "maxResults":         {"type":"integer","default":50,"minimum":1,"maximum":500},
-				    "includeStackTraces": {"type":"boolean","default":true,"description":"Include the full stack trace of every entry and child. Set to false for a compact overview; the stack traces of a UI freeze are long."},
-				    "newestFirst":        {"type":"boolean","default":true,"description":"Return the newest entries first, so that truncation keeps the most recent ones."}
+				    "includeStackTraces": {"type":"boolean","default":true,"description":"False for a compact overview."},
+				    "newestFirst":        {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

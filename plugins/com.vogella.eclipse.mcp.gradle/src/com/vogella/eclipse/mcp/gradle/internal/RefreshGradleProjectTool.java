@@ -21,7 +21,7 @@ public final class RefreshGradleProjectTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Synchronizes a Gradle project with its build scripts through Buildship, the 'Refresh Gradle Project' action, so that the Eclipse classpath, source folders and project dependencies follow build.gradle, and reports what the synchronization found. CHANGES THE WORKSPACE and RUNS GRADLE, which executes the project's build scripts and may download a distribution and dependencies. Runs as a job and answers with a runId, to poll through eclipse_get_gradle_run when it outlasts the wait, because a first synchronization takes minutes and the call timeout is 30 seconds by default. The state is failed when Buildship reports an error, with its messages as the output. Needs Buildship and a project with the Gradle nature; without them the tool says so."; //$NON-NLS-1$
+		return "Synchronizes a Gradle project with its build scripts (Refresh Gradle Project). CHANGES THE WORKSPACE and RUNS GRADLE, executing build scripts and possibly downloading. Returns a runId. Poll it with eclipse_get_gradle_run if it outlasts the wait."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -30,8 +30,8 @@ public final class RefreshGradleProjectTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project": {"type":"string","description":"Name of the Gradle project, as listed by eclipse_list_projects. A subproject synchronizes its whole build."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait for the synchronization before answering with the handle. Bounded in practice by the server's own call timeout."}
+				    "project": {"type":"string","description":"Gradle project name; a subproject syncs the whole build."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait before answering with the runId."}
 				  },
 				  "required": ["project"],
 				  "additionalProperties": false

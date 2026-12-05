@@ -52,7 +52,7 @@ public final class LogStateTools {
 
 		@Override
 		public String getDescription() {
-			return "Records the current end of the Error Log and returns an opaque marker, so that a later eclipse_get_log_entries can report only what was logged after it. Changes nothing and destroys nothing. Prefer this to eclipse_clear_log before a long run: it gives the same 'everything here is from this run' boundary while keeping the log that may turn out to contain the thing you needed. It is also exact where a 'since' timestamp is not, because the marker is a position in the IDE's own file rather than a time from the caller's clock, and a log that has been rotated or cleared since is reported as such instead of silently returning less."; //$NON-NLS-1$
+			return "Returns a marker for the current end of the Error Log. Changes nothing. Pass it to eclipse_get_log_entries to read only later entries."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -95,7 +95,7 @@ public final class LogStateTools {
 
 		@Override
 		public String getDescription() {
-			return "Deletes the Error Log file, the same thing the Error Log view's delete action does. DESTROYS THE LOG IRREVERSIBLY, including entries from earlier sessions, and runs as a dry run unless dryRun is set to false. Consider eclipse_mark_log instead: it gives the same 'everything after this point' boundary for a test run without throwing away a log that may turn out to hold the thing you needed. The rotated .log.bak sibling is removed too unless includeRotated is false, because leaving it means a later query can still reach entries from before the clear. After a real clear this writes one entry and reads it back, and reports whether that worked, because a framework still holding the old file open would leave later entries going nowhere. An open Error Log view is emptied along with the file, the way its own delete action does it, and errorLogView says what that came to; the view parses the file once and keeps the entries in memory, so without that it would go on showing entries that no longer exist."; //$NON-NLS-1$
+			return "DELETES THE ERROR LOG IRREVERSIBLY, including earlier sessions. Dry run by default."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -104,8 +104,8 @@ public final class LogStateTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "dryRun":         {"type":"boolean","default":true,"description":"Report what would be discarded and delete nothing."},
-					    "includeRotated": {"type":"boolean","default":true,"description":"Also remove the rotated .log.bak sibling."}
+					    "dryRun":         {"type":"boolean","default":true,"description":"Report only, delete nothing."},
+					    "includeRotated": {"type":"boolean","default":true,"description":"Also remove .log.bak."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -228,7 +228,7 @@ public final class LogStateTools {
 
 		@Override
 		public String getDescription() {
-			return "Writes one entry into the Error Log. WRITES TO THE USER'S LOG, which the Error Log view shows and everything else in this IDE shares, so this exists for exercising log tooling and for marking that a run happened, not for talking to the person at the IDE; say what you have to say in the conversation instead. The answer reports verified, whether the entry was really read back out of the log file, because a writer that cannot prove arrival is not worth having. Read what it wrote with eclipse_get_log_entries, and take a marker with eclipse_mark_log beforehand if a later read should cover only what came after this entry."; //$NON-NLS-1$
+			return "WRITES TO THE USER'S ERROR LOG one entry, for testing log tooling or marking a run. verified says it was read back."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -238,10 +238,10 @@ public final class LogStateTools {
 					  "type": "object",
 					  "required": ["message"],
 					  "properties": {
-					    "message":           {"type":"string","description":"Text of the entry."},
+					    "message":           {"type":"string"},
 					    "severity":          {"type":"string","enum":["info","warning","error"],"default":"info"},
-					    "pluginId":          {"type":"string","description":"Bundle symbolic name the entry is attributed to. Defaults to the bundle containing this tool."},
-					    "includeStackTrace": {"type":"boolean","default":false,"description":"Attach a throwable, so the entry carries a stack trace like a real failure."}
+					    "pluginId":          {"type":"string","description":"Defaults to the bundle of this tool."},
+					    "includeStackTrace": {"type":"boolean","default":false,"description":"Attach a throwable."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

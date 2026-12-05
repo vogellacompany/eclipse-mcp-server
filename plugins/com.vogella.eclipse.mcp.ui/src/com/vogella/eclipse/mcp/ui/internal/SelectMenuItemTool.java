@@ -42,7 +42,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Selects an entry of the main menu bar or of a part's context menu by its labels, e.g. 'File/New/Project...'. CHANGES WHAT THE IDE DOES, which is whatever that menu entry does, including opening a dialog. The menus are driven through SWT rather than the screen: each menu on the path is populated with the Show event a real opening sends, and the entry receives the Selection event a real pick sends, so the same handlers run while no native menu appears, the pointer does not move and the IDE need not be in front. This is the way through native menus, which eclipse_click refuses because a menu is no SWT control. The selection is dispatched after this call returns, so an entry that opens a modal dialog cannot hold the call; check the effect with eclipse_list_ui_targets, and answer a dialog with eclipse_dismiss_dialog. A check or radio entry is toggled first, as a real pick does. A disabled entry, a separator and a submenu are refused, and a path that does not resolve is answered with the labels that exist at that level. dryRun true resolves the path and reports the entry, or lists a menu's entries when the path names a submenu or is empty, and selects nothing. For a context menu set the selection first with eclipse_set_selection; eclipse_get_context_menu reports a whole context menu with commands."; //$NON-NLS-1$
+		return "Selects a main menu or context menu entry by its labels through SWT events, e.g. 'File/New/Project...'. CHANGES WHAT THE IDE DOES: whatever the entry does. It runs after the call returns, so verify the effect. An unresolved path answers the labels available there."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,11 +51,11 @@ public final class SelectMenuItemTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "path":   {"type":"string","description":"Labels from the top, separated by /, without mnemonics or accelerators, matched case insensitively, e.g. 'File/New/Project...' or 'Team/Pull'. A trailing '...' may be left off. Empty with dryRun lists the top level."},
-				    "part":   {"type":"string","description":"Use this part's context menu instead of the menu bar, by part id from eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-				    "contextMenu": {"type":"boolean","default":false,"description":"Use the active part's context menu instead of the menu bar. Implied by 'part'."},
-				    "widget": {"type":"string","description":"With part, the context menu of this widget path from eclipse_get_widget_tree, for a part with several controls that have menus."},
-				    "dryRun": {"type":"boolean","default":false,"description":"Resolve and report without selecting anything."}
+				    "path":{"type":"string","description":"Labels separated by /, without mnemonics. Empty with dryRun lists the top level."},
+				    "part":{"type":"string","description":"Use this part's context menu; id@editor input path or title if ambiguous."},
+				    "contextMenu":{"type":"boolean","default":false,"description":"Use the active part's context menu."},
+				    "widget":{"type":"string","description":"With part: context menu of this widget path."},
+				    "dryRun":{"type":"boolean","default":false,"description":"Report the entry or list a submenu, selecting nothing."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

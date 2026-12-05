@@ -24,7 +24,7 @@ public final class WebSnapshotTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads the web page eclipse_web_open opened as an indented outline of what a user sees: one line per element with its role (button, link, textbox, heading, checkbox, combobox, list, ...), its accessible name in quotes, its state ([checked], [disabled], [expanded=...], [level=2]), a field's current value after a colon, a link's href after ->, and the visible text between them. Every element line carries [ref=eN]; pass that ref to eclipse_web_click, eclipse_web_type or eclipse_web_screenshot. An element keeps its ref across snapshots of the same document, a snapshot of part of the page keeps the refs of the rest, and a ref is never reused for another element, not even after a navigation, so an action on an element that went away is refused rather than landing elsewhere. Take a snapshot again after the page changed. Hidden elements are left out, the contents of iframes too. Changes nothing. Cheaper and more exact than a screenshot for finding what to act on; use the screenshot to check layout."; //$NON-NLS-1$
+		return "Reads the open web page as an outline of visible elements with role, name, state and [ref=eN] for acting on them; iframe contents are omitted. Snapshot again after changes. Changes nothing."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -33,8 +33,8 @@ public final class WebSnapshotTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "selector":   {"type":"string","description":"A CSS selector of the part of the page to describe, e.g. 'main' or '#results'. Default: the whole body."},
-				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000,"description":"The most lines to answer with; total and truncated say how many there were."}
+				    "selector":   {"type":"string","description":"CSS selector of the part to describe."},
+				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000,"description":"Lines returned."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

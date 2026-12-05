@@ -33,7 +33,7 @@ public final class RemoveProjectTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Removes projects from the workspace. MODIFIES THE WORKSPACE, and runs as a dry run unless dryRun is set to false. NOTHING ON DISK IS DELETED: only the workspace entry goes, the files stay exactly where they are, which for a workspace pointing at git working trees is the only defensible behaviour and is why deleting the content is not offered here at all. That also makes this reversible only by importing the project again, and a project without a .project file on disk, such as a pomless Tycho module imported through m2e, cannot be imported back by simple means, so removing one of those is close to permanent. Open projects that reference the ones being removed are reported and the removal is refused unless force is set, because they will lose their build path rather than gain anything. To stop a project taking part in the build without giving up the ability to bring it back, close it with eclipse_set_project_state instead; that is reversible in one call."; //$NON-NLS-1$
+		return "Removes projects from the workspace. MODIFIES THE WORKSPACE; dry run by default. Files on disk are NOT deleted, but a project without a .project file is hard to import again. Refused if open projects reference it, unless force."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -42,10 +42,10 @@ public final class RemoveProjectTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "projects":    {"type":"array","items":{"type":"string"},"description":"Project names to remove."},
-				    "namePattern": {"type":"string","description":"Glob over project names, '*' and '?' allowed, case insensitive. Used instead of or together with 'projects'."},
-				    "dryRun":      {"type":"boolean","default":true,"description":"Report what would be removed, including what would lose it, and change nothing."},
-				    "force":       {"type":"boolean","default":false,"description":"Remove even when open projects reference the project."},
+				    "projects":    {"type":"array","items":{"type":"string"}},
+				    "namePattern": {"type":"string","description":"Glob over project names, '*' and '?', case insensitive."},
+				    "dryRun":      {"type":"boolean","default":true,"description":"Report only, change nothing."},
+				    "force":       {"type":"boolean","default":false,"description":"Remove even if referenced."},
 				    "maxResults":  {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
@@ -84,7 +84,9 @@ public final class RemoveProjectTool implements IMcpTool {
 		JsonArray results = new JsonArray();
 		int removed = 0;
 		int refused = 0;
+		boolean unimportable = false;
 		for (IProject project : selected) {
+			unimportable |= !hasProjectFile(project);
 			JsonObject entry = new JsonObject().put("name", project.getName()) //$NON-NLS-1$
 					.put("location", location(project)) //$NON-NLS-1$
 					.put("hasProjectFile", Boolean.valueOf(hasProjectFile(project))); //$NON-NLS-1$
@@ -121,9 +123,11 @@ public final class RemoveProjectTool implements IMcpTool {
 				.put("truncated", Boolean.valueOf(selected.size() > results.size())) //$NON-NLS-1$
 				.put("projects", results); //$NON-NLS-1$
 		if (selected.isEmpty()) {
-			return McpToolResult.of(result.put("note", "No project matched, so nothing was removed.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "No project matched, so nothing was removed."); //$NON-NLS-1$ //$NON-NLS-2$
+		} else if (unimportable) {
+			result.put("note", "A project with hasProjectFile false, such as a pomless Tycho module, cannot simply be imported again."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-		return McpToolResult.of(result.put("note", note(dryRun, results)).toString()); //$NON-NLS-1$
+		return McpToolResult.of(result.toString());
 	}
 
 	/** Every selected project is acted on; only the report is capped. */
@@ -131,16 +135,6 @@ public final class RemoveProjectTool implements IMcpTool {
 		if (results.size() < maxResults) {
 			results.add(entry);
 		}
-	}
-
-	private static String note(boolean dryRun, JsonArray results) {
-		String files = "No file was deleted; every working tree is untouched and only the workspace entries changed."; //$NON-NLS-1$
-		if (dryRun) {
-			return "Nothing was removed. " + files.replace("was deleted", "would be deleted") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					+ " Pass dryRun false to carry it out."; //$NON-NLS-1$
-		}
-		return files
-				+ " A project reported with hasProjectFile true can be imported again from its location; one with false, such as a pomless Tycho module, cannot be brought back by simple means."; //$NON-NLS-1$
 	}
 
 	/** Whether anything on disk would let this project be imported again. */

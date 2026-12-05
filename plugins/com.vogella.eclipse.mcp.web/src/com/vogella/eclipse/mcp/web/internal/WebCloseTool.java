@@ -20,7 +20,7 @@ public final class WebCloseTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "CLOSES the web page eclipse_web_open opened. A browser this IDE started is shut down and its temporary profile deleted, so the next eclipse_web_open starts clean, without cookies or storage; a tab opened through connectUrl is closed and the user's browser keeps running. Answers closed false when nothing was open. The browser also closes when the IDE exits."; //$NON-NLS-1$
+		return "CLOSES the web page; a browser this IDE started is shut down and its temporary profile deleted, a connected browser keeps running."; //$NON-NLS-1$
 	}
 
 	@Override

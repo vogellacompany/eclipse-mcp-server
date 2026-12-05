@@ -42,7 +42,7 @@ public final class ExitTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "SHUTS THE IDE DOWN. The process ends and this server ends with it, so nothing here can bring it back: starting it again is the caller's job, from outside, which is what makes this different from eclipse_restart. Use it to take down a throwaway IDE a harness started; do not use it on an IDE somebody is working in. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME, because the server cannot outlive the shutdown it is reporting on: it answers first and closes a couple of seconds later, so a dropped connection right after a successful result is the expected outcome. Confirm the exit from outside, by watching the process or the port rather than by asking this server. Refuses when anything is unsaved or a modal dialog is open, naming which of the two fired, unless save or force is passed; the check covers every dirty part in every window, which is the set the platform itself would prompt for, not one page's editors. IWorkbench.close is a cancellable close that prompts for every dirty part, and a veto leaves the JVM up, so on an IDE nobody is watching an unguarded exit stalls in an invisible dialog rather than failing. force DISCARDS unsaved work outright, closing dirty editors without saving, so the platform has nothing left to prompt about; a dialog the product itself raises while closing, such as an exit confirmation, is answered with its Yes or OK button and the Error Log records it. Without force, or without such a button, that dialog holds the exit and the IDE stays up behind it, reported as previousExitFailed with heldByDialog by the next call and in the Error Log. A blocking dialog is better cleared with eclipse_dismiss_dialog than forced past. Builds are cancelled and launches this server started are terminated first, the same way a restart clears them, because a launched JVM that outlives the IDE keeps its workspace lock with nobody left who knows where it came from. An exit the platform vetoes leaves the IDE running and is written to the Error Log, and reported as previousExitFailed by the next call if there is one."; //$NON-NLS-1$
+		return "SHUTS THE IDE DOWN. This server ends with it; starting it again is the caller's job. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME: the IDE closes a few seconds later, so confirm from outside. Terminates builds and launches this server started. Refuses on unsaved changes or an open modal dialog unless save or force is passed. A vetoed or held exit is reported as previousExitFailed by the next call."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,8 +51,8 @@ public final class ExitTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "save":  {"type":"boolean","default":false,"description":"Save dirty editors first, then exit."},
-				    "force": {"type":"boolean","default":false,"description":"Exit even with unsaved changes or an open modal dialog. DISCARDS that work: dirty editors are closed without saving and dirty views are marked clean, so the platform has nothing left to prompt about, and a dialog the product raises while closing is answered with its Yes or OK button."}
+				    "save":  {"type":"boolean","default":false,"description":"Save dirty editors, then exit."},
+				    "force": {"type":"boolean","default":false,"description":"DISCARDS unsaved changes, exits despite modal dialogs and answers Yes or OK to an exit confirmation."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -62,7 +62,7 @@ public final class HotCodeReplaceTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Replaces the bytecode of classes in the RUNNING IDE with the class files a workspace project or a directory holds, without a restart, which is how a trace statement or a changed method body gets into a plug-in this IDE is running, this MCP server included. CHANGES THE RUNNING JVM: the new method bodies take effect for every call from then on, and a restart puts the installed bundle's code back. The first call loads a Java agent through a one-off helper process, which takes a few seconds and needs a JDK with jdk.attach; later calls reuse it. The limits are the JVM's, the same as the debugger's hot code replace: only method bodies, constant pools and attributes can change. A class whose fields, methods, signatures, supertypes or modifiers changed is refused by name with the JVM's reason, threads already inside a replaced method keep running its old body until it returns, static initializers do not run again, and a class the installed bundle does not have cannot be added. COMPILE WITH THE SAME COMPILER THE RUNNING CLASS CAME FROM: lambdas and other synthetic members are named differently by javac and by the Eclipse compiler, so a class with a lambda compiled by javac is refused as having added a method when the running one was built by Tycho or the workspace builder, which both use the Eclipse compiler; the project's build output is the safe source, and for a directory the batch compiler jar org.eclipse.jdt.core.compiler.batch that ships in every IDE is. Name the classes, or omit them to replace every class file newer than the bundle's installation or than the last replace through this tool. The class file is read from the project's build output, so save and let the builder run first; sourceNewerThanClass in the answer says when the file is behind the source. Not for wiring changes: a new extension, a new dependency or a new class needs eclipse_install_bundle or eclipse_substitute_bundle."; //$NON-NLS-1$
+		return "Replaces class bytecode in the RUNNING IDE from a project's build output or a directory. CHANGES THE RUNNING JVM until restart; NOT a dry run unless dryRun is true. Only method bodies can change; new or structurally changed classes are refused. Compile with the Eclipse compiler (ECJ), as javac names lambdas differently."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -71,14 +71,14 @@ public final class HotCodeReplaceTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":       {"type":"string","description":"Workspace Java project whose build output holds the new class files. Its META-INF/MANIFEST.MF names the installed bundle unless 'bundle' is passed."},
-				    "directory":     {"type":"string","description":"Absolute path of a class file root such as target/classes, instead of 'project'."},
-				    "classes":       {"type":"array","items":{"type":"string"},"description":"Fully qualified names of the classes to replace. Omit to replace every class file newer than the bundle's installation or than the last replace through this tool."},
-				    "includeNested": {"type":"boolean","default":true,"description":"Also replace the nested and anonymous classes of each named class, whose class files sit beside it."},
-				    "bundle":        {"type":"string","description":"Symbolic name of the installed bundle whose classes are replaced. Defaults to the project's Bundle-SymbolicName; without either, every loaded class of that name is replaced whatever loaded it."},
-				    "dryRun":        {"type":"boolean","default":false,"description":"Report which class files would be used and change nothing."},
-				    "java":          {"type":"string","description":"Java executable for the one-off attach helper. Defaults to the JDK this IDE runs on, which needs the jdk.attach module."},
-				    "maxResults":    {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Cap on the classes replaced in one call when 'classes' is omitted."}
+				    "project":       {"type":"string","description":"Java project with the new class files; build it first."},
+				    "directory":     {"type":"string","description":"Absolute class file root, instead of 'project'."},
+				    "classes":       {"type":"array","items":{"type":"string"},"description":"Qualified class names; omit for all class files newer than the installed bundle or last replace."},
+				    "includeNested": {"type":"boolean","default":true,"description":"Also replace nested and anonymous classes."},
+				    "bundle":        {"type":"string","description":"Bundle symbolic name, default the project's; with neither, any loaded class of that name."},
+				    "dryRun":        {"type":"boolean","default":false},
+				    "java":          {"type":"string","description":"Java executable (with jdk.attach) for the attach helper."},
+				    "maxResults":    {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Cap on classes when 'classes' is omitted."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -50,7 +50,7 @@ public final class RenameTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Renames a Java type, method, field, package or compilation unit through the JDT refactoring engine, updating every reference across the workspace. MODIFIES SOURCE FILES, and a rename can touch hundreds. Runs as a dry run unless dryRun is set to false, reporting the files that would change. Because it goes through the refactoring engine rather than editing text, overrides and implementations follow, and the participants that update non-Java references such as plugin.xml class attributes fire. A rename whose preconditions fail is refused with the reason rather than half applied."; //$NON-NLS-1$
+		return "Renames a Java type, method, field, package or compilation unit via JDT refactoring, updating references workspace-wide. MODIFIES SOURCE FILES; a dry run unless dryRun is false."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -60,15 +60,15 @@ public final class RenameTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["typeName","newName"],
 				  "properties": {
-				    "typeName":    {"type":"string","description":"Fully qualified type name. With memberName, the type declaring it. For a package rename, the package name."},
-				    "memberName":  {"type":"string","description":"Method or field to rename. Omit to rename the type itself. A method name must be unambiguous: if it is overloaded the rename is refused."},
-				    "newName":     {"type":"string","description":"The new simple name."},
-				    "project":     {"type":"string","description":"Project used to resolve the element and to scope the rename. Defaults to the whole workspace."},
-				    "kind":        {"type":"string","enum":["auto","type","method","field","package","compilationUnit"],"default":"auto","description":"What to rename. 'auto' infers it from the arguments."},
-				    "updateReferences":      {"type":"boolean","default":true,"description":"Update the references too. With false only the declaration is renamed, which usually breaks compilation."},
-				    "updateQualifiedNames":  {"type":"boolean","default":false,"description":"Also update fully qualified names in non-Java files, matched textually."},
-				    "renameGettersAndSetters": {"type":"boolean","default":false,"description":"For a field, also rename its getter and setter."},
-				    "dryRun":      {"type":"boolean","default":true,"description":"Report the affected files without writing anything."}
+				    "typeName":    {"type":"string","description":"Fully qualified type (declaring type with memberName), or the package name."},
+				    "memberName":  {"type":"string","description":"Method or field; an overloaded method is refused."},
+				    "newName":     {"type":"string","description":"New simple name."},
+				    "project":     {"type":"string","description":"Resolves and scopes; default workspace."},
+				    "kind":        {"type":"string","enum":["auto","type","method","field","package","compilationUnit"],"default":"auto"},
+				    "updateReferences":      {"type":"boolean","default":true,"description":"False renames only the declaration."},
+				    "updateQualifiedNames":  {"type":"boolean","default":false,"description":"Also textually update qualified names in non-Java files."},
+				    "renameGettersAndSetters": {"type":"boolean","default":false},
+				    "dryRun":      {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

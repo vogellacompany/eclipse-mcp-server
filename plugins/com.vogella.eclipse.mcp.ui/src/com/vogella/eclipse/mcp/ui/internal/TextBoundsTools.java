@@ -175,7 +175,7 @@ public final class TextBoundsTools {
 
 		@Override
 		public String getDescription() {
-			return "Reports where a range of text in an editor is on screen: its rectangle in points relative to the editor part (inPart), to the part stack, to the shell and to the text widget, plus the line height, the baseline and the placement of the text widget itself. Changes nothing. Give line (1-based) with an optional column and length, or a document offset with a length; the bounds are in the coordinates of an eclipse_screenshot of that part. Folded regions are handled: a range that folding hides is reported as not visible rather than at a wrong place, and a range scrolled out of view is reported as scrolledOut with the rectangle it would occupy. Defaults to the active editor."; //$NON-NLS-1$
+			return "Reports where a text range of an editor is on screen (relative to part, stack, shell and text widget), with line height and baseline. Folded or scrolled-out ranges are flagged. Read only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -184,11 +184,11 @@ public final class TextBoundsTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":   {"type":"string","description":"Editor part id, e.g. org.eclipse.jdt.ui.CompilationUnitEditor. Defaults to the active editor. Several parts with one id: id@editor input path or title."},
-					    "line":   {"type":"integer","minimum":1,"description":"1-based document line."},
-					    "column": {"type":"integer","minimum":1,"default":1,"description":"1-based column within the line."},
-					    "offset": {"type":"integer","minimum":0,"description":"Document offset, instead of line and column."},
-					    "length": {"type":"integer","minimum":0,"description":"Characters in the range. Defaults to the rest of the line when only line is given, to 1 otherwise."}
+					    "part":{"type":"string","description":"Editor part id, default the active editor; id@editor input path or title if ambiguous."},
+					    "line":{"type":"integer","minimum":1,"description":"1-based."},
+					    "column":{"type":"integer","minimum":1,"default":1},
+					    "offset":{"type":"integer","minimum":0,"description":"Document offset, instead of line and column."},
+					    "length":{"type":"integer","minimum":0,"description":"Default: rest of line if only line is given, else 1."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -255,7 +255,7 @@ public final class TextBoundsTools {
 
 		@Override
 		public String getDescription() {
-			return "Double-clicks a position in a text editor and reports the selection that results, which is how the editor's double-click behaviour is checked: word selection, a Java editor's bracket matching, whatever ITextDoubleClickStrategy the content type has. CHANGES THE EDITOR'S SELECTION AND FOCUS, nothing else. The click is synthesized as SWT mouse events on the editor's text widget (press, release, press with count 2, double-click, release) rather than sent through the window system, so it works on native Wayland and under a compositor, where eclipse_click refuses (on GNOME's native Wayland it moves the user's real pointer instead), and the pointer does not move. It therefore exercises SWT's and JFace's handling of a double-click, not the platform's detection of one. Give line (1-based) and column, or a document offset; the position is scrolled into view first, and the click lands on the middle of the character at that position. Defaults to the active editor. Follow with eclipse_screenshot to see the selection."; //$NON-NLS-1$
+			return "Double-clicks a text editor position with synthesized SWT events (pointer does not move) and reports the resulting selection. CHANGES THE EDITOR'S SELECTION AND FOCUS."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -264,10 +264,10 @@ public final class TextBoundsTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":   {"type":"string","description":"Editor part id, e.g. org.eclipse.ui.DefaultTextEditor. Defaults to the active editor. Several parts with one id: id@editor input path or title."},
-					    "line":   {"type":"integer","minimum":1,"description":"1-based document line."},
-					    "column": {"type":"integer","minimum":1,"default":1,"description":"1-based column within the line."},
-					    "offset": {"type":"integer","minimum":0,"description":"Document offset, instead of line and column."}
+					    "part":{"type":"string","description":"Editor part id, default the active editor; id@editor input path or title if ambiguous."},
+					    "line":{"type":"integer","minimum":1,"description":"1-based."},
+					    "column":{"type":"integer","minimum":1,"default":1},
+					    "offset":{"type":"integer","minimum":0,"description":"Document offset, instead of line and column."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -385,7 +385,7 @@ public final class TextBoundsTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists the annotations of a text editor, which is what the squiggles, the ruler icons, the overview ruler marks and the folding markers are drawn from: each with its type (org.eclipse.jdt.ui.error, org.eclipse.ui.workbench.texteditor.spelling, org.eclipse.projection and so on), its text, its offset, length and lines, whether a projection annotation is collapsed, and with includeBounds its rectangle on screen in the same coordinates eclipse_get_text_bounds reports. Changes nothing. Filter with typePattern, a regular expression matched anywhere in the type, and with fromLine and toLine. Defaults to the active editor."; //$NON-NLS-1$
+			return "Lists a text editor's annotations (errors, warnings, spelling, folding and so on): type, text, position and optionally screen bounds. Read only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -394,12 +394,12 @@ public final class TextBoundsTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":          {"type":"string","description":"Editor part id. Defaults to the active editor. Several parts with one id: id@editor input path or title."},
-					    "typePattern":   {"type":"string","description":"Regular expression matched anywhere in the annotation type, e.g. error|warning or projection."},
-					    "fromLine":      {"type":"integer","minimum":1,"description":"Only annotations starting at or after this 1-based line."},
-					    "toLine":        {"type":"integer","minimum":1,"description":"Only annotations starting at or before this 1-based line."},
-					    "includeBounds": {"type":"boolean","default":true,"description":"Also locate each annotation on screen."},
-					    "maxResults":    {"type":"integer","default":100,"minimum":1,"maximum":2000}
+					    "part":{"type":"string","description":"Editor part id, default the active editor; id@editor input path or title if ambiguous."},
+					    "typePattern":{"type":"string","description":"Regex on the annotation type, e.g. error|warning."},
+					    "fromLine":{"type":"integer","minimum":1},
+					    "toLine":{"type":"integer","minimum":1},
+					    "includeBounds":{"type":"boolean","default":true},
+					    "maxResults":{"type":"integer","default":100,"minimum":1,"maximum":2000}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

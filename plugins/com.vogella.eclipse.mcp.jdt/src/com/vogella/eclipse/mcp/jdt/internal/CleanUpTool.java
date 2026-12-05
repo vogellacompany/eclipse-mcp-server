@@ -86,7 +86,7 @@ public final class CleanUpTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Applies JDT's own clean-ups, the transformations behind Source > Clean Up, so the result is what Eclipse itself would produce rather than a rewrite of its own. MODIFIES SOURCE FILES, and runs as a dry run unless dryRun is set to false, reporting the files and the number of edits per clean-up. Name the clean-ups by their JDT option key, for example cleanup.use_lambda; an unknown key is refused with the list of the ones offered. Each clean-up is a semantic transformation with conditions, so it changes only what it can prove safe and silently leaves the rest: a file reported with no edits is a file where the pattern did not apply, not a failure. A clean-up that threw is counted in failed, once per file and clean-up, and listed under failures with the file and the error, up to maxResults, and truncated is also set when that list was cut."; //$NON-NLS-1$
+		return "Applies JDT clean-ups (Source > Clean Up). MODIFIES SOURCE FILES; a dry run unless dryRun is false. An unknown key is refused with the list of offered ones. A file with no edits means the pattern did not apply."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -96,9 +96,9 @@ public final class CleanUpTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["cleanUps"],
 				  "properties": {
-				    "cleanUps": {"type":"array","items":{"type":"string"},"description":"JDT clean-up option keys, e.g. cleanup.use_lambda, cleanup.instanceof, cleanup.remove_unused_imports."},
+				    "cleanUps": {"type":"array","items":{"type":"string"},"description":"JDT clean-up option keys, e.g. cleanup.use_lambda, cleanup.remove_unused_imports."},
 				    "path":     {"type":"string","description":"Workspace path of one Java file."},
-				    "project":  {"type":"string","description":"Every source file of this project. Use instead of 'path'."},
+				    "project":  {"type":"string","description":"All source files of this project, instead of 'path'."},
 				    "dryRun":   {"type":"boolean","default":true},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },

@@ -41,7 +41,7 @@ public final class FindImplementationsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Finds the implementations of a Java type or method: the classes, enums, records, anonymous classes and lambdas that implement an interface or extend a class, or, with memberName, the methods that override or implement that method in every subtype; a concrete subtype that declares no override of its own is listed under inheritedBy of the implementation it inherits, so the set of types is complete. It answers 'what actually runs behind this call', which eclipse_get_call_hierarchy's callees and eclipse_find_references stop short of. Overriding is decided the way the compiler decides it, so a generic method implemented with a concrete type argument counts. Abstract classes and interfaces are left out unless includeAbstract is true, and abstract methods likewise. Each entry is one line: the type or method, its kind, and path and line for source, or library for a jar."; //$NON-NLS-1$
+		return "Finds implementations of a Java type (incl. anonymous classes and lambdas), or with memberName the overriding methods; types merely inheriting one are listed under inheritedBy."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,12 +51,12 @@ public final class FindImplementationsTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["typeName"],
 				  "properties": {
-				    "typeName":        {"type":"string","description":"Fully qualified interface or class, e.g. java.util.List"},
-				    "memberName":      {"type":"string","description":"Optional method name; lists the overriding methods instead of the subtypes. Every overload is followed unless paramTypes picks one."},
-				    "paramTypes":      {"type":"array","items":{"type":"string"},"description":"Selects one overload of memberName by its parameter types, as in eclipse_find_references."},
-				    "project":         {"type":"string","description":"Project used to resolve the type and to scope the hierarchy. Defaults to the whole workspace."},
-				    "includeAbstract": {"type":"boolean","default":false,"description":"Also list abstract classes, interfaces and abstract methods, the intermediate levels of the hierarchy."},
-				    "includeBinary":   {"type":"boolean","default":true,"description":"Also list implementations in jars on the build path. False keeps only workspace source."},
+				    "typeName":        {"type":"string","description":"Fully qualified interface or class."},
+				    "memberName":      {"type":"string","description":"Method name."},
+				    "paramTypes":      {"type":"array","items":{"type":"string"},"description":"Selects one overload; default all."},
+				    "project":         {"type":"string","description":"Resolves and scopes; default workspace."},
+				    "includeAbstract": {"type":"boolean","default":false,"description":"Include abstract types, interfaces and methods."},
+				    "includeBinary":   {"type":"boolean","default":true,"description":"Include implementations in jars."},
 				    "maxResults":      {"type":"integer","default":100,"minimum":1,"maximum":2000},
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },

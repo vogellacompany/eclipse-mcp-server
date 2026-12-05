@@ -40,7 +40,7 @@ public final class SearchTypesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Finds Java types by name across the workspace and everything on the project classpaths, including types inside jars. Use it to turn a simple name into a fully qualified one, or to find out whether a type exists at all."; //$NON-NLS-1$
+		return "Finds Java types by name in the workspace and classpaths, including jars."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -50,8 +50,8 @@ public final class SearchTypesTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["pattern"],
 				  "properties": {
-				    "pattern":    {"type":"string","description":"Simple or qualified name, case insensitive, '*' and '?' allowed. Examples: TreeViewer, Tree*, org.eclipse.jface.viewers.Tree*"},
-				    "project":    {"type":"string","description":"Optional project whose classpath is searched. Defaults to the whole workspace."},
+				    "pattern":    {"type":"string","description":"Simple or qualified name, case insensitive, '*' and '?' allowed."},
+				    "project":    {"type":"string","description":"Search only its classpath."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false

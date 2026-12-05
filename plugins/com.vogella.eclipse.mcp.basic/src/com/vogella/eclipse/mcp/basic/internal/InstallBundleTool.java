@@ -85,7 +85,7 @@ public final class InstallBundleTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Installs one OSGi bundle jar into the running IDE without a p2 repository, a build or a restart. CHANGES THE RUNNING IDE: mode hot installs or updates the bundle in the live framework, and the refresh that follows restarts every bundle wired to it, which for a low level bundle is a large part of the IDE, so the dependency closure is reported up front and dryRun defaults to true. A HOT INSTALL DOES NOT SURVIVE A RESTART: it is invisible to p2 and simpleconfigurator puts the original bundle back at the next start, so it is a throwaway test; mode dropins copies the jar into the installation's dropins directory instead, which survives a restart and needs one. DROPINS IS SILENTLY INEFFECTIVE FOR MOST OF AN SDK, and the copy still reports success: the reconciler will not replace a bundle that a p2 installed feature requires at an exact version, which covers nearly everything an SDK ships, and a singleton already installed through p2 wins over the dropin. Use eclipse_substitute_bundle to run a workspace project in place of an installed bundle, or build a small p2 repository and go through eclipse_add_repository with a file: URL and eclipse_install, which is the only way that leaves p2's own picture of the installation correct. After a hot install it reports what the extension registry attributes to the bundle per extension point; a jar whose plugin.xml ends up with nothing attributed needs a restart for its contribution, and even an attributed contribution can go unseen by components that read the registry only at startup, the e4 theme engine among them. Replacing a bundle whose refresh would stop this server's own bundles is refused, because the answer could not be delivered through a server the refresh is about to stop; pass allowSelf to have the install happen at once, the answer come back first, and the refresh follow a couple of seconds later, after which reconnecting is the caller's job. This tool installs, updates and copies only; it never uninstalls anything."; //$NON-NLS-1$
+		return "Installs or updates one bundle jar in the running IDE. CHANGES THE RUNNING IDE; dryRun is the default and shows what a refresh would restart. A hot install is lost on restart. dropins copies the jar for the next start but is silently ineffective for bundles p2 already provides, which covers most of an SDK. Contributions read only at startup need a restart. Never uninstalls."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -95,11 +95,11 @@ public final class InstallBundleTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "jar":       {"type":"string","description":"Absolute path to an OSGi bundle jar."},
-				    "mode":      {"type":"string","enum":["hot","dropins"],"default":"hot","description":"hot installs or updates in the live framework, effective immediately and undone by the next restart. dropins copies the jar into the installation's dropins directory, effective at the next start ONLY when nothing installed through p2 already provides that bundle; for an SDK bundle it usually changes nothing at all and the copy still succeeds."},
-				    "dryRun":    {"type":"boolean","default":true,"description":"Report what would happen, including the dependency closure a refresh would take along, and change nothing."},
-				    "start":     {"type":"boolean","default":true,"description":"hot only. Start the bundle after installing. A fragment cannot be started and is reported instead."},
-				    "allowSelf": {"type":"boolean","default":false,"description":"Permit an operation whose refresh would take this server's own com.vogella.eclipse.mcp bundles with it. The answer is sent first and the refresh follows a couple of seconds later; reconnecting afterwards is the caller's job."},
-				    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Cap on the refreshed and extension point lists."}
+				    "mode":      {"type":"string","enum":["hot","dropins"],"default":"hot","description":"hot: live, until restart. dropins: copied, effective at next start."},
+				    "dryRun":    {"type":"boolean","default":true,"description":"Report only, change nothing."},
+				    "start":     {"type":"boolean","default":true,"description":"hot only: start the bundle."},
+				    "allowSelf": {"type":"boolean","default":false,"description":"Allow a refresh that stops this MCP server; answers first, then you reconnect."},
+				    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Cap on the result lists."}
 				  },
 				  "required": ["jar"],
 				  "additionalProperties": false

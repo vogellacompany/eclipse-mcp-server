@@ -47,7 +47,7 @@ public final class EditManifestTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Adds and removes Require-Bundle, Import-Package and Export-Package entries of a plug-in project, with their directives: version ranges, optional, reexport, x-internal and x-friends. MODIFIES MANIFEST.MF, and runs as a dry run unless dryRun is set to false. It goes through PDE's own project model rather than editing text, so the header is written the way PDE writes it, with the continuation lines and the byte-counted line folding correct. Removing an export or a required bundle that other workspace bundles still consume is REFUSED unless force is passed, and the consumers are reported either way: an export removed under a consumer still compiles here and fails to resolve at runtime, which is the failure this check exists to prevent."; //$NON-NLS-1$
+		return "Adds and removes Require-Bundle, Import-Package and Export-Package entries of a plug-in project. MODIFIES MANIFEST.MF; DRY RUN unless dryRun is false. Removing an export or required bundle that workspace bundles consume is refused unless force."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -57,25 +57,25 @@ public final class EditManifestTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["project"],
 				  "properties": {
-				    "project": {"type":"string","description":"Plug-in project whose manifest to edit."},
-				    "addExportPackage": {"type":"array","description":"Packages to export, each an object with package and optionally version, internal and friends.","items":{"type":"object","properties":{
+				    "project": {"type":"string","description":"Plug-in project."},
+				    "addExportPackage": {"type":"array","description":"Packages to export.","items":{"type":"object","properties":{
 				        "package":{"type":"string"},"version":{"type":"string"},
-				        "internal":{"type":"boolean","description":"Write x-internal:=true."},
-				        "friends":{"type":"array","items":{"type":"string"},"description":"Write x-friends."}},
+				        "internal":{"type":"boolean","description":"x-internal:=true"},
+				        "friends":{"type":"array","items":{"type":"string"},"description":"x-friends"}},
 				        "required":["package"],"additionalProperties":false}},
-				    "removeExportPackage": {"type":"array","items":{"type":"string"},"description":"Package names to stop exporting."},
-				    "addRequireBundle": {"type":"array","description":"Bundles to require, each an object with bundle and optionally versionRange, optional and reexport.","items":{"type":"object","properties":{
+				    "removeExportPackage": {"type":"array","items":{"type":"string"}},
+				    "addRequireBundle": {"type":"array","description":"Bundles to require.","items":{"type":"object","properties":{
 				        "bundle":{"type":"string"},"versionRange":{"type":"string"},
 				        "optional":{"type":"boolean"},"reexport":{"type":"boolean"}},
 				        "required":["bundle"],"additionalProperties":false}},
-				    "removeRequireBundle": {"type":"array","items":{"type":"string"},"description":"Bundle symbolic names to stop requiring."},
-				    "addImportPackage": {"type":"array","description":"Packages to import, each an object with package and optionally versionRange and optional.","items":{"type":"object","properties":{
+				    "removeRequireBundle": {"type":"array","items":{"type":"string"},"description":"Symbolic names."},
+				    "addImportPackage": {"type":"array","description":"Packages to import.","items":{"type":"object","properties":{
 				        "package":{"type":"string"},"versionRange":{"type":"string"},"optional":{"type":"boolean"}},
 				        "required":["package"],"additionalProperties":false}},
-				    "removeImportPackage": {"type":"array","items":{"type":"string"},"description":"Package names to stop importing."},
-				    "dryRun": {"type":"boolean","default":true,"description":"Report the resulting headers without writing the manifest."},
-				    "includeFullHeaders": {"type":"boolean","default":false,"description":"Also return every entry of the resulting headers. Off by default: on a platform bundle that is tens of kilobytes describing one changed line."},
-				    "force":  {"type":"boolean","default":false,"description":"Remove an export or a required bundle that workspace bundles still consume."}
+				    "removeImportPackage": {"type":"array","items":{"type":"string"}},
+				    "dryRun": {"type":"boolean","default":true},
+				    "includeFullHeaders": {"type":"boolean","default":false,"description":"Return all entries of the resulting headers."},
+				    "force":  {"type":"boolean","default":false,"description":"Remove even if still consumed."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

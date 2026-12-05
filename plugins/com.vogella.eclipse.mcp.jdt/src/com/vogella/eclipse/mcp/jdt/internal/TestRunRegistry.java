@@ -418,19 +418,22 @@ public final class TestRunRegistry {
 				interesting.add(testCase);
 			}
 		}
-		JsonArray reported = new JsonArray();
-		for (Case testCase : interesting.subList(0, Math.min(maxResults, interesting.size()))) {
-			JsonObject json = new JsonObject().put("class", testCase.className()) //$NON-NLS-1$
-					.put("method", testCase.methodName()) //$NON-NLS-1$
+		int shown = Math.min(maxResults, interesting.size());
+		// grouped, so a class name is spelled once however many of its cases are listed
+		Map<String, JsonArray> byClass = new LinkedHashMap<>();
+		for (Case testCase : interesting.subList(0, shown)) {
+			JsonObject json = new JsonObject().put("method", testCase.methodName()) //$NON-NLS-1$
 					.put("result", testCase.result()) //$NON-NLS-1$
-					.put("seconds", testCase.seconds()); //$NON-NLS-1$
+					.put("seconds", Math.round(testCase.seconds() * 1000) / 1000.0); //$NON-NLS-1$
 			if (testCase.trace() != null) {
 				json.put("trace", testCase.trace()) //$NON-NLS-1$
 						.put("expected", testCase.expected()) //$NON-NLS-1$
 						.put("actual", testCase.actual()); //$NON-NLS-1$
 			}
-			reported.add(json);
+			byClass.computeIfAbsent(String.valueOf(testCase.className()), name -> new JsonArray()).add(json);
 		}
+		JsonArray reported = new JsonArray();
+		byClass.forEach((name, methods) -> reported.add(new JsonObject().put("class", name).put("methods", methods))); //$NON-NLS-1$ //$NON-NLS-2$
 		JsonObject counted = new JsonObject();
 		if (unclassified > 0) {
 			counted.put("unclassified", unclassified); //$NON-NLS-1$
@@ -472,8 +475,8 @@ public final class TestRunRegistry {
 				.put("failed", failed) //$NON-NLS-1$
 				.put("errors", errors) //$NON-NLS-1$
 				.put("ignored", ignored) //$NON-NLS-1$
-				.put("truncated", interesting.size() > reported.size()) //$NON-NLS-1$
-				.put("omitted", interesting.size() - reported.size()) //$NON-NLS-1$
+				.put("truncated", interesting.size() > shown) //$NON-NLS-1$
+				.put("omitted", interesting.size() - shown) //$NON-NLS-1$
 				.put("message", run.message) //$NON-NLS-1$
 				.put("tests", reported); //$NON-NLS-1$
 	}

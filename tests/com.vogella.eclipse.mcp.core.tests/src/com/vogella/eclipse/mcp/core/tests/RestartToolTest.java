@@ -180,7 +180,7 @@ class RestartToolTest {
 	void theServerIsSwitchedOnInAWorkspaceThatNeverHadIt(@TempDir Path workspace) throws Exception {
 		String answer = RestartTool.carryTheServerOver(workspace).toString();
 
-		assertTrue(answer.contains("\"carriedOver\": true"), answer);
+		assertTrue(answer.contains("\"carriedOver\":true"), answer);
 		Path settings = RestartTool.settingsFile(workspace);
 		assertTrue(Files.isRegularFile(settings), "no preferences written to " + settings);
 		String written = Files.readString(settings);
@@ -195,7 +195,7 @@ class RestartToolTest {
 
 		String answer = RestartTool.carryTheServerOver(workspace).toString();
 
-		assertTrue(answer.contains("\"carriedOver\": false"), answer);
+		assertTrue(answer.contains("\"carriedOver\":false"), answer);
 		assertEquals("eclipse.preferences.version=1\nenabled=false\n", Files.readString(settings));
 	}
 
@@ -207,7 +207,7 @@ class RestartToolTest {
 
 		String answer = RestartTool.carryTheServerOver(workspace).toString();
 
-		assertTrue(answer.contains("\"carriedOver\": false"), answer);
+		assertTrue(answer.contains("\"carriedOver\":false"), answer);
 		assertTrue(answer.contains("WITHOUT this server"), answer);
 	}
 }

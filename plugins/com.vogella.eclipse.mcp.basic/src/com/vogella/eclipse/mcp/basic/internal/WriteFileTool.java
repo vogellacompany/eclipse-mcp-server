@@ -34,7 +34,7 @@ public final class WriteFileTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Writes a text file at a workspace path. MODIFIES THE WORKSPACE. This is the counterpart of eclipse_read_file, and exists for the same reason: a client is not always on the same machine as the IDE, so writing through its own shell is not always possible. Writing through the workspace means the file is encoded with the charset Eclipse has for it, the resource tree sees the change at once rather than at the next refresh, and the previous content goes into the local history, where Compare With > Local History recovers it. Refuses to overwrite an existing file unless overwrite is true. Use eclipse_format afterwards for Java, so the result follows the project's conventions."; //$NON-NLS-1$
+		return "Writes or appends a text file at a workspace path. MODIFIES THE WORKSPACE (previous content goes to local history). Refuses an existing file without overwrite."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -44,13 +44,13 @@ public final class WriteFileTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path", "content"],
 				  "properties": {
-				    "path":          {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java. The first segment is a project that has to exist."},
-				    "content":       {"type":"string","description":"The complete text to write, or the text to add when append is true."},
-				    "overwrite":     {"type":"boolean","default":false,"description":"Replace the content of a file that already exists. Without it an existing file is refused rather than lost."},
-				    "append":        {"type":"boolean","default":false,"description":"Add to the end of the file instead of replacing it. Creates the file when it does not exist."},
-				    "createParents": {"type":"boolean","default":true,"description":"Create the folders leading to the file. The project itself is never created."},
-				    "charset":       {"type":"string","description":"Encoding to write with, e.g. UTF-8. Defaults to the charset Eclipse has for the file, which is what its own editors use. On a new file an explicit charset is recorded on the resource, so later reads decode it the same way."},
-				    "dryRun":        {"type":"boolean","default":false,"description":"Report what would be written, and whether it would create or overwrite, without writing."}
+				    "path":          {"type":"string","description":"Workspace path; the project must exist."},
+				    "content":       {"type":"string","description":"Complete text, or the text to append."},
+				    "overwrite":     {"type":"boolean","default":false,"description":"Replace an existing file."},
+				    "append":        {"type":"boolean","default":false,"description":"Append, creating the file if missing."},
+				    "createParents": {"type":"boolean","default":true},
+				    "charset":       {"type":"string","description":"Defaults to the file's Eclipse charset."},
+				    "dryRun":        {"type":"boolean","default":false,"description":"Report only, write nothing."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

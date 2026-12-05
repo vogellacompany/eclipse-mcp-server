@@ -117,8 +117,8 @@ class WaitForToolTest {
 
 		String answer = waitFor(List.of(Map.of("kind", "shell", "shellTitle", "Late Wizard")), false, 10, 2000).toString();
 
-		assertTrue(answer.contains("\"met\": true"), answer);
-		long elapsed = Long.parseLong(answer.replaceAll("(?s).*\"elapsedMillis\": (\\d+).*", "$1"));
+		assertTrue(answer.contains("\"met\":true"), answer);
+		long elapsed = Long.parseLong(answer.replaceAll("(?s).*\"elapsedMillis\":(\\d+).*", "$1"));
 		assertTrue(elapsed < 1500, "a Show or Activate event should wake the wait, took " + elapsed);
 	}
 
@@ -128,10 +128,10 @@ class WaitForToolTest {
 		List<Map<String, Object>> conditions = List.of(Map.of("kind", "shell", "shellTitle", "Absent"),
 				Map.of("kind", "shell", "shellTitle", "Present"));
 
-		assertTrue(waitFor(conditions, true, 5, 50).toString().contains("\"met\": true"));
+		assertTrue(waitFor(conditions, true, 5, 50).toString().contains("\"met\":true"));
 		String all = waitFor(conditions, false, 1, 50).toString();
-		assertTrue(all.contains("\"met\": false") && all.contains("\"timedOut\": true")
-				&& all.contains("\"stillWaiting\": false"), all);
+		assertTrue(all.contains("\"met\":false") && all.contains("\"timedOut\":true")
+				&& all.contains("\"stillWaiting\":false"), all);
 	}
 
 	@Test
@@ -145,8 +145,8 @@ class WaitForToolTest {
 		String answer = CompletableFuture
 				.supplyAsync(() -> WaitForTool.waitFor(display, conditions, true, 1, 1, 50, null)).join().toString();
 
-		assertTrue(answer.contains("\"met\": true"), "the jobs condition holds without the UI thread: " + answer);
-		assertTrue(answer.contains("\"uiBusy\": true") && answer.contains("\"uiBusyMillis\""), answer);
+		assertTrue(answer.contains("\"met\":true"), "the jobs condition holds without the UI thread: " + answer);
+		assertTrue(answer.contains("\"uiBusy\":true") && answer.contains("\"uiBusyMillis\""), answer);
 	}
 
 	@Test
@@ -161,7 +161,7 @@ class WaitForToolTest {
 		shell.open();
 		WaitCondition.Result result = evaluate(open);
 		assertTrue(result.met());
-		assertTrue(result.observed().toString().contains("\"title\": \"New Plug-in Project\""), result.observed().toString());
+		assertTrue(result.observed().toString().contains("\"title\":\"New Plug-in Project\""), result.observed().toString());
 		assertFalse(evaluate(closed).met());
 
 		shell.dispose();
@@ -180,7 +180,7 @@ class WaitForToolTest {
 
 		WaitCondition.Result before = evaluate(condition);
 		assertFalse(before.met());
-		assertTrue(before.observed().toString().contains("\"selected\": false"), before.observed().toString());
+		assertTrue(before.observed().toString().contains("\"selected\":false"), before.observed().toString());
 
 		tree.setSelection(wanted);
 		assertTrue(evaluate(condition).met());
@@ -215,7 +215,7 @@ class WaitForToolTest {
 
 		WaitCondition.Result result = evaluate(Map.of("kind", "widget", "shellTitle", "Empty", "path", "3/r1"));
 		assertFalse(result.met());
-		assertTrue(result.observed().toString().contains("\"exists\": false"), result.observed().toString());
+		assertTrue(result.observed().toString().contains("\"exists\":false"), result.observed().toString());
 		assertTrue(evaluate(Map.of("kind", "widget", "shellTitle", "Empty", "path", "3/r1", "exists", Boolean.FALSE)).met());
 	}
 
@@ -255,8 +255,8 @@ class WaitForToolTest {
 		McpToolResult withdrawn = new UiThread.Outcome(null, "prose", Integer.valueOf(25)).errorResult();
 		McpToolResult failed = new UiThread.Outcome(null, "The part was disposed.", null).errorResult();
 
-		assertTrue(withdrawn.isError() && withdrawn.text().contains("\"withdrawn\": true")
-				&& withdrawn.text().contains("\"waitedSeconds\": 25") && withdrawn.text().contains("will not run later"),
+		assertTrue(withdrawn.isError() && withdrawn.text().contains("\"withdrawn\":true")
+				&& withdrawn.text().contains("\"waitedSeconds\":25") && withdrawn.text().contains("will not run later"),
 				withdrawn.text());
 		assertEquals("The part was disposed.", failed.text(), "only a withdrawn request answers JSON");
 	}
@@ -289,8 +289,8 @@ class WaitForToolTest {
 		// jobs conditions never need the UI thread, so no display is involved
 		String answer = WaitForTool.waitFor(null, conditions, false, 10, 10, 2000, null).toString();
 
-		assertTrue(answer.contains("\"met\": true"), answer);
-		long elapsed = Long.parseLong(answer.replaceAll("(?s).*\"elapsedMillis\": (\\d+).*", "$1"));
+		assertTrue(answer.contains("\"met\":true"), answer);
+		long elapsed = Long.parseLong(answer.replaceAll("(?s).*\"elapsedMillis\":(\\d+).*", "$1"));
 		assertTrue(elapsed < 1500, "the job's end should wake the wait, took " + elapsed);
 	}
 
@@ -299,8 +299,8 @@ class WaitForToolTest {
 		shell("Clamp");
 		String answer = waitFor(List.of(Map.of("kind", "shell", "shellTitle", "Absent")), false, 10, 1, 50).toString();
 
-		assertTrue(answer.contains("\"clamped\": true") && answer.contains("\"stillWaiting\": true")
-				&& answer.contains("\"timedOut\": true"), answer);
+		assertTrue(answer.contains("\"clamped\":true") && answer.contains("\"stillWaiting\":true")
+				&& answer.contains("\"timedOut\":true"), answer);
 	}
 
 	@Test
@@ -325,7 +325,7 @@ class WaitForToolTest {
 			String cancelled = WaitForTool.waitFor(null,
 					List.of(WaitCondition.parse(Map.of("kind", "jobs", "jobName", "wait-for-cancel"))), false, 10, 10, 50,
 					monitor).toString();
-			assertTrue(cancelled.contains("\"cancelled\": true") && cancelled.contains("\"timedOut\": false"), cancelled);
+			assertTrue(cancelled.contains("\"cancelled\":true") && cancelled.contains("\"timedOut\":false"), cancelled);
 		} finally {
 			blocker.cancel();
 		}

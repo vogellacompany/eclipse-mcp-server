@@ -64,7 +64,7 @@ public final class CommandTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists the workbench commands this IDE defines, with name, category, whether a handler is active for them right now, whether they are enabled, and their active keybinding formatted the way the menus show it. READ ONLY, and where eclipse_run_workbench_command gets its ids. PASS A FILTER: an IDE defines around two thousand commands, so an unfiltered answer is the first page of a wall of ids rather than something anyone can read. The filter is a case insensitive substring over id, name and category; handledOnly narrows to commands whose handler would act at the moment of the call, which is the shorter list worth reading before running something."; //$NON-NLS-1$
+			return "Lists workbench commands with name, category, handled, enabled and keybinding; the source of command ids. Read-only. There are about two thousand, so pass a filter."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -73,9 +73,9 @@ public final class CommandTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "filter":            {"type":"string","description":"Substring of id, name or category, case insensitive. Pass one: there are about two thousand commands."},
-					    "handledOnly":       {"type":"boolean","default":false,"description":"Only commands that have an active handler right now."},
-					    "includeParameters": {"type":"boolean","default":false,"description":"Report each parameter's id, name and whether it is optional."},
+					    "filter":            {"type":"string","description":"Case insensitive substring of id, name or category."},
+					    "handledOnly":       {"type":"boolean","default":false,"description":"Only commands with an active handler now."},
+					    "includeParameters": {"type":"boolean","default":false},
 					    "maxResults":        {"type":"integer","default":100,"minimum":1,"maximum":500}
 					  },
 					  "additionalProperties": false
@@ -180,7 +180,7 @@ public final class CommandTools {
 
 		@Override
 		public String getDescription() {
-			return "Runs a workbench command through Eclipse's command and handler framework, exactly as its menu entry, toolbar button or keybinding would. DOES WHATEVER THAT COMMAND DOES: the effect belongs to the command's handler and is unknown to this server, which neither knows in advance nor limits what it can be, and it can change files, preferences, perspectives or anything else the IDE can touch. This is how most of what an IDE can do becomes reachable here, because much of it exists only as a command with no other API; resolve ids with eclipse_list_commands first. Every answer reports handlerFinished and the outcome verb success, failure or notHandled, heard from the framework's own execution listener, so whether the handler actually ran is never a guess. A command no handler currently answers comes back as handled false with advice rather than an error, which usually means the part or selection it belongs to is not active; activate it with eclipse_set_part_state and try again. MANY HANDLERS OPEN A DIALOG, which holds the handler until somebody answers it, so the answer comes as soon as a new dialog is open, also a non-modal one the handler is blocked on, with dialogOpen and its title (returnOnDialog), and otherwise the wait is capped and running out reports timedOut with the tools to see and answer the dialog; there timedOut true with handlerFinished false reads as a dialog still holding the handler inside execute, while handlerFinished true reads as a slow handler whose verdict already came back, and whatever the command went on to do afterwards is written to the Error Log rather than lost. Refuses org.eclipse.ui.file.exit, which ends the IDE and this server with it, and org.eclipse.ui.file.restartWorkbench, which eclipse_restart does in an orderly way."; //$NON-NLS-1$
+			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Refuses the exit and restart commands."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -190,12 +190,12 @@ public final class CommandTools {
 					  "type": "object",
 					  "required": ["command"],
 					  "properties": {
-					    "command":        {"type":"string","description":"Command id, or the label a person reads in the menu. Use eclipse_list_commands."},
-					    "parameters":     {"type":"object","additionalProperties":{"type":"string"},"description":"Parameter id to string value, for commands that take them."},
-					    "dryRun":         {"type":"boolean","default":false,"description":"Resolve the command and report handled, enabled and its parameters without executing anything."},
-				    "selection":      {"type":"array","items":{"type":"string"},"description":"Ask the enablement for THIS selection instead of the one the IDE currently has, as workspace paths ('/org.eclipse.compare') or project names ('g'). dryRun only. The command is evaluated against a context built from these elements and the IDE's selection is not touched, so an enablement can be tested for a selection no viewer here can even show, a closed project among open ones for instance. Reports enabledForSelection beside the ambient enabled."},
-					    "timeoutSeconds": {"type":"integer","default":10,"minimum":1,"maximum":25,"description":"How long to wait for the handler before reporting a probable dialog."},
-					    "returnOnDialog": {"type":"boolean","default":true,"description":"Answer as soon as the handler has a new dialog open, modal or a titled JFace window, with dialogOpen and its title, instead of waiting out timeoutSeconds. A progress dialog does not count."}
+					    "command":        {"type":"string","description":"Command id or menu label. See eclipse_list_commands."},
+					    "parameters":     {"type":"object","additionalProperties":{"type":"string"},"description":"Parameter id to string value."},
+					    "dryRun":         {"type":"boolean","default":false,"description":"Only report handled, enabled and parameters; execute nothing."},
+				    "selection":      {"type":"array","items":{"type":"string"},"description":"dryRun only: evaluate enablement for these workspace paths or project names; reports enabledForSelection."},
+					    "timeoutSeconds": {"type":"integer","default":10,"minimum":1,"maximum":25,"description":"Seconds to wait for the handler."},
+					    "returnOnDialog": {"type":"boolean","default":true,"description":"Answer as soon as the handler opens a new dialog (progress dialogs excluded)."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

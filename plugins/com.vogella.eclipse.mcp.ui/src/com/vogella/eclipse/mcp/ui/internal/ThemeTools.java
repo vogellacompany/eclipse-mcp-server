@@ -33,7 +33,7 @@ public final class ThemeTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists every theme the running IDE's CSS engine has registered: its id and label, and which one is active. READ ONLY, and the answer to 'what is this theme's id actually called', which otherwise means grepping plugin.xml files in a workspace for org.eclipse.e4.ui.css.swt.theme contributions; ids are easy to misremember, com.vogella.eclipse.themes.githubdark is not com.vogella.eclipse.themes.github.dark. Feed an id to eclipse_set_theme."; //$NON-NLS-1$
+			return "Lists the IDE's registered CSS themes (id, label) and the active one. READ ONLY."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -42,7 +42,7 @@ public final class ThemeTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":1000}
+					    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":1000}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -66,7 +66,7 @@ public final class ThemeTools {
 
 		@Override
 		public String getDescription() {
-			return "Switches the IDE to another registered theme, named by id or by label, so that everything the theme draws restyles at once. CHANGES WHAT THE USER SEES across the whole IDE, and with persist (the default) the choice survives restarts. An id that is not currently in the registry is refused with the registered ids rather than accepted, because a persisted id the next startup cannot resolve is replaced by a fallback, which is exactly the silent failure this tool exists to avoid. A theme whose bundle was installed in this session is not in the registry yet and cannot be selected until after the restart that activates the install. An ambiguous name is refused with the candidates rather than guessed. The answer reports previousThemeId so the old theme can be put back exactly. This is also what makes an IEclipsePreferences block from eclipse_apply_css take effect: preference rules are applied on the theme activation path only. A theme change drops any snippet eclipse_apply_css put on top."; //$NON-NLS-1$
+			return "Switches the IDE theme. CHANGES WHAT THE USER SEES, across restarts unless persist is false. Answers previousThemeId. A theme from a bundle installed this session needs a restart first. Applying a theme drops CSS snippets applied on top."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -74,11 +74,11 @@ public final class ThemeTools {
 			return """
 					{
 					  "type": "object",
-					  "required": ["theme"],
 					  "properties": {
-					    "theme":   {"type":"string","description":"Theme id or label, e.g. org.eclipse.e4.ui.css.theme.e4_dark or Dark. eclipse_list_themes lists both."},
-					    "persist": {"type":"boolean","default":true,"description":"Remember the choice across restarts. False switches this session only."}
+					    "theme":{"type":"string","description":"Theme id or label."},
+					    "persist":{"type":"boolean","default":true,"description":"Keep across restarts."}
 					  },
+					  "required": ["theme"],
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
 		}
@@ -118,7 +118,7 @@ public final class ThemeTools {
 
 		@Override
 		public String getDescription() {
-			return "Registers a theme with the running IDE's CSS engine, from a stylesheet already on disk, so it can be selected in this session without a restart. MODIFIES THIS SESSION'S THEME REGISTRY ONLY, and installs nothing: the registration is gone when the IDE restarts, and the stylesheet is read from where it is every time the theme activates, so the file has to stay where it is for as long as the theme is used. This is what closes the loop for somebody iterating on a theme bundle: build it, install the bundle into the running IDE, register its css here, switch with eclipse_set_theme, screenshot. A bundle installed in this session contributes its own themes only at the next startup, which is exactly the gap this closes."; //$NON-NLS-1$
+			return "Registers a theme from a stylesheet on disk so it can be selected without a restart. MODIFIES THIS SESSION'S THEME REGISTRY ONLY; gone after a restart."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -126,12 +126,12 @@ public final class ThemeTools {
 			return """
 					{
 					  "type": "object",
-					  "required": ["id","label","css"],
 					  "properties": {
-					    "id":    {"type":"string","description":"Id to register the theme under, e.g. com.example.themes.mytheme."},
-					    "label": {"type":"string","description":"Label shown wherever themes are listed."},
-					    "css":   {"type":"string","description":"Stylesheet as a file path or file: URI. Read by the engine on every activation, never copied."}
+					    "id":{"type":"string"},
+					    "label":{"type":"string"},
+					    "css":{"type":"string","description":"File path or file: URI; read on each activation, so keep the file."}
 					  },
+					  "required": ["id","label","css"],
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
 		}

@@ -34,7 +34,7 @@ public final class SetBreakpointTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Creates, updates or removes a Java line or exception breakpoint. CHANGES THE IDE'S BREAKPOINT LIST, which Eclipse keeps across restarts, but writes nothing to the workspace and touches no running program. Give 'type' plus 'line' for a line breakpoint, or 'exception' for one on an exception being thrown, caught or uncaught. Setting an existing breakpoint again updates it instead of duplicating it, and the answer says which happened. The answer reports 'installed': a breakpoint that is not installed will never be hit, which for a line breakpoint usually means the line carries no executable code. Use eclipse_list_breakpoints to see what exists, and eclipse_debug_status to see whether anything stopped at one."; //$NON-NLS-1$
+		return "Creates, updates or removes a Java line breakpoint (type plus line) or exception breakpoint (exception). CHANGES THE IDE'S BREAKPOINT LIST. installed false means it will not be hit (yet), e.g. no executable code on that line."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -43,17 +43,17 @@ public final class SetBreakpointTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "type":         {"type":"string","description":"Fully qualified type name for a line breakpoint, e.g. com.example.Main. Required unless 'id' is given."},
-				    "line":         {"type":"integer","minimum":1,"description":"Line number, 1 based. Present means a line breakpoint."},
-				    "exception":    {"type":"string","description":"Fully qualified exception type name. Present means an exception breakpoint; mutually exclusive with 'line'. The value goes in 'type' as well when creating."},
-				    "caught":       {"type":"boolean","default":false,"description":"Exception breakpoints: suspend also where the exception is caught."},
-				    "uncaught":     {"type":"boolean","default":true,"description":"Exception breakpoints: suspend where it is not caught."},
-				    "condition":    {"type":"string","description":"Java expression that has to be true to suspend. Line breakpoints only."},
-				    "hitCount":     {"type":"integer","minimum":0,"description":"Suspend only on the nth hit. 0 means every hit."},
-				    "suspendPolicy":{"type":"string","enum":["thread","vm"],"default":"thread","description":"Suspend the hitting thread or the whole VM."},
-				    "enabled":      {"type":"boolean","default":true,"description":"On create. On update of an existing breakpoint an absent 'enabled' leaves its current state."},
-				    "remove":       {"type":"boolean","default":false,"description":"Remove the breakpoint named by 'id', or the matching one, and ignore every other argument."},
-				    "id":           {"type":"string","description":"Address an existing breakpoint by the id eclipse_list_breakpoints reported, instead of matching by type and line."}
+				    "type":         {"type":"string","description":"Fully qualified type name; required unless id is given."},
+				    "line":         {"type":"integer","minimum":1,"description":"1-based."},
+				    "exception":    {"type":"string","description":"Fully qualified exception type; excludes line. When creating, pass it in type too."},
+				    "caught":       {"type":"boolean","default":false,"description":"Exception: suspend where caught."},
+				    "uncaught":     {"type":"boolean","default":true,"description":"Exception: suspend where uncaught."},
+				    "condition":    {"type":"string","description":"Java expression; line breakpoints only."},
+				    "hitCount":     {"type":"integer","minimum":0,"description":"Suspend on the nth hit; 0 is every hit."},
+				    "suspendPolicy":{"type":"string","enum":["thread","vm"],"default":"thread"},
+				    "enabled":      {"type":"boolean","default":true},
+				    "remove":       {"type":"boolean","default":false,"description":"Remove the matching breakpoint or the one with id."},
+				    "id":           {"type":"string","description":"Id of an existing breakpoint."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

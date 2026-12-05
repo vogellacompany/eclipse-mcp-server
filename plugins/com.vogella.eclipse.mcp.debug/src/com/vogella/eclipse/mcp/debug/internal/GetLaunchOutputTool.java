@@ -36,7 +36,7 @@ public final class GetLaunchOutputTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads the console output of a launch's processes: the last tailLines lines of stdout and of stderr, kept apart, plus terminated and exitValue per process. Read only. Use it when eclipse_debug_launch or eclipse_debug_status shows a program that ended or never suspended, since the reason, such as a startup exception, is only in the output. Works for sessions this server started and for launches a person started that eclipse_debug_status lists. The IDE buffers output from the start of the process, so lines printed before the first call are included. A launched Eclipse or RCP application usually prints nothing and reports its errors in its own workspace's .metadata/.log: pass includeLog to get those entries under log, newest first, by default only the ones written while this launch ran. The workspace comes from the -data program argument or PDE's workspace location in the launch configuration."; //$NON-NLS-1$
+		return "Reads the last stdout and stderr lines of a launch's processes, with terminated and exitValue. includeLog adds the launched Eclipse/RCP application's .metadata/.log, where such applications report errors. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -45,13 +45,13 @@ public final class GetLaunchOutputTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "sessionId": {"type":"string","description":"The id eclipse_debug_launch or eclipse_debug_status reported. Optional when exactly one session is live, or exactly one exists."},
-				    "pattern":   {"type":"string","description":"Regular expression; only lines containing a match are returned, and total counts those lines. For log entries it is matched against message and stack trace, children included."},
-				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Lines kept from the end of each stream; total and truncated say what was left out."},
-				    "includeLog": {"type":"boolean","default":false,"description":"Also read the platform log of the launched application's workspace."},
-				    "logAllRuns": {"type":"boolean","default":false,"description":"With includeLog, return the entries of earlier and later runs too, not only those of this launch."},
-				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"With includeLog, the most log entries returned; log.total and log.truncated say what was left out."},
-				    "includeStackTraces": {"type":"boolean","default":true,"description":"With includeLog, include the stack trace of every log entry."}
+				    "sessionId": {"type":"string","description":"Optional when exactly one session is live or exists."},
+				    "pattern":   {"type":"string","description":"Regex filtering lines and log entries."},
+				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Lines kept per stream."},
+				    "includeLog": {"type":"boolean","default":false,"description":"Also read the launched application's platform log."},
+				    "logAllRuns": {"type":"boolean","default":false,"description":"With includeLog, include other runs too."},
+				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"With includeLog, log entries returned."},
+				    "includeStackTraces": {"type":"boolean","default":true,"description":"With includeLog, include stack traces."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

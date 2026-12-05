@@ -43,7 +43,7 @@ public final class OpenInEditorTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Opens a file in an Eclipse editor and optionally reveals a line, so that the person at the IDE is looking at what you are talking about instead of copying a path. The path is a workspace path first, and when no workspace file matches, an absolute path on disk, which opens the way File > Open File does, in the default editor for the name with the file outside the workspace; the answer says which of the two it was under external. A name whose default editor is an external program opens in the Generic Editor instead and the answer says so under note, unless useSystemEditor is true, which LAUNCHES THAT PROGRAM on the desktop. CHANGES WHAT THE IDE SHOWS but writes nothing."; //$NON-NLS-1$
+		return "Opens a file in an editor, optionally at a line, to show it to the person at the IDE. CHANGES WHAT THE IDE SHOWS but writes nothing. With useSystemEditor true it LAUNCHES AN EXTERNAL PROGRAM where that is the default editor."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -53,10 +53,10 @@ public final class OpenInEditorTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "path": {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java, or an absolute path on disk for a file outside the workspace."},
-				    "line": {"type":"integer","minimum":1,"description":"Line to reveal, 1 based."},
-				    "activate": {"type":"boolean","default":true,"description":"Bring the editor to the front."},
-				    "useSystemEditor": {"type":"boolean","default":false,"description":"Where the default editor is an external program, launch it instead of opening the file in the Generic Editor."}
+				    "path": {"type":"string","description":"Workspace path, or an absolute disk path for a file outside the workspace."},
+				    "line": {"type":"integer","minimum":1,"description":"1 based."},
+				    "activate": {"type":"boolean","default":true},
+				    "useSystemEditor": {"type":"boolean","default":false,"description":"Launch an external default editor instead of using the Generic Editor."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

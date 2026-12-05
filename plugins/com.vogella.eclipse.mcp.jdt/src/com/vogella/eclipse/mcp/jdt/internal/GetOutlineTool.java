@@ -47,7 +47,7 @@ public final class GetOutlineTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns the outline of a Java type: its members with signatures, modifiers and line ranges, but no method bodies or field initializers. Read it first for a large class, then fetch single members with eclipse_get_source or a line range with eclipse_read_file; for unused members use eclipse_list_declarations, for callers eclipse_find_references. Give exactly one of typeName (any type on the classpath) or path (a workspace .java file, all its top-level types). Each type has type, kind, modifiers, typeParameters, superclass, extends or implements, startLine, endLine, members (binary and path for a top-level type); each member has kind, name, signature, modifiers, startLine, endLine, and member types nest as types. Answers total and truncated."; //$NON-NLS-1$
+		return "Returns a type's members with signatures, modifiers and line ranges, without bodies. Give exactly one of typeName or path."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -56,11 +56,11 @@ public final class GetOutlineTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "typeName":   {"type":"string","description":"Fully qualified type name, e.g. org.eclipse.jface.viewers.TreeViewer; a member type is Outer.Inner or Outer$Inner. A library type without a source attachment still lists its members and signatures, with lines null and sourceAvailable false. A type created outside the IDE is found once its package folder is refreshed, which a missed lookup does."},
-				    "path":       {"type":"string","description":"Workspace path of a .java file, e.g. /app/src/com/example/Main.java. Outlines every top-level type in it."},
-				    "project":    {"type":"string","description":"Optional project used to resolve typeName. Defaults to the whole workspace."},
-				    "javadoc":    {"type":"boolean","default":false,"description":"Add the first sentence of each Javadoc as javadoc, {@inheritDoc} when it only inherits. Needs source."},
-				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Maximum number of members over all nesting levels; total counts them all. kind is class, interface, enum, record or annotation for a type and field, enumConstant, recordComponent, constructor, method or initializer (name null) for a member. Lines include Javadoc and annotations. Anonymous and local types are not listed."}
+				    "typeName":   {"type":"string","description":"Fully qualified; member type as Outer.Inner."},
+				    "path":       {"type":"string","description":"Workspace path of a .java file."},
+				    "project":    {"type":"string","description":"Resolves typeName."},
+				    "javadoc":    {"type":"boolean","default":false,"description":"Add the first Javadoc sentence."},
+				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Max members."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

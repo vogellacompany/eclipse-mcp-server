@@ -43,7 +43,7 @@ public final class PressWidgetTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Presses a Button, a ToolItem or a column header of a Tree or Table, or selects a row of a Tree or Table, addressed by part or shell plus the path eclipse_get_widget_tree reports (a ToolItem or column as an item path such as 0/i2, listed with includeItems; a row as an r path such as 0/r25, listed with includeRows); pass label to have a stale path refused rather than pressing whatever now sits there. Or locate it by 'find' text instead; an ambiguous match is refused with the candidates. CHANGES WHAT THE IDE DOES, which is whatever the button's listeners do: Apply applies, OK closes a dialog. It sends the Selection event to the widget's own listeners rather than going through the window system, so it works without OS focus, on native Wayland, under a compositing desktop and inside modal dialogs, where eclipse_click refuses (on GNOME's native Wayland it moves the user's real pointer instead) and eclipse_press_key refuses; it therefore tests the button's behaviour, not the platform's mouse handling. Pass focus true to give the keyboard focus to the pressed Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header first, for handlers that act on the focus control; the answer reports focusControlBefore, focusControlAfter, focused and shellActive. A push button is pressed. A check box or toggle flips its state first, or takes 'selected' when given. A radio button is selected and, as SWT does for a click, the other radio buttons of its group are deselected and told so; a ToolItem radio group is its run of adjacent radio items. A ROW is selected the way a click selects it: its parents are expanded, it is scrolled into view, the selection of its Tree or Table is set to it and Selection is sent to that widget with the row as event item, which reaches views that have no ISelectionProvider and rows scrolled out of sight where eclipse_click misses; defaultSelection also sends DefaultSelection, what a double click or Enter sends, which usually opens the row. The answer for a row reports selectedItem and selectionHoldsItem. A COLUMN header is pressed by sending Selection to the column, as a click on it does, which is what sorts a JFace viewer; the answer reports sortColumn (its text or null) and sortDirection (up, down or none) of the Tree or Table before and after. A disabled, invisible or separator widget, or a row or column of a disabled or invisible Tree or Table, is refused. The answer reports the selection before and after, how many Selection listeners the widget had, and whether the press disposed the widget or closed its shell (widgetDisposed, shellClosed). A listener that opens a dialog and waits in it is answered at once with dialogOpen and its title; answer it with eclipse_dismiss_dialog. A dialog button addressed by its label is also reachable through eclipse_dismiss_dialog."; //$NON-NLS-1$
+		return "Presses a Button, ToolItem or Tree/Table column header, or selects a Tree/Table row, by SWT events, so it works without OS focus and inside modal dialogs. CHANGES WHAT THE IDE DOES: whatever the listeners do. A listener that opens a dialog and waits in it answers dialogOpen with its title. Name the widget by path or find text. Answers widgetDisposed and shellClosed."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -52,16 +52,16 @@ public final class PressWidgetTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "part":           {"type":"string","description":"Part id the path is rooted in. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-				    "shellTitle":     {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-				    "shell":          {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-				    "path":           {"type":"string","description":"Widget path from eclipse_get_widget_tree, such as 1, 0/i2 for a ToolItem or a Tree or Table column header, 0/r25 for a Tree or Table row. With find, the widget to search below."},
-				    "find":           {"type":"string","description":"Text instead of a path, case insensitive, exact matches first: button, column header, tool item (text or tooltip), table row, or tree row label path such as A/B/C (\\\\/ is a literal slash), expanding on the way."},
-				    "label":          {"type":"string","description":"The label the widget is expected to have, matched case insensitively; the press is refused when it differs, which guards against a path that went stale since eclipse_get_widget_tree. For a row or column it is its text."},
-				    "defaultSelection": {"type":"boolean","default":false,"description":"Row only: also send DefaultSelection after Selection, as a double click or Enter does."},
-				    "selected":       {"type":"boolean","description":"Check box, toggle or check ToolItem only: the state to set instead of flipping it. Not accepted for a radio button, which a press always selects."},
-				    "focus":          {"type":"boolean","default":false,"description":"Call forceFocus on the Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header before pressing, after the refusal checks."},
-				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":25,"default":10,"description":"How long to wait for the listeners."}
+				    "part":{"type":"string","description":"Part id the path is rooted in; id@editor input path or title if ambiguous."},
+				    "shellTitle":{"type":"string","description":"Shell title substring; omit part and shell for the active shell."},
+				    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+				    "path":{"type":"string","description":"Path from eclipse_get_widget_tree: 1, 0/i2 (ToolItem or column), 0/r25 (row); with find, the widget to search below."},
+				    "find":{"type":"string","description":"Text instead of a path: button, item, row or tree label path A/B/C; exact matches first."},
+				    "label":{"type":"string","description":"Expected text; the press is refused if it differs (stale path guard)."},
+				    "defaultSelection":{"type":"boolean","default":false,"description":"Row only: also send DefaultSelection (double click or Enter)."},
+				    "selected":{"type":"boolean","description":"Check or toggle only: state to set instead of flipping."},
+				    "focus":{"type":"boolean","default":false,"description":"Give the widget keyboard focus before pressing."},
+				    "timeoutSeconds":{"type":"integer","minimum":1,"maximum":25,"default":10}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

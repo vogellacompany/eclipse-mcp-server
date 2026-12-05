@@ -30,7 +30,7 @@ public final class CheckForUpdatesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports which installed units have an update available, from which version to which version and from which repository. Changes nothing. By default it re-reads the repository metadata first, because p2 caches it and a cached miss is reported as 'no updates found', which is indistinguishable from a genuinely current IDE. That costs a network round trip per configured site; pass refresh false for a fast answer from the cache, and read the repository timestamps in the result to judge how stale it is."; //$NON-NLS-1$
+		return "Reports installed units with an available update, versions and repository. Changes nothing."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -39,9 +39,9 @@ public final class CheckForUpdatesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "units":   {"type":"array","items":{"type":"string"},"description":"Only check these installed unit ids. Scopes the whole check to the repositories that can supply them, which is one round trip instead of one per configured site. Omit to ask the broad question."},
-				    "refresh": {"type":"boolean","default":true,"description":"Re-read the repository metadata before resolving. Off means the answer may be stale; the repository timestamps say how stale."},
-				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Cap on the reported updates. total counts them all and truncated says the list was cut."}
+				    "units":   {"type":"array","items":{"type":"string"},"description":"Installed unit ids; omit for all."},
+				    "refresh": {"type":"boolean","default":true,"description":"Re-read repository metadata; false may give stale results."},
+				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -21,7 +21,7 @@ public final class MarkProblemsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Records the problems the workspace has right now and returns a marker. Pass it to eclipse_get_problems as 'marker' and the answer is only what appeared since, at every severity, plus what went away. Changes nothing, and waits for a build already running. To check a change: eclipse_build, mark, apply the change, eclipse_build again, then eclipse_get_problems with the marker. This is how to ask 'what did my change break': the alternative is reading every problem before and after and diffing them yourself, which on a large project is a hundred kilobytes a call for an answer that is usually a few lines. Only the last few markers are kept."; //$NON-NLS-1$
+		return "Returns a marker of the current problems. Changes nothing. Passed to eclipse_get_problems it limits the answer to what appeared or went away since. Build, mark, edit, build again, then compare. Only the last few markers are kept."; //$NON-NLS-1$
 	}
 
 	@Override

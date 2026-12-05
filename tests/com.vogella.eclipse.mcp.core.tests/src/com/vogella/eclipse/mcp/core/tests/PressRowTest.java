@@ -78,8 +78,8 @@ class PressRowTest {
 		assertEquals(1, events.stream().filter(e -> e.type == SWT.Selection).count());
 		assertSame(child, events.get(events.size() - 1).item);
 		assertSame(child, tree.getSelection()[0]);
-		assertTrue(result.contains("\"selectedItem\": \"child\""), result);
-		assertTrue(result.contains("\"selectionHoldsItem\": true"), result);
+		assertTrue(result.contains("\"selectedItem\":\"child\""), result);
+		assertTrue(result.contains("\"selectionHoldsItem\":true"), result);
 	}
 
 	@Test
@@ -97,12 +97,12 @@ class PressRowTest {
 		for (String field : List.of("focusControlBefore", "focusControlAfter", "focused", "shellActive")) {
 			assertTrue(result.contains("\"" + field + "\""), result);
 		}
-		assertTrue(result.contains("\"path\": \"1\""), result);
-		boolean focused = result.contains("\"focused\": true");
+		assertTrue(result.contains("\"path\":\"1\""), result);
+		boolean focused = result.contains("\"focused\":true");
 		assertEquals(focused, display.getFocusControl() == tree, result);
 		assertEquals(!focused, result.contains("\"focusNote\""), result);
 		if (focused) {
-			assertTrue(result.contains("\"class\": \"Tree\""), result);
+			assertTrue(result.contains("\"class\":\"Tree\""), result);
 		}
 		assertSame(row, tree.getSelection()[0]);
 	}
@@ -117,10 +117,10 @@ class PressRowTest {
 
 		String result = PressWidgetTool.pressButton(button, "1", new PressWidgetTool.Focus(shell)).toString();
 
-		boolean focused = result.contains("\"focused\": true");
+		boolean focused = result.contains("\"focused\":true");
 		assertEquals(focused, display.getFocusControl() == button, result);
 		assertTrue(result.contains("\"focusControlBefore\""), result);
-		assertTrue(result.contains("\"pressed\": true"), result);
+		assertTrue(result.contains("\"pressed\":true"), result);
 	}
 
 	@Test
@@ -136,8 +136,8 @@ class PressRowTest {
 
 		// the display may not deliver FocusIn here, so the disposal path is then not reached
 		assumeTrue(button.isDisposed(), result);
-		assertTrue(result.contains("\"widgetDisposed\": true"), result);
-		assertTrue(result.contains("\"pressed\": false"), result);
+		assertTrue(result.contains("\"widgetDisposed\":true"), result);
+		assertTrue(result.contains("\"pressed\":false"), result);
 		assertFalse(result.contains("\"focusNote\""), result);
 	}
 
@@ -175,8 +175,8 @@ class PressRowTest {
 		SyntheticInput.click(button, new Point(1, 1), 1, result);
 
 		assertTrue(button.isDisposed());
-		assertTrue(result.toString().contains("\"focused\": false"), result.toString());
-		assertTrue(result.toString().contains("\"widgetDisposed\": true"), result.toString());
+		assertTrue(result.toString().contains("\"focused\":false"), result.toString());
+		assertTrue(result.toString().contains("\"widgetDisposed\":true"), result.toString());
 	}
 
 	@Test
@@ -187,7 +187,7 @@ class PressRowTest {
 
 		String result = PressWidgetTool.pressButton(button, "0", new PressWidgetTool.Focus(shell)).toString();
 
-		assertTrue(result.contains("\"widgetDisposed\": true"), result);
+		assertTrue(result.contains("\"widgetDisposed\":true"), result);
 		assertFalse(result.contains("\"focusNote\""), result);
 	}
 
@@ -230,7 +230,7 @@ class PressRowTest {
 
 		String result = PressWidgetTool.pressColumn(name, "1/i0", null, new PressWidgetTool.Focus(shell)).toString();
 
-		boolean focused = result.contains("\"focused\": true");
+		boolean focused = result.contains("\"focused\":true");
 		assertEquals(focused, display.getFocusControl() == table, result);
 		assertTrue(result.contains("\"sortColumnBefore\""), result);
 	}
@@ -275,7 +275,7 @@ class PressRowTest {
 		String result = PressWidgetTool.pressRow(row, "r0", "row", true).toString();
 
 		assertEquals(List.of(SWT.Selection), types);
-		assertTrue(result.contains("\"widgetDisposed\": true"), result);
+		assertTrue(result.contains("\"widgetDisposed\":true"), result);
 	}
 
 	@Test
@@ -292,7 +292,7 @@ class PressRowTest {
 		assertEquals(1, events.size());
 		assertSame(second, events.get(0).item);
 		assertSame(second, table.getSelection()[0]);
-		assertTrue(result.contains("\"selectionHoldsItem\": true"), result);
+		assertTrue(result.contains("\"selectionHoldsItem\":true"), result);
 	}
 
 	@Test
@@ -332,11 +332,11 @@ class PressRowTest {
 
 		assertEquals(1, events.size());
 		assertSame(name, events.get(0).widget);
-		assertTrue(result.contains("\"sortColumnBefore\": null"), result);
-		assertTrue(result.contains("\"sortDirectionBefore\": \"none\""), result);
-		assertTrue(result.contains("\"sortColumnAfter\": \"Name\""), result);
-		assertTrue(result.contains("\"sortDirectionAfter\": \"up\""), result);
-		assertTrue(result.contains("\"selectionListeners\": 1"), result);
+		assertTrue(result.contains("\"sortColumnBefore\":null"), result);
+		assertTrue(result.contains("\"sortDirectionBefore\":\"none\""), result);
+		assertTrue(result.contains("\"sortColumnAfter\":\"Name\""), result);
+		assertTrue(result.contains("\"sortDirectionAfter\":\"up\""), result);
+		assertTrue(result.contains("\"selectionListeners\":1"), result);
 	}
 
 	@Test
@@ -378,7 +378,7 @@ class PressRowTest {
 		String result = PressWidgetTool.pressColumn(size, "0/i0", "size").toString();
 
 		assertEquals(1, events.size());
-		assertTrue(result.contains("\"sortColumnAfter\": \"Size\""), result);
-		assertTrue(result.contains("\"sortDirectionAfter\": \"down\""), result);
+		assertTrue(result.contains("\"sortColumnAfter\":\"Size\""), result);
+		assertTrue(result.contains("\"sortDirectionAfter\":\"down\""), result);
 	}
 }

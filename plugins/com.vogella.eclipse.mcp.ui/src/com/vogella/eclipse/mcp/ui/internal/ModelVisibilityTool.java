@@ -41,7 +41,7 @@ public final class ModelVisibilityTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Shows or hides an element of the e4 application model by its id, which is what reaches the things no other tool here can: the status line and other trim bars, the main menu, the menu and toolbar items in a part's e4 model (not actions a 3.x view adds through IActionBars), and one window out of several. CHANGES WHAT THE USER SEES AND IS REMEMBERED: unlike eclipse_set_ide_visibility, which only calls Shell.setVisible for the session, this writes the model, and the workbench saves the model on exit, so an element hidden here is still hidden after a restart and there is no menu entry to undo it with. Runs as a dry run unless dryRun is set to false, and the dry run lists what the id matches. Two flags exist and they are not the same: 'visible' takes the element out of the layout while the renderer keeps it, and 'toBeRendered' throws the widget away entirely, which is harder to reason about and is refused for a window. HIDING THE ONLY WINDOW THIS WAY IS A TRAP: it persists, so the IDE starts invisible next time; use eclipse_set_ide_visibility for that, which forgets."; //$NON-NLS-1$
+		return "Shows or hides an e4 application model element by id (trim bars, menus, model menu and toolbar items, windows). CHANGES WHAT THE USER SEES AND PERSISTS across restarts; dry run by default. Hiding the only window leaves the IDE invisible on every later start."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,11 +51,11 @@ public final class ModelVisibilityTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["elementId"],
 				  "properties": {
-				    "elementId":    {"type":"string","description":"Id of the model element, as the Model Spy shows it, for instance org.eclipse.ui.trim.status or IDEWindow."},
-				    "visible":      {"type":"boolean","description":"The model's visible flag: false takes it out of the layout. Omit to leave it as it is."},
-				    "toBeRendered": {"type":"boolean","description":"The model's toBeRendered flag: false discards the widget rather than hiding it. Omit to leave it as it is; refused for a window."},
-				    "dryRun":       {"type":"boolean","default":true,"description":"Report what the id matches and what would change, and change nothing."},
-				    "maxResults":   {"type":"integer","default":20,"minimum":1,"maximum":200,"description":"Matching elements reported."}
+				    "elementId":    {"type":"string","description":"Model element id as in Model Spy, e.g. org.eclipse.ui.trim.status."},
+				    "visible":      {"type":"boolean","description":"false removes it from the layout."},
+				    "toBeRendered": {"type":"boolean","description":"false discards the widget; refused for a window."},
+				    "dryRun":       {"type":"boolean","default":true},
+				    "maxResults":   {"type":"integer","default":20,"minimum":1,"maximum":200}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
