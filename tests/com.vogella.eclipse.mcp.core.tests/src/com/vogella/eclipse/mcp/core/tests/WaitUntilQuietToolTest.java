@@ -28,6 +28,13 @@ class WaitUntilQuietToolTest {
 		fixture.dispose();
 	}
 
+	/** An auto-build still sleeping was scheduled after the wait ended, which no wait can rule out. */
+	private static void assertNotBuilding(Map<String, Object> jobs, Map<String, Object> result) {
+		if (!"sleeping".equals(jobs.get("autoBuild"))) {
+			assertEquals(Boolean.FALSE, jobs.get("building"), "got " + result);
+		}
+	}
+
 	@Test
 	@SuppressWarnings("unchecked")
 	void reportsQuietWhenNothingRuns() throws Exception {
@@ -39,7 +46,7 @@ class WaitUntilQuietToolTest {
 		assertEquals("quiet", result.get("state"), "got " + result);
 		Map<String, Object> after = (Map<String, Object>) result.get("jobsAfter");
 		assertNotNull(after, "got " + result);
-		assertEquals(Boolean.FALSE, after.get("building"), "got " + result);
+		assertNotBuilding(after, result);
 		List<Map<String, Object>> waitedFor = (List<Map<String, Object>>) result.get("waitedFor");
 		assertNotNull(waitedFor, "got " + result);
 		for (Map<String, Object> entry : waitedFor) {
@@ -66,7 +73,7 @@ class WaitUntilQuietToolTest {
 		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("timeoutSeconds", 120));
 
 		assertEquals("quiet", result.get("state"), "got " + result);
-		assertEquals(Boolean.FALSE, ((Map<String, Object>) result.get("jobsAfter")).get("building"), "got " + result);
+		assertNotBuilding((Map<String, Object>) result.get("jobsAfter"), result);
 		// what it waited for is the interesting half of the answer, and a build that
 		// was already over by the time the wait started leaves it empty
 		assertTrue(result.get("waitedFor") instanceof List, "got " + result);
