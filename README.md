@@ -188,6 +188,7 @@ Tools marked ✎ change something; the rest are read-only.
 | ✎ `eclipse_set_java_version` | Set a project's compiler level and JDK |
 | ✎ `eclipse_run_tests`, `eclipse_get_test_results` | Run JUnit tests with optional VM arguments and read the results |
 | ✎ `eclipse_hot_code_replace` | Redefine classes in the running IDE |
+| ✎ `eclipse_list_launched_shells` | List the SWT shells of a launched application |
 
 **Plug-in development**
 
