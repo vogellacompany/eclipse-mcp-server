@@ -556,7 +556,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Expands or collapses a row of a Tree, addressed by the r prefixed path eclipse_get_widget_tree reports with includeRows. CHANGES WHAT IS ON SCREEN, and is visible to whoever is at the IDE. THIS IS WHAT MAKES A NESTED ELEMENT REACHABLE AT ALL: only the rows a tree has actually created are rows, so everything under a collapsed node has no path, and a view that comes up collapsed, the Java Outline among them, looks like a tree of two or three entries. A row reports childCount and expanded, so a node with hidden children is visible as such before it is opened. It fires the SWT Expand event as a real click does rather than only setting the flag, because a JFace viewer creates the child rows in its own listener and setting expanded alone leaves an open node with nothing under it. depth opens that many levels, so one call can reach a member two levels down. Ask eclipse_get_widget_tree with includeRows again afterwards: the paths of the new rows did not exist before this ran."; //$NON-NLS-1$
+			return "Expands or collapses a row of a Tree, addressed by the r prefixed path eclipse_get_widget_tree reports with includeRows. CHANGES WHAT IS ON SCREEN, and is visible to whoever is at the IDE. THIS IS WHAT MAKES A NESTED ELEMENT REACHABLE AT ALL: only the rows a tree has actually created are rows, so everything under a collapsed node has no path, and a view that comes up collapsed, the Java Outline among them, looks like a tree of two or three entries. A row reports childCount and expanded, so a node with hidden children is visible as such before it is opened. It fires the SWT Expand event as a real click does rather than only setting the flag, because a JFace viewer creates the child rows in its own listener and setting expanded alone leaves an open node with nothing under it. depth opens that many levels, so one call can reach a member two levels down. Ask eclipse_get_widget_tree with includeRows again afterwards: the paths of the new rows did not exist before this ran. Or name the row by 'find' label path; an ambiguous match is refused with the candidates."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -564,12 +564,12 @@ public final class WidgetTools {
 			return """
 					{
 					  "type": "object",
-					  "required": ["path"],
 					  "properties": {
 					    "part":       {"type":"string","description":"Part id the path is rooted in, e.g. org.eclipse.ui.views.ContentOutline. Several parts with one id: id@editor input path or title."},
 					    "shellTitle": {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
 					    "shell":      {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-					    "path":       {"type":"string","description":"Row path from eclipse_get_widget_tree with includeRows, such as 0/0/1/r1. A nested row is addressed by chaining, as in 0/0/1/r1/r2."},
+					    "path":       {"type":"string","description":"Row path from eclipse_get_widget_tree with includeRows, such as 0/0/1/r1. A nested row is addressed by chaining, as in 0/0/1/r1/r2. With find, the widget to search below."},
+					    "find":       {"type":"string","description":"Label path instead of a row path, such as A/B/C (\\\\/ is a literal slash), case insensitive, exact matches first, expanding on the way."},
 					    "expand":     {"type":"boolean","default":true,"description":"False collapses the row instead."},
 					    "depth":      {"type":"integer","default":1,"minimum":1,"maximum":10,"description":"How many levels to open below this row. 1 opens the row itself."}
 					  },
@@ -583,22 +583,34 @@ public final class WidgetTools {
 			String partId = args.getString("part"); //$NON-NLS-1$
 			String shellTitle = Shells.spec(args);
 			String path = args.getString("path"); //$NON-NLS-1$
-			if (path == null || path.isBlank()) {
+			String find = args.getString("find"); //$NON-NLS-1$
+			if (find == null && (path == null || path.isBlank())) {
 				return McpToolResult.error(
-						"The argument 'path' is required; eclipse_get_widget_tree with includeRows reports the row paths."); //$NON-NLS-1$
+						"The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeRows reports the row paths."); //$NON-NLS-1$
 			}
 			boolean expand = args.getBoolean("expand", true); //$NON-NLS-1$
 			int depth = args.getInt("depth", 1, 1, 10); //$NON-NLS-1$
-			return UiThread.call(15, () -> apply(partId, shellTitle, path, expand, depth));
+			return UiThread.call(15, () -> apply(partId, shellTitle, path, find, expand, depth));
 		}
 
-		private static JsonObject apply(String partId, String shellTitle, String path, boolean expand, int depth) {
+		private static JsonObject apply(String partId, String shellTitle, String path, String find, boolean expand,
+				int depth) {
 			Control root = rootOf(partId, shellTitle, false);
 			if (root == null) {
 				return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
 						.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
 			}
-			Widget target = resolve(root, path);
+			if (find == null) {
+				return apply(resolve(root, path), path, expand, depth);
+			}
+			WidgetLocator.Located found = WidgetLocator.locate(root, path, find, WidgetLocator.Target.TREE_ROW);
+			if (found.widget() == null) {
+				return found.describe(new JsonObject().put("expanded", Boolean.FALSE)); //$NON-NLS-1$
+			}
+			return found.describe(apply(found.widget(), found.path(), expand, depth));
+		}
+
+		private static JsonObject apply(Widget target, String path, boolean expand, int depth) {
 			if (target == null) {
 				return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
 						.put("reason", //$NON-NLS-1$
@@ -672,7 +684,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Selects a tab by its widget path, the one eclipse_get_widget_tree reports with includeItems. CHANGES WHAT IS ON SCREEN. This addresses the folder rather than the editor, which is what makes it work at all: a multi page editor may be a MultiPageEditorPart, or a FormEditor, or neither, and the e4 model editor for instance builds its Form, List and XMI pages into a CTabFolder of its own, so no editor API reaches them. A page that is not selected is not rendered: eclipse_screenshot refuses it and eclipse_get_widget_tree reports it with zero bounds, so selecting it first is the only way to see it. The selection listeners are notified as if a person had clicked, because setSelection alone moves the highlight without telling the editor to build the page. Pass the path of a CTabItem or TabItem, as in 0/0/0/i2, or the path of the folder plus 'index'."; //$NON-NLS-1$
+			return "Selects a tab by its widget path, the one eclipse_get_widget_tree reports with includeItems. CHANGES WHAT IS ON SCREEN. This addresses the folder rather than the editor, which is what makes it work at all: a multi page editor may be a MultiPageEditorPart, or a FormEditor, or neither, and the e4 model editor for instance builds its Form, List and XMI pages into a CTabFolder of its own, so no editor API reaches them. A page that is not selected is not rendered: eclipse_screenshot refuses it and eclipse_get_widget_tree reports it with zero bounds, so selecting it first is the only way to see it. The selection listeners are notified as if a person had clicked, because setSelection alone moves the highlight without telling the editor to build the page. Pass the path of a CTabItem or TabItem, as in 0/0/0/i2, the path of the folder plus 'index', or 'find' with the tab text; an ambiguous match is refused with the candidates."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -680,12 +692,12 @@ public final class WidgetTools {
 			return """
 					{
 					  "type": "object",
-					  "required": ["path"],
 					  "properties": {
 					    "part":        {"type":"string","description":"Part id the path is rooted in. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
 					    "shellTitle":  {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
 					    "shell":       {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-					    "path":        {"type":"string","description":"Path of the tab item, such as 0/0/0/i2, or of the folder itself when 'index' is given."},
+					    "path":        {"type":"string","description":"Path of the tab item, such as 0/0/0/i2, or of the folder itself when 'index' is given. With find, the widget to search below."},
+					    "find":        {"type":"string","description":"Tab text instead of a path, case insensitive, exact matches first. Not with 'index'."},
 					    "index":       {"type":"integer","minimum":0,"maximum":200,"description":"Item index, when 'path' names the folder rather than the item."},
 					    "notify":      {"type":"boolean","default":true,"description":"Also fire the selection event. Without it the tab looks selected while the editor never builds the page, which is the usual reason a screenshot then shows nothing."}
 					  },
@@ -699,20 +711,31 @@ public final class WidgetTools {
 			String partId = args.getString("part"); //$NON-NLS-1$
 			String shellTitle = Shells.spec(args);
 			String path = args.getString("path"); //$NON-NLS-1$
-			if (path == null) {
-				return McpToolResult.error("The argument 'path' is required; eclipse_get_widget_tree with includeItems reports the paths."); //$NON-NLS-1$
+			String find = args.getString("find"); //$NON-NLS-1$
+			if (path == null && find == null) {
+				return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeItems reports the paths."); //$NON-NLS-1$
+			}
+			if (find != null && args.has("index")) { //$NON-NLS-1$
+				return McpToolResult.error("'index' goes with the path of a folder, not with 'find'."); //$NON-NLS-1$
 			}
 			Integer index = args.has("index") ? Integer.valueOf(args.getInt("index", 0, 0, 200)) : null; //$NON-NLS-1$ //$NON-NLS-2$
 			return UiThread.call(15,
-					() -> select(partId, shellTitle, path, index, args.getBoolean("notify", true))); //$NON-NLS-1$
+					() -> select(partId, shellTitle, path, find, index, args.getBoolean("notify", true))); //$NON-NLS-1$
 		}
 
-		private static JsonObject select(String partId, String shellTitle, String path, Integer index,
+		private static JsonObject select(String partId, String shellTitle, String path, String find, Integer index,
 				boolean notify) {
 			Control root = rootOf(partId, shellTitle, false);
 			if (root == null) {
 				return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
 						.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+			}
+			if (find != null) {
+				WidgetLocator.Located found = WidgetLocator.locate(root, path, find, WidgetLocator.Target.TAB);
+				if (found.widget() == null) {
+					return found.describe(new JsonObject().put("selected", Boolean.FALSE)); //$NON-NLS-1$
+				}
+				return found.describe(select(found.widget(), found.path(), notify));
 			}
 			Widget target = resolve(root, path);
 			if (target == null) {
@@ -728,6 +751,10 @@ public final class WidgetTools {
 				}
 				target = items[index.intValue()];
 			}
+			return select(target, path, notify);
+		}
+
+		private static JsonObject select(Widget target, String path, boolean notify) {
 			return switch (target) {
 			case org.eclipse.swt.custom.CTabItem item -> apply(item.getParent(), item, notify);
 			case org.eclipse.swt.widgets.TabItem item -> apply(item.getParent(), item, notify);

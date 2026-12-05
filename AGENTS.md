@@ -279,6 +279,8 @@ Do not undo these without understanding why they are there.
 - `eclipse_press_key` gives a shell the focus with `forceActive` when no X window holds it, before the foreground wait, or every key is refused without a window manager.
 - `eclipse_screenshot` reports a non-integer scale, and `crispWidth` snaps to a whole divisor.
 
+- `WidgetLocator` is the text lookup of `eclipse_press_widget`, `eclipse_expand_row` and `eclipse_select_tab`: exact matches win over partial ones and several are refused, since acting on the first, as `eclipse_wait_for` `find` does, would press the wrong widget.
+
 ### Debug
 
 - `eclipse_get_launch_output` reads the `IStreamMonitor` buffers of the launch's processes, which the platform fills from process start, so it needs no listener and shows output printed before the first call; `eclipse_debug_launch` points to it in `outputNote` when the program has already ended.

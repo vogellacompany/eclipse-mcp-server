@@ -287,8 +287,9 @@ class UiToolsTest {
 
 	@Test
 	void pressingAWidgetNeedsAPathAndAWorkbench() throws Exception {
-		assertRefused(TestFixture.call("eclipse_press_widget", Map.of()), "'path' is required");
+		assertRefused(TestFixture.call("eclipse_press_widget", Map.of()), "'path' or 'find' is required");
 		assertRefused(TestFixture.call("eclipse_press_widget", Map.of("path", "1")), "no running workbench");
+		assertRefused(TestFixture.call("eclipse_press_widget", Map.of("find", "OK")), "no running workbench");
 		assertTrue(TestFixture.tool("eclipse_press_widget").getDescription().contains("CHANGES WHAT THE IDE DOES"));
 	}
 

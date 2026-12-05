@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.SWT;
@@ -28,6 +29,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
+import com.vogella.eclipse.mcp.ui.internal.WidgetLocator.Located;
 
 /**
  * Presses a Button, ToolItem or Tree or Table column header, or selects a Tree or Table row, through the widget's own listeners, without OS input or focus.
@@ -41,7 +43,7 @@ public final class PressWidgetTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Presses a Button, a ToolItem or a column header of a Tree or Table, or selects a row of a Tree or Table, addressed by part or shell plus the path eclipse_get_widget_tree reports (a ToolItem or column as an item path such as 0/i2, listed with includeItems; a row as an r path such as 0/r25, listed with includeRows); pass label to have a stale path refused rather than pressing whatever now sits there. CHANGES WHAT THE IDE DOES, which is whatever the button's listeners do: Apply applies, OK closes a dialog. It sends the Selection event to the widget's own listeners rather than going through the window system, so it works without OS focus, on native Wayland, under a compositing desktop and inside modal dialogs, where eclipse_click refuses (on GNOME's native Wayland it moves the user's real pointer instead) and eclipse_press_key refuses; it therefore tests the button's behaviour, not the platform's mouse handling. Pass focus true to give the keyboard focus to the pressed Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header first, for handlers that act on the focus control; the answer reports focusControlBefore, focusControlAfter, focused and shellActive. A push button is pressed. A check box or toggle flips its state first, or takes 'selected' when given. A radio button is selected and, as SWT does for a click, the other radio buttons of its group are deselected and told so; a ToolItem radio group is its run of adjacent radio items. A ROW is selected the way a click selects it: its parents are expanded, it is scrolled into view, the selection of its Tree or Table is set to it and Selection is sent to that widget with the row as event item, which reaches views that have no ISelectionProvider and rows scrolled out of sight where eclipse_click misses; defaultSelection also sends DefaultSelection, what a double click or Enter sends, which usually opens the row. The answer for a row reports selectedItem and selectionHoldsItem. A COLUMN header is pressed by sending Selection to the column, as a click on it does, which is what sorts a JFace viewer; the answer reports sortColumn (its text or null) and sortDirection (up, down or none) of the Tree or Table before and after. A disabled, invisible or separator widget, or a row or column of a disabled or invisible Tree or Table, is refused. The answer reports the selection before and after, how many Selection listeners the widget had, and whether the press disposed the widget or closed its shell (widgetDisposed, shellClosed). A listener that opens a dialog and waits in it is answered at once with dialogOpen and its title; answer it with eclipse_dismiss_dialog. A dialog button addressed by its label is also reachable through eclipse_dismiss_dialog."; //$NON-NLS-1$
+		return "Presses a Button, a ToolItem or a column header of a Tree or Table, or selects a row of a Tree or Table, addressed by part or shell plus the path eclipse_get_widget_tree reports (a ToolItem or column as an item path such as 0/i2, listed with includeItems; a row as an r path such as 0/r25, listed with includeRows); pass label to have a stale path refused rather than pressing whatever now sits there. Or locate it by 'find' text instead; an ambiguous match is refused with the candidates. CHANGES WHAT THE IDE DOES, which is whatever the button's listeners do: Apply applies, OK closes a dialog. It sends the Selection event to the widget's own listeners rather than going through the window system, so it works without OS focus, on native Wayland, under a compositing desktop and inside modal dialogs, where eclipse_click refuses (on GNOME's native Wayland it moves the user's real pointer instead) and eclipse_press_key refuses; it therefore tests the button's behaviour, not the platform's mouse handling. Pass focus true to give the keyboard focus to the pressed Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header first, for handlers that act on the focus control; the answer reports focusControlBefore, focusControlAfter, focused and shellActive. A push button is pressed. A check box or toggle flips its state first, or takes 'selected' when given. A radio button is selected and, as SWT does for a click, the other radio buttons of its group are deselected and told so; a ToolItem radio group is its run of adjacent radio items. A ROW is selected the way a click selects it: its parents are expanded, it is scrolled into view, the selection of its Tree or Table is set to it and Selection is sent to that widget with the row as event item, which reaches views that have no ISelectionProvider and rows scrolled out of sight where eclipse_click misses; defaultSelection also sends DefaultSelection, what a double click or Enter sends, which usually opens the row. The answer for a row reports selectedItem and selectionHoldsItem. A COLUMN header is pressed by sending Selection to the column, as a click on it does, which is what sorts a JFace viewer; the answer reports sortColumn (its text or null) and sortDirection (up, down or none) of the Tree or Table before and after. A disabled, invisible or separator widget, or a row or column of a disabled or invisible Tree or Table, is refused. The answer reports the selection before and after, how many Selection listeners the widget had, and whether the press disposed the widget or closed its shell (widgetDisposed, shellClosed). A listener that opens a dialog and waits in it is answered at once with dialogOpen and its title; answer it with eclipse_dismiss_dialog. A dialog button addressed by its label is also reachable through eclipse_dismiss_dialog."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -53,19 +55,19 @@ public final class PressWidgetTool implements IMcpTool {
 				    "part":           {"type":"string","description":"Part id the path is rooted in. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
 				    "shellTitle":     {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
 				    "shell":          {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-				    "path":           {"type":"string","description":"Widget path from eclipse_get_widget_tree, such as 1, 0/i2 for a ToolItem or a Tree or Table column header, 0/r25 for a Tree or Table row."},
+				    "path":           {"type":"string","description":"Widget path from eclipse_get_widget_tree, such as 1, 0/i2 for a ToolItem or a Tree or Table column header, 0/r25 for a Tree or Table row. With find, the widget to search below."},
+				    "find":           {"type":"string","description":"Text instead of a path, case insensitive, exact matches first: button, column header, tool item (text or tooltip), table row, or tree row label path such as A/B/C (\\\\/ is a literal slash), expanding on the way."},
 				    "label":          {"type":"string","description":"The label the widget is expected to have, matched case insensitively; the press is refused when it differs, which guards against a path that went stale since eclipse_get_widget_tree. For a row or column it is its text."},
 				    "defaultSelection": {"type":"boolean","default":false,"description":"Row only: also send DefaultSelection after Selection, as a double click or Enter does."},
 				    "selected":       {"type":"boolean","description":"Check box, toggle or check ToolItem only: the state to set instead of flipping it. Not accepted for a radio button, which a press always selects."},
 				    "focus":          {"type":"boolean","default":false,"description":"Call forceFocus on the Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header before pressing, after the refusal checks."},
 				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":25,"default":10,"description":"How long to wait for the listeners."}
 				  },
-				  "required": ["path"],
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
 	}
 
-	private record Request(String partId, String shell, String path, String label, Boolean selected,
+	private record Request(String partId, String shell, String path, String find, String label, Boolean selected,
 			boolean defaultSelection, boolean focus) {
 	}
 
@@ -77,18 +79,21 @@ public final class PressWidgetTool implements IMcpTool {
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
-		if (path == null || path.isBlank()) {
-			return McpToolResult.error("The argument 'path' is required; eclipse_get_widget_tree reports the paths."); //$NON-NLS-1$
+		String find = args.getString("find"); //$NON-NLS-1$
+		if (find == null && (path == null || path.isBlank())) {
+			return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree reports the paths."); //$NON-NLS-1$
 		}
 		Boolean selected = args.has("selected") ? Boolean.valueOf(args.getBoolean("selected", false)) : null; //$NON-NLS-1$ //$NON-NLS-2$
 		int timeout = args.getInt("timeoutSeconds", 10, 1, 25); //$NON-NLS-1$
-		Request request = new Request(args.getString("part"), Shells.spec(args), path, args.getString("label"), //$NON-NLS-1$
+		Request request = new Request(args.getString("part"), Shells.spec(args), path, find, args.getString("label"), //$NON-NLS-1$ //$NON-NLS-2$
 				selected, args.getBoolean("defaultSelection", false), args.getBoolean("focus", false)); //$NON-NLS-1$ //$NON-NLS-2$
 		DialogWatch watch = new DialogWatch();
+		// a located row or button has its path only once it was found, and a dialog answer still names it
+		AtomicReference<String> pressing = new AtomicReference<>(path);
 		UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> {
 			watch.mark(Workbenches.display());
-			return press(request);
-		}, watch, dialog -> dialogOpen(path, dialog));
+			return press(request, pressing);
+		}, watch, dialog -> dialogOpen(pressing.get(), dialog));
 		if (outcome.error() != null) {
 			return McpToolResult.error(outcome.error());
 		}
@@ -114,12 +119,25 @@ public final class PressWidgetTool implements IMcpTool {
 								: "Read it with eclipse_get_widget_tree and shellTitle, and answer it with eclipse_dismiss_dialog.")); //$NON-NLS-1$
 	}
 
-	private static JsonObject press(Request request) {
+	private static JsonObject press(Request request, AtomicReference<String> pressing) {
 		Control root = WidgetTools.rootOf(request.partId(), request.shell(), false);
 		if (root == null) {
 			return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$
 		}
-		Widget target = WidgetTools.resolve(root, request.path());
+		if (request.find() != null) {
+			Located found = WidgetLocator.locate(root, request.path(), request.find(), WidgetLocator.Target.PRESSABLE);
+			if (found.widget() == null) {
+				return found.describe(new JsonObject().put("pressed", Boolean.FALSE)); //$NON-NLS-1$
+			}
+			pressing.set(found.path());
+			Request resolved = new Request(request.partId(), request.shell(), found.path(), null, request.label(),
+					request.selected(), request.defaultSelection(), request.focus());
+			return found.describe(press(resolved, root, found.widget()));
+		}
+		return press(request, root, WidgetTools.resolve(root, request.path()));
+	}
+
+	private static JsonObject press(Request request, Control root, Widget target) {
 		if (target == null || target.isDisposed()) {
 			return refusal("The path '%s' does not resolve under this part or shell.".formatted(request.path())); //$NON-NLS-1$
 		}
@@ -142,7 +160,7 @@ public final class PressWidgetTool implements IMcpTool {
 
 	/** Presses a Button or ToolItem, first moving the focus to it (its ToolBar for a ToolItem) when asked. */
 	public static JsonObject pressButton(Widget target, String path, Focus focus) {
-		return pressButton(new Request(null, null, path, null, null, false, focus != null), target,
+		return pressButton(new Request(null, null, path, null, null, null, false, focus != null), target,
 				focus != null ? focus.root() : null);
 	}
 
