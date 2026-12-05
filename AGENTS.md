@@ -123,6 +123,7 @@ A tool that needs editors, views, perspectives or commands refuses with `Workben
 `CocoaKeys`, `DisplayScaling`, `NativeAppKit`, `NativeComboList`, `NativeDialogs`, `NativeForeground`, `NativeScreen`, `NativeStacking`, `NativeWindowState` and `HeadlessInput` reach SWT internals (`DPIUtil`, `cocoa.NSApplication`, `gtk.GTK`, `win32.OS`, `headless.RecordingInput`) by name, so the bundle stays cross platform.
 
 **Answers.**
+A client pays for every character of a description, schema and answer, so descriptions are a few sentences and parameter descriptions one line, answers are compact JSON with long detail only on request, and a note appears only where something is unusual.
 Every list-returning tool honours `maxResults` and reports `total` and `truncated`.
 A picture is attached with `McpToolResult.withImage`, never as base64 inside the JSON.
 Anything derived from files refreshes first through `WorkspaceSync.refresh`, since clients edit through their own shell; stale markers are worse than none.

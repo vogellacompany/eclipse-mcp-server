@@ -33,7 +33,7 @@ public final class GetQuickFixesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists the compiler problems of one Java file and, for each, the quick fixes JDT offers for it (most of what Ctrl+1 shows in the editor), most relevant first. Computed on the file's current content without the UI, so it works in a headless IDE and does not need a build. Apply one with eclipse_apply_quick_fix, passing the problem's offset and problemId and the fix's label exactly as listed. Fixes that exist only as a JDT UI wizard or dialog, such as creating a new class or adding a library to the build path, are not offered, nor are some fixes for rarer problems; where two types share a simple name, the order of the import fixes does not follow your earlier picks as Ctrl+1 does. When JDT UI has not started, a fix that writes a method body or a comment uses JDT's default code templates, not the user's. Fixes JDT offers twice under one label are listed once. A problem whose fixes could not be computed at all carries an 'error' with the reason instead of fixes; when only some of JDT's fix computations fail, the others are listed with a 'partialError', and the failure goes to the Error Log."; //$NON-NLS-1$
+		return "Lists a Java file's compiler problems and the JDT quick fixes for each, without needing a build. Fixes needing a wizard or dialog are omitted. Apply one with eclipse_apply_quick_fix."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -43,9 +43,9 @@ public final class GetQuickFixesTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "path":            {"type":"string","description":"Workspace path of the Java file, e.g. /project/src/com/example/Main.java."},
-				    "line":            {"type":"integer","minimum":1,"description":"Only the problems on this 1-based line."},
-				    "includeWarnings": {"type":"boolean","default":true,"description":"Also list warnings and infos, not only errors."},
+				    "path":            {"type":"string","description":"Workspace path of the Java file."},
+				    "line":            {"type":"integer","minimum":1,"description":"Only this 1-based line."},
+				    "includeWarnings": {"type":"boolean","default":true},
 				    "maxResults":      {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Most problems to list."}
 				  },
 				  "additionalProperties": false

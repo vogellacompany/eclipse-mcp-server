@@ -38,7 +38,7 @@ public final class ListLaunchConfigurationsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists the launch configurations of this IDE with their type, the modes they support and whether they are stored in the workspace or in a project. Changes nothing. eclipse_debug_launch takes a configuration by NAME, and without this the names can only be found by reading .metadata/.plugins/org.eclipse.debug.core/.launches from the file system, which is where this server should not send anybody. It also lists the launch configuration TYPES, which is what says whether this IDE can start an Eclipse Application or a plug-in test at all: a runtime workbench has no main class, so 'project' plus 'mainType' cannot express it and an existing configuration is the only way in. A .launch file whose type is not installed is listed with launchable false and missingType, since the launch manager leaves it out. Configurations this server created for its own launches are marked, since they are transient and belong to nobody's saved launches."; //$NON-NLS-1$
+		return "Lists launch configurations (name, type, modes, storage) and launch configuration types. Read-only. launchable false with missingType means the type is not installed."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -47,10 +47,10 @@ public final class ListLaunchConfigurationsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "typeFilter":     {"type":"string","description":"Only configurations whose type id or name contains this text, e.g. 'RuntimeWorkbench' or 'junit'."},
-				    "nameFilter":     {"type":"string","description":"Only configurations whose name contains this text."},
-				    "includeTypes":   {"type":"boolean","default":true,"description":"Also list the launch configuration types this IDE offers, which is what says what can be launched at all."},
-				    "includeAttributes":{"type":"boolean","default":false,"description":"Include the common attributes of each configuration, such as project, main type and VM arguments."},
+				    "typeFilter":     {"type":"string","description":"Type id or name substring."},
+				    "nameFilter":     {"type":"string","description":"Name substring."},
+				    "includeTypes":   {"type":"boolean","default":true,"description":"Also list the available types."},
+				    "includeAttributes":{"type":"boolean","default":false,"description":"Include project, main type, VM arguments etc."},
 				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false

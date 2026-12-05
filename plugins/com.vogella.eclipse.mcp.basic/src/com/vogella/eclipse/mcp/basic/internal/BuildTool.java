@@ -34,7 +34,7 @@ public final class BuildTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Builds the workspace or named projects and reports the outcome. MODIFIES THE WORKSPACE: builders run project code and write build output. The build runs as a job, refresh included, so wait false always returns straight away with a buildId to poll through eclipse_get_build_status. A clean only deletes build state; pass buildAfterClean to rebuild, otherwise the error count afterwards only says that nothing is built. Builder exceptions that never become problem markers are reported in builderFailures, so a build that looks clean but threw is not mistaken for a success."; //$NON-NLS-1$
+		return "Builds the workspace or named projects and reports the outcome. MODIFIES THE WORKSPACE: builders RUN PROJECT CODE and write build output. With wait false it returns a buildId to poll with eclipse_get_build_status. builderFailures lists builder exceptions that create no problem marker."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -44,14 +44,14 @@ public final class BuildTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "kind":           {"type":"string","enum":["incremental","full","clean"],"default":"incremental"},
-				    "project":        {"type":"string","description":"Single project to build. Omit both this and 'projects' to build the whole workspace."},
-				    "projects":       {"type":"array","items":{"type":"string"},"description":"Projects to build."},
-				    "wait":           {"type":"boolean","default":true,"description":"Wait for the build to finish before answering."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait before returning with state 'running'. Capped at the server's tool call timeout less a margin, so asking for more than that returns early with the buildId and a waitNote rather than being killed as a timed out call."},
-				    "returnProblems": {"type":"boolean","default":true,"description":"Count errors and warnings once the build ended."},
-				    "refresh":        {"type":"boolean","default":true,"description":"Refresh from disk first, so that edits made outside the IDE are built. Scoped to the named projects. The refresh runs inside the job, so it never blocks a call with wait false, and its cost is reported as refreshMillis."},
-				    "includeBuiltProjects":{"type":"boolean","default":false,"description":"List the names of the projects that were built, not only builtProjectCount. A workspace build of a platform workspace names several hundred."},
-				    "buildAfterClean":{"type":"boolean","default":false,"description":"After a clean, build again, the way the 'Build immediately' checkbox of Project > Clean does. Without it a clean only deletes build state, so the error count afterwards means nothing."}
+				    "project":        {"type":"string","description":"Single project. Omit this and projects for the whole workspace."},
+				    "projects":       {"type":"array","items":{"type":"string"}},
+				    "wait":           {"type":"boolean","default":true},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Then answers with state running; capped by the server call timeout."},
+				    "returnProblems": {"type":"boolean","default":true,"description":"Count errors and warnings afterwards."},
+				    "refresh":        {"type":"boolean","default":true,"description":"Refresh from disk first, to build edits made outside the IDE."},
+				    "includeBuiltProjects":{"type":"boolean","default":false,"description":"List built project names, not only the count."},
+				    "buildAfterClean":{"type":"boolean","default":false,"description":"A clean only deletes build state; true builds again afterwards."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

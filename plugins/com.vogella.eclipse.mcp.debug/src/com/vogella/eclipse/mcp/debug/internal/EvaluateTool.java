@@ -38,7 +38,7 @@ public final class EvaluateTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Evaluates a Java expression in a stack frame of the suspended debugged program and reports its value. RUNS CODE INSIDE THE DEBUGGED PROGRAM: every side effect the expression has, field writes, method calls, IO, happens in that program. The thread has to be suspended. Compilation problems come back in 'problems' rather than as a tool error; a mistyped expression is the next question, not a broken server. Waits at most timeoutSeconds and reports timedOut when evaluation did not finish, which leaves it running in the background. Use eclipse_debug_get_frames to read variables instead of evaluating."; //$NON-NLS-1$
+		return "Evaluates a Java expression in a frame of a suspended thread. RUNS CODE INSIDE THE DEBUGGED PROGRAM, side effects included. Compile errors come back in problems; timedOut leaves the evaluation running."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -48,12 +48,12 @@ public final class EvaluateTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["expression"],
 				  "properties": {
-				    "sessionId":      {"type":"string","description":"The session to evaluate in. Omitted means the only live one, provided MCP started it; a session started by hand in the IDE is reached only by its id from eclipse_debug_status."},
-				    "expression":     {"type":"string","description":"Java expression or statement, evaluated against the selected frame."},
-				    "thread":         {"type":"string","description":"Thread name, defaulting to the single suspended thread."},
-				    "frame":          {"type":"integer","default":0,"minimum":0,"maximum":500,"description":"Stack frame index the expression is evaluated against."},
-				    "timeoutSeconds": {"type":"integer","default":10,"minimum":1,"maximum":20,"description":"How long to wait for the result before reporting timedOut."},
-				    "maxValueLength": {"type":"integer","default":500,"minimum":10,"maximum":100000,"description":"Cut the rendered value at this length."}
+				    "sessionId":      {"type":"string","description":"Defaults to the only live session started by MCP."},
+				    "expression":     {"type":"string","description":"Java expression or statement."},
+				    "thread":         {"type":"string","description":"Defaults to the single suspended thread."},
+				    "frame":          {"type":"integer","default":0,"minimum":0,"maximum":500,"description":"0 is the top."},
+				    "timeoutSeconds": {"type":"integer","default":10,"minimum":1,"maximum":20},
+				    "maxValueLength": {"type":"integer","default":500,"minimum":10,"maximum":100000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

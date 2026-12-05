@@ -41,7 +41,7 @@ public final class EditFileTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Replaces one passage of a workspace file with another. MODIFIES THE WORKSPACE. This is how a file is changed without resending it: eclipse_write_file takes the complete content, so changing one line of an 800 line file through it means reading and returning all 800. THE EDIT IS CHECKED AGAINST WHAT YOU BELIEVE IS THERE: oldText that matches nothing is refused, and oldText that matches more than once is refused with the count unless replaceAll is set, so an edit made on a stale reading of the file fails instead of landing somewhere unintended. Line endings need no attention: a file written with CRLF is matched against text given with LF, and the answer reports lineDelimiter when that is what happened. Give enough surrounding text to be unique rather than a bare identifier. Writing goes through the workspace, so the file keeps its charset, the resource tree sees the change at once, and the previous content goes into the local history where Compare With > Local History recovers it. The answer shows the changed lines with context. Use eclipse_format afterwards for Java. For a file with unsaved changes in an open editor, eclipse_edit_working_copy changes the editor's text instead of writing the disk underneath it."; //$NON-NLS-1$
+		return "Replaces one passage of a workspace file. MODIFIES THE WORKSPACE (previous content goes to local history). Refused if oldText matches nothing, or more than once without replaceAll. LF text matches CRLF files."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,11 +51,11 @@ public final class EditFileTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path", "oldText", "newText"],
 				  "properties": {
-				    "path":       {"type":"string","description":"Workspace path of the file, e.g. /my.project/src/example/Sample.java."},
-				    "oldText":    {"type":"string","description":"The exact text to replace, whitespace included. Give enough context to occur once."},
-				    "newText":    {"type":"string","description":"What to put in its place. Empty deletes the passage."},
-				    "replaceAll": {"type":"boolean","default":false,"description":"Replace every occurrence instead of refusing when there is more than one."},
-				    "dryRun":     {"type":"boolean","default":false,"description":"Report what would change, including the match count and the context, and write nothing."}
+				    "path":       {"type":"string","description":"Workspace path, e.g. /my.project/src/example/Sample.java."},
+				    "oldText":    {"type":"string","description":"Exact text including whitespace, with enough context to occur once."},
+				    "newText":    {"type":"string","description":"Replacement; empty deletes."},
+				    "replaceAll": {"type":"boolean","default":false},
+				    "dryRun":     {"type":"boolean","default":false,"description":"Report the match count and context, write nothing."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

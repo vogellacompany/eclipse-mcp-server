@@ -49,7 +49,7 @@ public final class DeleteTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Deletes a Java type's source file, or with memberName a single field, method or nested type, as the last step of a dead code sweep. A member is removed through the Java model, so its javadoc goes with it rather than being left behind describing something that no longer exists. DELETES A FILE FROM THE WORKSPACE, and runs as a dry run unless dryRun is set to false. It refuses, unless force is passed, when anything still references the type, when a registry position names it, when its package is exported as public API, or when the member carries a framework injection annotation, and it reports all four either way. THE INJECTION CASE IS THE ONE THAT LOOKS SAFEST AND IS NOT: a field annotated @Reference, @Inject, @Autowired and their relatives is written by a framework at runtime and read by no Java, so every reference count and every text search agrees it is dead. Deleting two such @Reference fields, whose only purpose was to order declarative services components, once cost a night and surfaced three subsystems away as a workbench that would not start. A position naming a nested type, Outer$Inner in plugin.xml or a bundleclass URI, counts for the enclosing type too, since deleting the file deletes the nested class, and such evidence carries namedType. It counts an e4 application model as a registry position: a class named by a bundleclass:// URI in a .e4xmi is instantiated by the workbench at every start and referenced from no Java, so it looks dead and is not. READ THIS LIMITATION: the deletion goes through LTK as a resource delete, and PDE's manifest participants are enabled on IType rather than on IResource, so plugin.xml class attributes and Export-Package are NOT updated. Whatever registryEvidence the answer reports is what will be left dangling and has to be fixed by hand. Use eclipse_list_declarations to find candidates and eclipse_find_references to confirm them."; //$NON-NLS-1$
+		return "Deletes a Java type's source file, or with memberName a field, method or nested type. DELETES FROM THE WORKSPACE; a dry run unless dryRun is false. Refused without force if referenced, named in a registry (plugin.xml, e4xmi etc.), in an exported package, or annotated for injection (@Reference, @Inject, @Autowired), which no reference search sees. Does NOT update plugin.xml or Export-Package; fix reported registryEvidence by hand."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -58,12 +58,12 @@ public final class DeleteTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "typeName": {"type":"string","description":"Fully qualified name of the type. Without memberName its whole source file is deleted."},
-				    "typeNames": {"type":"array","items":{"type":"string"},"description":"Delete several types in one call. The registry index, which walks every project in the workspace, is then built once for the batch instead of once per type. Each is reported separately with its own refusal; one that cannot be deleted does not stop the others."},
-				    "memberName": {"type":"string","description":"A field, method or nested type to delete instead of the file. Its javadoc goes with it. An overloaded method name is refused, since this tool cannot tell which one you mean."},
-				    "project":  {"type":"string","description":"Project to resolve the name in. Omit to search every Java project."},
-				    "dryRun":   {"type":"boolean","default":true,"description":"Report what would happen and change nothing."},
-				    "force":    {"type":"boolean","default":false,"description":"Delete despite references, a registry position, a public API package, or a framework injection annotation."}
+				    "typeName": {"type":"string","description":"Fully qualified type."},
+				    "typeNames": {"type":"array","items":{"type":"string"},"description":"Delete several types, each reported separately."},
+				    "memberName": {"type":"string","description":"Member to delete instead of the file; overloaded names are refused."},
+				    "project":  {"type":"string","description":"Default: all Java projects."},
+				    "dryRun":   {"type":"boolean","default":true},
+				    "force":    {"type":"boolean","default":false,"description":"Delete despite the refusal reasons."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

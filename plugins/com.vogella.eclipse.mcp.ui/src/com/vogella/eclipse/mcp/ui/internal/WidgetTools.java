@@ -312,7 +312,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists the SWT widget hierarchy of a part or a shell, with each widget's class, bounds, CSS id and CSS class, and the path that addresses it. Changes nothing. This is the answer to 'what am I actually looking at', which otherwise has to be inferred from a screenshot or from reading somebody else's source, and it is where the paths for eclipse_inspect_widget come from. Filter by class to ask a narrow question, such as which Trees a view contains and what their ids are. Paths are slash separated indices, which is deliberate: most SWT widgets have no stable name, while an index survives a resize and a restart in a way screen coordinates do not. THREE COORDINATE SYSTEMS ARE REPORTED and they are not interchangeable: 'bounds' is relative to the widget's own parent and cannot be summed up the ancestor chain, since a Group offsets its children by its label; 'boundsInShell' is measured from the shell's own bounds, which is what an eclipse_screenshot of the shell shows, title bar included where the window system counts it into the bounds (macOS); 'boundsInDisplay' is absolute screen position, which is the only one a synthetic click or an external screen tool can use. Set includeItems to enumerate Items as well, the buttons of a toolbar above all: a ToolItem is not a Control, so it appears in no walk over the control hierarchy, while the CSS engine styles each one as its own element."; //$NON-NLS-1$
+			return "Lists the SWT widget tree of a part or shell: class, bounds, CSS id and class, and the path other UI tools take. Use boundsInShell for shell screenshots and boundsInDisplay for clicks; bounds is parent relative. Read only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -321,17 +321,17 @@ public final class WidgetTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":       {"type":"string","description":"Part id, from eclipse_list_ui_targets. Omit to walk a shell instead. Several parts with one id: id@editor input path or title."},
-					    "shellTitle": {"type":"string","description":"Shell to walk when no part is given, by title substring. Ambiguous when shells share a title; use 'shell'."},
-					    "shell":      {"type":"string","description":"Shell independent of title: 'popup' for the content assist proposals, an index from eclipse_list_ui_targets ('1'), or its bounds ('151,334 402x255'). Wins over shellTitle."},
-					    "path":       {"type":"string","description":"Start from this widget rather than the root, e.g. '0/2'."},
-					    "filter":     {"type":"string","description":"Only report widgets whose simple class name contains this text, case insensitive, e.g. 'Tree' or 'ToolBar'. The walk still descends through everything."},
-				    "includeToolbar": {"type":"boolean","default":false,"description":"Start from the surrounding part stack rather than the part. A view's toolbar is built in the stack's CTabFolder, not in the part, so it is in no plain part tree at all; this is how to reach it."},
-					    "includeItems": {"type":"boolean","default":false,"description":"Also enumerate Items, which are not Controls and are therefore in no plain walk: ToolItems, CTabItems, TabItems, CoolItems, ExpandItems and the columns of a Table or Tree. Their paths carry an i prefix, as in 2/i0, and that is the only way eclipse_inspect_widget can address one. Off by default to keep the tree short."},
-				    "includeRows": {"type":"boolean","default":false,"description":"Also enumerate the rows of a Table or Tree, with an r prefixed path (0/r2) that eclipse_inspect_widget, eclipse_set_selection and eclipse_expand_row accept and, beside the row bounds, boundsInShell so a row can be found on a shell=popup screenshot, and boundsInDisplay for a click. selected marks the row the widget has selected, and cells gives the text of each column when there are two or more. ONLY THE ROWS THE TREE HAS CREATED ARE ROWS: the children of a collapsed node do not exist yet and have no path, so a view that comes up collapsed reports two or three entries and looks complete. Each tree row therefore carries childCount and expanded, and a collapsed node with children says so; open it with eclipse_expand_row and ask again. The children of an expanded node ARE reported, nested under its own path. Off by default because a big Table has many rows."},
-				    "includeMetrics": {"type":"boolean","default":false,"description":"Also report per control what it computes for itself, for comparing two IDEs or two SWT implementations control by control: preferredSize (computeSize with SWT.DEFAULT), borderWidth, fontName and fontHeight, clientArea and trim (computeTrim(0,0,0,0)) for a Scrollable, itemHeight for a Table, Tree, List or Combo, and nativeHandle, false for a control without a window system peer (a lightweight control), null where that cannot be read."},
-				    "maxDepth":   {"type":"integer","default":6,"minimum":1,"maximum":30,"description":"How far down the widget hierarchy to walk. A whole workbench window is dozens of levels deep, so the default stops well short of it."},
-					    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
+					    "part":{"type":"string","description":"Part id from eclipse_list_ui_targets; omit to walk a shell. id@editor input path or title if ambiguous."},
+					    "shellTitle":{"type":"string","description":"Shell title substring."},
+					    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+					    "path":{"type":"string","description":"Start from this widget, e.g. 0/2."},
+					    "filter":{"type":"string","description":"Class name substring to report."},
+					    "includeToolbar":{"type":"boolean","default":false,"description":"Start at the part stack, where view toolbars and tabs are."},
+					    "includeItems":{"type":"boolean","default":false,"description":"Also Items (ToolItem, tabs, columns), paths like 2/i0."},
+					    "includeRows":{"type":"boolean","default":false,"description":"Also Tree/Table rows, paths like 0/r2. Children of collapsed nodes are absent until expanded."},
+					    "includeMetrics":{"type":"boolean","default":false,"description":"Also computed size, border, font, trim and native handle per control."},
+					    "maxDepth":{"type":"integer","default":6,"minimum":1,"maximum":30},
+					    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":2000}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -556,7 +556,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Expands or collapses a row of a Tree, addressed by the r prefixed path eclipse_get_widget_tree reports with includeRows. CHANGES WHAT IS ON SCREEN, and is visible to whoever is at the IDE. THIS IS WHAT MAKES A NESTED ELEMENT REACHABLE AT ALL: only the rows a tree has actually created are rows, so everything under a collapsed node has no path, and a view that comes up collapsed, the Java Outline among them, looks like a tree of two or three entries. A row reports childCount and expanded, so a node with hidden children is visible as such before it is opened. It fires the SWT Expand event as a real click does rather than only setting the flag, because a JFace viewer creates the child rows in its own listener and setting expanded alone leaves an open node with nothing under it. depth opens that many levels, so one call can reach a member two levels down. Ask eclipse_get_widget_tree with includeRows again afterwards: the paths of the new rows did not exist before this ran. Or name the row by 'find' label path; an ambiguous match is refused with the candidates."; //$NON-NLS-1$
+			return "Expands or collapses a Tree row, firing the Expand event so child rows are created. CHANGES WHAT IS ON SCREEN. Name the row by path or find label path. Reread the widget tree for the new row paths."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -565,13 +565,13 @@ public final class WidgetTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":       {"type":"string","description":"Part id the path is rooted in, e.g. org.eclipse.ui.views.ContentOutline. Several parts with one id: id@editor input path or title."},
-					    "shellTitle": {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-					    "shell":      {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-					    "path":       {"type":"string","description":"Row path from eclipse_get_widget_tree with includeRows, such as 0/0/1/r1. A nested row is addressed by chaining, as in 0/0/1/r1/r2. With find, the widget to search below."},
-					    "find":       {"type":"string","description":"Label path instead of a row path, such as A/B/C (\\\\/ is a literal slash), case insensitive, exact matches first, expanding on the way."},
-					    "expand":     {"type":"boolean","default":true,"description":"False collapses the row instead."},
-					    "depth":      {"type":"integer","default":1,"minimum":1,"maximum":10,"description":"How many levels to open below this row. 1 opens the row itself."}
+					    "part":{"type":"string","description":"Part id the path is rooted in; id@editor input path or title if ambiguous."},
+					    "shellTitle":{"type":"string","description":"Shell title substring; omit part and shell for the active shell."},
+					    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+					    "path":{"type":"string","description":"Row path from eclipse_get_widget_tree with includeRows, e.g. 0/1/r1/r2; with find, the widget to search below."},
+					    "find":{"type":"string","description":"Row label path A/B/C instead of path; exact matches first."},
+					    "expand":{"type":"boolean","default":true,"description":"False collapses."},
+					    "depth":{"type":"integer","default":1,"minimum":1,"maximum":10,"description":"Levels to open."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -684,7 +684,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Selects a tab by its widget path, the one eclipse_get_widget_tree reports with includeItems. CHANGES WHAT IS ON SCREEN. This addresses the folder rather than the editor, which is what makes it work at all: a multi page editor may be a MultiPageEditorPart, or a FormEditor, or neither, and the e4 model editor for instance builds its Form, List and XMI pages into a CTabFolder of its own, so no editor API reaches them. A page that is not selected is not rendered: eclipse_screenshot refuses it and eclipse_get_widget_tree reports it with zero bounds, so selecting it first is the only way to see it. The selection listeners are notified as if a person had clicked, because setSelection alone moves the highlight without telling the editor to build the page. Pass the path of a CTabItem or TabItem, as in 0/0/0/i2, the path of the folder plus 'index', or 'find' with the tab text; an ambiguous match is refused with the candidates."; //$NON-NLS-1$
+			return "Selects a CTabFolder or TabFolder tab, e.g. a page of a multi page editor, so it gets rendered. Name it by path or find text. CHANGES WHAT IS ON SCREEN."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -693,13 +693,13 @@ public final class WidgetTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":        {"type":"string","description":"Part id the path is rooted in. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-					    "shellTitle":  {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-					    "shell":       {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-					    "path":        {"type":"string","description":"Path of the tab item, such as 0/0/0/i2, or of the folder itself when 'index' is given. With find, the widget to search below."},
-					    "find":        {"type":"string","description":"Tab text instead of a path, case insensitive, exact matches first. Not with 'index'."},
-					    "index":       {"type":"integer","minimum":0,"maximum":200,"description":"Item index, when 'path' names the folder rather than the item."},
-					    "notify":      {"type":"boolean","default":true,"description":"Also fire the selection event. Without it the tab looks selected while the editor never builds the page, which is the usual reason a screenshot then shows nothing."}
+					    "part":{"type":"string","description":"Part id the path is rooted in; id@editor input path or title if ambiguous."},
+					    "shellTitle":{"type":"string","description":"Shell title substring; omit part and shell for the active shell."},
+					    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+					    "path":{"type":"string","description":"Tab item path from eclipse_get_widget_tree with includeItems, or folder path with index; with find, the widget to search below."},
+					    "find":{"type":"string","description":"Tab text instead of path; not with index."},
+					    "index":{"type":"integer","minimum":0,"maximum":200,"description":"Item index when path is the folder."},
+					    "notify":{"type":"boolean","default":true,"description":"Fire the selection event; without it the page may not be built."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -846,7 +846,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Clicks a widget with a real mouse button: moves the pointer onto it and sends a press and a release through the X server's XTest extension on GTK, SWT's own input queue on its headless backend, or Display.post elsewhere, so the event goes through the window system and SWT's own dispatch exactly like a person's click, including a right click opening a context menu through Control.showMenu. CHANGES WHAT THE IDE DOES, which is whatever that click does, and MOVES THE MOUSE POINTER, which stays where it was put. Address the widget the way eclipse_get_widget_tree reports it, part or shell plus path, including item paths such as a CTabItem (0/i2) and row paths (0/r3); the click lands on its centre, or at x and y inside it. displayX and displayY click an absolute screen point instead. Before pressing, the pointer is read back: when it did not arrive, or the control under it is not the addressed widget, nothing is pressed and the answer names what is there, so a covering window or popup is never clicked by mistake, with coveredBy naming another application's window where the platform can tell. On macOS the read back waits up to half a second for the move; a refusal after that wait reports pointerWaitMillis, and later refusals give it only a short grace and report pointerWaitSkipped until a move arrives. pointerDisturbed says the pointer had left the point right after the press, as a physical mouse moving does on Windows, so the click may have landed elsewhere. A real click also brings the IDE forward, so what a person at the machine types next lands in it; use delivery synthetic beside someone working. The press is dispatched after this call returns, so verify the effect with eclipse_screenshot or eclipse_list_ui_targets. It works on an X11 display without a compositor, such as Xvfb. On native Wayland under GNOME, outside a batch run in one UI turn, it MOVES THE USER'S REAL POINTER through mutter's RemoteDesktop session (method mutter-remote-desktop): Wayland lets no client warp the pointer or know where its window is, so the pointer is moved relatively and corrected by reading it back, which Wayland reports only over this IDE's windows; when it starts outside them it is pinned to the bottom right corner and moved to the screen centre (recentred), so the IDE window should cover the centre, as when maximized, and be on screen at all, since a window the compositor never showed gets the pointer nowhere. Opening the session sends one Shift press and release, since mutter gives windows no keyboard focus from a session that never sent a key. GNOME shows its remote access indicator while the session runs, which ends a minute after the last use. Other native Wayland compositors refuse, where xdg-desktop-portal's RemoteDesktop, which asks for consent in a dialog, would be the way. It refuses under XWayland on a compositing desktop such as GNOME, where the pointer moves but the compositor keeps the IDE window from being under it. A native menu is no SWT control, so a point over an open menu is refused; pick menu entries with eclipse_select_menu_item instead. button none only moves the pointer and presses nothing, which is how a tooltip or a hover highlight is moved off a capture; it is allowed over an open menu or another window, and the answer reports moved rather than clicked, and for a widget onTarget, whether the pointer is over it. No modifier keys and no double click; eclipse_double_click_text double-clicks inside a text editor, and eclipse_press_widget presses a Button or ToolItem without the pointer. delivery synthetic, or auto when the window system refuses, sends focus, MouseMove, MouseDown, MouseUp and for a right click MenuDetect to the widget through notifyListeners instead, which works while the IDE is inactive or the screen is locked; the answer says synthetic true, and only listeners see such a click."; //$NON-NLS-1$
+			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -855,16 +855,16 @@ public final class WidgetTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":           {"type":"string","description":"Part id the path is rooted in. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-					    "shellTitle":     {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-					    "shell":          {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-					    "includeToolbar": {"type":"boolean","default":false,"description":"Root the path in the surrounding part stack, where a view's toolbar and its tabs are."},
-					    "path":           {"type":"string","description":"Widget path from eclipse_get_widget_tree, such as 0/1 or 0/i2. Omit to click the root itself."},
-					    "x":              {"type":"integer","minimum":0,"description":"Horizontal offset inside the widget. Defaults to its centre."},
-					    "y":              {"type":"integer","minimum":0,"description":"Vertical offset inside the widget. Defaults to its centre."},
-					    "displayX":       {"type":"integer","description":"Absolute screen x, as boundsInDisplay reports it. Use with displayY instead of a widget."},
-					    "displayY":       {"type":"integer","description":"Absolute screen y. Use with displayX instead of a widget."},
-					    "button":         {"type":"string","enum":["left","middle","right","none"],"default":"left","description":"none moves the pointer without pressing."},
+					    "part":{"type":"string","description":"Part id the path is rooted in; id@editor input path or title if ambiguous."},
+					    "shellTitle":{"type":"string","description":"Shell title substring; omit part and shell for the active shell."},
+					    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+					    "includeToolbar":{"type":"boolean","default":false,"description":"Root the path in the part stack (view toolbar, tabs)."},
+					    "path":{"type":"string","description":"Widget, item (0/i2) or row (0/r3) path; omit for the root."},
+					    "x":{"type":"integer","minimum":0,"description":"Offset in the widget, default centre."},
+					    "y":{"type":"integer","minimum":0},
+					    "displayX":{"type":"integer","description":"Screen x, with displayY, instead of a widget."},
+					    "displayY":{"type":"integer"},
+					    "button":{"type":"string","enum":["left","middle","right","none"],"default":"left","description":"none only moves the pointer."},
 					    %s
 					  },
 					  "additionalProperties": false
@@ -1323,7 +1323,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Reports one widget: its SWT class, its style bits by name under 'style' (only those its class gives a meaning to, since SWT reuses values across classes, with the raw value under 'styleBits'), the CSS element it maps to, its CSS id and classes, its bounds, its ancestor chain, and what the CSS engine resolved for each property asked about. Changes nothing. This is what turns a colour on screen into an explanation, and in particular it shows a '#token' reference that resolved to nothing, which otherwise only shows up as something rendering black or white. Address the widget with a path from eclipse_get_widget_tree, an i prefixed segment for an item. A ToolItem is reachable this way and only this way, which is what makes the pseudo parameter usable for a question like whether a toggle computes differently when checked. Read 'computed' together with 'declared': computed is the widget's live value, which the engine reads back from SWT and which therefore always answers something, so a colour there is no evidence that a rule set it; declared is what the matching rules set for this element, cssDeclaration is that whole merged declaration, and origin says 'css' or 'widget' per property. That is how a themed colour is told apart from the window system's default, and how an 'inherit' that resolved to the wrong parent is spotted. Which rule and which stylesheet it came from is still not reported: the engine keeps the merged declaration and not its source. A control that paints a background image reports backgroundImage, and on such a control nothing reported here is what is on screen: a CTabFolder handing its children a gradient clears their background first, so the computed colour is the window system's default rather than the theme's, and reading it as the colour under the image is the mistake this flag exists to prevent. Use eclipse_apply_css to test a rule against the running IDE and inspect again."; //$NON-NLS-1$
+			return "Reports one widget: class, style bits, CSS element, id, classes, bounds, ancestors and CSS properties. 'computed' is the live value; only 'declared' and 'origin' show a rule set it. With backgroundImage set, the reported colors are not what is on screen. Read only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -1332,13 +1332,13 @@ public final class WidgetTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":       {"type":"string","description":"Part id, from eclipse_list_ui_targets. Omit to address a shell instead. Several parts with one id: id@editor input path or title."},
-					    "shellTitle": {"type":"string","description":"Shell when no part is given, by title substring."},
-					    "shell":      {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-					    "path":       {"type":"string","description":"Slash separated indices from eclipse_get_widget_tree, e.g. '0/2/1'. An i prefixed segment is an item rather than a child control, as in '2/i0' for the first button of a toolbar. Omit for the root."},
-					    "properties": {"type":"array","items":{"type":"string"},"description":"CSS properties to resolve. Defaults to the colour and font ones plus swt-selected-tab-fill."},
-					    "pseudo":     {"type":"string","description":"Pseudo class to resolve against, e.g. 'hover', 'selected', 'checked'. A property that only differs under a pseudo class reads as unset without this."},
-				    "includeToolbar": {"type":"boolean","default":false,"description":"Start from the surrounding part stack rather than the part. A view's toolbar is built in the stack's CTabFolder, not in the part, so it is in no plain part tree at all; this is how to reach it."}
+					    "part":{"type":"string","description":"Part id; omit to address a shell. id@editor input path or title if ambiguous."},
+					    "shellTitle":{"type":"string","description":"Shell title substring."},
+					    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+					    "path":{"type":"string","description":"Path from eclipse_get_widget_tree, e.g. 0/2/1 or 2/i0; omit for the root."},
+					    "properties":{"type":"array","items":{"type":"string"},"description":"CSS properties; default colours, font and swt-selected-tab-fill."},
+					    "pseudo":{"type":"string","description":"Pseudo class such as hover, selected, checked."},
+					    "includeToolbar":{"type":"boolean","default":false,"description":"Start at the part stack."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

@@ -28,7 +28,7 @@ public final class DeleteLaunchConfigurationTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "DELETES A SAVED LAUNCH CONFIGURATION, which also disappears from the Run and Debug dialogs. DRY RUN BY DEFAULT: with dryRun true (the default) nothing is deleted. It goes through the launch manager, which keeps its own copy, so a configuration whose .launch file was already removed from disk goes too. Several configurations of the same name are refused until 'storage' or 'project' picks one. A workspace configuration cannot be recovered afterwards."; //$NON-NLS-1$
+		return "DELETES A SAVED LAUNCH CONFIGURATION; DRY RUN unless dryRun is false. A workspace configuration cannot be recovered."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -37,10 +37,10 @@ public final class DeleteLaunchConfigurationTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "name":    {"type":"string","description":"Exact name of the configuration."},
-				    "storage": {"type":"string","enum":["workspace","project"],"description":"Only a configuration kept in the workspace metadata, or in a project."},
-				    "project": {"type":"string","description":"Only the configuration whose .launch file is in this project."},
-				    "dryRun":  {"type":"boolean","default":true,"description":"Report what would be deleted without deleting it."}
+				    "name":    {"type":"string","description":"Exact name."},
+				    "storage": {"type":"string","enum":["workspace","project"],"description":"Disambiguates same-named configurations."},
+				    "project": {"type":"string","description":"Project holding the .launch file."},
+				    "dryRun":  {"type":"boolean","default":true}
 				  },
 				  "required": ["name"],
 				  "additionalProperties": false

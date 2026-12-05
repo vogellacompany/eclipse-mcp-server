@@ -32,7 +32,7 @@ public final class SetProjectStateTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Opens or closes projects. MODIFIES THE WORKSPACE, though reversibly: closing a project loses no files and runs no project code. Runs as a dry run unless dryRun is set to false. Closing a project that open projects depend on creates build path errors in those projects rather than removing errors, so dependents are always reported and closing is refused unless force is set. Use platformMismatch to select projects whose bundle cannot run on this platform, read from the Eclipse-PlatformFilter manifest header."; //$NON-NLS-1$
+		return "Opens or closes projects. MODIFIES THE WORKSPACE, reversibly. Dry run by default. Closing a project that open projects depend on breaks their build path and is refused unless force."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -41,12 +41,12 @@ public final class SetProjectStateTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "state":            {"type":"string","enum":["open","closed"],"description":"The state to put the selected projects into."},
-				    "projects":         {"type":"array","items":{"type":"string"},"description":"Project names to act on."},
-				    "namePattern":      {"type":"string","description":"Glob over project names, '*' and '?' allowed, case insensitive."},
-				    "platformMismatch": {"type":"boolean","default":false,"description":"Restrict the selection to projects whose bundle cannot run on this platform, judged by the Eclipse-PlatformFilter manifest header, or by the platform token in the name when there is no header."},
-				    "dryRun":           {"type":"boolean","default":true,"description":"Report what would happen without changing anything."},
-				    "force":            {"type":"boolean","default":false,"description":"Close a project even when open projects depend on it."},
+				    "state":            {"type":"string","enum":["open","closed"]},
+				    "projects":         {"type":"array","items":{"type":"string"}},
+				    "namePattern":      {"type":"string","description":"Glob over project names, '*' and '?', case insensitive."},
+				    "platformMismatch": {"type":"boolean","default":false,"description":"Only projects whose bundle cannot run on this platform."},
+				    "dryRun":           {"type":"boolean","default":true,"description":"Report only, change nothing."},
+				    "force":            {"type":"boolean","default":false,"description":"Close even with open dependents."},
 				    "maxResults":       {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "required": ["state"],

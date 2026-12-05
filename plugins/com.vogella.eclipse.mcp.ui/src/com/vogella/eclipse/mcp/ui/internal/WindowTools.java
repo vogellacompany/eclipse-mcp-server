@@ -33,7 +33,7 @@ public final class WindowTools implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Opens or closes a workbench window, the way the Window > New Window entry and a window's close box do. CHANGES WHAT THE USER SEES, and writes nothing to the workspace. action 'open' opens one, optionally showing the perspective named by id or label; action 'close' closes one named by title or title substring, or the active window when 'window' is omitted. CLOSING THE LAST WINDOW IS REFUSED unconditionally: it would shut the IDE down and end this server with it, which nothing outside the machine could undo. A closing window whose editors have unsaved changes raises a save prompt, which is a modal dialog like any other, so the wait is capped and running out reports timedOut with a pointer to eclipse_dismiss_dialog. Both actions answer with every window that exists afterwards, whether it is the active one and its bounds."; //$NON-NLS-1$
+		return "Opens or closes a workbench window. CHANGES WHAT THE USER SEES. Closing the last window is refused. A save prompt on close can make it answer timedOut."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -41,12 +41,12 @@ public final class WindowTools implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["action"],
 				  "properties": {
-				    "action":      {"type":"string","enum":["open","close"],"description":"Open a new workbench window, or close one."},
-				    "perspective": {"type":"string","description":"For open: perspective id or label, e.g. org.eclipse.jdt.ui.JavaPerspective or Java. Omit for this installation's default perspective."},
-				    "window":      {"type":"string","description":"For close: window title or a substring of it. Omit for the active window."}
+				    "action":{"type":"string","enum":["open","close"]},
+				    "perspective":{"type":"string","description":"For open: perspective id or label."},
+				    "window":{"type":"string","description":"For close: title substring, default the active window."}
 				  },
+				  "required": ["action"],
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
 	}

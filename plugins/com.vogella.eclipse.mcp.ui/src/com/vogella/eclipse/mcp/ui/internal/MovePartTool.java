@@ -52,7 +52,7 @@ public final class MovePartTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Moves a view into another stack, beside another stack, or out into a detached window, which is what dragging its tab does and what nothing else here can reach. CHANGES THE PERSPECTIVE LAYOUT, which Eclipse remembers across restarts, but writes nothing to the workspace. Use it to build the layout a screenshot or a CSS question needs: a stack with several tabs, a stack with exactly one, a narrow column that makes tabs overflow into the chevron, or a detached view, which is its own shell and is drawn by a different set of CSS selectors. The target is a part id or a stack id; position stack drops it into that stack, left, right, above and below split the target's stack in two, and detached opens a window. The answer lists under layout every stack of the active perspective with the parts in it, on success and on refusal alike, so one call is enough to see what can be addressed. It reports previousStack and previousIndex to move the part back, and eclipse_reset_perspective puts the whole perspective back. An editor can be moved too, named by its editor id from eclipse_list_ui_targets or by a substring of its tab title, but only within the editor area: left, right, above or below another editor splits the area, which is how two editors are put side by side, and stack puts it into another editor stack; a view stack or a detached window is refused for an editor, and the editor area is refused for a view."; //$NON-NLS-1$
+		return "Moves a view into another stack, beside one, or into a detached window; editors move only within the editor area. CHANGES THE PERSPECTIVE LAYOUT, remembered across restarts. Every answer lists the stacks under layout; previousStack and previousIndex allow moving back."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -62,14 +62,14 @@ public final class MovePartTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["part"],
 				  "properties": {
-				    "part":       {"type":"string","description":"Id of the view or editor to move, from eclipse_list_ui_targets, or the id@path address it reports when several parts share an id. An editor can also be named by a substring of its tab title; when several editors match, the active one wins."},
-				    "target":     {"type":"string","description":"Id of a part to move it to, or of a stack from the stacks this tool reports. An editor id or tab title works here too. Required unless position is detached."},
-				    "position":   {"type":"string","enum":["stack","left","right","above","below","detached"],"default":"stack","description":"stack puts it in the target's stack as another tab; left, right, above and below put it in a new stack next to the target's; detached opens a window of its own."},
-				    "index":      {"type":"integer","minimum":0,"description":"Tab position within the stack, for position stack. Omit for last."},
-				    "ratio":      {"type":"integer","default":50,"minimum":10,"maximum":90,"description":"Percent of the target's area the new stack takes, for left, right, above and below."},
-				    "bounds":     {"type":"string","description":"x,y widthxheight of the detached window, e.g. '400,300 800x500'. Detached only."},
-				    "activate":   {"type":"boolean","default":true,"description":"Bring the part to the front of its new stack and give it focus."},
-				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":200,"description":"Cap on the stacks reported back."}
+				    "part":       {"type":"string","description":"View or editor id (or id@path) from eclipse_list_ui_targets, or editor tab title substring."},
+				    "target":     {"type":"string","description":"Target part id, editor title or stack id. Required unless detached."},
+				    "position":   {"type":"string","enum":["stack","left","right","above","below","detached"],"default":"stack"},
+				    "index":      {"type":"integer","minimum":0,"description":"Tab position for stack; default last."},
+				    "ratio":      {"type":"integer","default":50,"minimum":10,"maximum":90,"description":"Percent of the target area for a split."},
+				    "bounds":     {"type":"string","description":"Detached only, e.g. '400,300 800x500'."},
+				    "activate":   {"type":"boolean","default":true},
+				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":200}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

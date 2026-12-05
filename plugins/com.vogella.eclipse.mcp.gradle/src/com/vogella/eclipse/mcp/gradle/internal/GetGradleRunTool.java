@@ -23,7 +23,7 @@ public final class GetGradleRunTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports a run started through eclipse_run_gradle_tasks or eclipse_refresh_gradle_project: running, done, failed or cancelled, and the tail of its output. The tail is what a long build needs, because the failing task is at the end; raise tailLines when the reason is further up, and droppedLines says how much fell out of the buffer entirely. Pass cancel to stop one that is still running, which asks Gradle to cancel the build. Omitting runId reports the most recent run, and is refused while a second client is connected, since that run may be the other client's. Changes nothing unless cancel is set."; //$NON-NLS-1$
+		return "Reports state and output tail of a Gradle run. Changes nothing unless cancel is set, which CANCELS the build."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -32,11 +32,11 @@ public final class GetGradleRunTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "runId":     {"type":"string","description":"Identifier returned by eclipse_run_gradle_tasks or eclipse_refresh_gradle_project. Omit for the most recent, which is refused while a second client is connected."},
-				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"How many of the last output lines to return."},
-				    "cancel":    {"type":"boolean","default":false,"description":"Cancel the run if it is still running."},
-				    "wait":      {"type":"boolean","default":false,"description":"Wait for it to finish first, bounded by timeoutSeconds and by the server's own call timeout."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait when wait is true. Bounded in practice by the server's own call timeout."}
+				    "runId":     {"type":"string","description":"From eclipse_run_gradle_tasks or eclipse_refresh_gradle_project; omit for the latest (refused with several clients)."},
+				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":2000},
+				    "cancel":    {"type":"boolean","default":false},
+				    "wait":      {"type":"boolean","default":false,"description":"Wait for the run to finish."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -42,7 +42,7 @@ public final class ViewTools {
 
 		@Override
 		public String getDescription() {
-			return "Opens a view in the active perspective, so the person at the IDE is looking at the Problems, Console or Git view you are talking about. The view is named by id or by its label, so 'Problems' works as well as org.eclipse.ui.views.ProblemView; an ambiguous name is refused with the candidates rather than guessed. CHANGES THE PERSPECTIVE LAYOUT, which Eclipse remembers across restarts, but writes nothing to the workspace. Use eclipse_list_ui_targets with includeAvailableViews to see what can be opened."; //$NON-NLS-1$
+			return "Opens a view in the active perspective. CHANGES THE PERSPECTIVE LAYOUT, which persists across restarts."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -50,12 +50,12 @@ public final class ViewTools {
 			return """
 					{
 					  "type": "object",
-					  "required": ["view"],
 					  "properties": {
-					    "view":        {"type":"string","description":"View id, or its label, e.g. org.eclipse.ui.views.ProblemView or Problems."},
-					    "secondaryId": {"type":"string","description":"Secondary id, for views that can be open more than once such as the Console."},
-					    "activate":    {"type":"boolean","default":true,"description":"Give the view focus. False makes it visible without taking focus away from the editor."}
+					    "view":{"type":"string","description":"View id or label."},
+					    "secondaryId":{"type":"string"},
+					    "activate":{"type":"boolean","default":true,"description":"Give the view focus."}
 					  },
+					  "required": ["view"],
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
 		}
@@ -119,7 +119,7 @@ public final class ViewTools {
 
 		@Override
 		public String getDescription() {
-			return "Closes an open view in the active perspective, named by id or by its title. Only views that are currently open can be closed, and the answer lists what is open when nothing matches. CHANGES THE PERSPECTIVE LAYOUT, which Eclipse remembers across restarts, but writes nothing to the workspace. This does not close editors, which eclipse_close_editor does."; //$NON-NLS-1$
+			return "Closes an open view (not an editor) in the active perspective. CHANGES THE PERSPECTIVE LAYOUT, which persists across restarts."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -127,11 +127,11 @@ public final class ViewTools {
 			return """
 					{
 					  "type": "object",
-					  "required": ["view"],
 					  "properties": {
-					    "view":        {"type":"string","description":"View id, or its title as shown on the tab."},
-					    "secondaryId": {"type":"string","description":"Secondary id, when the view is open more than once."}
+					    "view":{"type":"string","description":"View id or tab title."},
+					    "secondaryId":{"type":"string"}
 					  },
+					  "required": ["view"],
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
 		}

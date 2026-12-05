@@ -47,8 +47,8 @@ public final class ListProjectsTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":5000},
-				    "summary":    {"type":"boolean","default":false,"description":"Counts only: total, open, closed, per nature."},
-				    "detail":     {"type":"boolean","default":false,"description":"Add natures, natureSource (model, projectFile for a closed project, unknown) and location."}
+				    "summary":    {"type":"boolean","default":false,"description":"Counts only."},
+				    "detail":     {"type":"boolean","default":false,"description":"Add natures, natureSource and location."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

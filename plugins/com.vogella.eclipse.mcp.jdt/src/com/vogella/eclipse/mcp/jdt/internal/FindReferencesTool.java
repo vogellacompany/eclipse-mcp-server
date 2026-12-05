@@ -58,7 +58,7 @@ public final class FindReferencesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Finds the references to a Java type, method or field, such as the callers of a method, across the whole workspace with no project or prior call needed, with the compiler's search, so overloads and inheritance are resolved where a text search guesses. paramTypes picks one overload; byMember counts each. Fields are split into reads and writes (a field initializer counts as a write). Matches in jars count separately in byOrigin. Each match is path, line and enclosing element; files lie under projectLocations. A source file linked into several projects counts once."; //$NON-NLS-1$
+		return "Finds references to a Java type, method or field across the workspace with the compiler's search, resolving overloads and inheritance. Matches are path, line and enclosing element; files lie under projectLocations."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -68,14 +68,14 @@ public final class FindReferencesTool implements IMcpTool {
 				  "type": "object",
 
 				  "properties": {
-				    "queries":    {"type":"array","description":"Ask about many elements in one call, which returns COUNTS ONLY: [{typeName, memberName?, accessKind?}]. A dead code sweep asks 'how many references' about hundreds of candidates, and one call per candidate is mostly round trips. Use the single form when you need the match locations.","items":{"type":"object","properties":{"typeName":{"type":"string"},"memberName":{"type":"string"},"paramTypes":{"type":"array","items":{"type":"string"}},"accessKind":{"type":"string","enum":["all","read","write"]}},"required":["typeName"],"additionalProperties":false}},
-				    "typeName":   {"type":"string","description":"Fully qualified type name, e.g. org.eclipse.jface.viewers.TreeViewer"},
-				    "memberName": {"type":"string","description":"Optional method or field name. Omit to find references to the type itself. Every overload of the name is searched unless paramTypes narrows it, and each match reports the overload it belongs to."},
-				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload of memberName by its parameter types, simple or qualified: ['String','int','int'] or ['java.lang.String']. Generics are erased, ... is accepted for varargs, Map$Entry is Map.Entry, and a qualified name must match the package too. An empty array is the no-argument overload. Without it all overloads are searched and byMember splits the counts."},
-				    "project":    {"type":"string","description":"Optional project used to resolve the type. It scopes the search to that project AND everything on its build path, which includes other workspace projects and jars, so it narrows less than it looks. Defaults to the whole workspace."},
+				    "queries":    {"type":"array","description":"Batch of elements, returning COUNTS ONLY.","items":{"type":"object","properties":{"typeName":{"type":"string"},"memberName":{"type":"string"},"paramTypes":{"type":"array","items":{"type":"string"}},"accessKind":{"type":"string","enum":["all","read","write"]}},"required":["typeName"],"additionalProperties":false}},
+				    "typeName":   {"type":"string","description":"Fully qualified type name."},
+				    "memberName": {"type":"string","description":"Method or field; omit for the type itself."},
+				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload by parameter types, e.g. ['String','int']; [] is no-arg."},
+				    "project":    {"type":"string","description":"Scopes to this project and its build path."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
-				    "detail":     {"type":"boolean","default":false,"description":"Adds origin, project, offset, length and file location to every match."},
-				    "accessKind": {"type":"string","enum":["all","read","write"],"default":"all","description":"Restrict to read or to write accesses. Only meaningful for fields. With 'all', field results additionally carry a byKind summary and a kind per match. A field initializer is a write but not a reference, so byKind counts can exceed total. With 'read' or 'write' the matches include the declaration itself, marked with declaration true and counted under declaration in byKind."},
+				    "detail":     {"type":"boolean","default":false,"description":"Add origin, project, offset, length and file location per match."},
+				    "accessKind": {"type":"string","enum":["all","read","write"],"default":"all","description":"Fields only; read or write also lists the declaration."},
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false

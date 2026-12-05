@@ -61,7 +61,7 @@ public final class DebugLaunchTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Starts a debug session and returns its sessionId plus the state at the moment of answering. STARTS A PROCESS: this runs project code under the IDE's debugger, so anything main does, the debugged program does. Give either 'configuration', the name of an existing launch configuration, plus 'project' when several projects store a configuration of that name, or 'project' plus 'mainType'; the latter builds a transient configuration that never appears in the user's saved launches. With 'stopInMain' the program suspends at the first line of main; otherwise set breakpoints first through eclipse_set_breakpoint and wait for them through eclipse_debug_status with waitForSuspendSeconds. A launch of a configuration that is still starting is refused. Sessions started here are terminated again when this plug-in stops or after autoTerminateAfterSeconds, whichever comes first. When a dialog such as PDE's plug-in validation or the save prompt keeps the program from coming up, the call fails with a JSON error naming it under 'dialogs', with its buttons and every row, such as the missing constraints; the dialog stays open and the launch goes on once it is answered. To run tests under the debugger use eclipse_run_tests with debug true instead. Pass flightRecording to profile the launched JVM, which the IDE's own recording tools cannot reach because they record the IDE's own process."; //$NON-NLS-1$
+		return "Starts a launch configuration, or project plus mainType, under the debugger and returns a sessionId. STARTS A PROCESS THAT RUNS PROJECT CODE. Sessions are terminated after autoTerminateAfterSeconds. A blocking dialog fails the call and is reported under dialogs; the launch continues once it is answered."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -70,24 +70,24 @@ public final class DebugLaunchTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "configuration":           {"type":"string","description":"Name of an existing launch configuration to start in debug mode."},
-				    "project":                 {"type":"string","description":"Project holding mainType. With 'configuration', the project the configuration file is stored in, which is required when several projects share a configuration of that name."},
-				    "mainType":                {"type":"string","description":"Fully qualified class whose main(String[]) starts the program."},
-				    "arguments":               {"type":"string","description":"Program arguments."},
-				    "vmArguments":             {"type":"string","description":"VM arguments."},
-				    "stopInMain":              {"type":"boolean","default":false,"description":"Suspend at the first executable line of main."},
-				    "autoTerminateAfterSeconds":{"type":"integer","default":900,"minimum":0,"maximum":86400,"description":"Terminate the program after this long, whether it finished or not. Only sessions this tool started are ever terminated. For an Eclipse application measured repeatedly, do not cut this too fine: Equinox writes its resolver state to <configuration>/org.eclipse.osgi/framework.info only some 25 to 30 seconds after the JVM starts, and an instance ended before that makes the NEXT start resolve from scratch, so two runs measure different things. Measured by the platform UI session: an instance ended after 18 seconds left the following start resolving, while later runs showed no resolver events at all."},
-				    "waitForSuspendSeconds":   {"type":"integer","default":20,"minimum":0,"maximum":25,"description":"Wait for the first suspend (a breakpoint or stopInMain) before answering."},
-				    "maxResults":              {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Threads reported per answer, and detail lines per blocking dialog."},
-				    "mode":                    {"type":"string","enum":["debug","run"],"default":"debug","description":"'run' starts the program without the debugger, so no JDWP agent is attached and nothing can suspend. Use it when measuring startup or profiling, where the agent distorts the numbers and a suspend ruins them; breakpoints and eclipse_debug_get_frames need 'debug'."},
-				    "replaceExisting":         {"type":"boolean","default":true,"description":"Terminate a launch of the same configuration that THIS SERVER started and is still running, and wait for its process to be gone, before starting. Without it the second launch walks into the first one's workspace lock and opens a modal dialog inside the launched process, where no tool here can reach it. Launches a person started are never touched."},
-				    "quiet":                   {"type":"boolean","default":true,"description":"Neutralise, for as long as this launch runs, the settings that stop a program nobody is watching: suspend on uncaught exceptions, suspend on compilation errors, and the modal question about switching perspective on suspend. These are not breakpoints, so eclipse_list_breakpoints reports none of them, and OSGi startup trips the first one routinely. The previous values are restored when the launch ends."},
-				    "environment":             {"type":"object","additionalProperties":{"type":"string"},"description":"Extra environment variables, merged over the IDE's own. With 'configuration' they are merged over that configuration's own variables on a copy that is launched without being saved, so the saved configuration stays as it is."},
-				    "waitForOutput":           {"type":"string","description":"Regular expression; wait until the program's stdout or stderr contains a match, for example 'Started .*Application'. The answer carries ready true, or says the program terminated first (exit code and last output come with it) or that the wait timed out. A timeout is a normal answer and the program keeps running."},
-				    "waitForPort":             {"type":"integer","minimum":1,"maximum":65535,"description":"Wait until localhost (IPv4 or IPv6) accepts a TCP connection on this port, which proves that something listens there and not that this launch does. Combines with waitForOutput: either one makes the launch ready."},
-				    "readyTimeoutSeconds":     {"type":"integer","default":20,"minimum":1,"maximum":25,"description":"How long waitForOutput and waitForPort wait at most, capped by what the call timeout leaves. When either is given, waitForSuspendSeconds defaults to 0."},
-				    "flightRecordingSeconds":  {"type":"integer","default":0,"minimum":0,"maximum":3600,"description":"Write the recording after this many seconds WITHOUT ending the program. This is what makes a startup measurable: the file is complete while the application carries on. IT IS ONE WINDOW: the recording ends at that point and nothing is added later, not even at exit, so measure the start with it and use jcmd JFR.dump for a window further in. 0 relies on the exit dump alone, which needs the program to end."},
-				    "flightRecording":         {"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the launched JVM with Java Flight Recorder. 'profile' includes allocation and execution samples at a few percent overhead, 'default' covers GC and threads at about one percent. The file is written when the program EXITS and opens in JDK Mission Control or with 'jfr print'. This is the only way to profile a launched program: recording the IDE works inside the IDE's JVM and cannot see another process."}
+				    "configuration":           {"type":"string","description":"Existing launch configuration name."},
+				    "project":                 {"type":"string","description":"Project of mainType, or of the configuration if the name is ambiguous."},
+				    "mainType":                {"type":"string","description":"Fully qualified main class."},
+				    "arguments":               {"type":"string"},
+				    "vmArguments":             {"type":"string"},
+				    "stopInMain":              {"type":"boolean","default":false,"description":"Suspend at the start of main."},
+				    "autoTerminateAfterSeconds":{"type":"integer","default":900,"minimum":0,"maximum":86400,"description":"TERMINATES the program after this time."},
+				    "waitForSuspendSeconds":   {"type":"integer","default":20,"minimum":0,"maximum":25,"description":"Wait for the first suspend."},
+				    "maxResults":              {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Threads, and lines per dialog."},
+				    "mode":                    {"type":"string","enum":["debug","run"],"default":"debug","description":"'run' starts without debugger, e.g. for profiling."},
+				    "replaceExisting":         {"type":"boolean","default":true,"description":"TERMINATES a running launch of this configuration started by this server."},
+				    "quiet":                   {"type":"boolean","default":true,"description":"Temporarily disable suspend on uncaught exceptions and compile errors and the perspective switch prompt."},
+				    "environment":             {"type":"object","additionalProperties":{"type":"string"},"description":"Extra environment variables; the saved configuration is not changed."},
+				    "waitForOutput":           {"type":"string","description":"Regex to await in stdout or stderr; answers ready, terminated or timedOut."},
+				    "waitForPort":             {"type":"integer","minimum":1,"maximum":65535,"description":"Wait until localhost accepts TCP on this port."},
+				    "readyTimeoutSeconds":     {"type":"integer","default":20,"minimum":1,"maximum":25,"description":"Limit for waitForOutput and waitForPort."},
+				    "flightRecordingSeconds":  {"type":"integer","default":0,"minimum":0,"maximum":3600,"description":"End the recording after this long while the program runs; 0 writes it only at exit."},
+				    "flightRecording":         {"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the launched JVM with Java Flight Recorder."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

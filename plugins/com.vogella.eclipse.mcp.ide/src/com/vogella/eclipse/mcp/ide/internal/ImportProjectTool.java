@@ -71,7 +71,7 @@ public final class ImportProjectTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Imports projects that already exist on disk into the workspace, through the same smart import the IDE's own File > Import > Projects from Folder or Archive uses. MODIFIES THE WORKSPACE, and runs as a dry run unless dryRun is set to false. It finds projects by asking every registered project configurator what it recognises below the directory, so unlike a plain search for .project files it also finds a Maven or Gradle module that has never been imported here, and it detects nested projects at any depth. WITH configure TRUE IT ALSO WRITES TO DISK: a configurator adds natures and builders, which for m2e means writing .project and .classpath into a module that had none, and that is the only way such a module can become a project at all. With configure false nothing on disk is written and only directories that already have a .project are imported, which is the cheaper answer when the tree is already a workspace. The dry run reports which configurator claimed each directory, so what would be written is visible before it is. Projects are always left open, because the platform's importer does not expose closing them. Imports of a large tree outlast the call timeout; the answer then says the import is still running, and eclipse_list_projects is what shows it finishing."; //$NON-NLS-1$
+		return "Imports existing on-disk projects, including nested ones, into the workspace via smart import. MODIFIES THE WORKSPACE; a dry run unless dryRun is false. A large import can outlast the call and keeps running. Check progress with eclipse_list_projects."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -80,11 +80,11 @@ public final class ImportProjectTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "location":   {"type":"string","description":"Absolute path of the directory to import from. Its subdirectories are searched at any depth."},
-				    "configure":  {"type":"boolean","default":false,"description":"Run the project configurators, which is what imports a module that has no .project yet. WRITES .project and .classpath for such a module. False imports only what is already an Eclipse project."},
-				    "dryRun":     {"type":"boolean","default":true,"description":"Report what would be imported and which configurator claimed each directory, and change nothing."},
-				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"How many projects to LIST. Every project found is still imported; 'total' is the true count, 'found' the same number kept for older clients, and 'truncated' says the list was cut."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait for the import. Bounded by the server's own call timeout; the import continues past it either way."}
+				    "location":   {"type":"string","description":"Absolute directory, searched at any depth."},
+				    "configure":  {"type":"boolean","default":false,"description":"Run project configurators to import modules without .project (e.g. Maven, Gradle); WRITES .project and .classpath."},
+				    "dryRun":     {"type":"boolean","default":true},
+				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Projects listed; all found are still imported."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600}
 				  },
 				  "required": ["location"],
 				  "additionalProperties": false

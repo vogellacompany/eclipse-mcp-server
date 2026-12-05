@@ -46,7 +46,7 @@ public final class WaitForTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Waits until IDE conditions hold and answers as soon as they do, instead of a fixed pause before a check. Changes nothing. Each condition has a kind: 'shell' (a visible shell whose title contains shellTitle is open, closed or active), 'widget' (a widget addressed like eclipse_get_widget_tree, by part or shell plus path, or by 'find', the first widget, row or item in tree order whose text contains it case insensitively, exists and has every given property: exists, selected, enabled, visible, textEquals, textContains, rowCount, minRowCount), 'selection' (the selection of a part, or the workbench selection without one, is empty or holds an element whose label or workspace path contains 'contains', or, in an editor, selected text that contains it), 'editor' (an editor whose input path, exact when it starts with /, or title contains 'input' is open, closed or active, optionally dirty or not) and 'jobs' (no job is running or waiting: scope 'all' counts user jobs, 'build' the build and refresh jobs including a build scheduled to start, jobName restricts to jobs whose name contains it). match 'all' needs every condition, 'any' one. shellTitle and contains are case sensitive. It polls every pollMillis and also probes at once after SWT events that change such state (activation, show, hide, dispose, selection, modify, expand) and after a job ends. WHAT IT CANNOT SEE: rows under a collapsed node and virtual rows not populated yet, which find skips rather than populate (a row addressed by path is read and so populated), sleeping jobs outside scope build, and work that runs outside jobs, such as reconcilers and queued asyncExec runnables (eclipse_wait_until_settled covers those). A part is never created by the wait: a part that is not open counts as not there. A path that does not resolve is not an error, it is a widget that does not exist yet. Jobs conditions are read off the UI thread, so one probe does not see all conditions at the same instant. RUNNING OUT IS AN ANSWER, NOT AN ERROR: met false and timedOut true, with each condition's last observed state. The wait is capped below the server's tool call timeout; when that cut it short, stillWaiting is true and calling again continues. A probe the UI thread did not answer marks the widget conditions uiBusy, while jobs conditions keep their answer, and a cancelled call answers cancelled. Inside a batch of tools run in one UI turn it refuses, because a wait on the UI thread blocks the thread it waits for."; //$NON-NLS-1$
+		return "Waits until shell, widget, selection, editor or jobs conditions hold; use instead of a pause. Read only. A timeout is a normal answer (met false, timedOut) with each condition's last state; with stillWaiting true, call again. It does not see unexpanded or unpopulated rows or work outside jobs."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -55,36 +55,36 @@ public final class WaitForTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "conditions": {"type":"array","minItems":1,"maxItems":10,"description":"What to wait for.","items":{
+				    "conditions":{"type":"array","minItems":1,"maxItems":10,"items":{
 				      "type":"object",
 				      "properties":{
-				        "kind":         {"type":"string","enum":["shell","widget","selection","editor","jobs"]},
-				        "shellTitle":   {"type":"string","description":"shell: title substring, case sensitive. widget: the shell to look in, as in eclipse_get_widget_tree."},
-				        "shell":        {"type":"string","description":"widget: shell independent of title, 'popup', an index or bounds from eclipse_list_ui_targets. Wins over shellTitle."},
-				        "state":        {"type":"string","enum":["open","closed","active"],"default":"open","description":"shell and editor."},
-				        "part":         {"type":"string","description":"widget: the part the path or find is rooted in. selection: the part whose selection provider is read."},
-				        "path":         {"type":"string","description":"widget: a path from eclipse_get_widget_tree, such as 1/0, 0/i2 or 0/r25. With neither path nor find the part or shell itself is checked, which waits for it to exist."},
-				        "find":         {"type":"string","description":"widget: instead of path, the first widget, row or item whose text contains this, case insensitively. Rows under a collapsed node do not exist yet."},
-				        "exists":       {"type":"boolean","default":true,"description":"widget: false waits for it to disappear."},
-				        "selected":     {"type":"boolean","description":"widget: a row in its Tree or Table selection, a check box, toggle or radio, a tab."},
-				        "enabled":      {"type":"boolean"},
-				        "visible":      {"type":"boolean"},
-				        "textEquals":   {"type":"string"},
-				        "textContains": {"type":"string"},
-				        "rowCount":     {"type":"integer","minimum":0,"description":"widget: top level rows of a Tree or Table, children of a tree row, items of a Combo or List."},
-				        "minRowCount":  {"type":"integer","minimum":0},
-				        "contains":     {"type":"string","description":"selection: substring of an element's label or workspace path."},
-				        "empty":        {"type":"boolean","description":"selection."},
-				        "input":        {"type":"string","description":"editor: workspace path (exact, starting with /) or a substring of the path or the editor title, case sensitive."},
-				        "dirty":        {"type":"boolean","description":"editor."},
-				        "scope":        {"type":"string","enum":["all","build"],"default":"all","description":"jobs."},
-				        "jobName":      {"type":"string","description":"jobs: only jobs whose name contains this, system jobs included."}
+				        "kind":{"type":"string","enum":["shell","widget","selection","editor","jobs"]},
+				        "shellTitle":{"type":"string","description":"shell, widget: title substring, case sensitive."},
+				        "shell":{"type":"string","description":"widget: 'popup', shell index or bounds."},
+				        "state":{"type":"string","enum":["open","closed","active"],"default":"open","description":"shell, editor."},
+				        "part":{"type":"string","description":"widget, selection: part id."},
+				        "path":{"type":"string","description":"widget: path from eclipse_get_widget_tree."},
+				        "find":{"type":"string","description":"widget: instead of path, first widget, row or item containing this text."},
+				        "exists":{"type":"boolean","default":true},
+				        "selected":{"type":"boolean"},
+				        "enabled":{"type":"boolean"},
+				        "visible":{"type":"boolean"},
+				        "textEquals":{"type":"string"},
+				        "textContains":{"type":"string"},
+				        "rowCount":{"type":"integer","minimum":0},
+				        "minRowCount":{"type":"integer","minimum":0},
+				        "contains":{"type":"string","description":"selection: substring of label, path or selected text, case sensitive."},
+				        "empty":{"type":"boolean","description":"selection."},
+				        "input":{"type":"string","description":"editor: workspace path (starting with /) or substring of path or title."},
+				        "dirty":{"type":"boolean","description":"editor."},
+				        "scope":{"type":"string","enum":["all","build"],"default":"all","description":"jobs: waits for none running or waiting."},
+				        "jobName":{"type":"string","description":"jobs: name substring."}
 				      },
 				      "required":["kind"],
-				      "additionalProperties": false}},
-				    "match":          {"type":"string","enum":["all","any"],"default":"all"},
-				    "timeoutSeconds": {"type":"integer","default":10,"minimum":1,"maximum":900,"description":"How long to wait at most, capped below the tool call timeout; the answer says clamped and stillWaiting when it was."},
-				    "pollMillis":     {"type":"integer","default":100,"minimum":20,"maximum":2000,"description":"The longest gap between probes when no event wakes it."}
+				      "additionalProperties":false}},
+				    "match":{"type":"string","enum":["all","any"],"default":"all"},
+				    "timeoutSeconds":{"type":"integer","default":10,"minimum":1,"maximum":900,"description":"Capped below the tool call timeout."},
+				    "pollMillis":{"type":"integer","default":100,"minimum":20,"maximum":2000}
 				  },
 				  "required": ["conditions"],
 				  "additionalProperties": false

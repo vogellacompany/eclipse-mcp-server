@@ -48,7 +48,7 @@ public final class SetBreeTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Sets the Bundle-RequiredExecutionEnvironment of plug-in projects and the JDT compiler compliance that has to match it, in one operation. MODIFIES THE WORKSPACE: it rewrites META-INF/MANIFEST.MF, points the JRE container in .classpath at the environment (adding one if there is none), and writes every compiler option the environment dictates, including release, as the PDE manifest editor does. A project whose header already matches but whose JRE container or compiler settings do not is repaired too. Runs as a dry run unless dryRun is set to false. Setting the BREE without the compiler settings leaves a project whose manifest and compiler disagree, which is why the two are done together."; //$NON-NLS-1$
+		return "Sets the Bundle-RequiredExecutionEnvironment of plug-in projects with matching JRE container and compiler settings. MODIFIES THE WORKSPACE (MANIFEST.MF, .classpath, compiler options); DRY RUN unless dryRun is false."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -57,12 +57,12 @@ public final class SetBreeTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "bree":             {"type":"string","description":"Execution environment id, for example JavaSE-21. Must be one the IDE knows."},
-				    "projects":         {"type":"array","items":{"type":"string"},"description":"Plug-in project names to act on."},
-				    "namePattern":      {"type":"string","description":"Glob over project names, '*' and '?' allowed, case insensitive."},
-				    "currentBree":      {"type":"string","description":"Only act on projects currently declaring this environment. Use it to move everything off one version."},
-				    "updateCompliance": {"type":"boolean","default":true,"description":"Also set the compiler options the environment dictates: compliance, source, target, release and the related problem severities."},
-				    "dryRun":           {"type":"boolean","default":true,"description":"Report what would change without writing anything."},
+				    "bree":             {"type":"string","description":"e.g. JavaSE-21."},
+				    "projects":         {"type":"array","items":{"type":"string"},"description":"Plug-in project names."},
+				    "namePattern":      {"type":"string","description":"Glob over project names."},
+				    "currentBree":      {"type":"string","description":"Only projects currently declaring this."},
+				    "updateCompliance": {"type":"boolean","default":true,"description":"Also set the compiler options."},
+				    "dryRun":           {"type":"boolean","default":true},
 				    "maxResults":       {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "required": ["bree"],

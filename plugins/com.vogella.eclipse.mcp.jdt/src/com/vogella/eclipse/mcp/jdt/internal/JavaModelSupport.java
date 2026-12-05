@@ -87,12 +87,12 @@ final class JavaModelSupport {
 
 	/** The {@code refresh} argument of the search tools that narrow it to {@code project}. */
 	static final String REFRESH_PROPERTY = refreshProperty(
-			"Read changes made outside the IDE into the workspace before searching: the whole workspace, or only 'project' when one is named, not the projects on its build path, which the search still reads."); //$NON-NLS-1$
+			"Refresh external file changes first: the workspace, or only 'project' when named."); //$NON-NLS-1$
 
 	/** The {@code refresh} argument, its description starting with what {@code refreshed} covers. */
 	static String refreshProperty(String what) {
 		return """
-				"refresh": {"type":"boolean","default":true,"description":"%s It walks every file it covers, which takes tens of seconds in a workspace of hundreds of projects even when nothing changed; refreshMillis in the answer says what it cost. Pass false when no file was changed outside the IDE since the last refresh, for example after one eclipse_refresh following your edits."}""" //$NON-NLS-1$
+				"refresh": {"type":"boolean","default":true,"description":"%s Slow in large workspaces; false if nothing changed outside the IDE."}""" //$NON-NLS-1$
 				.formatted(what);
 	}
 

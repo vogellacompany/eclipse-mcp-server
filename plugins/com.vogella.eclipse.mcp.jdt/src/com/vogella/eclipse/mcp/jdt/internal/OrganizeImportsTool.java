@@ -42,7 +42,7 @@ public final class OrganizeImportsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Organizes the imports of a Java source file the way JDT does, using the project's own import order and on-demand thresholds, and saves it. This modifies the file. Ambiguous single-name types are reported instead of guessed, unless resolveAmbiguous is set."; //$NON-NLS-1$
+		return "Organizes the imports of a Java file with the project's settings. MODIFIES AND SAVES the file. Ambiguous types are reported, not guessed."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -52,8 +52,8 @@ public final class OrganizeImportsTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "path":             {"type":"string","description":"Workspace path of the Java file, e.g. /app/src/com/example/Main.java"},
-				    "resolveAmbiguous": {"type":"boolean","default":false,"description":"When several types match an unqualified name, take the first candidate instead of aborting."}
+				    "path":             {"type":"string","description":"Workspace path of the Java file."},
+				    "resolveAmbiguous": {"type":"boolean","default":false,"description":"Take the first candidate for ambiguous names instead of aborting."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

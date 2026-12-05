@@ -41,7 +41,7 @@ public final class UninstallTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Uninstalls an installed unit from this IDE. UNINSTALLS SOFTWARE FROM THE RUNNING INSTALLATION, and runs as a dry run unless dryRun is set to false, because removing one feature can drag out bundles that something else still needs. The dry run reports what the resolved operation would actually remove, taken from the provisioning plan, which is often more than the named feature. THE REMOVAL IS NOT IN EFFECT UNTIL THE IDE RESTARTS. This is the counterpart of eclipse_install and exists because installing from a locally built repository is otherwise a one way door: rebuild a feature under a new qualifier and the stale pin left behind makes every later install or update fail to resolve. Refuses a unit that is not installed; eclipse_get_installation lists what is installed."; //$NON-NLS-1$
+		return "UNINSTALLS SOFTWARE FROM THE RUNNING INSTALLATION; DRY RUN unless dryRun is false. The dry run shows everything the plan would remove, often more than the named unit. THE REMOVAL IS NOT IN EFFECT UNTIL THE IDE RESTARTS."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,10 +51,10 @@ public final class UninstallTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["unit"],
 				  "properties": {
-				    "unit":       {"type":"string","description":"Installable unit id, as eclipse_get_installation reports it. A feature id usually ends in .feature.group."},
-				    "version":    {"type":"string","description":"Exact version to remove, when more than one version of the unit is installed."},
-				    "dryRun":     {"type":"boolean","default":true,"description":"Resolve and report what would be removed without changing anything. On by default."},
-				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000,"description":"Cap on the reported additions and removals."}
+				    "unit":       {"type":"string","description":"Installed unit id, usually ending in .feature.group."},
+				    "version":    {"type":"string","description":"Needed when several versions are installed."},
+				    "dryRun":     {"type":"boolean","default":true},
+				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000,"description":"Additions and removals listed."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

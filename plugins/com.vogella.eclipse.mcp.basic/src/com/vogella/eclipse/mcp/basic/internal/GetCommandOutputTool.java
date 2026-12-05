@@ -25,7 +25,7 @@ public final class GetCommandOutputTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports a command started through eclipse_run_command: running, done, failed or cancelled, its exit code and the tail of its output. The tail is what a long build needs, because the failing goal is at the end and the rest is noise; raise tailLines when the reason is further up, and droppedLines says how much fell out of the buffer entirely. Pass cancel to stop one that is still running, which ends the process and everything it started. Omitting commandId reports the most recent command, and is refused while a second client is connected, since that command may be the other client's."; //$NON-NLS-1$
+		return "Reports state, exit code and output tail of a started command. CAN CANCEL it with cancel."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -34,11 +34,11 @@ public final class GetCommandOutputTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "commandId": {"type":"string","description":"Identifier returned by eclipse_run_command. Omit for the most recent, which is refused while a second client is connected."},
-				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"How many of the last output lines to return."},
-				    "cancel":    {"type":"boolean","default":false,"description":"Stop the command if it is still running, together with any process it started."},
-				    "wait":      {"type":"boolean","default":false,"description":"Wait for it to finish first, bounded by timeoutSeconds and by the server's own call timeout."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait for the command to finish. Bounded in practice by the server's own call timeout."}
+				    "commandId": {"type":"string","description":"Omit for the most recent; refused while a second client is connected."},
+				    "tailLines": {"type":"integer","default":200,"minimum":1,"maximum":2000},
+				    "cancel":    {"type":"boolean","default":false,"description":"STOPS the running command and its child processes."},
+				    "wait":      {"type":"boolean","default":false,"description":"Wait for it to finish first."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait limit, also bounded by the server call timeout."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

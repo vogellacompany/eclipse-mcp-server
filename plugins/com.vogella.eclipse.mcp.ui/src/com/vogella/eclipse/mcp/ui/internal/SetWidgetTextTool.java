@@ -39,7 +39,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Enters text into a Text, StyledText, Combo or CCombo, or selects an item of a Combo or CCombo, addressed by part or shell plus the path eclipse_get_widget_tree reports. CHANGES THE WIDGET, AND WHATEVER ITS LISTENERS DO IN RESPONSE, which is the point: a find field searches, a dialog validates and enables its OK button. It works without OS focus and inside modal dialogs, which is where eclipse_press_key and eclipse_click refuse, because it drives the widget through its own API rather than through the window system. By default it types one character at a time, sending KeyDown and KeyUp to the widget's listeners and inserting through the widget (a StyledText types from the KeyDown itself), so Verify and Modify fire per character the way they do for real typing; a KeyDown or Verify listener that vetoes a character keeps it out, as it would for a person. perCharacter false enters the whole text in one step. mode 'replace' (the default) replaces the content, 'insert' inserts at the caret, replacing any text selection. pressEnter then sends Return as KeyDown and KeyUp plus a DefaultSelection event, which is what a single line Text and a Combo send on Enter, and inserts no newline; a StyledText handles that Return itself, as it would a real one. For a combo, 'item' (a label, case insensitive, exact or a unique substring) or 'itemIndex' selects an entry and fires Selection instead of typing. The answer reports the text afterwards and the events the widget actually delivered, counted by listeners added for the call, so a Modify that did not fire shows as zero rather than being assumed. A disabled or read-only widget is refused, and a read-only combo only accepts item or itemIndex. focus true gives the widget keyboard focus inside the IDE first, for listeners that react to FocusIn. When pressEnter closes the dialog the answer says widgetDisposed and reports the text as it was just before Enter."; //$NON-NLS-1$
+		return "Types into a Text, StyledText, Combo or CCombo, or selects a combo item, without OS focus, also in modal dialogs. CHANGES THE WIDGET, AND WHATEVER ITS LISTENERS DO. Answers the resulting text and the events delivered."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -48,17 +48,17 @@ public final class SetWidgetTextTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "part":         {"type":"string","description":"Part id the path is rooted in, an editor id included. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-				    "shellTitle":   {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-				    "shell":        {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-				    "path":         {"type":"string","description":"Widget path from eclipse_get_widget_tree, such as 0/0/1."},
-				    "text":         {"type":"string","maxLength":5000,"description":"Text to enter. Required unless item or itemIndex is given; an empty string with mode replace clears the widget."},
-				    "mode":         {"type":"string","enum":["replace","insert"],"default":"replace","description":"replace the whole content, or insert at the caret."},
-				    "perCharacter": {"type":"boolean","default":true,"description":"Type one character at a time with key events, or enter the whole text in one step."},
-				    "pressEnter":   {"type":"boolean","default":false,"description":"Afterwards send Return as key events plus DefaultSelection."},
-				    "item":         {"type":"string","description":"Combo or CCombo only: the entry to select, by label."},
-				    "itemIndex":    {"type":"integer","minimum":0,"description":"Combo or CCombo only: the entry to select, by index."},
-				    "focus":        {"type":"boolean","default":false,"description":"Give the widget keyboard focus inside the IDE first."}
+				    "part":{"type":"string","description":"Part id the path is rooted in; id@editor input path or title if ambiguous."},
+				    "shellTitle":{"type":"string","description":"Shell title substring; omit part and shell for the active shell."},
+				    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+				    "path":{"type":"string","description":"Widget path from eclipse_get_widget_tree."},
+				    "text":{"type":"string","maxLength":5000,"description":"Required unless item or itemIndex."},
+				    "mode":{"type":"string","enum":["replace","insert"],"default":"replace"},
+				    "perCharacter":{"type":"boolean","default":true,"description":"Type with key events per character."},
+				    "pressEnter":{"type":"boolean","default":false,"description":"Then send Return and DefaultSelection."},
+				    "item":{"type":"string","description":"Combo only: label of the entry to select."},
+				    "itemIndex":{"type":"integer","minimum":0,"description":"Combo only: index to select."},
+				    "focus":{"type":"boolean","default":false,"description":"Focus the widget first."}
 				  },
 				  "required": ["path"],
 				  "additionalProperties": false

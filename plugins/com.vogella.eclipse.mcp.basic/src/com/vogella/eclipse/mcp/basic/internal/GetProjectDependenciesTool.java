@@ -34,7 +34,7 @@ public final class GetProjectDependenciesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports the projects a project references and the open projects that reference it, as Eclipse resolves them. This covers JDT build path project entries and the dynamic references PDE computes from Require-Bundle, so it is the answer .project and .classpath cannot give you by inspection. Use it before closing or deleting a project, and to find the leaves of a dependency graph."; //$NON-NLS-1$
+		return "Reports the projects a project references and the open projects referencing it, including PDE Require-Bundle references."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -43,9 +43,9 @@ public final class GetProjectDependenciesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":    {"type":"string","description":"Project name. Omit to report every open project."},
+				    "project":    {"type":"string","description":"Omit for every open project."},
 				    "direction":  {"type":"string","enum":["references","referencedBy","both"],"default":"both"},
-				    "transitive": {"type":"boolean","default":false,"description":"Follow the graph instead of reporting direct neighbours only."},
+				    "transitive": {"type":"boolean","default":false,"description":"Follow the graph beyond direct neighbours."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false

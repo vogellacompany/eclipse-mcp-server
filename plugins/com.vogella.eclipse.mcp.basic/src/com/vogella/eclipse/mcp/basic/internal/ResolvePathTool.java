@@ -30,7 +30,7 @@ public final class ResolvePathTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Answers where something is: given project names, workspace paths or absolute paths in any mix, it reports for each the project, the workspace path, the location on disk, the repository root and the path inside that repository. Changes nothing. This is the mapping a command line cannot work out and the IDE already holds, and it is what makes git usable from outside: 'org.eclipse.compare' becomes a repository root to run in and a path to pass after --, so git log, blame and log -L can be composed directly instead of being guessed at. It resolves in both directions, so an absolute path coming back from a build or a stack trace turns into the project it belongs to. Nothing here needs EGit; the repository is found by walking up for .git, which also resolves a linked worktree."; //$NON-NLS-1$
+		return "Maps project names, workspace paths or absolute paths to project, workspace path, disk location, git repository root and path in the repository. Changes nothing."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -40,8 +40,7 @@ public final class ResolvePathTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["of"],
 				  "properties": {
-				    "of": {"type":"array","minItems":1,"maxItems":200,"items":{"type":"string"},
-				           "description":"Project names, workspace paths such as /my.project/src/Example.java, or absolute filesystem paths. Mixed freely; each entry is classified on its own."}
+				    "of": {"type":"array","minItems":1,"maxItems":200,"items":{"type":"string"},"description":"Project names, workspace paths or absolute paths, mixed."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

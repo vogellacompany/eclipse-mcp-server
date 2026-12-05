@@ -42,7 +42,7 @@ public final class SetPreferenceTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Writes a single preference in the instance or project scope and returns the previous value, so the change can be undone. MODIFIES THE IDE CONFIGURATION: any qualifier may be written, and a wrong preference is both invisible and long-lived, so keep the previous value out of the answer, since nothing else records it. Auto-build (org.eclipse.core.resources, description.autobuilding) is applied through the workspace description rather than as a raw preference write, because writing the raw key does not take effect properly. The key themeid under org.eclipse.e4.ui.css.swt.theme is refused: the write reaches disk, but at the next startup the engine resolves the persisted id against the registered themes and an id that does not resolve is replaced by a fallback that is persisted over it, so it is not a way to switch themes. Use eclipse_set_theme."; //$NON-NLS-1$
+		return "Writes or removes one preference and returns the previous value; keep it to undo. MODIFIES THE IDE CONFIGURATION. Auto-build is org.eclipse.core.resources, key description.autobuilding. Switching the theme through themeid is refused. Use eclipse_set_theme for that."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -51,11 +51,11 @@ public final class SetPreferenceTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "qualifier": {"type":"string","description":"Preference qualifier, such as org.eclipse.jdt.core. eclipse_get_preferences reads them, which is how to find the key you mean before writing it."},
-				    "key":       {"type":"string","description":"Preference key."},
-				    "value":     {"type":"string","description":"New value. Omit to remove the key, which lets the value below it in the lookup order take over."},
+				    "qualifier": {"type":"string","description":"Such as org.eclipse.jdt.core."},
+				    "key":       {"type":"string"},
+				    "value":     {"type":"string","description":"Omit to remove the key."},
 				    "scope":     {"type":"string","enum":["instance","project"],"default":"instance"},
-				    "project":   {"type":"string","description":"Project name, required for the project scope."}
+				    "project":   {"type":"string","description":"Required for project scope."}
 				  },
 				  "required": ["qualifier","key"],
 				  "additionalProperties": false

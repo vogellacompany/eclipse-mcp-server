@@ -26,7 +26,7 @@ public final class DebugStatusTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists the debug sessions this IDE knows and their threads: per session whether it was started by MCP, terminated or suspended, and per suspended thread the breakpoint that stopped it and the top stack frame as declaringType.method(File.java:123). Read only. Sessions the user started by hand in the IDE appear here too, with startedByMcp false. With 'waitForSuspendSeconds' it blocks until the next suspend event before answering, which is how a caller learns that a breakpoint was hit without polling; it reports timedOut when the wait ran out. Use eclipse_debug_get_frames to read variables once something is suspended."; //$NON-NLS-1$
+		return "Lists debug sessions with suspended threads, their breakpoint and top frame. Read-only. waitForSuspendSeconds blocks until the next suspend."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -35,9 +35,9 @@ public final class DebugStatusTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "sessionId":            {"type":"string","description":"Narrow to one session, by the id eclipse_debug_launch returned."},
-				    "waitForSuspendSeconds":{"type":"integer","default":0,"minimum":0,"maximum":25,"description":"Block until any session suspends next, or this long at most; reports timedOut when it ran out."},
-				    "maxResults":           {"type":"integer","default":20,"minimum":1,"maximum":200,"description":"Sessions reported, and threads reported per session."}
+				    "sessionId":            {"type":"string","description":"Only this session."},
+				    "waitForSuspendSeconds":{"type":"integer","default":0,"minimum":0,"maximum":25,"description":"Wait for the next suspend; reports timedOut."},
+				    "maxResults":           {"type":"integer","default":20,"minimum":1,"maximum":200,"description":"Sessions, and threads per session."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

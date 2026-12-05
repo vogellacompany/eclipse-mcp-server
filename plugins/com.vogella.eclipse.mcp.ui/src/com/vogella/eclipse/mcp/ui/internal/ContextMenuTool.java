@@ -34,7 +34,7 @@ public final class ContextMenuTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports what a part's context menu would show for the current selection, with each entry's label, whether it is enabled, and the command behind it. Changes nothing and NOTHING APPEARS ON SCREEN: the menu is built and populated through the same events a right click sends, and torn down again, but it is never made visible, so no native grab is taken. That is the point: a context menu is a native window rather than an SWT shell, so eclipse_screenshot cannot capture it and eclipse_get_widget_tree cannot see it, because the Menu does not exist until something asks for it. This is how to check that a command is where a person would look for it and enabled for what is selected, which is not the same question as eclipse_run_workbench_command enablement: an item can be enabled and contributed to no menu at all. Set the selection first with eclipse_set_selection. Pass path to report one submenu, as in 'Team', which is also the cheap way to avoid building every submenu of a large menu."; //$NON-NLS-1$
+		return "Reports what a part's context menu shows for the current selection: label, enablement and command per entry. Changes nothing and shows nothing on screen. The only way to inspect a context menu, which screenshots and widget trees cannot see."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -43,10 +43,10 @@ public final class ContextMenuTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "part":       {"type":"string","description":"Part id whose context menu to report, e.g. org.eclipse.ui.navigator.ProjectExplorer. Defaults to the active part. Several parts with one id: id@editor input path or title."},
-				    "path":       {"type":"string","description":"Report only this submenu, by label without its mnemonic, e.g. 'Team'. Nested submenus are separated by /, as in 'Team/Advanced'."},
-				    "widget":     {"type":"string","description":"Widget path inside the part, from eclipse_get_widget_tree, for a part with several controls that have menus. Defaults to the control with focus, then the part's viewer."},
-				    "maxDepth":   {"type":"integer","default":2,"minimum":1,"maximum":6,"description":"How many levels of submenu to open. Every level costs a Show event on each submenu, which is what populates it."},
+				    "part":       {"type":"string","description":"Defaults to the active part; id@editor input path or title if several."},
+				    "path":       {"type":"string","description":"Only this submenu, by label, nested with /, e.g. 'Team/Advanced'."},
+				    "widget":     {"type":"string","description":"Widget path in the part; defaults to the focus control, then the viewer."},
+				    "maxDepth":   {"type":"integer","default":2,"minimum":1,"maximum":6,"description":"Submenu levels to open."},
 				    "maxResults": {"type":"integer","default":300,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false

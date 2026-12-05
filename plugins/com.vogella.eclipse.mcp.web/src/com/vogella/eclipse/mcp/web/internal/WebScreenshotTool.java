@@ -37,7 +37,7 @@ public final class WebScreenshotTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Captures the web page eclipse_web_open opened as a PNG image: the visible viewport by default, the whole scrollable page with fullPage true, or one element when ref or selector names it (it is scrolled into view first, and fixed or sticky elements outside it, such as a site header, are hidden while it is captured so they cannot paint over it; hiddenOverlays says how many). Answers the url, title, and the size in CSS pixels, with the picture attached. Changes nothing but the scroll position for an element capture. Use eclipse_web_snapshot to find what to act on; use this to check how the page looks."; //$NON-NLS-1$
+		return "Captures the open web page as PNG: viewport, fullPage, or one element by ref or selector (scrolls to it)."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -52,7 +52,7 @@ public final class WebScreenshotTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				%s,
-				%s    "fullPage": {"type":"boolean","default":false,"description":"Capture the whole page rather than the viewport, up to 8192 pixels wide, 16384 high and 16.7 megapixels in all (about 13100 high at 1280 wide); cutAtHeight or cutAtWidth says where a larger page was cut."}
+				%s    "fullPage": {"type":"boolean","default":false,"description":"Whole page; very large pages are cut (cutAtHeight, cutAtWidth)."}
 				  },
 				  "additionalProperties": false
 				}""".formatted(WebPage.TARGET_PROPERTIES.indent(4).stripTrailing(), extraProperties); //$NON-NLS-1$

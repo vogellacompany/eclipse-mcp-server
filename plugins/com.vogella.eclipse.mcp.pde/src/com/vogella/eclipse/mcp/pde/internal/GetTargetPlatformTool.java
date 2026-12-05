@@ -27,7 +27,7 @@ public final class GetTargetPlatformTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports the active target platform: which target definition is loaded, whether it resolved, its locations with the status of each, how many bundles and features it contributes, and the bundles that failed to resolve. Reports a load started by eclipse_set_target_platform as lastLoad, which is how a resolve that outlived its call is followed. WAITS FOR A RESOLVE IN FLIGHT when wait is true, which is the default, the way eclipse_get_problems waits for a running build: a cold resolve takes tens of seconds and reading the target while it runs otherwise reports the state before it. It NEVER STARTS one. The wait is bounded by the server's call timeout and answers before the call would be abandoned, with lastLoad.state still 'running' and waitedForResolve true, so a resolve longer than the budget costs another call rather than losing the answer. eclipse_wait_until_quiet also covers this job and can be used instead when one wait should cover a build and a resolve together. Can also list the target definitions the IDE knows, so one of them can be handed to eclipse_set_target_platform. Read-only. This is the answer to 'why does every plug-in in this workspace have unresolved dependencies', which no manifest shows."; //$NON-NLS-1$
+		return "Reports the active target platform: definition, resolution state, locations, bundle counts and unresolved bundles. lastLoad tracks a target load still running; call again while its state is 'running'. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -36,12 +36,12 @@ public final class GetTargetPlatformTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "wait":             {"type":"boolean","default":true,"description":"Wait for a resolve already in flight before answering. Never starts one. A warm resolve finishes in milliseconds, so this costs nothing when nothing is running."},
-				    "timeoutSeconds":   {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait for a resolve in flight. Bounded in practice by the server's own call timeout, which is what the answer says when it had to cut the wait short."},
-				    "includeLocations": {"type":"boolean","default":true,"description":"List the locations of the active definition with the resolution status of each."},
-				    "includeKnown":     {"type":"boolean","default":false,"description":"Also list the target definitions the IDE knows, workspace .target files included, with the memento that names each one."},
-				    "maxProblems":      {"type":"integer","default":50,"minimum":1,"maximum":1000,"description":"Cap on the reported bundles that failed to resolve."},
-			    "maxResults":       {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Cap on the reported locations and known definitions."}
+				    "wait":             {"type":"boolean","default":true,"description":"Wait for a resolve in flight; never starts one."},
+				    "timeoutSeconds":   {"type":"integer","default":25,"minimum":1,"maximum":3600},
+				    "includeLocations": {"type":"boolean","default":true,"description":"List locations with status."},
+				    "includeKnown":     {"type":"boolean","default":false,"description":"Also list known target definitions and their mementos."},
+				    "maxProblems":      {"type":"integer","default":50,"minimum":1,"maximum":1000,"description":"Unresolved bundles reported."},
+			    "maxResults":       {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Locations and definitions reported."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

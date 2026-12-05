@@ -42,7 +42,7 @@ public final class VisibilityTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Hides the Eclipse window or brings it back, for using the IDE as a backend rather than as something to look at. The IDE keeps running while hidden: builds, searches, tests and every other tool here work unchanged, because the event loop belongs to the display and not to the window. CHANGES WHAT THE USER SEES, in the one way they cannot undo from the IDE itself, since a hidden window has no menu and no taskbar entry. Two modes: 'hidden' removes it from the screen and the taskbar entirely, 'minimized' leaves it reachable by hand and is the safer choice when a person is at the machine. Calling this with visible true restores it, and so does stopping the plug-in, so a hidden IDE is never stranded. While hidden, dialogs are still raised and are still invisible; eclipse_list_ui_targets and eclipse_dismiss_dialog remain the way to see and answer them."; //$NON-NLS-1$
+		return "Hides or restores the IDE window; tools keep working while hidden, and dialogs are raised invisibly. CHANGES WHAT THE USER SEES; a hidden window cannot be restored by hand, so prefer 'minimized' if someone is at the machine."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -50,11 +50,11 @@ public final class VisibilityTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["visible"],
 				  "properties": {
-				    "visible": {"type":"boolean","description":"False takes the IDE off the screen, true brings it back, unminimizes it and ASKS for focus. The window system may refuse the focus part, so the answer reports 'foreground' for what actually happened rather than promising it, true only for that instant since another window can take the foreground back right after, so read 'foreground' from eclipse_screenshot again before relying on it, and 'foregroundMethod' for how it was asked: on Windows a plain request is refused to a process that is not already in front, so the raise falls back to attaching to the foreground thread's input queue."},
-				    "mode":    {"type":"string","enum":["hidden","minimized"],"default":"hidden","description":"How to take it off the screen. Ignored when visible is true."}
+				    "visible":{"type":"boolean","description":"True restores and ASKS for focus, which the window system may refuse: check 'foreground' and 'foregroundMethod' (Windows may attach to the foreground input queue)."},
+				    "mode":{"type":"string","enum":["hidden","minimized"],"default":"hidden","description":"Ignored when visible is true."}
 				  },
+				  "required": ["visible"],
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
 	}

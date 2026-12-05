@@ -36,7 +36,7 @@ public final class LayoutTools {
 
 		@Override
 		public String getDescription() {
-			return "Moves, resizes, maximizes, minimizes or restores a window. CHANGES WHAT THE USER SEES, in the same way eclipse_set_ide_visibility does. Its purpose is the states that only exist at a particular size: tab overflow and its chevron, text truncation and ellipsis, scrollbars, sash and border rendering at the edges between stacks, and reflowing form layouts. None of those can be reached by any other tool here, and each is drawn by a different set of CSS selectors. The answer reports previousBounds, previousMaximized and previousMinimized, so a caller can put the window back exactly as it was, which is what makes this safe to use on somebody's running IDE. Give x, y, width and height in points, any subset, or maximized or minimized on their own. minimized asks the window system to iconify the window and is read back from the window system half a second later, because SWT on GTK reports the request: without a window manager, under Xvfb for one, the request is ignored, and the answer then says minimizeIgnored with minimized false rather than reporting success. monitor moves the window onto another monitor, by its index in eclipse_get_display_info, which is how a scale factor change is reached on a mixed-DPI setup; on Wayland, where a client cannot position its window, it goes through a fullscreen on that monitor and back, and the answer reports placement and onRequestedMonitor, read there from the window's scale factor since a Wayland client cannot see its own position."; //$NON-NLS-1$
+			return "Moves, resizes, maximizes, minimizes or restores a window. CHANGES WHAT THE USER SEES. Reports previousBounds, previousMaximized and previousMinimized to restore it. Units are points. minimizeIgnored means the window system refused; with monitor on Wayland check onRequestedMonitor."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -45,14 +45,14 @@ public final class LayoutTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "shellTitle": {"type":"string","description":"Title of the shell, or a substring. Omit for the active one."},
-					    "monitor":    {"type":"integer","minimum":0,"description":"Index of the monitor to move the window onto, as eclipse_get_display_info lists them. x and y then count from that monitor's client area, and the window is centred there when they are omitted. A maximized window stays maximized unless maximized is given."},
-					    "x":          {"type":"integer","description":"Left edge in points, not pixels, on the display the shell is on."},
-					    "y":          {"type":"integer","description":"Top edge in points."},
-					    "width":      {"type":"integer","minimum":100,"description":"Width in points, not pixels: on a scaled display the widget covers more pixels than this."},
-					    "height":     {"type":"integer","minimum":100,"description":"Height in points."},
-					    "maximized":  {"type":"boolean","description":"Maximize, or restore when false. Applied after any bounds, so passing both restores to the bounds given."},
-					    "minimized":  {"type":"boolean","description":"Minimize, or restore from minimized when false. Applied after bounds and maximized. Cannot be combined with monitor."}
+					    "shellTitle": {"type":"string","description":"Shell title or substring; default the active shell."},
+					    "monitor":    {"type":"integer","minimum":0,"description":"Monitor index from eclipse_get_display_info; x and y are relative to it, centred if omitted."},
+					    "x":          {"type":"integer"},
+					    "y":          {"type":"integer"},
+					    "width":      {"type":"integer","minimum":100,"description":"In points."},
+					    "height":     {"type":"integer","minimum":100,"description":"In points."},
+					    "maximized":  {"type":"boolean","description":"Applied after any bounds."},
+					    "minimized":  {"type":"boolean","description":"Cannot be combined with monitor."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -222,7 +222,7 @@ public final class LayoutTools {
 
 		@Override
 		public String getDescription() {
-			return "Maximizes, minimizes, restores or activates a part, by id, editors included. CHANGES WHAT THE USER SEES. Maximizing is the Ctrl+M behaviour and puts a part in a known large state, which also makes captures of it comparable between runs; minimizing moves it to the trim stack, which is rendered by a different set of CSS selectors again and is otherwise unreachable. Activating works for an editor without knowing its file path, which eclipse_open needs; note that it is not one of the three window states, so it answers with focusGiven and leaves state at whatever window state the part kept. The answer reports the previous state so it can be put back."; //$NON-NLS-1$
+			return "Maximizes, minimizes, restores or activates a view or editor part. CHANGES WHAT THE USER SEES. Reports the previous state."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -231,8 +231,8 @@ public final class LayoutTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "part":  {"type":"string","description":"Part id, from eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-					    "state": {"type":"string","enum":["maximized","minimized","restored","activated"],"description":"Omit to only activate. activated gives focus and brings the part forward; it is not a window state, so the answer reports focusGiven and 'state' stays the window state the part had."}
+					    "part":  {"type":"string","description":"Part id from eclipse_list_ui_targets; id@editor input path or title if several."},
+					    "state": {"type":"string","enum":["maximized","minimized","restored","activated"],"description":"Omit to only activate. activated reports focusGiven and keeps the window state."}
 					  },
 					  "required": ["part"],
 					  "additionalProperties": false

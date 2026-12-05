@@ -31,7 +31,7 @@ public final class GetBundleInfoTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports OSGi bundles as PDE resolved them against the active target platform: symbolic name, version, whether it resolved, its host if it is a fragment, its platform filter, and every Require-Bundle and Import-Package with whether that particular constraint was satisfied and what it bound to. This is what turns 'Cannot resolve plug-in: org.eclipse.opengl' into an answer. Parsing MANIFEST.MF only shows what was asked for, never what was found."; //$NON-NLS-1$
+		return "Reports bundles as PDE resolved them against the target platform, including whether each requirement and import was satisfied and by what. Use it to diagnose unresolved plug-ins. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -40,12 +40,12 @@ public final class GetBundleInfoTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "symbolicName":   {"type":"string","description":"Exact bundle symbolic name."},
-				    "project":        {"type":"string","description":"Workspace project name, for when you know the project rather than the bundle id."},
-				    "namePattern":    {"type":"string","description":"Glob over symbolic names, '*' and '?' allowed, case insensitive."},
-				    "workspaceOnly":  {"type":"boolean","default":true,"description":"Only bundles that are projects in this workspace. With false, target platform bundles are included too."},
-				    "unresolvedOnly": {"type":"boolean","default":false,"description":"Only bundles that did not resolve, which is the usual reason to ask."},
-				    "includeConstraints": {"type":"boolean","default":true,"description":"List Require-Bundle and Import-Package entries with their resolution status. Set false for a compact overview."},
+				    "symbolicName":   {"type":"string","description":"Exact symbolic name."},
+				    "project":        {"type":"string","description":"Workspace project name."},
+				    "namePattern":    {"type":"string","description":"Glob over symbolic names."},
+				    "workspaceOnly":  {"type":"boolean","default":true,"description":"false includes target platform bundles."},
+				    "unresolvedOnly": {"type":"boolean","default":false},
+				    "includeConstraints": {"type":"boolean","default":true,"description":"List requirements and imports with resolution status."},
 				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false

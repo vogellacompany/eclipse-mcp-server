@@ -91,7 +91,7 @@ public final class KeyboardTools {
 
 		@Override
 		public String getDescription() {
-			return "Inserts text at the caret of the active, or named, text editor by editing its document, the way a typed key ends up in the file: the caret moves behind the text and the editor becomes dirty. CHANGES THE DOCUMENT. This is the deterministic way to set up an editor state, independent of keyboard layout, so prefer it over eclipse_press_key for entering characters; pass 'part' to make it independent of focus too. A current selection is replaced. It does NOT open content assist or run any key binding; use eclipse_press_key for Ctrl+Space and the like. The answer reports the new caret offset and line. Nothing is saved. Without 'part', when the focus is a Text or StyledText outside the workbench window, in a dialog or wizard, even a non-modal one such as Find/Replace, it inserts at that caret instead of into the editor, which fires the field's Modify listeners as typing does, and the answer then says intoEditor false and names the shell; so it does in an application without the IDE workbench, such as a pure E4 RCP application, where there are no text editors."; //$NON-NLS-1$
+			return "Inserts text at the caret of a text editor, replacing the selection. CHANGES THE DOCUMENT; nothing is saved. Runs no key bindings or content assist. Without 'part', a focused text field in a dialog or outside the workbench window receives it instead (intoEditor false)."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -100,8 +100,8 @@ public final class KeyboardTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "text": {"type":"string","description":"The text to insert at the caret. A current selection is replaced by it."},
-					    "part": {"type":"string","description":"Editor part id. Defaults to the active editor, unless the focus is a text field of a dialog or wizard, which then gets the text. Several parts with one id: id@editor input path or title."}
+					    "text": {"type":"string","description":"Text to insert."},
+					    "part": {"type":"string","description":"Editor part id, default the active editor; id@editor input path or title if several."}
 					  },
 					  "required": ["text"],
 					  "additionalProperties": false
@@ -204,7 +204,7 @@ public final class KeyboardTools {
 
 		@Override
 		public String getDescription() {
-			return "Posts real key events through Display.post to whatever control has focus, for the cases the document API cannot reach: Ctrl+Space to open content assist, Escape to close a popup, Enter to accept a proposal, arrow keys to move the selection in a proposal table, Tab, Backspace. CHANGES WHAT THE IDE DOES, which is whatever that key does with the current focus. Take a key like 'Ctrl+Space', 'Escape', 'Down', 'Enter', 'Tab', 'BackSpace', or a single character. There is no Menu key: Shift+F10 opens the focused control's context menu instead, and on GTK it opens at the pointer rather than at the selected row, so put the pointer there first with eclipse_click and button none. Display.post goes to the window that has OS focus, so this refuses when the IDE is not the active window rather than sending the key somewhere else; it first waits up to waitForForegroundMillis (0 disables the wait) for focus that is merely late, and foregroundWaitMillis in the answer is the time waited, foregroundWaitState how the wait ended (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped whether what was left of the call cut it short, all null when no wait was made because waitForForegroundMillis is 0, the delivery is synthetic or the call runs on the UI thread; a call cancelled before the key is sent answers an error and sends no key. On X11, when no window holds the input focus, as happens without a window manager, an IDE shell is given it first (focusTaken). On Wayland Display.post is often ignored by the compositor; the answer reports whether the post was accepted and whether focus was inside the IDE, and for entering plain characters eclipse_type_text is the reliable path. On Cocoa a single character the keyboard layout types with Shift, such as an upper case letter or '!', gets Shift added (shiftAdded), since Display.post there would type the unshifted key; keyboardLayoutUnread true means the layout could not be read, so only upper case letters got Shift and a character like '!' may have arrived unshifted. count repeats the key. delivery synthetic, or auto when the post is refused or the IDE is inactive, sends the key at SWT level instead: Tab, Shift+Tab, Escape, Enter and Ctrl+PageUp/PageDown traverse as SWT would, other keys reach the KeyDown and KeyUp listeners of the focus control or of path; the answer says synthetic true. A synthetic key whose listener opens a dialog answers as soon as the dialog is open, with dialogOpen and its title, instead of waiting for somebody to close it."; //$NON-NLS-1$
+			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis; reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -213,13 +213,13 @@ public final class KeyboardTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "key":       {"type":"string","description":"A key name like 'Ctrl+Space', 'Escape', 'Down', 'Up', 'Left', 'Right', 'Enter', 'Tab', 'BackSpace', 'Delete', 'Home', 'End', 'PageDown', 'F3', or a single character."},
-					    "count":     {"type":"integer","default":1,"minimum":1,"maximum":100,"description":"How many times to send the key."},
-					    "part":      {"type":"string","description":"Synthetic delivery only: the part the path is rooted in."},
-					    "shellTitle": {"type":"string","description":"Synthetic delivery only: the shell the path is rooted in, by title substring."},
-					    "shell":     {"type":"string","description":"Synthetic delivery only: the shell independent of title, as eclipse_get_widget_tree takes it."},
-					    "path":      {"type":"string","description":"Synthetic delivery only: the control to send the key to. Defaults to the focus control, and while the IDE is inactive to the control the shell gives focus back to."},
-					    "waitForForegroundMillis": {"type":"integer","default":%d,"minimum":0,"maximum":%d,"description":"How long to wait for the IDE to become the active window before refusing or falling back, since focus can arrive after a dialog the previous call opened. 0 disables the wait."},
+					    "key":       {"type":"string","description":"E.g. 'Ctrl+Space', 'Escape', 'Down', 'Enter', 'Tab', 'BackSpace', 'F3' or a single character."},
+					    "count":     {"type":"integer","default":1,"minimum":1,"maximum":100},
+					    "part":      {"type":"string","description":"Synthetic only: part the path is rooted in."},
+					    "shellTitle": {"type":"string","description":"Synthetic only: shell title substring."},
+					    "shell":     {"type":"string","description":"Synthetic only: shell as eclipse_get_widget_tree takes it."},
+					    "path":      {"type":"string","description":"Synthetic only: target control; defaults to the focus control."},
+					    "waitForForegroundMillis": {"type":"integer","default":%d,"minimum":0,"maximum":%d,"description":"Wait for the IDE to become active; 0 disables."},
 					    %s
 					  },
 					  "required": ["key"],

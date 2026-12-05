@@ -35,7 +35,7 @@ public final class UpdateTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Applies the available updates to this IDE. MODIFIES THE INSTALLATION, and runs as a dry run unless dryRun is set to false. Only units that are already installed are updated, from the repositories already configured; it installs nothing new. Runs as a job and returns an operationId to poll through eclipse_get_provisioning_status, because resolution can take minutes. THIS IS SELF UPDATING MACHINERY: if a bad build lands, the tools that would fix it are the tools that just broke. The result names the previous configuration timestamp so the installation can be reverted from Help > About > Installation Details even when this path is dead, and eclipse_restart works independently of this tool."; //$NON-NLS-1$
+		return "Updates installed units from the configured repositories. MODIFIES THE INSTALLATION; DRY RUN unless dryRun is false. Returns an operationId to poll with eclipse_get_provisioning_status. The answer names the previous configuration, to revert via Help > About > Installation Details."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -44,14 +44,14 @@ public final class UpdateTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "acknowledgeSelfUpdate": {"type":"boolean","default":false,"description":"Required to update the MCP server itself, which can leave the IDE with no server until somebody restarts Eclipse by hand."},
-				    "units":          {"type":"array","items":{"type":"string"},"description":"Installed unit ids to update. Scopes the resolution to the repositories that can supply them, so a targeted update makes one network round trip instead of one per configured site. Omit to update everything that has an update."},
-				    "dryRun":         {"type":"boolean","default":true,"description":"Report what would be updated without changing anything. On by default: an update modifies the installation and there is no undo short of reverting the configuration, so the change list should be seen before it is committed to."},
-				    "refresh":        {"type":"boolean","default":true,"description":"Re-read the repository metadata first. Without it the update resolves against p2's cache and may find nothing to apply."},
-				    "trustUnsigned":  {"type":"boolean","default":true,"description":"Accept unsigned content, or content signed by a certificate this IDE does not trust. On by default, because an install performed by this server is unattended and there is nobody to answer the dialog p2 would otherwise raise. This is NOT bounded by which sites are configured, because eclipse_add_repository can configure a new one: whoever can call these tools decides what gets installed. Nothing is added to the IDE's permanent trust store, and whatever was accepted is reported. Set false to refuse unsigned content instead."},
-				    "wait":           {"type":"boolean","default":false,"description":"Wait for the job. Updates are slow, so this is off by default."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait when wait is true. Bounded in practice by the server's own call timeout."},
-				    "maxResults":     {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Cap on the listed changes. This only limits what the answer lists, never what is installed: every resolved update is still applied. total counts them all and truncated says the list was cut."}
+				    "acknowledgeSelfUpdate": {"type":"boolean","default":false,"description":"Required to update the MCP server itself, which can leave the IDE without a server."},
+				    "units":          {"type":"array","items":{"type":"string"},"description":"Installed unit ids; omit for all."},
+				    "dryRun":         {"type":"boolean","default":true},
+				    "refresh":        {"type":"boolean","default":true,"description":"Re-read repository metadata first."},
+				    "trustUnsigned":  {"type":"boolean","default":true,"description":"Accept unsigned or untrusted content (reported); false refuses it."},
+				    "wait":           {"type":"boolean","default":false,"description":"Wait for the job."},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait limit when wait is true."},
+				    "maxResults":     {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Caps the listed changes only; every update is still installed."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

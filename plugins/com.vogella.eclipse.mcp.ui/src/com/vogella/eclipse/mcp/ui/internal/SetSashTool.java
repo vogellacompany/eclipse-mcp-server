@@ -31,7 +31,7 @@ public final class SetSashTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Sets the split of a SashForm, the divided areas inside parts and dialogs such as the e4 model editor's tree and detail form, so the visible control before the sash gets 'position' pixels. CHANGES WHAT IS ON SCREEN. Address the SashForm, or one of its Sash children, by part or shell plus the path eclipse_get_widget_tree reports; with a SashForm, 'sashIndex' picks the sash (0 is between the first and second visible child), with a Sash the index is its own. It does not drag with the mouse: it sends the Sash the Selection events of a real drag, one while moving and one on release, so SashForm's own handler sets the weights, keeps each side at least its minimum size and lays out, and any other listener on the sash hears the same two events a person's drag sends. That makes the result independent of how loaded the machine is, which a synthetic mouse drag is not. The answer reports the requested and effective position, 'clamped' when SashForm kept a side at its minimum, the weights before and after, and the bounds of every child and sash relative to the SashForm, the shell's client area and the display. Workbench part stacks are not SashForms; resize those with eclipse_move_part or eclipse_set_part_state. A hidden SashForm, one with a maximized control, and a disabled sash are refused; sashes only sit between visible controls, so hidden ones are skipped when counting."; //$NON-NLS-1$
+		return "Sets a SashForm split so the visible control before the sash gets 'position' pixels. CHANGES WHAT IS ON SCREEN. 'clamped' means a minimum size applied. Workbench part stacks are not SashForms."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -40,14 +40,14 @@ public final class SetSashTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "part":       {"type":"string","description":"Part id the path is rooted in, an editor id included. Use eclipse_list_ui_targets. Several parts with one id: id@editor input path or title."},
-				    "shellTitle": {"type":"string","description":"Shell to root the path in, by title substring; omit both for the active shell."},
-				    "shell":      {"type":"string","description":"Shell independent of title: 'popup', an index from eclipse_list_ui_targets, or its bounds. Wins over shellTitle."},
-				    "path":       {"type":"string","description":"Path of the SashForm, or of one of its Sash children, from eclipse_get_widget_tree."},
-				    "position":   {"type":"integer","minimum":0,"description":"Width (side by side) or height (stacked) in pixels of the visible control before the sash."},
-				    "sashIndex":  {"type":"integer","minimum":0,"default":0,"description":"Which sash of the SashForm, counted from the first; only with a SashForm path."}
+				    "part":{"type":"string","description":"Part id the path is rooted in; id@editor input path or title if ambiguous."},
+				    "shellTitle":{"type":"string","description":"Shell title substring; omit part and shell for the active shell."},
+				    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
+				    "path":{"type":"string","description":"SashForm or Sash path from eclipse_get_widget_tree."},
+				    "position":{"type":"integer","minimum":0,"description":"Width or height in pixels of the control before the sash."},
+				    "sashIndex":{"type":"integer","minimum":0,"default":0,"description":"With a SashForm path: which sash, hidden controls skipped."}
 				  },
-				  "required": ["path", "position"],
+				  "required": ["path","position"],
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
 	}

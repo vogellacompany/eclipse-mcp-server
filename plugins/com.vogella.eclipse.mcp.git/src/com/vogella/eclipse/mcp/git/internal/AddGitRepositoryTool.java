@@ -34,7 +34,7 @@ public final class AddGitRepositoryTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Registers a git repository that is ALREADY ON DISK with EGit, which is what 'Add an existing local Git repository' in the Git Repositories view does, and optionally connects the workspace projects inside it so their decorations and Team menu work. CHANGES THE IDE CONFIGURATION, not the workspace and not the repository, and runs as a dry run unless dryRun is set to false. NOTHING IS CLONED AND NOTHING IS FETCHED: this reaches no network and creates no repository. Clone with eclipse_run_command and then register the result here, which keeps the credential handling where the user already configured it. WITHOUT THIS THE OTHER GIT TOOLS ARE HALF BLIND: eclipse_get_git_status resolves a project through EGit's own mapping, so a project whose repository the IDE has never been told about resolves to nothing, and the answer is that no repository was found rather than that it was never registered. action 'list' reports what is registered, 'remove' unregisters one WITHOUT DELETING ANYTHING ON DISK, and 'add' is the default. Registering a repository twice is reported as already registered rather than failing."; //$NON-NLS-1$
+		return "Registers, unregisters or lists git repositories in EGit; other git tools resolve projects through this registration. CHANGES THE IDE CONFIGURATION; DRY RUN unless dryRun is false. Nothing is cloned or fetched, and remove deletes nothing on disk."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -43,10 +43,10 @@ public final class AddGitRepositoryTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "action":          {"type":"string","enum":["add","remove","list"],"default":"add","description":"add registers a repository on disk, remove unregisters one, list reports what is registered."},
-				    "directory":       {"type":"string","description":"Working tree or .git directory. Required for add and remove."},
-				    "connectProjects": {"type":"boolean","default":false,"description":"Also connect the open workspace projects that live inside the repository, which is what Team > Share Project does. Only for add."},
-				    "dryRun":          {"type":"boolean","default":true,"description":"Report what would be registered without registering it."}
+				    "action":          {"type":"string","enum":["add","remove","list"],"default":"add"},
+				    "directory":       {"type":"string","description":"Working tree or .git directory; required for add and remove."},
+				    "connectProjects": {"type":"boolean","default":false,"description":"With add, also connect the open projects inside the repository (Team > Share Project)."},
+				    "dryRun":          {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -30,7 +30,7 @@ public final class RefreshTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads changes made outside the IDE into the workspace, and nothing else. Use it after switching branches, updating submodules or editing files through a shell, when you want the IDE to see the new files without also building or reading markers. Runs as a job and returns a buildId that eclipse_get_build_status reports on, so a slow refresh of a large workspace does not block the call."; //$NON-NLS-1$
+		return "Refreshes the workspace from disk after outside changes, without building. CHANGES THE WORKSPACE resource tree. Returns a buildId to poll with eclipse_get_build_status."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -39,10 +39,10 @@ public final class RefreshTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":        {"type":"string","description":"Single project to refresh. Omit both this and 'projects' to refresh the whole workspace."},
-				    "projects":       {"type":"array","items":{"type":"string"},"description":"Projects to refresh."},
-				    "wait":           {"type":"boolean","default":true,"description":"Wait for the refresh to finish before answering."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"How long to wait before returning with state 'running'. Keep this below the server's tool call timeout."}
+				    "project":        {"type":"string","description":"Single project. Omit this and projects for the whole workspace."},
+				    "projects":       {"type":"array","items":{"type":"string"}},
+				    "wait":           {"type":"boolean","default":true},
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Then answers with state running."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

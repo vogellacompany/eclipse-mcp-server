@@ -33,7 +33,7 @@ public final class RemoveProjectTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Removes projects from the workspace. MODIFIES THE WORKSPACE, and runs as a dry run unless dryRun is set to false. NOTHING ON DISK IS DELETED: only the workspace entry goes, the files stay exactly where they are, which for a workspace pointing at git working trees is the only defensible behaviour and is why deleting the content is not offered here at all. That also makes this reversible only by importing the project again, and a project without a .project file on disk, such as a pomless Tycho module imported through m2e, cannot be imported back by simple means, so removing one of those is close to permanent. Open projects that reference the ones being removed are reported and the removal is refused unless force is set, because they will lose their build path rather than gain anything. To stop a project taking part in the build without giving up the ability to bring it back, close it with eclipse_set_project_state instead; that is reversible in one call."; //$NON-NLS-1$
+		return "Removes projects from the workspace. MODIFIES THE WORKSPACE; dry run by default. Files on disk are NOT deleted, but a project without a .project file is hard to import again. Refused if open projects reference it, unless force."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -42,10 +42,10 @@ public final class RemoveProjectTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "projects":    {"type":"array","items":{"type":"string"},"description":"Project names to remove."},
-				    "namePattern": {"type":"string","description":"Glob over project names, '*' and '?' allowed, case insensitive. Used instead of or together with 'projects'."},
-				    "dryRun":      {"type":"boolean","default":true,"description":"Report what would be removed, including what would lose it, and change nothing."},
-				    "force":       {"type":"boolean","default":false,"description":"Remove even when open projects reference the project."},
+				    "projects":    {"type":"array","items":{"type":"string"}},
+				    "namePattern": {"type":"string","description":"Glob over project names, '*' and '?', case insensitive."},
+				    "dryRun":      {"type":"boolean","default":true,"description":"Report only, change nothing."},
+				    "force":       {"type":"boolean","default":false,"description":"Remove even if referenced."},
 				    "maxResults":  {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false

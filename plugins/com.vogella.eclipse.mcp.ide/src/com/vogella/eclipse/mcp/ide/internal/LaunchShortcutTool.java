@@ -54,7 +54,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Invokes a Run As or Debug As shortcut with a selection built from workspace paths or project names. RUNS PROJECT CODE when dryRun is false. This creates a custom launch configuration when no saved configuration exists, which eclipse_debug_launch cannot do. Identify one shortcut by shortcutId, label, or launchConfigurationTypeId. The answer lists the launch configurations the shortcut created and the launches it started. Stop a debug mode launch with eclipse_debug_control action terminate (see eclipse_debug_status for its session); a run mode launch has no session there, so end it from the Debug view or by closing its process. The Errors in Workspace prompt is answered with continue for the duration of the call, and the answer reports the setting that was in effect. With recreateFromProduct true and a single .product file, the PDE Eclipse Application shortcut starts from a fresh configuration: the saved ones made from that file are DELETED first (the dry run lists them under productConfigurations), since the shortcut would otherwise reuse and only partly refresh them. A shortcut can open a modal dialog, such as the save prompt or PDE's plug-in validation: one that keeps a launch from coming up is reported as dialogOpen with 'dialogs' naming its title, buttons and rows, and is answered with eclipse_dismiss_dialog."; //$NON-NLS-1$
+		return "Invokes a Run As or Debug As shortcut on workspace paths or projects, creating a launch configuration if none is saved. RUNS PROJECT CODE when dryRun is false; the default is a dry run. Pick one shortcut by shortcutId, label or launchConfigurationTypeId. With recreateFromProduct, saved configurations of the .product file are DELETED first. A blocking dialog is reported as dialogOpen with 'dialogs'. Answer it with eclipse_dismiss_dialog. Stop a debug mode launch with eclipse_debug_control action terminate."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -63,15 +63,15 @@ public final class LaunchShortcutTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "elements": {"type":"array","items":{"type":"string"},"description":"Workspace paths or project names for the shortcut selection."},
+				    "elements": {"type":"array","items":{"type":"string"},"description":"Workspace paths or project names to select."},
 				    "mode": {"type":"string","enum":["run","debug"],"default":"run"},
-				    "shortcutId": {"type":"string","description":"Exact launch shortcut id."},
-				    "label": {"type":"string","description":"Case-insensitive substring of its menu label."},
-				    "launchConfigurationTypeId": {"type":"string","description":"A launch configuration type declared by the shortcut."},
-				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":120,"default":20,"description":"Wait for the shortcut call, bounded by the server timeout."},
-				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100,"description":"Maximum ambiguous shortcuts, new configurations, launches or dialog detail lines to report."},
-				    "recreateFromProduct": {"type":"boolean","default":false,"description":"Delete the launch configurations made from the .product file in 'elements' so the Eclipse Application shortcut creates a new one."},
-				    "dryRun": {"type":"boolean","default":true,"description":"Report the shortcut and selection without invoking it."}
+				    "shortcutId": {"type":"string"},
+				    "label": {"type":"string","description":"Case-insensitive substring of the menu label."},
+				    "launchConfigurationTypeId": {"type":"string","description":"A configuration type declared by the shortcut."},
+				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":120,"default":20},
+				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100},
+				    "recreateFromProduct": {"type":"boolean","default":false,"description":"For one .product file in 'elements': delete its launch configurations and create a new one."},
+				    "dryRun": {"type":"boolean","default":true}
 				  },
 				  "required": ["elements"],
 				  "additionalProperties": false

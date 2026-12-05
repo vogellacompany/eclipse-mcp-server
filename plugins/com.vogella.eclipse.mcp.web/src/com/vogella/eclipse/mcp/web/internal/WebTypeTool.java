@@ -23,7 +23,7 @@ public final class WebTypeTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "TYPES text into a field of the web page eclipse_web_open opened: an input, a textarea or a contenteditable element, addressed by ref from eclipse_web_snapshot or by a CSS selector. Focuses it, replaces what it holds unless clear is false, and inserts the text through the browser's input pipeline, so the page's beforeinput, input and change handlers and frameworks such as React or Angular see the new value. It sends no keydown, keypress or keyup per character, so a field that masks or filters on key events (phone or card masks, autocomplete on keyup) may behave differently than for a person typing; check the answered value. For a select (a combobox in the snapshot) it picks the option whose label or value is the text and fires input and change. submit true presses Enter afterwards, which submits most forms; not after picking an option, which a person does not confirm with Enter. Then waits for the page to settle and answers the url and title, navigated, the field's value as it now stands (masked for a password) and any JavaScript dialog raised."; //$NON-NLS-1$
+		return "TYPES into an input, textarea or contenteditable of the open web page, or picks a select option by label or value; address by ref or selector. No per-key events are sent, so check the answered value. Alerts and 'Leave site?' prompts are accepted; confirms and prompts are dismissed unless acceptDialogs."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -33,12 +33,12 @@ public final class WebTypeTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				%s,
-				    "text":           {"type":"string","description":"What to type, or the label or value of the option to pick. Empty with clear true empties the field."},
-				    "force":          {"type":"boolean","default":false,"description":"Type into the field even when another element, such as a modal, covers it, which a user could not."},
-				    "clear":          {"type":"boolean","default":true,"description":"Replace the field's content. false appends to it, which number, date and similar fields refuse."},
-				    "submit":         {"type":"boolean","default":false,"description":"Press Enter after typing."},
-				    "acceptDialogs":  {"type":"boolean","default":false,"description":"Accept a confirm or prompt the submit raises instead of dismissing it."},
-				    "timeoutSeconds": {"type":"integer","default":10,"minimum":0,"maximum":120,"description":"How long to wait for the page to settle afterwards."}
+				    "text":           {"type":"string","description":"Text or option to pick."},
+				    "force":          {"type":"boolean","default":false,"description":"Type even if another element covers the field."},
+				    "clear":          {"type":"boolean","default":true,"description":"Replace the content instead of appending."},
+				    "submit":         {"type":"boolean","default":false,"description":"Press Enter afterwards."},
+				    "acceptDialogs":  {"type":"boolean","default":false,"description":"Accept confirms and prompts."},
+				    "timeoutSeconds": {"type":"integer","default":10,"minimum":0,"maximum":120,"description":"Wait for the page to settle."}
 				  },
 				  "required": ["text"],
 				  "additionalProperties": false

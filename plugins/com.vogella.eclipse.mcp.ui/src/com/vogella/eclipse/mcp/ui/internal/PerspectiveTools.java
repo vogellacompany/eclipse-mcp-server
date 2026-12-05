@@ -36,7 +36,7 @@ public final class PerspectiveTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists the perspectives this IDE registers, which of them are open in the window and which one is active, so a caller does not have to guess an id for eclipse_switch_perspective. Reads only. A perspective is what decides which views exist and where they sit, so this is also the answer to 'why is the view I opened not where I expected': the layout belongs to the active perspective and nowhere else."; //$NON-NLS-1$
+			return "Lists registered perspectives and which are open and active. Read-only."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -45,7 +45,7 @@ public final class PerspectiveTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "filter":     {"type":"string","description":"Substring of the id or the label, case insensitive."},
+					    "filter":     {"type":"string","description":"Case insensitive substring of id or label."},
 					    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":500}
 					  },
 					  "additionalProperties": false
@@ -104,7 +104,7 @@ public final class PerspectiveTools {
 
 		@Override
 		public String getDescription() {
-			return "Switches the active window to another perspective, named by id or by the label a person reads, so 'Debug' works as well as org.eclipse.debug.ui.DebugPerspective. CHANGES WHAT THE USER SEES and replaces the whole view layout, though it writes nothing to the workspace. Use it to reach the views a perspective brings with it rather than opening them one by one, and to reach the layouts that only exist per perspective. The answer reports previousPerspective, so a caller can put the IDE back. An ambiguous name is refused with the candidates rather than guessed."; //$NON-NLS-1$
+			return "Switches the active window to a perspective by id or label. CHANGES WHAT THE USER SEES. Reports previousPerspective; an ambiguous name is refused with candidates."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -114,8 +114,8 @@ public final class PerspectiveTools {
 					  "type": "object",
 					  "required": ["perspective"],
 					  "properties": {
-					    "perspective": {"type":"string","description":"Perspective id, or its label, e.g. org.eclipse.jdt.ui.JavaPerspective or Java. Use eclipse_list_perspectives."},
-					    "reset":       {"type":"boolean","default":false,"description":"Reset it to its registered layout after switching, discarding views the user moved, opened or closed in it."}
+					    "perspective": {"type":"string","description":"Perspective id or label, e.g. Java. See eclipse_list_perspectives."},
+					    "reset":       {"type":"boolean","default":false,"description":"Also reset its layout, DISCARDING the user's changes to it."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -180,7 +180,7 @@ public final class PerspectiveTools {
 
 		@Override
 		public String getDescription() {
-			return "Resets the active perspective to the layout it was registered with, without the confirmation dialog the menu entry shows. CHANGES WHAT THE USER SEES and DISCARDS the layout that perspective currently has: views opened, closed, resized, detached or moved in it go back to where the perspective factory put them. That is what makes it the undo for eclipse_show_view, eclipse_hide_view, eclipse_move_part and eclipse_set_part_state, none of which can be undone individually, and Eclipse remembers those changes across restarts. It cannot bring back a layout, so on somebody's running IDE it is worth asking first."; //$NON-NLS-1$
+			return "Resets the active perspective to its registered layout without a dialog. CHANGES WHAT THE USER SEES and DISCARDS the current layout; cannot be undone."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -189,7 +189,7 @@ public final class PerspectiveTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "confirm": {"type":"boolean","default":false,"description":"Required to be true. Resetting cannot be undone, so it does not happen by accident."}
+					    "confirm": {"type":"boolean","default":false,"description":"Must be true."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

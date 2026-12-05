@@ -31,7 +31,7 @@ public final class ReadFileTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads a workspace file by workspace path, the same path form eclipse_open takes. Read-only. This exists because a client is not always on the same machine as the IDE, and once the window is hidden there is no filesystem to fall back on; it is also the only way to look at the plugin.xml or .exsd that eclipse_list_declarations cites as evidence, in the same IDE the verdict came from rather than in your own copy of the tree. The file is read through the workspace, so it uses the encoding Eclipse has for it, which a naive read of the bytes gets wrong silently for properties files and anything not UTF-8. Binary files are reported as binary rather than returned as a mangled string. The file is read as saved: when a working copy of it has unsaved changes, for example in an open editor, the answer says unsavedInEditor and eclipse_read_working_copy returns that text instead."; //$NON-NLS-1$
+		return "Reads a saved workspace file in its Eclipse encoding. Read-only. unsavedInEditor means an editor holds different, unsaved text."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -41,11 +41,11 @@ public final class ReadFileTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["path"],
 				  "properties": {
-				    "path":     {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java"},
-				    "offset":   {"type":"integer","minimum":1,"description":"First line to return, 1 based. Omit for the start of the file."},
-				    "limit":    {"type":"integer","minimum":1,"maximum":100000,"description":"How many lines to return. Omit for the rest of the file."},
-				    "maxBytes": {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Refuse rather than return more than this."},
-				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes into the workspace first."}
+				    "path":     {"type":"string","description":"Workspace path, e.g. /app/src/com/example/Main.java"},
+				    "offset":   {"type":"integer","minimum":1,"description":"First line, 1 based."},
+				    "limit":    {"type":"integer","minimum":1,"maximum":100000,"description":"Number of lines."},
+				    "maxBytes": {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Larger content is refused."},
+				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes first."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

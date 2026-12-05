@@ -47,7 +47,7 @@ public final class ResetTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Moves the current branch to a ref, which is 'git reset'. CHANGES THE REPOSITORY, AND MODE hard DESTROYS UNCOMMITTED CHANGES TO TRACKED FILES, so it runs as a DRY RUN unless dryRun is set to false. The dry run lists what would be lost: the commits that leave the branch (still reachable through the reflog), for mixed the staged state, and for hard every uncommitted change to a tracked file. soft moves only the branch, mixed (the default) also resets the index, hard also resets the working tree. Untracked and ignored files are kept, and a hard reset that would overwrite one is refused with the paths. It goes through EGit, so the affected projects refresh as part of it, and no dialog is opened. Needs EGit installed."; //$NON-NLS-1$
+		return "Resets the current branch to a ref ('git reset') through EGit. CHANGES THE REPOSITORY, AND MODE hard DESTROYS UNCOMMITTED CHANGES TO TRACKED FILES; DRY RUN unless dryRun is false, listing what would be lost. Untracked and ignored files are kept; a hard reset that would overwrite one is refused."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -56,12 +56,12 @@ public final class ResetTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "ref":        {"type":"string","default":"HEAD","description":"Branch, tag or commit to reset to, e.g. 'HEAD', 'origin/main', 'HEAD~1' or a SHA."},
+				    "ref":        {"type":"string","default":"HEAD","description":"Branch, tag, commit or e.g. HEAD~1."},
 				    "mode":       {"type":"string","enum":["soft","mixed","hard"],"default":"mixed"},
-				    "project":    {"type":"string","description":"Project whose repository to reset, resolved the way the Git Repositories view resolves it."},
-				    "directory":  {"type":"string","description":"Working tree or .git directory, for a repository that is not in the workspace. Ignored when project is given."},
-				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":1000,"description":"How many commits and paths to list per category. The totals are always complete."},
-				    "dryRun":     {"type":"boolean","default":true,"description":"Report what would be lost and change nothing."}
+				    "project":    {"type":"string","description":"Project whose repository to use."},
+				    "directory":  {"type":"string","description":"Working tree or .git directory; ignored when project is given."},
+				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":1000,"description":"Commits and paths listed per category."},
+				    "dryRun":     {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -43,7 +43,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Removes the imports the compiler reports as unused, and nothing else. MODIFIES SOURCE FILES, and runs as a dry run unless dryRun is set to false. Different from eclipse_organize_imports, which also sorts and regroups: on a file where one import is dead that rewrites the whole import block and the diff hides the change among lines nobody meant to touch. It removes what JDT's own compiler flagged, so the project's settings decide what counts, including whether a reference from javadoc keeps an import alive; a remover that does not consult the compiler gets that wrong and leaves 'Javadoc: X cannot be resolved' behind. The markers are only as current as the last build, so it builds first unless told not to: deleting an import the compiler flagged before your last edit would remove one that is now in use."; //$NON-NLS-1$
+		return "Removes only the imports the compiler reports as unused, without reordering. MODIFIES SOURCE FILES; a dry run unless dryRun is false."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -53,9 +53,9 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "path":    {"type":"string","description":"Workspace path of one Java file."},
-				    "project": {"type":"string","description":"Every file in this project that has an unused import. Use instead of 'path'."},
+				    "project": {"type":"string","description":"All files of this project, instead of 'path'."},
 				    "dryRun":  {"type":"boolean","default":true},
-				    "build":   {"type":"boolean","default":true,"description":"Build first so the markers are current. Set false only when you know nothing has changed since the last build."},
+				    "build":   {"type":"boolean","default":true,"description":"Build first so markers are current."},
 				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000}
 				  },
 				  "additionalProperties": false

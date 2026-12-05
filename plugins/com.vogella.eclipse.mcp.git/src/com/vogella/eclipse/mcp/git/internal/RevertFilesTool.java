@@ -40,7 +40,7 @@ public final class RevertFilesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Replaces files with the content HEAD has for them, which is what 'Replace With > HEAD Revision' does. DESTROYS UNCOMMITTED WORK IN THOSE FILES, both unstaged and staged changes, so it runs as a DRY RUN unless dryRun is set to false, and the dry run reports for every path what would actually be lost. WHAT MAKES THIS DIFFERENT FROM 'git checkout HEAD -- file': a workspace file is written through the workspace with KEEP_HISTORY, so the discarded content goes into Eclipse's Local History and can be recovered from 'Compare With > Local History' afterwards, which a git checkout does not offer; the answer says per file whether that safety net applies, because it does NOT for a file outside the workspace, which is written directly. AN UNTRACKED FILE IS REFUSED BY NAME rather than deleted: it has no HEAD content, and deleting it is what a caller asking to revert would least expect. A file that is identical to HEAD with nothing staged is reported as unchanged and nothing is touched; a staged change is reset in the index to HEAD as well (unstaged in the answer), also when the file on disk already matches HEAD, and an unmerged path takes HEAD's side while the merge itself stays in progress. The affected files are refreshed, so problem markers and everything else derived from them describe the reverted content rather than the old one. Needs EGit installed."; //$NON-NLS-1$
+		return "Replaces files with their HEAD content, resetting staged changes too. DESTROYS UNCOMMITTED WORK in those files; DRY RUN unless dryRun is false. Workspace files keep the discarded content in Local History (reported per file as localHistory), files outside the workspace do not. An untracked file is REFUSED BY NAME rather than deleted."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -50,10 +50,10 @@ public final class RevertFilesTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["paths"],
 				  "properties": {
-				    "paths":     {"type":"array","items":{"type":"string"},"description":"Files to revert, as workspace paths ('/org.eclipse.team.core/src/Foo.java') or absolute filesystem paths. A directory is refused; name the files.","minItems":1},
-				    "project":   {"type":"string","description":"Project whose repository to use, resolved the way the Git Repositories view resolves it. Usually unnecessary: each path finds its own repository."},
-				    "directory": {"type":"string","description":"Working tree or .git directory, for a repository outside the workspace."},
-				    "dryRun":    {"type":"boolean","default":true,"description":"Report what would be discarded per path and change nothing."}
+				    "paths":     {"type":"array","items":{"type":"string"},"description":"Files (not directories), as workspace paths or absolute paths.","minItems":1},
+				    "project":   {"type":"string","description":"Project whose repository to use; usually unnecessary."},
+				    "directory": {"type":"string","description":"Working tree or .git directory outside the workspace."},
+				    "dryRun":    {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

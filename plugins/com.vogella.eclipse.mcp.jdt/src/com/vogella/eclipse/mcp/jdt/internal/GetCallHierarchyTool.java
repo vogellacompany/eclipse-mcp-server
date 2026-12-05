@@ -45,7 +45,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns the callers or the callees of a Java method, to the requested depth. Callers come from the JDT search engine; callees come from the resolved bindings of the method body, so an overloaded or inherited call names the exact method it binds to, which a text read of the body cannot. For dead code the useful question is not whether something is referenced but whether it is reachable from anything that is itself reachable, and a one level reference list cannot answer that. A method with callers that are themselves uncalled is still dead. A callee is the declared target of the call: an interface or abstract method is reported as such, and eclipse_find_implementations says what can run behind it. Calls into java.* and other JDK packages are left out of callees unless includeJdk is true, and jdkCallsHidden counts those call sites; a requested method whose body cannot be read, being abstract, an interface method or in a jar without source, is listed under withoutBody with the reason rather than answering an empty list, and a deeper callee in that state carries body with the reason; a callee in a jar is marked origin binary and not followed, since its body is not source; the creation of an anonymous class reads new Type() {...}; calls inside lambdas count for the enclosing method, calls inside anonymous and local classes do not."; //$NON-NLS-1$
+		return "Returns callers or callees of a Java method to a given depth, resolved by JDT. Callees name the declared target, not runtime implementations."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -55,15 +55,15 @@ public final class GetCallHierarchyTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["typeName"],
 				  "properties": {
-				    "typeName":   {"type":"string","description":"Fully qualified type declaring the method."},
-				    "memberName": {"type":"string","description":"Method name. All overloads are followed. Same argument name as eclipse_find_references, which asks the same question the other way round."},
+				    "typeName":   {"type":"string","description":"Fully qualified declaring type."},
+				    "memberName": {"type":"string","description":"Method name."},
 				    "methodName": {"type":"string","description":"Deprecated alias for memberName."},
-				    "project":    {"type":"string","description":"Project used to resolve the type and to scope the search. Defaults to the whole workspace."},
+				    "project":    {"type":"string","description":"Resolves and scopes; default workspace."},
 				    "direction":  {"type":"string","enum":["callers","callees","both"],"default":"callers"},
-				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload of memberName by its parameter types, as in eclipse_find_references. Without it all overloads are followed."},
-				    "includeJdk": {"type":"boolean","default":false,"description":"Callees only: also list calls into java.*, javax.*, jdk.*, sun.*, com.sun.* and com.oracle.*, which otherwise dominate the answer."},
-				    "depth":      {"type":"integer","default":2,"minimum":1,"maximum":5,"description":"How many levels to follow. Each level costs another search, so keep it small."},
-				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Maximum nodes in the whole answer, callers and callees together."},
+				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload; default all."},
+				    "includeJdk": {"type":"boolean","default":false,"description":"Callees only: include JDK calls."},
+				    "depth":      {"type":"integer","default":2,"minimum":1,"maximum":5},
+				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Max nodes in total."},
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false

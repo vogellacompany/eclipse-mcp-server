@@ -23,7 +23,7 @@ public final class WaitUntilQuietTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Waits until the auto-build, the manual build and the refresh jobs have finished and no other job is running, then answers what it waited for and how long each part took. Changes nothing. THIS IS THE TOOL TO CALL BEFORE TIMING ANYTHING: after a restart the workspace builds for a minute or two on its own, and a measurement taken in that window measures the build. Watching the process from outside cannot tell the quiet before the build starts from the quiet after it, which is the mistake this exists to prevent; from inside the two are different job states. waitedFor is empty when nothing was running, which is itself the answer that the IDE was already idle. WITH timeoutSeconds 1 IT IS A STATUS QUERY rather than a wait, and unlike eclipse_get_build_status it belongs to no client and therefore needs no id, which makes it the way to ask whether the workspace is building while several clients are connected. IT ANSWERS BEFORE THE SERVER'S OWN CALL TIMEOUT RUNS OUT, with state 'stillBusy' and the jobs that are still going, because a call that is abandoned mid-wait tells the caller nothing at all; ask again until the state is 'quiet', which is a loop of a few calls for the build after a restart. That intermediate answer is kept small, 'running' with the names of what is still going instead of the full jobsBefore and jobsAfter blocks. Raising the timeout in Preferences > General > MCP Server raises what one call can wait for. IT ALSO COVERS A TARGET PLATFORM RESOLVE started by eclipse_set_target_platform, which runs as an ordinary job and is named in waitedFor, so one wait can cover a build and a resolve together; eclipse_get_target_platform waits for that one on its own if the resolve is all that matters. It does NOT cover the Java index: JDT runs that in a queue of its own outside the job manager, and eclipse_search_types with a narrow pattern is what blocks until the index is ready."; //$NON-NLS-1$
+		return "Waits until builds, refreshes and other jobs, including a target platform resolve, have finished; use before timing anything. Changes nothing. State stillBusy means the call budget ran out: call again until quiet. timeoutSeconds 1 acts as a status query. Does not cover the Java index."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -32,7 +32,7 @@ public final class WaitUntilQuietTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "timeoutSeconds": {"type":"integer","default":120,"minimum":1,"maximum":900,"description":"How long to wait at most. It is capped by the server's own call timeout, which is what the answer reports as budgetSeconds; past that the answer is 'stillBusy' rather than nothing, and the wait is resumed by calling again."}
+				    "timeoutSeconds": {"type":"integer","default":120,"minimum":1,"maximum":900,"description":"Maximum wait, capped by the server call timeout (budgetSeconds)."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

@@ -96,9 +96,9 @@ public final class RunTestsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  				  "properties": {
-				    "project":        {"type":"string","description":"Project holding the tests. Optional when testClass or testClasses names a type found in one project."},
-				    "testClass":      {"type":"string","description":"Fully qualified test class. Omit to run every test in the project."},
-				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several fully qualified test classes, run one after the other; the answer lists one result per class in runs."},
+				    "project":        {"type":"string","description":"Optional if the test class is found in one project."},
+				    "testClass":      {"type":"string","description":"Fully qualified; omit to run all tests of the project."},
+				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several classes, one result each in runs."},
 				    "testMethod":     {"type":"string","description":"Single method of testClass."},
  				    "pluginTest":     {"type":"string","enum":["auto","true","false"],"default":"auto","description":"'auto' launches a platform for a plug-in project."},
 				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"full also regenerates OSGi component descriptors; costly in a large workspace."},
@@ -107,9 +107,9 @@ public final class RunTestsTool implements IMcpTool {
 				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
 				    "debug":          {"type":"boolean","default":false,"description":"Launch in the debugger."},
 				    "vmArguments":    {"type":"string","description":"VM arguments for the test JVM."},
-				    "runtimeWorkspace": {"type":"string","description":"Workspace of the launched platform, cleared on every run."},
+				    "runtimeWorkspace": {"type":"string","description":"Workspace of the launched platform, CLEARED on every run."},
 				    "maxResults":     {"type":"integer","default":50,"minimum":1,"maximum":2000,"description":"Reported cases."},
-				    "flightRecording":{"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the test JVM with Java Flight Recorder. 'profile' includes allocation and execution samples at a few percent overhead, 'default' covers GC and threads at about one percent. The file is written when the test JVM EXITS and opens in JDK Mission Control or with 'jfr print'. This is what answers why a suite is slow or where its memory goes: recording the IDE records the IDE's process, not the one the tests run in."},
+				    "flightRecording":{"type":"string","enum":["off","default","profile"],"default":"off","description":"Java Flight Recorder for the test JVM; the file is written when it exits."},
 				    "dryRun":         {"type":"boolean","default":false,"description":"Only list the test types."},
 				    "wait":           {"type":"boolean","default":true,"description":"Defaults to false for a plug-in test."},
 				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Keep below the server's call timeout."}

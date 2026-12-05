@@ -45,8 +45,7 @@ public final class LocalHistoryTools {
 
 		@Override
 		public String getDescription() {
-			return "Lists the older versions of a workspace file that Eclipse keeps in its local history, newest first, or with 'timestamp' returns the content of one of them. Read-only. Works for a file that has since been deleted, as long as its history has not expired. Use it to see what a file looked like before an edit, and eclipse_restore_local_history to bring a version back; eclipse_open_compare with 'historyTimestamp' shows a version side by side with the current file for a person." //$NON-NLS-1$
-					+ LIMITS;
+			return "Lists the local history versions of a workspace file, newest first, or returns one version by timestamp. Read-only; also works for deleted files. Only writes made through Eclipse are recorded."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -56,10 +55,10 @@ public final class LocalHistoryTools {
 					  "type": "object",
 					  "required": ["path"],
 					  "properties": {
-					    "path":       {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java"},
-					    "timestamp":  {"type":"integer","description":"Modification time of the version to return, in milliseconds, exactly as the listing reports it. Omit to list the versions."},
-					    "maxResults": {"type":"integer","minimum":1,"maximum":1000,"default":50,"description":"How many versions to list."},
-					    "maxBytes":   {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Refuse rather than return a version larger than this."}
+					    "path":       {"type":"string","description":"Workspace path, e.g. /app/src/com/example/Main.java"},
+					    "timestamp":  {"type":"integer","description":"Milliseconds as listed. Omit to list versions."},
+					    "maxResults": {"type":"integer","minimum":1,"maximum":1000,"default":50},
+					    "maxBytes":   {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Larger versions are not returned."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -141,8 +140,7 @@ public final class LocalHistoryTools {
 
 		@Override
 		public String getDescription() {
-			return "Restores a version of a workspace file from Eclipse's local history. MODIFIES THE WORKSPACE. Without 'timestamp' it restores the newest version, which undoes the last write Eclipse recorded for the file; a file that has since been deleted is recreated. The content being replaced goes into the local history itself, so a restore can be undone the same way, and calling this twice without a timestamp therefore swaps back rather than stepping further into the past: pass the timestamps from eclipse_get_local_history to go further back." //$NON-NLS-1$
-					+ LIMITS;
+			return "Restores a workspace file from local history, recreating it if deleted. MODIFIES THE WORKSPACE; the replaced content goes into history. Without timestamp restores the newest version, so repeating it swaps back. Only writes made through Eclipse are recorded."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -152,9 +150,9 @@ public final class LocalHistoryTools {
 					  "type": "object",
 					  "required": ["path"],
 					  "properties": {
-					    "path":      {"type":"string","description":"Workspace path of the file, e.g. /app/src/com/example/Main.java"},
-					    "timestamp": {"type":"integer","description":"Modification time of the version to restore, in milliseconds, as eclipse_get_local_history reports it. Omit for the newest version."},
-					    "dryRun":    {"type":"boolean","default":false,"description":"Report which version would be restored without writing it."}
+					    "path":      {"type":"string","description":"Workspace path, e.g. /app/src/com/example/Main.java"},
+					    "timestamp": {"type":"integer","description":"From eclipse_get_local_history, in milliseconds. Omit for the newest."},
+					    "dryRun":    {"type":"boolean","default":false,"description":"Report the version, write nothing."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$

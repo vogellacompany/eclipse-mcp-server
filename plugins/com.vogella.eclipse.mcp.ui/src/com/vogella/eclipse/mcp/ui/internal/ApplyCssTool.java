@@ -24,7 +24,7 @@ public final class ApplyCssTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Applies a CSS snippet to the running IDE's theme engine and re-styles every shell, the way PDE's CSS scratch pad does. CHANGES WHAT THE PERSON AT THE IDE SEES, immediately and everywhere, so a garish test colour is visible to them until it is taken back. Nothing is written to disk: the snippet lives in memory, is gone after a restart or a theme change, and 'reset' takes it back at once. Each call re-applies the current theme first, so snippets replace each other instead of piling up, and the answer says how many rules were parsed and reports the parse errors the engine raised, which is where a selector typo shows up. An IEclipsePreferences block, the way themes set JDT syntax colours, takes effect when a theme is activated, which this tool cannot do; it drives the engine's own preference styling all the same and reads every key back, since the engine leaves a value it did not set itself alone until the theme has changed this session. eclipse_set_theme activates a theme and applies such blocks outright. This is what turns a theme question into an experiment: apply a rule with an unmistakable colour, then read eclipse_inspect_widget to see whether it matched, rather than rebuilding a theme plug-in and restarting for every attempt."; //$NON-NLS-1$
+		return "Applies a CSS snippet to the running IDE and re-styles every shell. CHANGES WHAT THE PERSON AT THE IDE SEES. In memory only; each call replaces the previous snippet and 'reset' takes it back. Reports rule count and parse errors. IEclipsePreferences blocks only take full effect on theme activation. Check a match with eclipse_inspect_widget."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -33,8 +33,8 @@ public final class ApplyCssTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "css":   {"type":"string","description":"The stylesheet to apply, e.g. 'CTabFolder ToolBar {background-color: #00ff00;}'. It is appended after the theme's own sheets, so it wins ties of equal specificity."},
-				    "reset": {"type":"boolean","default":false,"description":"Take back the snippet applied earlier and leave the IDE on the unmodified theme. Give this instead of css, not with it."}
+				    "css":   {"type":"string","description":"Stylesheet, e.g. 'CTabFolder ToolBar {background-color: #00ff00;}'."},
+				    "reset": {"type":"boolean","default":false,"description":"Remove the applied snippet. Give instead of css."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

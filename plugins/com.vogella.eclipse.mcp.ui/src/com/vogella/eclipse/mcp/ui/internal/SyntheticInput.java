@@ -42,7 +42,7 @@ public final class SyntheticInput {
 		}
 	}
 
-	static final String SCHEMA = "\"delivery\": {\"type\":\"string\",\"enum\":[\"os\",\"auto\",\"synthetic\"],\"default\":\"os\",\"description\":\"os posts real events through the window system. synthetic delivers them at SWT level through traverse and notifyListeners on the target, which works while the IDE is inactive or the screen is locked (Cocoa delivers no posted event to an inactive application), but only listeners see them, not the native widget. auto tries os and falls back to synthetic when the window system refuses. The answer says which path was used under delivery and synthetic.\"}"; //$NON-NLS-1$
+	static final String SCHEMA = "\"delivery\": {\"type\":\"string\",\"enum\":[\"os\",\"auto\",\"synthetic\"],\"default\":\"os\",\"description\":\"synthetic notifies SWT listeners only, also while the IDE is inactive; auto falls back to it when os is refused.\"}"; //$NON-NLS-1$ //$NON-NLS-1$
 
 	private SyntheticInput() {
 	}

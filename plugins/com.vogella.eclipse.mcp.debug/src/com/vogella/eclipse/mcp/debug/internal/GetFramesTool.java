@@ -32,7 +32,7 @@ public final class GetFramesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reads the stack of one suspended thread (frameTotal, framesTruncated) and the variables of one frame (total, truncated): index, declaring type, method with its signature, line, source file, native flag, and for the selected frame every variable with name, declared type, value, hasChildren and the runtime type when it differs from the declared one. Read only. 'variablePath' expands one level deeper into an object or array per call, e.g. this.buffer.count; the tool never walks an object graph on its own, because a live graph is unbounded. Values are cut at maxValueLength and marked valueTruncated. Refuses with the suspended threads when several are stopped and none is named. Use eclipse_debug_evaluate to compute something instead of reading fields."; //$NON-NLS-1$
+		return "Reads a suspended thread's stack and one frame's variables; variablePath expands an object or array. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -41,12 +41,12 @@ public final class GetFramesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "sessionId":      {"type":"string","description":"The session to read. Omitted means the only live one, provided MCP started it; a session started by hand in the IDE is reached only by its id from eclipse_debug_status."},
-				    "thread":         {"type":"string","description":"Thread name, defaulting to the single suspended thread. Refused with the list when several are suspended and none is named."},
-				    "frame":          {"type":"integer","default":0,"minimum":0,"maximum":500,"description":"Stack frame index, 0 being the top."},
-				    "variablePath":   {"type":"string","description":"Dotted path from the frame's variables into the object graph, e.g. this.buffer.count. Numeric segments address array elements."},
-				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":2000,"description":"Frames reported, and variables reported for the selected frame."},
-				    "maxValueLength": {"type":"integer","default":500,"minimum":10,"maximum":100000,"description":"Cut every rendered value at this length."}
+				    "sessionId":      {"type":"string","description":"Defaults to the only live session started by MCP."},
+				    "thread":         {"type":"string","description":"Required when several threads are suspended."},
+				    "frame":          {"type":"integer","default":0,"minimum":0,"maximum":500,"description":"0 is the top."},
+				    "variablePath":   {"type":"string","description":"Dotted path, e.g. this.buffer.count; numbers index arrays."},
+				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":2000,"description":"Frames and variables reported."},
+				    "maxValueLength": {"type":"integer","default":500,"minimum":10,"maximum":100000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

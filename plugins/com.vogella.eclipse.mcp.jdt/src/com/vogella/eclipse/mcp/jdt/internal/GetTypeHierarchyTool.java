@@ -34,7 +34,7 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns the supertypes and subtypes of a Java type as known to JDT, including types from the classpath. The full lists are sorted names; superclass, interfaces and directSubtypes give the immediate neighbours, which is the shape of the tree without paying for all of it, and supertypeTotal and subtypeTotal count what maxResults cut. To find the classes that can actually run behind an interface or an abstract method, use eclipse_find_implementations."; //$NON-NLS-1$
+		return "Returns supertypes and subtypes of a Java type, including immediate neighbours."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -44,8 +44,8 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["typeName"],
 				  "properties": {
-				    "typeName":   {"type":"string","description":"Fully qualified type name, e.g. org.eclipse.jface.viewers.TreeViewer"},
-				    "project":    {"type":"string","description":"Optional project used to resolve the type and to scope the hierarchy. Defaults to the whole workspace."},
+				    "typeName":   {"type":"string","description":"Fully qualified type name."},
+				    "project":    {"type":"string","description":"Resolves and scopes; default workspace."},
 				    "direction":  {"type":"string","enum":["supertypes","subtypes","both"],"default":"both"},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },

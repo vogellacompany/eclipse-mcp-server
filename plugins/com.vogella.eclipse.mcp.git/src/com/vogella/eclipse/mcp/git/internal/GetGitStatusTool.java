@@ -31,7 +31,7 @@ public final class GetGitStatusTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports which branch and commit a repository is on, and whether its working tree is clean, listing modified, staged, missing, untracked and conflicting paths. Changes nothing. This is what a problem set or a build result has to be correlated with: comparing errors across branches without recording the commit each set belongs to is how one branch's failures get attributed to another, and doing that by hand across several switches is where the mistake happens. Needs EGit; without it the tools say so rather than guessing."; //$NON-NLS-1$
+		return "Reports a repository's branch, commit and modified, staged, missing, untracked and conflicting paths. Read-only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -40,9 +40,9 @@ public final class GetGitStatusTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "project":   {"type":"string","description":"Project whose repository to report, resolved the way the Git Repositories view resolves it."},
-				    "directory": {"type":"string","description":"Working tree or .git directory, for a repository that is not in the workspace. Ignored when project is given."},
-				    "maxFiles":  {"type":"integer","default":20,"minimum":1,"maximum":500,"description":"How many changed paths to list per category. The counts are always complete."}
+				    "project":   {"type":"string","description":"Project whose repository to use."},
+				    "directory": {"type":"string","description":"Working tree or .git directory; ignored when project is given."},
+				    "maxFiles":  {"type":"integer","default":20,"minimum":1,"maximum":500,"description":"Paths listed per category."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

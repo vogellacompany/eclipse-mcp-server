@@ -33,7 +33,7 @@ public final class GetSourceTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns the Java source and Javadoc of a type or of its members, resolved through the project classpath. Works for types in libraries too, as long as a source attachment exists, so use this instead of guessing the API of a dependency. For a large type, read eclipse_get_outline first and fetch only the members you need with memberName and paramTypes. Each element reports line and endLine."; //$NON-NLS-1$
+		return "Returns source and Javadoc of a Java type or members, including libraries with attached source."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -43,11 +43,11 @@ public final class GetSourceTool implements IMcpTool {
 				  "type": "object",
 				  "required": ["typeName"],
 				  "properties": {
-				    "typeName":   {"type":"string","description":"Fully qualified type name, e.g. org.eclipse.jface.viewers.TreeViewer; a member type is Outer.Inner or Outer$Inner."},
-				    "memberName": {"type":"string","description":"Optional method, field or member type name. Omit to get the source of the whole type. All overloads of a method name are returned unless paramTypes is given."},
-				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Optional with memberName: the parameter types of the one overload to return, e.g. [String, int], [] for none. Matched by simple name with generics erased, so Map.Entry, Map$Entry and Entry are the same, and a qualified name such as java.sql.Date must match the package too; a type variable is matched by its name, e.g. T. When none or several match, the error lists the overloads."},
-				    "project":    {"type":"string","description":"Optional project used to resolve the type. Defaults to the whole workspace."},
-				    "maxLength":  {"type":"integer","default":40000,"minimum":100,"maximum":200000,"description":"Maximum number of characters per returned element."}
+				    "typeName":   {"type":"string","description":"Fully qualified; member type as Outer.Inner or Outer$Inner."},
+				    "memberName": {"type":"string","description":"Method, field or member type; omit for the whole type."},
+				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload, e.g. [String, int]; [] for none."},
+				    "project":    {"type":"string"},
+				    "maxLength":  {"type":"integer","default":40000,"minimum":100,"maximum":200000,"description":"Max characters per element."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

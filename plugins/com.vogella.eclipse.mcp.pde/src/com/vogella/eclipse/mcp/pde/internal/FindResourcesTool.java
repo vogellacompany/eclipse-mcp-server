@@ -55,7 +55,7 @@ public final class FindResourcesTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Finds files by NAME across three places that no other tool here covers together: the workspace, the bundles of the active target platform, and the bundles of the running installation. Changes nothing unless copyTo is given, which WRITES FILES into that directory and overwrites files of the same name. eclipse_search_text searches the CONTENT of workspace files, so an icon inside a jarred bundle is invisible to it, and that is the gap this closes: 'does an SVG of this name already exist anywhere in Eclipse' is answerable only by looking inside jars. Each hit says which of the three it came from, the bundle and version that holds it, the path inside that bundle, and a location the bytes can be read from; copyTo extracts the hits to a directory, which is what makes a found icon usable rather than only known about. FOR AN INVENTORY, ask several names at once with namePatterns and cut the answer down with compact or countOnly, rather than one call per name; and use scope 'installation', because 'all' returns the same picture three or four times over when the repositories are also in the workspace. A NAME MATCH IS NOT A MATCH IN MEANING: an icon called remove upstream may be a red cross where yours is a minus, so look at what you found before replacing anything with it."; //$NON-NLS-1$
+		return "Finds files by name in the workspace, target platform bundles and installation bundles, jars included. Read-only unless copyTo is given, which WRITES FILES there, overwriting same names."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -64,17 +64,17 @@ public final class FindResourcesTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "namePattern":  {"type":"string","description":"Glob over the FILE NAME only, not the path: '*question*', 'refresh.svg', 'overlay-*'. Case insensitive."},
-				    "namePatterns": {"type":"array","items":{"type":"string"},"description":"Several such globs in one call, which is the cheap way to ask 'which of these 180 names exist'. Each hit says which pattern matched, and the answer counts them separately."},
-				    "extensions":   {"type":"array","items":{"type":"string"},"description":"Only these file extensions, without the dot, e.g. ['svg','png','gif']."},
-				    "scope":        {"type":"string","enum":["workspace","target","installation","all"],"default":"all","description":"Where to look. 'target' needs an active target platform, 'installation' looks inside the bundles this IDE is running, jars included, and is the one to use for an inventory."},
-				    "bundleFilter": {"type":"string","description":"Only bundles whose symbolic name contains this text. Narrows a search over a few thousand icons to one component."},
-				    "compact":      {"type":"boolean","default":false,"description":"Report only the bundle and the path per hit, about a fifth of the bytes. Enough to see what exists; ask again without it for the one hit you then care about."},
-				    "countOnly":    {"type":"boolean","default":false,"description":"Report only how many hits each pattern has, no hits at all. The cheapest answer to 'does a file of this name exist'."},
-				    "copyTo":       {"type":"string","description":"Absolute directory to copy each hit into. The bundle and the whole path inside it make up the file name, so four files called help.svg in one bundle arrive as four files. This is how the bytes leave a jar; without it the hit is only a location."},
-				    "dedupe":       {"type":"boolean","default":false,"description":"Report each distinct FILE CONTENT once. The same icon commonly exists four times over, in a repository clone, in the aggregator, as a workspace project and in the installation, so a plain search returns dozens of hits for a handful of pictures. Every hit carries a contentHash either way, so a caller can group them without this."},
-				    "includeDerived":{"type":"boolean","default":false,"description":"Also search build output: bin and target folders and anything the workspace marks as derived. Off by default, because that is a second copy of every icon."},
-				    "maxResults":   {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"An SDK holds thousands of icons, so this is a small number on purpose; narrow the pattern rather than raising it."}
+				    "namePattern":  {"type":"string","description":"Glob over the file name, case insensitive."},
+				    "namePatterns": {"type":"array","items":{"type":"string"},"description":"Several globs in one call."},
+				    "extensions":   {"type":"array","items":{"type":"string"},"description":"Without dot, e.g. ['svg']."},
+				    "scope":        {"type":"string","enum":["workspace","target","installation","all"],"default":"all","description":"'installation' avoids duplicate copies in inventories."},
+				    "bundleFilter": {"type":"string","description":"Bundle symbolic name substring."},
+				    "compact":      {"type":"boolean","default":false,"description":"Only bundle and path per hit."},
+				    "countOnly":    {"type":"boolean","default":false,"description":"Only counts per pattern."},
+				    "copyTo":       {"type":"string","description":"Absolute directory to extract hits into."},
+				    "dedupe":       {"type":"boolean","default":false,"description":"Report each distinct file content once."},
+				    "includeDerived":{"type":"boolean","default":false,"description":"Also search build output and derived files."},
+				    "maxResults":   {"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

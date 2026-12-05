@@ -42,7 +42,7 @@ public final class ApplyQuickFixTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Applies one JDT quick fix to a compiler problem, as listed by eclipse_get_quick_fixes. MODIFIES SOURCE FILES, and possibly other files or project settings the fix touches, and runs as a dry run unless dryRun is set to false, reporting each file and text edit the fix makes. Name the problem by its problemId and its offset (or its line, when only one problem with that id is on it), adding its message when several problems with that id share the offset, such as two unhandled exceptions of one call, and the fix by its label exactly as listed; the fixes are computed again from the file's current content, so an unknown label is refused with the ones now offered. A fix that would ask for a name or a choice in the editor applies JDT's first suggestion, so organize imports picks the first candidate for an ambiguous name, which may differ from what the editor would pick."; //$NON-NLS-1$
+		return "Applies one JDT quick fix as listed by eclipse_get_quick_fixes. MODIFIES SOURCE FILES, possibly other files or project settings; a dry run unless dryRun is false. Choices the editor would ask for take JDT's first suggestion."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -53,13 +53,13 @@ public final class ApplyQuickFixTool implements IMcpTool {
 				  "required": ["path", "problemId", "fix"],
 				  "properties": {
 				    "path":      {"type":"string","description":"Workspace path of the Java file."},
-				    "problemId": {"type":"integer","description":"The problem's problemId from eclipse_get_quick_fixes."},
-				    "offset":    {"type":"integer","minimum":0,"description":"The problem's offset from eclipse_get_quick_fixes."},
-				    "line":      {"type":"integer","minimum":1,"description":"The problem's 1-based line, instead of 'offset'; one of the two is required, and both must match when both are given."},
-				    "message":   {"type":"string","description":"The problem's message exactly as listed, needed only when several problems share the id and offset, such as one per unhandled exception of a call."},
-				    "fix":       {"type":"string","description":"The fix's label exactly as eclipse_get_quick_fixes lists it."},
+				    "problemId": {"type":"integer","description":"As listed."},
+				    "offset":    {"type":"integer","minimum":0,"description":"As listed."},
+				    "line":      {"type":"integer","minimum":1,"description":"Instead of offset; one of the two is required."},
+				    "message":   {"type":"string","description":"Exact message, if several problems share id and offset."},
+				    "fix":       {"type":"string","description":"Exact fix label."},
 				    "dryRun":    {"type":"boolean","default":true},
-				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Most remaining errors to list after a real apply; a dry run lists none."}
+				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Max remaining errors listed after applying."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

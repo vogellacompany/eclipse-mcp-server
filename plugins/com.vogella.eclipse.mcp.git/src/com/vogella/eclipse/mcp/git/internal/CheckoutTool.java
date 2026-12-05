@@ -30,7 +30,7 @@ public final class CheckoutTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Switches a repository to another branch, tag or commit. CHANGES THE WORKING TREE, and runs as a dry run unless dryRun is set to false. It goes through EGit rather than running git, which is the whole point: a checkout run outside the IDE leaves the workspace believing the old files are still there, so everything derived from them, problem markers above all, is stale until something refreshes, and a build that silently built nothing then reports 'no new errors' as if that meant something. EGit runs the switch as a workspace operation, so the affected projects refresh as part of it and that window never opens. It also refuses a switch that would conflict, instead of leaving a half completed one behind. Needs EGit installed."; //$NON-NLS-1$
+		return "Switches a repository to a branch, tag or commit through EGit, refreshing the projects; a conflicting switch is refused. CHANGES THE WORKING TREE; DRY RUN unless dryRun is false."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -39,10 +39,10 @@ public final class CheckoutTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "target":    {"type":"string","description":"Branch, tag or commit to switch to, e.g. 'master', 'refs/heads/master' or a SHA."},
-				    "project":   {"type":"string","description":"Project whose repository to switch, resolved the way the Git Repositories view resolves it."},
-				    "directory": {"type":"string","description":"Working tree or .git directory, for a repository that is not in the workspace. Ignored when project is given."},
-				    "dryRun":    {"type":"boolean","default":true,"description":"Report the current and target state without switching. On by default, because a checkout replaces files in the working tree."}
+				    "target":    {"type":"string","description":"Branch, tag or commit."},
+				    "project":   {"type":"string","description":"Project whose repository to use."},
+				    "directory": {"type":"string","description":"Working tree or .git directory; ignored when project is given."},
+				    "dryRun":    {"type":"boolean","default":true}
 				  },
 				  "required": ["target"],
 				  "additionalProperties": false

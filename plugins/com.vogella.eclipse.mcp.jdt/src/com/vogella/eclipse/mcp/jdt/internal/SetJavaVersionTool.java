@@ -37,7 +37,7 @@ public final class SetJavaVersionTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Sets the Java version to compile for, and optionally the JDK behind it. MODIFIES THE IDE CONFIGURATION, and runs as a dry run unless dryRun is set to false. Two different things are set here and mixing them up is the usual mistake. compliance is what the code is compiled AS, source, target and compliance together through JavaCore, which is what a migration to a newer release changes. defaultVm is which installed JDK the workspace uses where a project's JRE container names no execution environment, and that one is shared: every such project follows it at once. The JDK is checked before it is chosen, because a JDK can be present and still unable to compile: one whose lib/ct.sym is missing fails every project bound to it with a message about ct.sym that names neither a project nor a version. NOTE THAT A TARGET PLATFORM OVERWRITES defaultVm: activating a target definition that names a JRE replaces it, so setting this and then activating such a target puts the target's choice back."; //$NON-NLS-1$
+		return "Sets compiler compliance and optionally the workspace default JDK. MODIFIES THE IDE CONFIGURATION; a dry run unless dryRun is false. Activating a target platform that names a JRE overwrites defaultVm."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -48,11 +48,11 @@ public final class SetJavaVersionTool implements IMcpTool {
 				  "required": ["version"],
 				  "properties": {
 				    "version":   {"type":"string","description":"Java version, such as 25, 21 or 1.8."},
-				    "project":   {"type":"string","description":"Project whose compliance to set. Omit to set the workspace default compliance, which every project without its own settings follows."},
-				    "compliance":{"type":"boolean","default":true,"description":"Set source, target and compliance together, the way the compiler preference page does. This is the migration setting."},
-				    "release":   {"type":"boolean","description":"Set the compiler's 'release' option, which makes the compile refuse API newer than the target version instead of only warning. Left alone when omitted."},
-				    "defaultVm": {"type":"boolean","default":false,"description":"Also point the WORKSPACE default VM at an installed JDK of this version. Shared by every project whose JRE container names no execution environment, so this changes them all."},
-				    "dryRun":    {"type":"boolean","default":true,"description":"Report what would change, including which JDK would be chosen and whether it can compile, and change nothing."}
+				    "project":   {"type":"string","description":"Omit to set the workspace default compliance."},
+				    "compliance":{"type":"boolean","default":true,"description":"Set source, target and compliance together."},
+				    "release":   {"type":"boolean","description":"The compiler's 'release' option; unchanged when omitted."},
+				    "defaultVm": {"type":"boolean","default":false,"description":"Also change the WORKSPACE default VM, affecting all projects without a specific JRE."},
+				    "dryRun":    {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
