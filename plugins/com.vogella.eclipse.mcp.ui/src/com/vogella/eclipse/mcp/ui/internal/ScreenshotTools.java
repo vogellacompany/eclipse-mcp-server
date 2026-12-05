@@ -253,7 +253,7 @@ public final class ScreenshotTools {
 
 		@Override
 		public String getDescription() {
-			return "Captures the IDE as a PNG and writes it to a file, returning the path. Targets are a workbench part by id, a shell by title, one widget by path, a region of the screen, or the whole display; passing part, shellTitle, path or region selects the target on its own. A region or a widget is written at native resolution unless maxWidth is given. On Windows includePopups adds the native popups that have no shell and open at the target, such as a DateTime calendar or a Combo list, and a read of the screen reports under otherWindows any window of another program on top of the area: samplesTested points of a grid are tested, and windows lists each window found with its title, className and how many samples it holds. A region or display capture with includePopups answers includePopupsNote instead, since the screen read holds the popups already; a popup grown capture read from a stale or occluded screen says so in popupsNote; a region that comes back as one colour says in uniformNote that this can also be a read that returned nothing; a display capture over monitors of different zooms says so in mixedZoomNote. Omitting both shellTitle and part captures the active workbench window's shell, which is also what a target of shell without a title does; the display target must be asked for explicitly. The answer reports which method worked: rootCapture reads the real screen pixels, and rootReader says whether through GDK's pixbuf read or the copyArea fallback, also when that read came back blank and widgetPrint took over, with pixbufFailure saying why the pixbuf read was not used, widgetPrint paints the widget hierarchy instead, which is the fallback on a compositing window manager where reading the X11 root yields nothing, and also what is used inside a batch of tools run in one UI turn, where no paint has happened yet and the screen would show what was there before. ROOT CAPTURE READS WHATEVER IS IN FRONT: on a desktop this IDE shares with a person, a window over the shell is photographed instead of the shell, and it is not a failure any other field can show, since a window sitting still is settled and the right size. So a part or shell capture falls back to widgetPrint when this IDE is not the foreground application, and every answer carries 'foreground'; a display capture cannot fall back and says so in foregroundNote. Assert on 'foreground' rather than on eclipse_set_ide_visibility having been called, because that asks the window system for focus and the window system can refuse. A capture taken inside such a batch reports sameTurnCapture. A shell capture is sized to the shell's client area and composes every visible child of the shell into one image, so the trim bars are in it; the window decorations, meaning the title bar and the frame, are drawn by the window manager and are present only when rootCapture succeeded. requestedArea names the bounds of what was asked for, and when the capture covers less than that, requestedAreaNote says what was excluded and why. For method widgetPrint the areas between parts that no print paints are replaced with the widget background colour before the image is written, and the answer counts them in unpaintedPixels, so a whole shell capture does not arrive outlined in filler colour. coverage says in words how much of the requested area the print actually covered, and says outright when a capture holds too much filler to be evidence about the UI, rather than leaving that judgement to be computed from the fraction. On a HiDPI or scaled display both methods capture the pixels the screen really holds rather than the points a widget is measured in, so a 200% display yields an image twice the widget's size in each direction; zoom is that ratio, read off the pixels that came back, deviceZoom is what the display paints at, and belowDeviceZoom says so when the two differ, which is the one thing a softer-than-expected picture cannot tell you by itself. Use it for UI work such as layout, theming and dialog rendering; for anything textual the other tools answer better and shorter. A part that is not visible is refused rather than captured blank, unless activate is set. capturedArea is the pixels returned, areaInPoints is the widget's own size, and zoom is the percentage between them. Set includeToolbar to capture a part together with its surrounding stack, its tabs, view toolbar, view menu and min and max buttons included. Set method to print to always paint the widgets and never read the screen, or to window to have the window system capture the shell's own window instead (method osWindow in the answer), which is what was composited regardless of how the SWT implementation prints."; //$NON-NLS-1$
+			return "Captures the IDE as a PNG and writes it to a file, returning the path. Targets are a workbench part by id, a shell by title, one widget by path, a region of the screen, or the whole display; passing part, shellTitle, path or region selects the target on its own. A region or a widget is written at native resolution unless maxWidth is given. On Windows includePopups adds the native popups that have no shell and open at the target, such as a DateTime calendar or a Combo list, and a read of the screen reports under otherWindows any window of another program on top of the area: samplesTested points of a grid are tested, and windows lists each window found with its title, className and how many samples it holds. A region or display capture with includePopups answers includePopupsNote instead, since the screen read holds the popups already; a popup grown capture read from a stale or occluded screen says so in popupsNote; a region that comes back as one colour says in uniformNote that this can also be a read that returned nothing; a display capture over monitors of different zooms says so in mixedZoomNote. Omitting both shellTitle and part captures the active workbench window's shell, which is also what a target of shell without a title does; the display target must be asked for explicitly. The answer reports which method worked: rootCapture reads the real screen pixels, and rootReader says whether through GDK's pixbuf read or the copyArea fallback, also when that read came back blank and widgetPrint took over, with pixbufFailure saying why the pixbuf read was not used, widgetPrint paints the widget hierarchy instead, which is the fallback on a compositing window manager where reading the X11 root yields nothing, and also what is used inside a batch of tools run in one UI turn, where no paint has happened yet and the screen would show what was there before. ROOT CAPTURE READS WHATEVER IS IN FRONT: on a desktop this IDE shares with a person, a window over the shell is photographed instead of the shell, and it is not a failure any other field can show, since a window sitting still is settled and the right size. So a part or shell capture falls back to widgetPrint when this IDE is not the foreground application, and every answer carries 'foreground'; a display capture is read from the screen anyway and says so in foregroundNote, and where that read comes back as one colour, as under a Wayland compositor, it is composed from this IDE's own visible windows instead (method composedShells, composedNote). Assert on 'foreground' rather than on eclipse_set_ide_visibility having been called, because that asks the window system for focus and the window system can refuse. A capture taken inside such a batch reports sameTurnCapture. A shell capture is sized to the shell's client area and composes every visible child of the shell into one image, so the trim bars are in it; the window decorations, meaning the title bar and the frame, are drawn by the window manager and are present only when rootCapture succeeded. requestedArea names the bounds of what was asked for, and when the capture covers less than that, requestedAreaNote says what was excluded and why. For method widgetPrint the areas between parts that no print paints are replaced with the widget background colour before the image is written, and the answer counts them in unpaintedPixels, so a whole shell capture does not arrive outlined in filler colour. coverage says in words how much of the requested area the print actually covered, and says outright when a capture holds too much filler to be evidence about the UI, rather than leaving that judgement to be computed from the fraction. On a HiDPI or scaled display both methods capture the pixels the screen really holds rather than the points a widget is measured in, so a 200% display yields an image twice the widget's size in each direction; zoom is that ratio, read off the pixels that came back, deviceZoom is what the display paints at, and belowDeviceZoom says so when the two differ, which is the one thing a softer-than-expected picture cannot tell you by itself. Use it for UI work such as layout, theming and dialog rendering; for anything textual the other tools answer better and shorter. A part that is not visible is refused rather than captured blank, unless activate is set. capturedArea is the pixels returned, areaInPoints is the widget's own size, and zoom is the percentage between them. Set includeToolbar to capture a part together with its surrounding stack, its tabs, view toolbar, view menu and min and max buttons included. Set method to print to always paint the widgets and never read the screen, or to window to have the window system capture the shell's own window instead (method osWindow in the answer), which is what was composited regardless of how the SWT implementation prints."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -518,7 +518,7 @@ public final class ScreenshotTools {
 			}
 			// SWT blinks the caret itself, so gtk-cursor-blink=false does not reach it and captures differ by the caret;
 			// taken out for the duration and restored in the finally below
-			List<SuppressedCaret> carets = suppressCaret ? suppressCarets(printable) : List.of();
+			List<SuppressedCaret> carets = new ArrayList<>(suppressCaret ? suppressCarets(printable) : List.of());
 			try {
 			// the screen holds device pixels, and a destination sized in points takes
 			// them downsampled with nothing in the answer to say so
@@ -577,6 +577,21 @@ public final class ScreenshotTools {
 						rootReader = "copyArea"; //$NON-NLS-1$
 					}
 				}
+				DisplayComposition.Result composition = "display".equals(target) && isBlank(rootData) //$NON-NLS-1$
+						? DisplayComposition.paint(display, area, shell -> {
+							if (suppressCaret) {
+								carets.addAll(suppressCarets(shell));
+							}
+						})
+						: null;
+				if (composition != null) {
+					if (image != null) {
+						image.dispose();
+					}
+					image = composition.image();
+					zoom = composition.zoom();
+					method = DisplayComposition.METHOD;
+				}
 				boolean useWidgetPrint = windowData == null && (screenUnreliable || isBlank(rootData));
 				if (useWidgetPrint && printable instanceof Shell shell
 						&& shell.getChildren().length > 0) {
@@ -624,7 +639,9 @@ public final class ScreenshotTools {
 					// a print is not bound by the native window, so the cut at its edge no longer applies
 					windowEdge = null;
 				}
-				ImageData data = "widgetPrint".equals(method) ? DeviceScale.paintedData(image, zoom) : rootData; //$NON-NLS-1$
+				ImageData data = "widgetPrint".equals(method) || composition != null //$NON-NLS-1$
+						? DeviceScale.paintedData(image, zoom)
+						: rootData;
 				// a region can be one flat colour on any display
 				boolean uniformRegion = region != null && isBlank(data);
 				if (isBlank(data) && !uniformRegion) {
@@ -703,15 +720,19 @@ public final class ScreenshotTools {
 									.formatted(Integer.valueOf(zoom), Integer.valueOf(captured)));
 				}
 				// always reported, so a caller reading only 'method' can tell the IDE from whatever was on top
-				if (printOnly && printable == null) {
+				if (composition != null) {
+					written.put("composedNote", DisplayComposition.NOTE) //$NON-NLS-1$
+							.put("composedWindows", composition.windows()); //$NON-NLS-1$
+				}
+				if (printOnly && printable == null && composition == null) {
 					written.put("printUnavailable", "An area of the screen has no widget hierarchy to paint, so it was read from the screen; capture a shell or a part to paint it."); //$NON-NLS-1$ //$NON-NLS-2$
 				}
-				if (!foreground && !"osWindow".equals(method) && !printOnly) { //$NON-NLS-1$
+				if (!foreground && !"osWindow".equals(method) && !printOnly && composition == null) { //$NON-NLS-1$
 					written.put("foregroundNote", "rootCapture".equals(method) //$NON-NLS-1$ //$NON-NLS-2$
 							? "THIS IDE IS NOT THE FOREGROUND APPLICATION AND AN AREA OF THE SCREEN CANNOT BE PAINTED WIDGET BY WIDGET, so this image is of the screen as it is, including any window in front of the IDE. Nothing else in this answer can tell you that: a window sitting still is settled and the right size. Capture a shell or a part instead, which is painted directly and cannot be occluded, or bring the IDE forward first and check 'foreground' here rather than trusting eclipse_set_ide_visibility, which asks the window system for focus and can be refused." //$NON-NLS-1$
 							: "This IDE is not the foreground application, so reading the screen would have photographed whatever is in front of it. The widget was painted directly instead, so the image is of the right thing; expect the GTK gaps of widgetPrint rather than the fidelity of a screen read."); //$NON-NLS-1$
 				}
-				if (sameTurn) {
+				if (sameTurn && composition == null) {
 					written.put("sameTurnCapture", Boolean.TRUE); //$NON-NLS-1$
 					written.put("sameTurnNote", screenUnreliable //$NON-NLS-1$
 							? "This capture ran inside one turn of the UI thread, as when a batch of tools runs in one UI turn. No paint has been dispatched since this batch started, so the screen does not show what the widgets hold and reading it would have photographed whatever was underneath. The widget was painted directly instead, so the image is of the right thing; expect the GTK gaps of widgetPrint rather than the fidelity of a screen read."
@@ -860,7 +881,7 @@ public final class ScreenshotTools {
 		public static String uniformScreenFailure(boolean grewOverPopups, String windowFailure, String pixbufFailure) {
 			String text = grewOverPopups
 					? "The capture came back uniform from the screen, and the widgets were not painted instead because includePopups grew the area over a native popup, which only the screen shows. Capture without includePopups to have the widgets painted." //$NON-NLS-1$
-					: "The capture came back uniform, so this display cannot be captured through the X11 root drawable. A compositing window manager redirects window contents into an offscreen pixmap, so reading the root yields nothing. There is no fallback for an area of the screen; capture a part, a shell or a widget instead, which can be painted directly."; //$NON-NLS-1$
+					: "The capture came back uniform, so this display cannot be captured through the X11 root drawable. A compositing window manager redirects window contents into an offscreen pixmap, so reading the root yields nothing. This IDE had no visible window to paint instead; capture a part, a shell or a widget instead, which can be painted directly."; //$NON-NLS-1$
 			return text + otherReads(windowFailure, pixbufFailure);
 		}
 
