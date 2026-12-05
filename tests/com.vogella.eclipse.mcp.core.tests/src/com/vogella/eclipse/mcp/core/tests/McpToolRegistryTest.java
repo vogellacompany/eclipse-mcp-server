@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -12,6 +13,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.McpSkill;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.server.internal.ToolReferences;
 
@@ -61,5 +63,18 @@ class McpToolRegistryTest {
 				.toList();
 		Set<String> missing = ToolReferences.missing(tools.stream().map(IMcpTool::getName).toList(), texts);
 		assertTrue(missing.isEmpty(), "Tools named in descriptions but not installed: " + missing);
+	}
+
+	@Test
+	void everyToolASkillNamesIsInstalled() {
+		// the server drops a skill that names a tool it does not publish
+		List<McpSkill> skills = McpSkill.read();
+		assertTrue(skills.stream().anyMatch(skill -> "eclipse-web-testing".equals(skill.directoryName())),
+				"The web testing skill is missing");
+		List<String> texts = skills.stream().flatMap(skill -> skill.files().values().stream())
+				.map(bytes -> new String(bytes, StandardCharsets.UTF_8)).toList();
+		Set<String> missing = ToolReferences.missing(
+				McpToolRegistry.getInstance().getTools().stream().map(IMcpTool::getName).toList(), texts);
+		assertTrue(missing.isEmpty(), "Tools named in skills but not installed: " + missing);
 	}
 }
