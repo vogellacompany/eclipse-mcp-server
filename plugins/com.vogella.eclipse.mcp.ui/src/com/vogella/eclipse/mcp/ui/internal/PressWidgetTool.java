@@ -41,7 +41,7 @@ public final class PressWidgetTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Presses a Button, a ToolItem or a column header of a Tree or Table, or selects a row of a Tree or Table, addressed by part or shell plus the path eclipse_get_widget_tree reports (a ToolItem or column as an item path such as 0/i2, listed with includeItems; a row as an r path such as 0/r25, listed with includeRows); pass label to have a stale path refused rather than pressing whatever now sits there. CHANGES WHAT THE IDE DOES, which is whatever the button's listeners do: Apply applies, OK closes a dialog. It sends the Selection event to the widget's own listeners rather than going through the window system, so it works without OS focus, on native Wayland, under a compositing desktop and inside modal dialogs, where eclipse_click refuses (on GNOME's native Wayland it moves the user's real pointer instead) and eclipse_press_key refuses; it therefore tests the button's behaviour, not the platform's mouse handling. Pass focus true to give the keyboard focus to the pressed Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header first, for handlers that act on the focus control; the answer reports focusControlBefore, focusControlAfter, focused and shellActive. A push button is pressed. A check box or toggle flips its state first, or takes 'selected' when given. A radio button is selected and, as SWT does for a click, the other radio buttons of its group are deselected and told so; a ToolItem radio group is its run of adjacent radio items. A ROW is selected the way a click selects it: its parents are expanded, it is scrolled into view, the selection of its Tree or Table is set to it and Selection is sent to that widget with the row as event item, which reaches views that have no ISelectionProvider and rows scrolled out of sight where eclipse_click misses; defaultSelection also sends DefaultSelection, what a double click or Enter sends, which usually opens the row. The answer for a row reports selectedItem and selectionHoldsItem. A COLUMN header is pressed by sending Selection to the column, as a click on it does, which is what sorts a JFace viewer; the answer reports sortColumn (its text or null) and sortDirection (up, down or none) of the Tree or Table before and after. A disabled, invisible or separator widget, or a row or column of a disabled or invisible Tree or Table, is refused. The answer reports the selection before and after, how many Selection listeners the widget had, and whether the press disposed the widget or closed its shell (widgetDisposed, shellClosed). A listener that opens a modal dialog keeps the press from returning; the call then answers timedOut, the press is not withdrawn, and the dialog can be handled with eclipse_list_ui_targets and eclipse_dismiss_dialog. A dialog button addressed by its label is also reachable through eclipse_dismiss_dialog."; //$NON-NLS-1$
+		return "Presses a Button, a ToolItem or a column header of a Tree or Table, or selects a row of a Tree or Table, addressed by part or shell plus the path eclipse_get_widget_tree reports (a ToolItem or column as an item path such as 0/i2, listed with includeItems; a row as an r path such as 0/r25, listed with includeRows); pass label to have a stale path refused rather than pressing whatever now sits there. CHANGES WHAT THE IDE DOES, which is whatever the button's listeners do: Apply applies, OK closes a dialog. It sends the Selection event to the widget's own listeners rather than going through the window system, so it works without OS focus, on native Wayland, under a compositing desktop and inside modal dialogs, where eclipse_click refuses (on GNOME's native Wayland it moves the user's real pointer instead) and eclipse_press_key refuses; it therefore tests the button's behaviour, not the platform's mouse handling. Pass focus true to give the keyboard focus to the pressed Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header first, for handlers that act on the focus control; the answer reports focusControlBefore, focusControlAfter, focused and shellActive. A push button is pressed. A check box or toggle flips its state first, or takes 'selected' when given. A radio button is selected and, as SWT does for a click, the other radio buttons of its group are deselected and told so; a ToolItem radio group is its run of adjacent radio items. A ROW is selected the way a click selects it: its parents are expanded, it is scrolled into view, the selection of its Tree or Table is set to it and Selection is sent to that widget with the row as event item, which reaches views that have no ISelectionProvider and rows scrolled out of sight where eclipse_click misses; defaultSelection also sends DefaultSelection, what a double click or Enter sends, which usually opens the row. The answer for a row reports selectedItem and selectionHoldsItem. A COLUMN header is pressed by sending Selection to the column, as a click on it does, which is what sorts a JFace viewer; the answer reports sortColumn (its text or null) and sortDirection (up, down or none) of the Tree or Table before and after. A disabled, invisible or separator widget, or a row or column of a disabled or invisible Tree or Table, is refused. The answer reports the selection before and after, how many Selection listeners the widget had, and whether the press disposed the widget or closed its shell (widgetDisposed, shellClosed). A listener that opens a dialog and waits in it is answered at once with dialogOpen and its title; answer it with eclipse_dismiss_dialog. A dialog button addressed by its label is also reachable through eclipse_dismiss_dialog."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -58,7 +58,7 @@ public final class PressWidgetTool implements IMcpTool {
 				    "defaultSelection": {"type":"boolean","default":false,"description":"Row only: also send DefaultSelection after Selection, as a double click or Enter does."},
 				    "selected":       {"type":"boolean","description":"Check box, toggle or check ToolItem only: the state to set instead of flipping it. Not accepted for a radio button, which a press always selects."},
 				    "focus":          {"type":"boolean","default":false,"description":"Call forceFocus on the Button, the ToolBar of a ToolItem or the Tree or Table of a row or column header before pressing, after the refusal checks."},
-				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":25,"default":10,"description":"How long to wait for the listeners, which do not return while one shows a modal dialog."}
+				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":25,"default":10,"description":"How long to wait for the listeners."}
 				  },
 				  "required": ["path"],
 				  "additionalProperties": false
@@ -84,7 +84,11 @@ public final class PressWidgetTool implements IMcpTool {
 		int timeout = args.getInt("timeoutSeconds", 10, 1, 25); //$NON-NLS-1$
 		Request request = new Request(args.getString("part"), Shells.spec(args), path, args.getString("label"), //$NON-NLS-1$
 				selected, args.getBoolean("defaultSelection", false), args.getBoolean("focus", false)); //$NON-NLS-1$ //$NON-NLS-2$
-		UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> press(request));
+		DialogWatch watch = new DialogWatch();
+		UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> {
+			watch.mark(Workbenches.display());
+			return press(request);
+		}, watch, dialog -> dialogOpen(path, dialog));
 		if (outcome.error() != null) {
 			return McpToolResult.error(outcome.error());
 		}
@@ -92,10 +96,22 @@ public final class PressWidgetTool implements IMcpTool {
 			// the request is not withdrawn, so a press still queued behind a busy UI thread happens later
 			return McpToolResult.of(new JsonObject().put("timedOut", Boolean.TRUE) //$NON-NLS-1$
 					.put("waitedSeconds", Integer.valueOf(timeout)) //$NON-NLS-1$
-					.put("note", "No answer within the wait. Either a listener opened a modal dialog and is waiting in it, or the UI thread was busy and the press still runs once it is free. Use eclipse_list_ui_targets to see a dialog and eclipse_dismiss_dialog to answer it.") //$NON-NLS-1$ //$NON-NLS-2$
+					.put("note", "No answer within the wait. Either a listener is waiting in a dialog, or the UI thread was busy and the press still runs once it is free. Use eclipse_list_ui_targets to see a dialog and eclipse_dismiss_dialog to answer it.") //$NON-NLS-1$ //$NON-NLS-2$
 					.toString());
 		}
 		return McpToolResult.of(outcome.value().toString());
+	}
+
+	/** The answer for a press whose listener opened a dialog and has not returned from it. */
+	public static JsonObject dialogOpen(String path, DialogWatch.Seen dialog) {
+		return new JsonObject().put("path", path).put("pressed", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
+				.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
+				.put("dialog", dialog.title()) //$NON-NLS-1$
+				.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
+				.put("note", "The press has not returned, most likely because a listener is waiting in this dialog; the rest of the press follows once it closes, and a failure then goes to the Error Log. %s" //$NON-NLS-1$ //$NON-NLS-2$
+						.formatted(dialog.nativeDialog()
+								? "eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog answers it." //$NON-NLS-1$
+								: "Read it with eclipse_get_widget_tree and shellTitle, and answer it with eclipse_dismiss_dialog.")); //$NON-NLS-1$
 	}
 
 	private static JsonObject press(Request request) {
