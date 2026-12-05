@@ -50,6 +50,8 @@ public final class DebugSessionRegistry {
 
 	private static final int MAX_SESSIONS = 50;
 
+	private static final String DROPPED = "The launch was removed before it started a process, most likely cancelled."; //$NON-NLS-1$
+
 	private final AtomicLong ids = new AtomicLong();
 
 	/** Insertion order, oldest first, so "the sessions" reads chronologically. */
@@ -176,6 +178,14 @@ public final class DebugSessionRegistry {
 				launch = value;
 				registered.countDown();
 				terminated();
+			}
+		}
+
+		/** Ends a session whose launch left the launch manager empty, since such a launch never reports terminated. */
+		private void dropped() {
+			ILaunch current = launch;
+			if (current != null && empty(current) && !terminated()) {
+				failed(DROPPED);
 			}
 		}
 
@@ -503,7 +513,11 @@ public final class DebugSessionRegistry {
 
 			@Override
 			public void launchRemoved(ILaunch launchValue) {
-				markTerminated(launchValue);
+				Session session = byLaunch(launchValue);
+				if (session != null) {
+					session.terminated();
+					session.dropped();
+				}
 			}
 		};
 		DebugPlugin.getDefault().getLaunchManager().addLaunchListener(launchListener);
@@ -522,6 +536,14 @@ public final class DebugSessionRegistry {
 	public void attachLaunched(Session session, ILaunch launched) {
 		clearPending(session);
 		session.attach(launched);
+		// a cancelled launch is returned normally, already removed and with no launch event left to come
+		if (!List.of(DebugPlugin.getDefault().getLaunchManager().getLaunches()).contains(launched)) {
+			session.dropped();
+		}
+	}
+
+	private static boolean empty(ILaunch launchValue) {
+		return launchValue.getProcesses().length == 0 && launchValue.getDebugTargets().length == 0;
 	}
 
 	/** Frees a session's pending slot and records why its launch failed. */
