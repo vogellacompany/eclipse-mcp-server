@@ -103,7 +103,7 @@ class SharedBaseTest {
 		assertTrue(shared.differs());
 		assertTrue(shared.refusal().contains("a,1.1.0,plugins/a.jar,4,false"), shared.refusal());
 		assertTrue(shared.refusal().contains("acceptSharedChanges"), shared.refusal());
-		assertFalse(shared.json().toString().contains("\"onlyInSharedFile\": null"), shared.json().toString());
+		assertFalse(shared.json().toString().contains("\"onlyInSharedFile\":null"), shared.json().toString());
 	}
 
 	@Test
@@ -150,8 +150,8 @@ class SharedBaseTest {
 		SubstituteBundleTool.Shared shared = SubstituteBundleTool.sharedInstall(user, base,
 				List.of("a,1.0.0,plugins/a.jar,4,false"), Set.of());
 		assertFalse(shared.differs());
-		assertTrue(shared.json().toString().contains("\"onlyInSharedFile\": null"), shared.json().toString());
-		assertTrue(shared.json().toString().contains("\"onlyInUserArea\": null"), shared.json().toString());
+		assertTrue(shared.json().toString().contains("\"onlyInSharedFile\":null"), shared.json().toString());
+		assertTrue(shared.json().toString().contains("\"onlyInUserArea\":null"), shared.json().toString());
 		SubstituteBundleTool.markUserAreaCurrent(user, shared, true);
 		assertFalse(shared.json().toString().contains("baseTimestampUpdated"), "nothing to mark");
 	}

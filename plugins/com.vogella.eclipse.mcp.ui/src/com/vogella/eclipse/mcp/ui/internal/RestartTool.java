@@ -402,9 +402,7 @@ public final class RestartTool implements IMcpTool {
 							"The server settings could not be written to that workspace (%s), so the IDE will come up there WITHOUT this server and has to be switched on by hand in Preferences > General > MCP Server." //$NON-NLS-1$
 									.formatted(e.getMessage()));
 		}
-		return json.put("carriedOver", Boolean.TRUE) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"The server is switched on for that workspace. Fixed-port mode uses the configured port; ephemeral-port mode tries its last port and falls back to an OS-assigned port if unavailable. The bearer token is the same because it belongs to the user, and clients must rediscover the URL from the new workspace's .metadata/.plugins/com.vogella.eclipse.mcp.server/endpoint.json."); //$NON-NLS-1$
+		return json.put("carriedOver", Boolean.TRUE); //$NON-NLS-1$
 	}
 
 	/**
@@ -526,12 +524,10 @@ public final class RestartTool implements IMcpTool {
 				.put("server", server) //$NON-NLS-1$
 				.put("endpointFile", endpointFile(Path.of(target == null ? workspaceLocation() : target)).toString()) //$NON-NLS-1$
 				.put("savedEditors", save) //$NON-NLS-1$
-				.put("verifyRestartWith", //$NON-NLS-1$
-						"Read startedAt from endpointFile above before and after; it changes only when a new server process comes up.") //$NON-NLS-1$
 				.put("note", //$NON-NLS-1$
-						"REQUESTED, NOT YET DONE: this answer is sent BEFORE the restart, so it reports what was asked for and cannot report the outcome. The old server keeps answering for a couple of seconds, so a reachability check right after this succeeds against the process that is about to die; compare startedAt in the discovery file instead. A restart the platform refuses leaves the IDE up and is reported as previousRestartFailed by the next call to this tool, and in the Error Log. Reconnect with the same bearer token, which survives restarts and updates. The IDE is relaunched into the workspace named above; if it comes back asking which workspace to use, the relaunch lost its arguments and a human has to answer the chooser." //$NON-NLS-1$
+						"Requested, not done yet: a new server is up once startedAt in endpointFile changes." //$NON-NLS-1$
 								+ (workspace == null ? "" //$NON-NLS-1$
-										: " THIS IS A DIFFERENT WORKSPACE: check what came up before measuring anything in it, because a workspace another IDE holds open is refused by the lock and the chooser opens instead. previousWorkspace is the way back.")); //$NON-NLS-1$
+										: " This is a different workspace; check what came up, since one another IDE holds open ends in the chooser.")); //$NON-NLS-1$
 		if (!vmArguments.isEmpty()) {
 			vmArguments.addTo(result);
 		}
@@ -676,9 +672,7 @@ public final class RestartTool implements IMcpTool {
 			parts.add(part.getLabel() == null ? part.getElementId() : part.getLabel());
 			part.setDirty(false);
 		}
-		return new JsonObject().put("editorsClosed", editors).put("partsMarkedClean", parts) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("note", //$NON-NLS-1$
-						"force discards unsaved work rather than letting the platform prompt for it, because a prompt on an IDE nobody is looking at stalls the close and the restart never happens."); //$NON-NLS-1$
+		return new JsonObject().put("editorsClosed", editors).put("partsMarkedClean", parts); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
 	/**
@@ -738,9 +732,7 @@ public final class RestartTool implements IMcpTool {
 		if (builds > 0) {
 			jobs.cancel(org.eclipse.core.resources.ResourcesPlugin.FAMILY_MANUAL_BUILD);
 			jobs.cancel(org.eclipse.core.resources.ResourcesPlugin.FAMILY_AUTO_BUILD);
-			cleared.put("buildsCancelled", Integer.valueOf(builds)) //$NON-NLS-1$
-					.put("buildNote", //$NON-NLS-1$
-							"Cancelled rather than waited for: a build has no state worth carrying across a restart, and the workspace rebuilds afterwards."); //$NON-NLS-1$
+			cleared.put("buildsCancelled", Integer.valueOf(builds)); //$NON-NLS-1$
 		}
 		JsonArray terminated = new JsonArray();
 		JsonArray leftRunning = new JsonArray();
@@ -757,9 +749,7 @@ public final class RestartTool implements IMcpTool {
 			}
 		}
 		if (terminated.size() > 0 || leftRunning.size() > 0) {
-			cleared.put("launchesTerminated", terminated) //$NON-NLS-1$
-					.put("launchNote", //$NON-NLS-1$
-							"Only launches this server started. A launch the person at the IDE started is left alone, and it will outlive the restart."); //$NON-NLS-1$
+			cleared.put("launchesTerminated", terminated); //$NON-NLS-1$
 		}
 		if (leftRunning.size() > 0) {
 			cleared.put("launchesLeftRunning", leftRunning) //$NON-NLS-1$

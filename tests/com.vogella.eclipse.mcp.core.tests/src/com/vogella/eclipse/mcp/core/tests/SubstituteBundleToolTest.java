@@ -2,6 +2,7 @@ package com.vogella.eclipse.mcp.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -36,6 +37,26 @@ class SubstituteBundleToolTest {
 		assertNotNull(running.get("state"), "the state is what tells a resolved bundle from a broken one");
 		assertEquals(Boolean.FALSE, running.get("isSubstitutedJar"),
 				"nothing is substituted in the test IDE, got " + running);
+	}
+
+	@Test
+	void statusAnswersCountsAndKeepsTheLinesForDetail() throws Exception {
+		Path configuration = Files.createTempDirectory("mcp-status").resolve("configuration");
+		Files.createDirectories(configuration.resolve("mcp-substituted"));
+		Path bundlesInfo = configuration.resolve("bundles.info");
+		Files.writeString(bundlesInfo, "a,1.0.0,plugins/a_1.0.0.jar,4,false\n");
+
+		Map<String, Object> plain = TestFixture
+				.parse(SubstituteBundleTool.status(configuration, bundlesInfo, false, null).toString());
+		Map<String, Object> detail = TestFixture
+				.parse(SubstituteBundleTool.status(configuration, bundlesInfo, true, null).toString());
+
+		assertEquals(Integer.valueOf(0), plain.get("stillInForce"), "got " + plain);
+		assertNotNull(plain.get("bundles"), "got " + plain);
+		assertNull(plain.get("substituted"), "got " + plain);
+		assertNull(plain.get("note"), "got " + plain);
+		assertNotNull(detail.get("substituted"), "got " + detail);
+		assertNotNull(detail.get("referencingSubstitutedJars"), "got " + detail);
 	}
 
 	@Test

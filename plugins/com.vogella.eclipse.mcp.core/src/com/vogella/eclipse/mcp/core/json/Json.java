@@ -15,11 +15,12 @@ public final class Json {
 
 	/**
 	 * Serializes {@link JsonObject}, {@link JsonArray}, {@link JsonRaw}, {@link String},
-	 * {@link Number}, {@link Boolean} and {@code null} as indented JSON.
+	 * {@link Number}, {@link Boolean} and {@code null} as compact JSON, since every
+	 * character of an answer costs the client tokens.
 	 */
 	public static String write(Object value) {
 		StringBuilder out = new StringBuilder();
-		writeValue(value, out, 0);
+		writeValue(value, out);
 		return out.toString();
 	}
 
@@ -207,12 +208,12 @@ public final class Json {
 		}
 	}
 
-	private static void writeValue(Object value, StringBuilder out, int indent) {
+	private static void writeValue(Object value, StringBuilder out) {
 		switch (value) {
 		case null -> out.append("null"); //$NON-NLS-1$
 		case JsonRaw raw -> out.append(raw.json());
-		case JsonObject object -> writeObject(object.values(), out, indent);
-		case JsonArray array -> writeArray(array.values(), out, indent);
+		case JsonObject object -> writeObject(object.values(), out);
+		case JsonArray array -> writeArray(array.values(), out);
 		case String string -> writeString(string, out);
 		case Boolean bool -> out.append(bool.booleanValue());
 		case Number number -> writeNumber(number, out);
@@ -220,43 +221,31 @@ public final class Json {
 		}
 	}
 
-	private static void writeObject(Map<String, Object> values, StringBuilder out, int indent) {
-		if (values.isEmpty()) {
-			out.append("{}"); //$NON-NLS-1$
-			return;
-		}
-		out.append("{\n"); //$NON-NLS-1$
-		int remaining = values.size();
+	private static void writeObject(Map<String, Object> values, StringBuilder out) {
+		out.append('{');
+		boolean first = true;
 		for (Map.Entry<String, Object> entry : values.entrySet()) {
-			indent(out, indent + 1);
-			writeString(entry.getKey(), out);
-			out.append(": "); //$NON-NLS-1$
-			writeValue(entry.getValue(), out, indent + 1);
-			if (--remaining > 0) {
+			if (!first) {
 				out.append(',');
 			}
-			out.append('\n');
+			first = false;
+			writeString(entry.getKey(), out);
+			out.append(':');
+			writeValue(entry.getValue(), out);
 		}
-		indent(out, indent);
 		out.append('}');
 	}
 
-	private static void writeArray(List<Object> values, StringBuilder out, int indent) {
-		if (values.isEmpty()) {
-			out.append("[]"); //$NON-NLS-1$
-			return;
-		}
-		out.append("[\n"); //$NON-NLS-1$
-		int remaining = values.size();
+	private static void writeArray(List<Object> values, StringBuilder out) {
+		out.append('[');
+		boolean first = true;
 		for (Object value : values) {
-			indent(out, indent + 1);
-			writeValue(value, out, indent + 1);
-			if (--remaining > 0) {
+			if (!first) {
 				out.append(',');
 			}
-			out.append('\n');
+			first = false;
+			writeValue(value, out);
 		}
-		indent(out, indent);
 		out.append(']');
 	}
 
@@ -271,10 +260,6 @@ public final class Json {
 		boolean broken = (number instanceof Double || number instanceof Float)
 				&& (Double.isNaN(number.doubleValue()) || Double.isInfinite(number.doubleValue()));
 		out.append(broken ? "null" : number.toString()); //$NON-NLS-1$
-	}
-
-	private static void indent(StringBuilder out, int level) {
-		out.append("  ".repeat(level)); //$NON-NLS-1$
 	}
 
 	private static void writeString(String value, StringBuilder out) {

@@ -76,7 +76,8 @@ public final class SubstituteBundleTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "action":  {"type":"string","enum":["substitute","restore","status","cleanup","repair"],"default":"status","description":"'substitute' packs the project and points bundles.info at it, 'restore' puts the recorded original lines back, all of them or only the one named by 'bundle', following each bundle's substitutions back from its current line to the line before the first of them and dropping its records, 'status' only reports, 'cleanup' deletes the packed jars that nothing references any more, 'repair' points a line whose jar is missing back at the installed one, and drops a line naming a packed jar when a higher version of the same bundle is also listed, which is what an update leaves behind: the framework installs that copy, never resolves it, and -clean does not remove it."},
-				    "bundle":  {"type":"string","description":"For restore: put back only this bundle's original line, by symbolic name, and leave every other recorded substitution in place. Without it restore undoes EVERY recorded substitution of this installation, including one another session made, since the record is per installation and an installation is shared."},
+				    "bundle":  {"type":"string","description":"Symbolic name. status: full entry for this bundle, with what the framework is running. restore: only this bundle; without it EVERY recorded substitution of this shared installation is undone, other sessions' included."},
+				    "detail":  {"type":"boolean","default":false,"description":"status: full entries with the bundles.info lines and what runs, instead of counts and names."},
 				    "jar":     {"type":"string","description":"Absolute path of a jar that is already built, used instead of 'project'. Its Bundle-SymbolicName and Bundle-Version are read from its own manifest rather than guessed from the file name, which for a Maven build matches neither. The jar is copied, so rebuilding it afterwards does not silently change what this IDE runs."},
 				    "project": {"type":"string","description":"Plug-in project to pack, for substitute. Its output folder and the bin.includes of build.properties are what goes into the jar. CHECK WHICH CLONE IT IS: the answer reports packedFrom, because a workspace project can point at one clone of a repository while the change being measured lives in another, and then this packs a tree without it."},
 				    "dryRun":  {"type":"boolean","default":true,"description":"Report the line that would change, and change nothing."},
@@ -112,7 +113,8 @@ public final class SubstituteBundleTool implements IMcpTool {
 		}
 		try {
 			McpToolResult result = switch (action) {
-			case "status" -> McpToolResult.of(status(configuration, bundlesInfo).toString()); //$NON-NLS-1$
+			case "status" -> McpToolResult.of(status(configuration, bundlesInfo, args.getBoolean("detail", false), //$NON-NLS-1$
+					args.getString("bundle")).toString()); //$NON-NLS-1$
 			case "restore" -> restore(configuration, bundlesInfo, args.getBoolean("dryRun", true), args.getString("bundle"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 					baseInstallation());
 			case "cleanup" -> cleanup(configuration, bundlesInfo, args.getBoolean("dryRun", true)); //$NON-NLS-1$ //$NON-NLS-2$
@@ -279,17 +281,26 @@ public final class SubstituteBundleTool implements IMcpTool {
 	 * and making the path relative to the installation. The recorded line is then
 	 * no longer in the file even though the substitution is still in force.
 	 */
-	private static JsonObject status(Path configuration, Path bundlesInfo) throws IOException {
+	public static JsonObject status(Path configuration, Path bundlesInfo, boolean detail, String only)
+			throws IOException {
 		List<String[]> records = records(configuration);
 		List<String> lines = Files.readAllLines(bundlesInfo, StandardCharsets.UTF_8);
 		JsonArray active = new JsonArray();
+		JsonArray inForce = new JsonArray();
+		JsonArray notInForce = new JsonArray();
 		int stillSubstituted = 0;
 		for (String[] record : records) {
+			if (only != null && !only.equals(record[0])) {
+				continue;
+			}
 			String current = lineFor(lines, record[0]);
 			String state = current == null ? "missing" //$NON-NLS-1$
 					: current.equals(record[1]) ? "restored" : "substituted"; //$NON-NLS-1$ //$NON-NLS-2$
 			if ("substituted".equals(state)) { //$NON-NLS-1$
 				stillSubstituted++;
+				inForce.add(record[0]);
+			} else {
+				notInForce.add(new JsonObject().put("bundle", record[0]).put("state", state)); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 			JsonObject entry = new JsonObject().put("bundle", record[0]) //$NON-NLS-1$
 					.put("state", state) //$NON-NLS-1$
@@ -307,45 +318,67 @@ public final class SubstituteBundleTool implements IMcpTool {
 		// a line left behind by an older substitution has no record of its own, and
 		// it was invisible here while it decided what the IDE would load
 		JsonArray referencing = new JsonArray();
+		// without detail only the lines that need somebody's attention
+		JsonArray suspicious = new JsonArray();
+		int unrecorded = 0;
 		for (String line : lines) {
 			if (!line.contains(JARS) || line.startsWith("#")) { //$NON-NLS-1$
 				continue;
 			}
 			String bundle = line.substring(0, Math.max(0, line.indexOf(',')));
+			if (only != null && !only.equals(bundle)) {
+				continue;
+			}
 			boolean recorded = false;
 			for (String[] record : records) {
 				recorded |= record[0].equals(bundle);
 			}
 			Path jar = jarOf(configuration, line);
-			referencing.add(new JsonObject().put("bundle", bundle) //$NON-NLS-1$
+			boolean jarExists = jar != null && Files.isRegularFile(jar);
+			JsonObject entry = new JsonObject().put("bundle", bundle) //$NON-NLS-1$
 					.put("line", line) //$NON-NLS-1$
 					.put("recorded", Boolean.valueOf(recorded)) //$NON-NLS-1$
-					.put("jarExists", Boolean.valueOf(jar != null && Files.isRegularFile(jar))) //$NON-NLS-1$
+					.put("jarExists", Boolean.valueOf(jarExists)) //$NON-NLS-1$
 					// this is the case where the question matters most: nothing here
 					// recorded the substitution, so the file is the only other evidence
 					// and it is exactly the evidence that can be stale
-					.put("running", running(bundle))); //$NON-NLS-1$
+					.put("running", running(bundle)); //$NON-NLS-1$
+			referencing.add(entry);
+			if (!recorded) {
+				unrecorded++;
+			}
+			if (!recorded || !jarExists) {
+				suspicious.add(entry);
+			}
 		}
 		Shared shared = sharedInstall(configuration, lines, substitutedNames(configuration, lines, null));
 		String staleNote = shared == null || !shared.state().stale() ? null
 				: shared.staleText() + " A substitution made now records the shared file's current time when the files agree apart from the substituted lines, and otherwise needs acceptSharedChanges; onlyInSharedFile and onlyInUserArea list what keeps them apart. "; //$NON-NLS-1$
-		return new JsonObject().put("substituted", active) //$NON-NLS-1$
-				.put("count", Integer.valueOf(active.size())) //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("count", Integer.valueOf(active.size())) //$NON-NLS-1$
 				.put("stillInForce", Integer.valueOf(stillSubstituted)) //$NON-NLS-1$
-				.put("referencingSubstitutedJars", referencing) //$NON-NLS-1$
-				.put("sharedInstall", shared == null ? null : shared.json()) //$NON-NLS-1$
-				.put("note", (staleNote == null ? "" : staleNote) + note(stillSubstituted, referencing)); //$NON-NLS-1$
+				.put("referencingCount", Integer.valueOf(referencing.size())); //$NON-NLS-1$
+		if (detail || only != null) {
+			result.put("substituted", active).put("referencingSubstitutedJars", referencing); //$NON-NLS-1$ //$NON-NLS-2$
+		} else {
+			result.put("bundles", inForce); //$NON-NLS-1$
+			if (notInForce.size() > 0) {
+				result.put("notInForce", notInForce); //$NON-NLS-1$
+			}
+			if (suspicious.size() > 0) {
+				result.put("referencingSubstitutedJars", suspicious); //$NON-NLS-1$
+			}
+		}
+		if (shared != null) {
+			result.put("sharedInstall", shared.json()); //$NON-NLS-1$
+		}
+		String note = (staleNote == null ? "" : staleNote) + (unrecorded > 0 ? UNRECORDED_NOTE : ""); //$NON-NLS-1$ //$NON-NLS-2$
+		if (!note.isEmpty()) {
+			result.put("note", note); //$NON-NLS-1$
+		}
+		return result;
 	}
 
-	private static String note(int stillSubstituted, JsonArray referencing) {
-		if (referencing.size() > stillSubstituted) {
-			return "READ referencingSubstitutedJars, NOT the count: bundles.info points at a packed jar for a bundle this record knows nothing about, which is what an older substitution leaves behind. Whoever wrote that line, the IDE loads it at the next start, and deleting the jar without changing the line is what leaves an IDE that cannot resolve the bundle. action repair drops such a line when a higher version of the bundle is also listed, since that one is what runs, and points it back at the installed jar when its own jar is missing; a line that is neither is still in force and needs action restore or a human."; //$NON-NLS-1$
-		}
-		if (stillSubstituted == 0) {
-			return "No substitution is in force; this IDE runs what its plugins directory holds. A record with state 'restored' is history and can be forgotten, and action cleanup deletes the jars that go with it."; //$NON-NLS-1$
-		}
-		return "These bundles are NOT the installed ones, checked against bundles.info rather than taken from the record. The record survives restarts and sessions, so this is also what another session's substitution looks like. action restore puts them back, and it takes a restart either way."; //$NON-NLS-1$
-	}
+	private static final String UNRECORDED_NOTE = "bundles.info points at a packed jar that no record here covers (recorded false under referencingSubstitutedJars), and the IDE loads it at the next start. action repair drops or repoints such a line where it can; otherwise action restore or a human."; //$NON-NLS-1$
 
 	/**
 	 * The jar a bundles.info line names, or null when it names none.
@@ -397,15 +430,16 @@ public final class SubstituteBundleTool implements IMcpTool {
 		String location = bundle.getLocation();
 		boolean substituted = location != null && location.contains(JARS);
 		String state = InstallBundleTool.stateName(bundle.getState());
-		return new JsonObject().put("known", Boolean.TRUE) //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("known", Boolean.TRUE) //$NON-NLS-1$
 				.put("version", String.valueOf(bundle.getVersion())) //$NON-NLS-1$
 				.put("state", state) //$NON-NLS-1$
 				.put("location", location) //$NON-NLS-1$
-				.put("isSubstitutedJar", Boolean.valueOf(substituted)) //$NON-NLS-1$
-				.put("note", substituted //$NON-NLS-1$
-						? "The framework holds the substituted jar, so this IDE really is running it." //$NON-NLS-1$
-						: "THE FRAMEWORK HOLDS THE ORIGINAL. Whatever bundles.info says, this IDE is running the installed bundle, so anything measured here describes unchanged code. A restart is needed, and if one has already happened the substitution did not take.") //$NON-NLS-1$
-				.put("stateNote", "RESOLVED means the bundle is wired and will run when something needs it, which is the ordinary state for a lazily activated bundle and says nothing against the substitution; what matters here is the version and the location."); //$NON-NLS-1$
+				.put("isSubstitutedJar", Boolean.valueOf(substituted)); //$NON-NLS-1$
+		if (!substituted) {
+			result.put("note", //$NON-NLS-1$
+					"The framework runs the installed bundle, whatever bundles.info says; a restart is needed, or the substitution did not take."); //$NON-NLS-1$
+		}
+		return result;
 	}
 
 	private static int indexOf(List<String> lines, String bundle) {

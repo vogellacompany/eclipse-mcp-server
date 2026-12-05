@@ -84,7 +84,9 @@ public final class RemoveProjectTool implements IMcpTool {
 		JsonArray results = new JsonArray();
 		int removed = 0;
 		int refused = 0;
+		boolean unimportable = false;
 		for (IProject project : selected) {
+			unimportable |= !hasProjectFile(project);
 			JsonObject entry = new JsonObject().put("name", project.getName()) //$NON-NLS-1$
 					.put("location", location(project)) //$NON-NLS-1$
 					.put("hasProjectFile", Boolean.valueOf(hasProjectFile(project))); //$NON-NLS-1$
@@ -121,9 +123,11 @@ public final class RemoveProjectTool implements IMcpTool {
 				.put("truncated", Boolean.valueOf(selected.size() > results.size())) //$NON-NLS-1$
 				.put("projects", results); //$NON-NLS-1$
 		if (selected.isEmpty()) {
-			return McpToolResult.of(result.put("note", "No project matched, so nothing was removed.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "No project matched, so nothing was removed."); //$NON-NLS-1$ //$NON-NLS-2$
+		} else if (unimportable) {
+			result.put("note", "A project with hasProjectFile false, such as a pomless Tycho module, cannot simply be imported again."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-		return McpToolResult.of(result.put("note", note(dryRun, results)).toString()); //$NON-NLS-1$
+		return McpToolResult.of(result.toString());
 	}
 
 	/** Every selected project is acted on; only the report is capped. */
@@ -131,16 +135,6 @@ public final class RemoveProjectTool implements IMcpTool {
 		if (results.size() < maxResults) {
 			results.add(entry);
 		}
-	}
-
-	private static String note(boolean dryRun, JsonArray results) {
-		String files = "No file was deleted; every working tree is untouched and only the workspace entries changed."; //$NON-NLS-1$
-		if (dryRun) {
-			return "Nothing was removed. " + files.replace("was deleted", "would be deleted") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					+ " Pass dryRun false to carry it out."; //$NON-NLS-1$
-		}
-		return files
-				+ " A project reported with hasProjectFile true can be imported again from its location; one with false, such as a pomless Tycho module, cannot be brought back by simple means."; //$NON-NLS-1$
 	}
 
 	/** Whether anything on disk would let this project be imported again. */

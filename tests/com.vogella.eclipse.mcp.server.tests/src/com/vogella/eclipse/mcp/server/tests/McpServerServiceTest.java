@@ -584,7 +584,7 @@ class McpServerServiceTest {
 
 			assertNotEquals(Boolean.TRUE, result.isError());
 			assertEquals(2, result.content().size(), result.content().toString());
-			assertTrue(((TextContent) result.content().get(0)).text().contains("\"width\": 1"));
+			assertTrue(((TextContent) result.content().get(0)).text().contains("\"width\":1"));
 			ImageContent image = (ImageContent) result.content().get(1);
 			assertEquals("image/png", image.mimeType());
 			assertArrayEquals(PIXEL, Base64.getDecoder().decode(image.data()));
@@ -635,7 +635,7 @@ class McpServerServiceTest {
 		assertNotEquals(Boolean.TRUE, result.isError(), result.toString());
 		assertEquals(2, result.content().size(), result.content().toString());
 		var text = (io.modelcontextprotocol.modern.McpSchema.TextContent) result.content().get(0);
-		assertTrue(text.text().contains("\"width\": 1"), text.text());
+		assertTrue(text.text().contains("\"width\":1"), text.text());
 		var image = (io.modelcontextprotocol.modern.McpSchema.ImageContent) result.content().get(1);
 		assertEquals("image/png", image.mimeType());
 		assertArrayEquals(PIXEL, Base64.getDecoder().decode(image.data()));

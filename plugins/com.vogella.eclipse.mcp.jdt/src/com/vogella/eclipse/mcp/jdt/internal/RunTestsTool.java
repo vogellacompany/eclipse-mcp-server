@@ -368,15 +368,15 @@ public final class RunTestsTool implements IMcpTool {
 					result.put("launchedWithCompileErrors", broken) //$NON-NLS-1$
 							.put("compileErrorPromptWas", compileErrorPromptWas) //$NON-NLS-1$
 							.put("compileErrorNote", //$NON-NLS-1$
-									"These projects do not compile. Eclipse would normally ask whether to launch anyway; this server answered yes, because a dialog would block a call nobody is watching. Failures may be stale classes rather than real results."); //$NON-NLS-1$
+									"These do not compile; the launch-anyway prompt was answered yes, so failures may come from stale classes."); //$NON-NLS-1$
 				}
 				if (asPlugin && !ui) {
 					result.put("headless", //$NON-NLS-1$
-							"Running the core test application, which has no workbench. Tests that need a Display fail here; pass ui true to run them in a real workbench window."); //$NON-NLS-1$
+							"No workbench: tests that need a Display fail here, pass ui true for them."); //$NON-NLS-1$
 				}
 				if (debug) {
 					result.put("debug", Boolean.TRUE).put("debugNote", //$NON-NLS-1$ //$NON-NLS-2$
-							"The tests are being debugged: the launch is a debug session, visible through eclipse_debug_status and addressable by its sessionId. Set a breakpoint first and the run suspends there; eclipse_debug_get_frames and eclipse_debug_evaluate read the state at it.");
+							"A debug session, see eclipse_debug_status; a breakpoint set beforehand suspends the run.");
 				}
 				if (!asPlugin && project.hasNature(PLUGIN_NATURE)) {
 					result.put("caveat", //$NON-NLS-1$
@@ -510,7 +510,7 @@ public final class RunTestsTool implements IMcpTool {
 				.put("truncated", Boolean.valueOf(projects.size() < total)) //$NON-NLS-1$
 				.put("autoBuilding", Boolean.valueOf(autoBuilding)) //$NON-NLS-1$
 				.put("note", //$NON-NLS-1$
-						"The UI test application starts a workbench. With workspacePlugins all, every workspace plug-in is on this launch's bundle list, so a workspace copy without compiled classes shadows the installed bundle and the workbench fails to start. That reports as a run with no tests rather than as an error. These are PDE's markers only, so with auto-build off they can be stale and an empty list proves nothing; build the workspace if the run comes back with total 0."); //$NON-NLS-1$
+						"With workspacePlugins all, a workspace plug-in without compiled classes shadows the installed one and the run reports no tests; with total 0, build first."); //$NON-NLS-1$
 	}
 
 	/**
@@ -524,10 +524,12 @@ public final class RunTestsTool implements IMcpTool {
 		JsonObject result = new JsonObject().put("requested", buildFirst) //$NON-NLS-1$
 				.put("autoBuilding", Boolean.valueOf(autoBuilding)); //$NON-NLS-1$
 		if (!wanted) {
-			return result.put("built", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", autoBuilding //$NON-NLS-1$
-							? "Auto-build is on, so the workspace is already current." //$NON-NLS-1$
-							: "Auto-build is OFF and no build was run, so this launch may be using stale generated artefacts. Pass buildFirst auto or full to build first."); //$NON-NLS-1$
+			result.put("built", Boolean.FALSE); //$NON-NLS-1$
+			if (!autoBuilding) {
+				result.put("note", //$NON-NLS-1$
+						"Auto-build is OFF and no build was run, so this launch may use stale artefacts; pass buildFirst auto or full."); //$NON-NLS-1$
+			}
+			return result;
 		}
 		JsonArray builtProjects = new JsonArray();
 		long started = System.nanoTime();
@@ -598,8 +600,7 @@ public final class RunTestsTool implements IMcpTool {
 					"Descriptor generation is on for this project but nothing is under %s, which is what a project looks like when the preference was turned on and nothing has been recompiled since. The descriptors come from a compilation participant, so run once with buildFirst full." //$NON-NLS-1$
 							.formatted(path));
 		}
-		return result.put("note", //$NON-NLS-1$
-				"Descriptor generation is on and descriptors are present, so an incremental build keeps them current. Whether they MATCH the current source cannot be checked from here: a descriptor generated against older source is a file like any other, and that failure is invisible until the launched platform misbehaves."); //$NON-NLS-1$
+		return result;
 	}
 
 	/**
