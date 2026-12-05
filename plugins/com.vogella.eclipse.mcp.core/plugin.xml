@@ -4,5 +4,6 @@
 
    <extension-point id="tools" name="MCP Tools" schema="schema/tools.exsd"/>
    <extension-point id="server" name="MCP Server Description" schema="schema/server.exsd"/>
+   <extension-point id="skills" name="MCP Skills" schema="schema/skills.exsd"/>
 
 </plugin>

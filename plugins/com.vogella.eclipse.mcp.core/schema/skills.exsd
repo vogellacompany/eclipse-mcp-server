@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<schema targetNamespace="com.vogella.eclipse.mcp.core" xmlns="http://www.w3.org/2001/XMLSchema">
+<annotation>
+      <appInfo>
+         <meta.schema plugin="com.vogella.eclipse.mcp.core" id="skills" name="MCP Skills"/>
+      </appInfo>
+      <documentation>
+         Publishes Agent Skills through the MCP Skills extension (io.modelcontextprotocol/skills): a skill is a directory in the contributing bundle that holds a SKILL.md with name and description in its YAML frontmatter, plus any supporting files. Clients of protocol revision 2026-07-28 discover them with skills/list and read the files as skill:// resources.
+      </documentation>
+   </annotation>
+
+   <element name="extension">
+      <complexType>
+         <sequence>
+            <element ref="skill" minOccurs="1" maxOccurs="unbounded"/>
+         </sequence>
+         <attribute name="point" type="string" use="required">
+            <annotation>
+               <documentation>
+                  The fully qualified identifier of the target extension point.
+               </documentation>
+            </annotation>
+         </attribute>
+         <attribute name="id" type="string">
+            <annotation>
+               <documentation>
+                  An optional identifier of the extension instance.
+               </documentation>
+            </annotation>
+         </attribute>
+         <attribute name="name" type="string">
+            <annotation>
+               <documentation>
+                  An optional name of the extension instance.
+               </documentation>
+               <appInfo>
+                  <meta.attribute translatable="true"/>
+               </appInfo>
+            </annotation>
+         </attribute>
+      </complexType>
+   </element>
+
+   <element name="skill">
+      <annotation>
+         <documentation>
+            One skill directory. Its last segment must equal the name in the SKILL.md frontmatter. A skill that names an eclipse_ tool the server does not publish is left out, so a skill never sends a client to a tool it cannot call. With two skills of one name, the one from the first contributing bundle by symbolic name wins and a warning is logged.
+         </documentation>
+      </annotation>
+      <complexType>
+         <attribute name="path" type="string" use="required">
+            <annotation>
+               <documentation>
+                  The skill's directory inside the contributing bundle, such as skills/eclipse-ui-testing. Add its parent folder to bin.includes.
+               </documentation>
+               <appInfo>
+                  <meta.attribute kind="resource"/>
+               </appInfo>
+            </annotation>
+         </attribute>
+      </complexType>
+   </element>
+
+   <annotation>
+      <appInfo>
+         <meta.section type="examples"/>
+      </appInfo>
+      <documentation>
+         &lt;extension point=&quot;com.vogella.eclipse.mcp.core.skills&quot;&gt;
+   &lt;skill path=&quot;skills/eclipse-ui-testing&quot;/&gt;
+&lt;/extension&gt;
+      </documentation>
+   </annotation>
+
+   <annotation>
+      <appInfo>
+         <meta.section type="since"/>
+      </appInfo>
+      <documentation>
+         5.1.0
+      </documentation>
+   </annotation>
+
+   <annotation>
+      <appInfo>
+         <meta.section type="copyright"/>
+      </appInfo>
+      <documentation>
+         Copyright (c) 2026 vogella GmbH and others.
+      </documentation>
+   </annotation>
+
+</schema>

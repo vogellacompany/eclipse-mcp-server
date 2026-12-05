@@ -26,4 +26,9 @@
       <tool class="com.vogella.eclipse.mcp.jdt.internal.HotCodeReplaceTool" toolSet="debug,pde"/>
    </extension>
 
+   <extension point="com.vogella.eclipse.mcp.core.skills">
+      <skill path="skills/eclipse-java-fix-loop"/>
+      <skill path="skills/eclipse-platform-change"/>
+   </extension>
+
 </plugin>
