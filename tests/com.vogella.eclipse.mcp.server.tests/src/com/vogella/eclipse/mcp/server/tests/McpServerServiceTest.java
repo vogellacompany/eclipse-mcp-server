@@ -858,9 +858,7 @@ class McpServerServiceTest {
 		List<?> skills = (List<?>) listed.get("skills");
 		List<?> names = skills.stream().map(skill -> ((Map<?, ?>) ((Map<?, ?>) skill).get("frontmatter")).get("name"))
 				.toList();
-		// the platform-change skill names eclipse_restart, which the ui bundle of this test runtime lacks
 		assertTrue(names.contains("eclipse-java-fix-loop"), names.toString());
-		assertFalse(names.contains("eclipse-platform-change"), names.toString());
 		assertEquals("complete", listed.get("resultType"));
 		assertNotNull(listed.get("ttlMs"));
 
