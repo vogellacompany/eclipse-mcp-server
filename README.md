@@ -127,7 +127,7 @@ A 2026-07-28 client has no session, and two copies of the same client cannot be 
 
 Session-based clients get tools only: `initialize`, `ping`, `tools/list` and `tools/call`.
 A 2026-07-28 client gets `server/discover`, `tools/list` and `tools/call` and two extensions on top.
-With Skills (`io.modelcontextprotocol/skills`), `skills/list` and `skills/get` name the Agent Skills the installed bundles ship, such as `eclipse-java-fix-loop` and `eclipse-platform-change`, and `resources/read` serves their files as `skill://` resources; a skill that names a tool the server does not publish is left out.
+With Skills (`io.modelcontextprotocol/skills`), `skills/list` and `skills/get` name the Agent Skills the installed bundles ship, such as `eclipse-java-fix-loop`, and `resources/read` serves their files as `skill://` resources; a skill that names a tool the server does not publish is left out.
 With Tasks (`io.modelcontextprotocol/tasks`), a `tools/call` from a client that declares the extension and that has not finished after 5 seconds is answered with a task, which the client polls with `tasks/get` and can stop with `tasks/cancel`; the call timeout still applies.
 Every tool returns pretty-printed JSON, and every list-returning tool honours `maxResults` and reports `total` and `truncated`.
 
