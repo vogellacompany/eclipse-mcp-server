@@ -291,6 +291,8 @@ Do not undo these without understanding why they are there.
 - `eclipse_run_launch_shortcut` `recreateFromProduct` deletes the configurations PDE's product launch matches by `productFile`, because that launch refreshes only some attributes of an existing one and opens a chooser dialog for several.
 - Terminate acts on the `ILaunch`, so a `mode: run` launch without a debug target can be ended; `DebugSupport.noTarget` tells "run mode" from "has ended".
 - `eclipse_hot_code_replace` attaches through a helper JVM (`HotSwapAttacher`) because self attach needs a startup flag, and packs `HotSwapAgent` into a jar so its `Instrumentation` lives in the system class loader. `HotSwapSupport.existing` finds it there by name; keep `HotSwapAgent` dependency free and its one method stable. Classes are loaded through the bundle before redefinition. `HotCodeReplaceToolTest` attaches for real. Compile replacement classes with the IDE's `org.eclipse.jdt.core.compiler.batch` jar, since javac and ecj name lambdas differently.
+- `eclipse_list_launched_shells` loads `ShellListAgent` into a launched JVM through the same helper, only into processes of type `java`, since attaching signals the target and can kill another program.
+  Its class file is stamped Java 17 when packed, so it stays one class without nested types or newer API.
 
 ### Git
 

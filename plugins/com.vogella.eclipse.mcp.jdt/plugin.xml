@@ -24,6 +24,7 @@
       <tool class="com.vogella.eclipse.mcp.jdt.internal.GetQuickFixesTool" toolSet="java"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.ApplyQuickFixTool" toolSet="java"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.HotCodeReplaceTool" toolSet="debug,pde"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.ListLaunchedShellsTool" toolSet="debug,pde"/>
    </extension>
 
 </plugin>
