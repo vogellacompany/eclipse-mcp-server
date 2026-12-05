@@ -101,6 +101,16 @@ class EditManifestToolTest {
 	}
 
 	@Test
+	void reportsTheVersionRangeOfARequiredBundle() throws Exception {
+		createPlugin(PROJECT, "Require-Bundle: org.eclipse.core.runtime;bundle-version=\"[3.0.0,4.0.0)\"\n");
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("project", PROJECT, "includeFullHeaders",
+				Boolean.TRUE, "addExportPackage", List.of(Map.of("package", "example.added"))));
+
+		assertTrue(String.valueOf(result).contains("[3.0.0,4.0.0)"), "got " + result);
+	}
+
+	@Test
 	void removesAnExportNobodyConsumes() throws Exception {
 		IProject project = createPlugin(PROJECT, "Export-Package: example.api,example.gone\n");
 
