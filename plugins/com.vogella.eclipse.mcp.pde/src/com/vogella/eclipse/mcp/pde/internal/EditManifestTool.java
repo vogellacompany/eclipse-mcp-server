@@ -356,7 +356,7 @@ public final class EditManifestTool implements IMcpTool {
 	private static JsonObject requireJson(IRequiredBundleDescription required) {
 		return new JsonObject().put("bundle", required.getName()) //$NON-NLS-1$
 				.put("versionRange", //$NON-NLS-1$
-						required.getVersionRange() == null ? null : required.getVersionRange().toString())
+						required.version() == null ? null : required.version().toString())
 				.put("optional", Boolean.valueOf(required.isOptional())) //$NON-NLS-1$
 				.put("reexport", Boolean.valueOf(required.isExported())); //$NON-NLS-1$
 	}
@@ -370,7 +370,7 @@ public final class EditManifestTool implements IMcpTool {
 	private static JsonObject importJson(IPackageImportDescription imported) {
 		return new JsonObject().put("package", imported.getName()) //$NON-NLS-1$
 				.put("versionRange", //$NON-NLS-1$
-						imported.getVersionRange() == null ? null : imported.getVersionRange().toString())
+						imported.version() == null ? null : imported.version().toString())
 				.put("optional", Boolean.valueOf(imported.isOptional())); //$NON-NLS-1$
 	}
 
