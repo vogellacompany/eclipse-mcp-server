@@ -153,6 +153,12 @@ public final class UiThread {
 	 * the answer of eclipse_run_workbench_command says.
 	 */
 	public static TimedOutcome timed(long timeoutSeconds, Supplier<JsonObject> work) {
+		return timed(timeoutSeconds, work, null, null);
+	}
+
+	/** The same, answering early with what {@code onDialog} makes of a dialog the work is still running inside. */
+	static TimedOutcome timed(long timeoutSeconds, Supplier<JsonObject> work, DialogWatch watch,
+			Function<DialogWatch.Seen, JsonObject> onDialog) {
 		if (onUiThread()) {
 			Outcome outcome = inline(work);
 			return new TimedOutcome(outcome.value(), false, outcome.error());
@@ -161,13 +167,35 @@ public final class UiThread {
 		if (pending == null) {
 			return new TimedOutcome(null, false, NO_WORKBENCH);
 		}
+		return awaitTimed(pending, timeoutSeconds, watch, onDialog);
+	}
+
+	/** The wait of a timed request, separate so that it can be exercised without a workbench. */
+	public static TimedOutcome awaitTimed(CompletableFuture<JsonObject> pending, long timeoutSeconds, DialogWatch watch,
+			Function<DialogWatch.Seen, JsonObject> onDialog) {
+		long deadline = System.currentTimeMillis() + timeoutSeconds * 1000L;
 		try {
-			return new TimedOutcome(pending.get(timeoutSeconds, TimeUnit.SECONDS), false, null);
+			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
+			if (dialog != null) {
+				logLateFailure(pending, dialog);
+				return new TimedOutcome(onDialog.apply(dialog), false, null);
+			}
+			return new TimedOutcome(
+					pending.get(Math.max(0, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS), false, null);
 		} catch (TimeoutException e) {
 			return new TimedOutcome(null, true, null);
 		} catch (InterruptedException | ExecutionException e) {
 			return new TimedOutcome(null, false, failure(e));
 		}
+	}
+
+	private static void logLateFailure(CompletableFuture<?> pending, DialogWatch.Seen dialog) {
+		pending.whenComplete((value, error) -> {
+			if (error != null) {
+				ILog.get().error("A UI request failed after its call had answered that the dialog '%s' was open." //$NON-NLS-1$
+						.formatted(dialog.title()), error);
+			}
+		});
 	}
 
 	/**
@@ -234,12 +262,7 @@ public final class UiThread {
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
-				pending.whenComplete((value, error) -> {
-					if (error != null) {
-						ILog.get().error("A UI request failed after its call had answered that the dialog '%s' was open." //$NON-NLS-1$
-								.formatted(dialog.title()), error);
-					}
-				});
+				logLateFailure(pending, dialog);
 				return new Outcome(onDialog.apply(dialog), null, null);
 			}
 			return new Outcome(pending.get(Math.max(0, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS),
