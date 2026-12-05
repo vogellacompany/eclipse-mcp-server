@@ -190,7 +190,7 @@ public sealed interface WaitCondition {
 			Boolean enabled, Boolean visible, String textEquals, String textContains, Integer rowCount,
 			Integer minRowCount) implements WaitCondition {
 
-		private static final Pattern MNEMONIC = Pattern.compile("&(&?)"); //$NON-NLS-1$
+		static final Pattern MNEMONIC = Pattern.compile("&(&?)"); //$NON-NLS-1$
 
 		static WidgetCondition parse(ToolArguments args) {
 			String path = args.getString("path"); //$NON-NLS-1$
@@ -296,7 +296,7 @@ public sealed interface WaitCondition {
 			return null;
 		}
 
-		private static boolean unmaterialized(Widget widget) {
+		static boolean unmaterialized(Widget widget) {
 			return widget instanceof Item item && item.getData() == null
 					&& (item instanceof TreeItem row && (row.getParent().getStyle() & SWT.VIRTUAL) != 0
 							|| item instanceof TableItem cell && (cell.getParent().getStyle() & SWT.VIRTUAL) != 0);
