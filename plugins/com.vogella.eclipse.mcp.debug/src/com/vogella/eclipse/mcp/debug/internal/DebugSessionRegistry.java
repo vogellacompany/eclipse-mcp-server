@@ -618,7 +618,8 @@ public final class DebugSessionRegistry {
 			}
 			return;
 		}
-		if (kind != DebugEvent.SUSPEND) {
+		// the end of an evaluation is no new stop, and arrives late enough to answer for a following step
+		if (kind != DebugEvent.SUSPEND || event.isEvaluation()) {
 			return;
 		}
 		IThread thread = source instanceof IThread value ? value : null;

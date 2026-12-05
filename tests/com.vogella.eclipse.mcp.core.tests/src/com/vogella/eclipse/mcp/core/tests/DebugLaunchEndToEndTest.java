@@ -7,12 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.debug.core.DebugEvent;
 import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.jdt.core.IJavaProject;
@@ -252,6 +255,50 @@ class DebugLaunchEndToEndTest {
 		assertEquals(Boolean.FALSE, answer.get("timedOut"), suspended.text());
 		assertTrue(((List<?>) answer.get("threads")).stream()
 				.anyMatch(t -> Boolean.TRUE.equals(((Map<?, ?>) t).get("suspended"))), suspended.text());
+
+		TestFixture.callAndParse("eclipse_debug_control", Map.of("sessionId", sessionId, "action", "terminate"));
+		waitUntilTerminated(sessionId);
+	}
+
+	@Test
+	void theEndOfAnEvaluationIsNotTheNextSuspend() throws Exception {
+		ensureDefaultVmInstall();
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(project, "sample", "Idle", IDLE_SOURCE);
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> launched = TestFixture.callAndParse("eclipse_debug_launch",
+				Map.of("project", PROJECT, "mainType", "sample.Idle", "waitForSuspendSeconds", Integer.valueOf(0)));
+		String sessionId = (String) launched.get("sessionId");
+		assertNotNull(sessionId, String.valueOf(launched));
+		assertTrue(hasDebugTarget(sessionId), "the launch never got a debug target: " + launched);
+		Object target = Arrays.stream(DebugPlugin.getDefault().getLaunchManager().getLaunches())
+				.filter(launch -> !launch.isTerminated()).flatMap(launch -> Arrays.stream(launch.getDebugTargets()))
+				.findFirst().orElseThrow();
+
+		// repeated, since the wait is registered somewhere inside the call below
+		AtomicBoolean done = new AtomicBoolean();
+		Thread events = new Thread(() -> {
+			while (!done.get()) {
+				DebugPlugin.getDefault().fireDebugEventSet(
+						new DebugEvent[] { new DebugEvent(target, DebugEvent.SUSPEND, DebugEvent.EVALUATION) });
+				try {
+					Thread.sleep(50);
+				} catch (InterruptedException e) {
+					return;
+				}
+			}
+		});
+		events.start();
+		Map<String, Object> status;
+		try {
+			status = TestFixture.callAndParse("eclipse_debug_status",
+					Map.of("sessionId", sessionId, "waitForSuspendSeconds", Integer.valueOf(2)));
+		} finally {
+			done.set(true);
+			events.join();
+		}
+		assertEquals(Boolean.TRUE, status.get("timedOut"), String.valueOf(status));
 
 		TestFixture.callAndParse("eclipse_debug_control", Map.of("sessionId", sessionId, "action", "terminate"));
 		waitUntilTerminated(sessionId);
