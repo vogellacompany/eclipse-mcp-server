@@ -105,7 +105,11 @@ public final class SkillCatalog {
 	}
 
 	private static Skill toSkill(McpSkill contribution, Collection<String> published) {
-		String text = new String(contribution.files().get(McpSkill.SKILL_FILE), StandardCharsets.UTF_8);
+		byte[] skillFile = contribution.files().get(McpSkill.SKILL_FILE);
+		if (skillFile == null) {
+			throw new IllegalArgumentException("it has no " + McpSkill.SKILL_FILE); //$NON-NLS-1$
+		}
+		String text = new String(skillFile, StandardCharsets.UTF_8);
 		Map<String, Object> frontmatter = frontmatter(text);
 		if (!(frontmatter.get("name") instanceof String name) || !NAME.matcher(name).matches() //$NON-NLS-1$
 				|| name.length() > MAX_NAME) {
@@ -170,8 +174,11 @@ public final class SkillCatalog {
 		if (lower.endsWith(".json")) { //$NON-NLS-1$
 			return "application/json"; //$NON-NLS-1$
 		}
-		if (lower.endsWith(".png")) { //$NON-NLS-1$
-			return "image/png"; //$NON-NLS-1$
+		if (lower.endsWith(".yaml") || lower.endsWith(".yml")) { //$NON-NLS-1$ //$NON-NLS-2$
+			return "application/yaml"; //$NON-NLS-1$
+		}
+		if (lower.endsWith(".js")) { //$NON-NLS-1$
+			return "text/javascript"; //$NON-NLS-1$
 		}
 		if (lower.endsWith(".py")) { //$NON-NLS-1$
 			return "text/x-python"; //$NON-NLS-1$
@@ -179,7 +186,9 @@ public final class SkillCatalog {
 		if (lower.endsWith(".sh")) { //$NON-NLS-1$
 			return "text/x-shellscript"; //$NON-NLS-1$
 		}
-		return "text/plain"; //$NON-NLS-1$
+		// the JDK's table knows images, HTML, XML and the other common types
+		String guessed = java.net.URLConnection.guessContentTypeFromName(lower);
+		return guessed != null ? guessed : "text/plain"; //$NON-NLS-1$
 	}
 
 	private static String digest(byte[] content) {

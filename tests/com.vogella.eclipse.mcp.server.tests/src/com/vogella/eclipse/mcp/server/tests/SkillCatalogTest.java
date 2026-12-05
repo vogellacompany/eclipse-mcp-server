@@ -59,7 +59,8 @@ class SkillCatalogTest {
 				skill("a", "skills/other", "---\nname: mismatch\ndescription: d\n---\n"),
 				skill("a", "skills/Bad_Name", "---\nname: Bad_Name\ndescription: d\n---\n"),
 				skill("a", "skills/no-front", "# no frontmatter\n"),
-				skill("a", "skills/no-description", "---\nname: no-description\n---\n")), List.of());
+				skill("a", "skills/no-description", "---\nname: no-description\n---\n"),
+				new McpSkill("a", "skills/no-skill-file", new TreeMap<>(Map.of("README.md", new byte[0])))), List.of());
 
 		assertTrue(catalog.isEmpty(), catalog.skills().toString());
 	}
