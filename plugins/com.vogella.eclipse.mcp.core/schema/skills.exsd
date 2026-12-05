@@ -51,7 +51,7 @@
          <attribute name="path" type="string" use="required">
             <annotation>
                <documentation>
-                  The skill's directory inside the contributing bundle, such as skills/eclipse-ui-testing. Add its parent folder to bin.includes.
+                  The skill's directory inside the contributing bundle, such as skills/eclipse-java-fix-loop. Add its parent folder to bin.includes.
                </documentation>
                <appInfo>
                   <meta.attribute kind="resource"/>
@@ -67,7 +67,7 @@
       </appInfo>
       <documentation>
          &lt;extension point=&quot;com.vogella.eclipse.mcp.core.skills&quot;&gt;
-   &lt;skill path=&quot;skills/eclipse-ui-testing&quot;/&gt;
+   &lt;skill path=&quot;skills/eclipse-java-fix-loop&quot;/&gt;
 &lt;/extension&gt;
       </documentation>
    </annotation>

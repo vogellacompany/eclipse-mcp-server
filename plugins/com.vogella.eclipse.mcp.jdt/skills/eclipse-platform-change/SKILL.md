@@ -19,7 +19,7 @@ It cannot add or remove methods or fields; when it refuses for that reason, use 
 2. Call `eclipse_substitute_bundle` with `action` substitute and the project.
    It is a dry run unless `dryRun` is false: check `packedFrom` names the clone that holds your change, then run it for real.
 3. Call `eclipse_restart`. It adds `-clean` by itself after a substitution, because the registry cache would otherwise describe the old bundle.
-4. After the restart, try the change, for example with the eclipse-ui-testing skill, and check `eclipse_get_log_entries`.
+4. After the restart, try the change and check `eclipse_get_log_entries`.
 
 ## Put the installation back
 
