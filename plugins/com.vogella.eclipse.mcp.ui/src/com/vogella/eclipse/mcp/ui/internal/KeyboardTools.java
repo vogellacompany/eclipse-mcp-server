@@ -204,7 +204,7 @@ public final class KeyboardTools {
 
 		@Override
 		public String getDescription() {
-			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis; reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
+			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis, except where no window manager runs, where it raises the IDE itself (focusTaken); reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -388,13 +388,18 @@ public final class KeyboardTools {
 			}
 		}
 
-		/** Gives an IDE shell the input focus when no X11 window holds it, which no wait would change. */
+		/**
+		 * Gives an IDE shell the input focus when no X11 window holds it, or no window manager runs to move it
+		 * to the window that was clicked, which no wait would change.
+		 */
 		private static boolean claimFocus() {
-			if (HeadlessInput.applies() || MonitorPlacement.isWayland() || XTestInput.unavailableReason() != null
-					|| !XTestInput.focusUnclaimed()) {
+			if (HeadlessInput.applies() || MonitorPlacement.isWayland() || XTestInput.unavailableReason() != null) {
 				return false;
 			}
 			Display display = Workbenches.display();
+			if (!XTestInput.focusUnclaimed() && !(XTestInput.noWindowManager() && !NativeForeground.isForeground(display))) {
+				return false;
+			}
 			Shell target = display.getActiveShell();
 			if (target == null) {
 				// the newest visible shell, a modal one before any other
