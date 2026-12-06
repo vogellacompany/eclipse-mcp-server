@@ -56,6 +56,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 				    "mode":{"type":"string","enum":["replace","insert"],"default":"replace"},
 				    "perCharacter":{"type":"boolean","default":true,"description":"Type with key events per character."},
 				    "pressEnter":{"type":"boolean","default":false,"description":"Then send Return and DefaultSelection."},
+				    "commit":{"type":"boolean","default":false,"description":"Then send FocusOut, as clicking elsewhere does; forms such as the PDE editors take an entry over only then."},
 				    "item":{"type":"string","description":"Combo only: label of the entry to select."},
 				    "itemIndex":{"type":"integer","minimum":0,"description":"Combo only: index to select."},
 				    "focus":{"type":"boolean","default":false,"description":"Focus the widget first."}
@@ -66,7 +67,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 	}
 
 	private record Request(String partId, String shell, String path, String text, boolean replace,
-			boolean perCharacter, boolean pressEnter, String item, Integer itemIndex, boolean focus) {
+			boolean perCharacter, boolean pressEnter, boolean commit, String item, Integer itemIndex, boolean focus) {
 	}
 
 	@Override
@@ -100,7 +101,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 		}
 		String shell = Shells.spec(args);
 		Request request = new Request(args.getString("part"), shell, path, text, "replace".equals(mode), //$NON-NLS-1$ //$NON-NLS-2$
-				args.getBoolean("perCharacter", true), args.getBoolean("pressEnter", false), item, itemIndex, //$NON-NLS-1$ //$NON-NLS-2$
+				args.getBoolean("perCharacter", true), args.getBoolean("pressEnter", false), args.getBoolean("commit", false), item, itemIndex, //$NON-NLS-1$ //$NON-NLS-2$
 				args.getBoolean("focus", false)); //$NON-NLS-1$
 		return UiThread.call(15, () -> apply(request));
 	}
@@ -171,6 +172,10 @@ public final class SetWidgetTextTool implements IMcpTool {
 					result.put("text", textOf(control)); //$NON-NLS-1$
 					addCaret(control, result);
 				}
+			}
+			if (request.commit() && !control.isDisposed()) {
+				leave(control);
+				result.put("focusOutSent", Boolean.TRUE); //$NON-NLS-1$
 			}
 		} finally {
 			counter.dispose();
@@ -363,6 +368,11 @@ public final class SetWidgetTextTool implements IMcpTool {
 			array.add(items[i]);
 		}
 		return array;
+	}
+
+	/** Tells the listeners the widget lost the focus, which is when forms take over an entry. */
+	public static void leave(Control control) {
+		control.notifyListeners(SWT.FocusOut, new Event());
 	}
 
 	private static void pressEnter(Control control) {
