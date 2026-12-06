@@ -204,7 +204,7 @@ public final class KeyboardTools {
 
 		@Override
 		public String getDescription() {
-			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis; reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
+			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis, except where no window manager runs, where it raises the IDE itself (focusTaken); reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
 		}
 
 		@Override

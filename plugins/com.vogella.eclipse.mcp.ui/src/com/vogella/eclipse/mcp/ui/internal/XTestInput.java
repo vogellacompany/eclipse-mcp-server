@@ -150,6 +150,13 @@ final class XTestInput {
 	static boolean noWindowManager() {
 		Object outcome = withConnection((x, connection) -> {
 			try (Arena arena = Arena.ofConfined()) {
+				// a window manager that is not EWMH aware still owns the selection of its screen
+				int screen = (int) x.defaultScreen().invokeExact(connection);
+				long manager = (long) x.internAtom().invokeExact(connection,
+						arena.allocateFrom("WM_S" + screen), 1); //$NON-NLS-1$
+				if (manager != 0 && (long) x.selectionOwner().invokeExact(connection, manager) != 0) {
+					return Boolean.FALSE;
+				}
 				long atom = (long) x.internAtom().invokeExact(connection,
 						arena.allocateFrom("_NET_SUPPORTING_WM_CHECK"), 1); //$NON-NLS-1$
 				if (atom == 0) {
@@ -169,9 +176,7 @@ final class XTestInput {
 				}
 				MemorySegment value = data.get(ADDRESS, 0);
 				if (!value.equals(MemorySegment.NULL)) {
-					if ((int) x.free().invokeExact(value) < 0) {
-						return null;
-					}
+					x.free().invoke(value);
 				}
 				return Boolean.valueOf(type.get(JAVA_LONG, 0) == 0);
 			}
@@ -182,7 +187,8 @@ final class XTestInput {
 	/** The libX11 and libXtst entry points this class uses. */
 	private record X(MethodHandle open, MethodHandle sync, MethodHandle fakeButton,
 			MethodHandle fakeMotion, MethodHandle rootWindow, MethodHandle queryPointer,
-			MethodHandle inputFocus, MethodHandle internAtom, MethodHandle property, MethodHandle free) {
+			MethodHandle inputFocus, MethodHandle internAtom, MethodHandle property, MethodHandle free,
+			MethodHandle defaultScreen, MethodHandle selectionOwner) {
 	}
 
 	private interface XCall {
@@ -219,7 +225,11 @@ final class XTestInput {
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG,
 									JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS)),
 					linker.downcallHandle(x11.findOrThrow("XFree"), //$NON-NLS-1$
-							FunctionDescriptor.of(JAVA_INT, ADDRESS)));
+							FunctionDescriptor.of(JAVA_INT, ADDRESS)),
+					linker.downcallHandle(x11.findOrThrow("XDefaultScreen"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_INT, ADDRESS)),
+					linker.downcallHandle(x11.findOrThrow("XGetSelectionOwner"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_LONG)));
 			handles = x;
 		}
 		return x;
