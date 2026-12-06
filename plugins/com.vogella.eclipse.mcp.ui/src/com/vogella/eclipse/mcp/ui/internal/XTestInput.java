@@ -143,10 +143,46 @@ final class XTestInput {
 		return Boolean.TRUE.equals(outcome);
 	}
 
+	/**
+	 * Whether no window manager runs on the display, which is when nothing else gives a clicked window the
+	 * input focus; false when that cannot be told, so a desktop keeps its refusal to type into another window.
+	 */
+	static boolean noWindowManager() {
+		Object outcome = withConnection((x, connection) -> {
+			try (Arena arena = Arena.ofConfined()) {
+				long atom = (long) x.internAtom().invokeExact(connection,
+						arena.allocateFrom("_NET_SUPPORTING_WM_CHECK"), 1); //$NON-NLS-1$
+				if (atom == 0) {
+					// no client ever named it, so no window manager announced itself
+					return Boolean.TRUE;
+				}
+				long root = (long) x.rootWindow().invokeExact(connection);
+				MemorySegment type = arena.allocate(JAVA_LONG);
+				MemorySegment format = arena.allocate(JAVA_INT);
+				MemorySegment count = arena.allocate(JAVA_LONG);
+				MemorySegment after = arena.allocate(JAVA_LONG);
+				MemorySegment data = arena.allocate(ADDRESS);
+				int status = (int) x.property().invokeExact(connection, root, atom, 0L, 1L, 0, 0L, type, format,
+						count, after, data);
+				if (status != 0) {
+					return null;
+				}
+				MemorySegment value = data.get(ADDRESS, 0);
+				if (!value.equals(MemorySegment.NULL)) {
+					if ((int) x.free().invokeExact(value) < 0) {
+						return null;
+					}
+				}
+				return Boolean.valueOf(type.get(JAVA_LONG, 0) == 0);
+			}
+		});
+		return Boolean.TRUE.equals(outcome);
+	}
+
 	/** The libX11 and libXtst entry points this class uses. */
 	private record X(MethodHandle open, MethodHandle sync, MethodHandle fakeButton,
 			MethodHandle fakeMotion, MethodHandle rootWindow, MethodHandle queryPointer,
-			MethodHandle inputFocus) {
+			MethodHandle inputFocus, MethodHandle internAtom, MethodHandle property, MethodHandle free) {
 	}
 
 	private interface XCall {
@@ -176,7 +212,14 @@ final class XTestInput {
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS,
 									ADDRESS, ADDRESS, ADDRESS)),
 					linker.downcallHandle(x11.findOrThrow("XGetInputFocus"), //$NON-NLS-1$
-							FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS)));
+							FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS)),
+					linker.downcallHandle(x11.findOrThrow("XInternAtom"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT)),
+					linker.downcallHandle(x11.findOrThrow("XGetWindowProperty"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG,
+									JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS)),
+					linker.downcallHandle(x11.findOrThrow("XFree"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_INT, ADDRESS)));
 			handles = x;
 		}
 		return x;

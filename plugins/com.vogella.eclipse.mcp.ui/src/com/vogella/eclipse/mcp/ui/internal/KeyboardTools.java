@@ -388,13 +388,18 @@ public final class KeyboardTools {
 			}
 		}
 
-		/** Gives an IDE shell the input focus when no X11 window holds it, which no wait would change. */
+		/**
+		 * Gives an IDE shell the input focus when no X11 window holds it, or no window manager runs to move it
+		 * to the window that was clicked, which no wait would change.
+		 */
 		private static boolean claimFocus() {
-			if (HeadlessInput.applies() || MonitorPlacement.isWayland() || XTestInput.unavailableReason() != null
-					|| !XTestInput.focusUnclaimed()) {
+			if (HeadlessInput.applies() || MonitorPlacement.isWayland() || XTestInput.unavailableReason() != null) {
 				return false;
 			}
 			Display display = Workbenches.display();
+			if (!XTestInput.focusUnclaimed() && !(XTestInput.noWindowManager() && !NativeForeground.isForeground(display))) {
+				return false;
+			}
 			Shell target = display.getActiveShell();
 			if (target == null) {
 				// the newest visible shell, a modal one before any other

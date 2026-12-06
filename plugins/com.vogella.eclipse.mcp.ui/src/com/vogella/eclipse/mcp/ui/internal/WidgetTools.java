@@ -966,6 +966,11 @@ public final class WidgetTools {
 					}
 				} else if (XTestInput.unavailableReason() == null) {
 					result.put("method", "xtest"); //$NON-NLS-1$ //$NON-NLS-2$
+					if (!NativeForeground.isForeground(display) && XTestInput.noWindowManager()) {
+						// nothing else focuses the clicked window, and keys follow the focus
+						under.getShell().forceActive();
+						result.put("focusClaimed", Boolean.TRUE); //$NON-NLS-1$
+					}
 					failure = XTestInput.click(button);
 				} else {
 					result.put("method", "displayPost"); //$NON-NLS-1$ //$NON-NLS-2$
