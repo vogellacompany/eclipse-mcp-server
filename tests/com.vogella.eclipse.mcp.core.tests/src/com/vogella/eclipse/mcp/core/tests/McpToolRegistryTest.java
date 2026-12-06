@@ -71,8 +71,10 @@ class McpToolRegistryTest {
 		List<McpSkill> skills = McpSkill.read();
 		assertTrue(skills.stream().anyMatch(skill -> "eclipse-web-testing".equals(skill.directoryName())),
 				"The web testing skill is missing");
-		List<String> texts = skills.stream().flatMap(skill -> skill.files().values().stream())
-				.map(bytes -> new String(bytes, StandardCharsets.UTF_8)).toList();
+		// the catalog reads only these files for tool names
+		List<String> texts = skills.stream().flatMap(skill -> skill.files().entrySet().stream())
+				.filter(file -> file.getKey().endsWith(".md") || file.getKey().endsWith(".txt"))
+				.map(file -> new String(file.getValue(), StandardCharsets.UTF_8)).toList();
 		Set<String> missing = ToolReferences.missing(
 				McpToolRegistry.getInstance().getTools().stream().map(IMcpTool::getName).toList(), texts);
 		assertTrue(missing.isEmpty(), "Tools named in skills but not installed: " + missing);
