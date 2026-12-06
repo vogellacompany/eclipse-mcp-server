@@ -20,6 +20,7 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.CCombo;
+import org.eclipse.swt.events.FocusListener;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
@@ -255,6 +256,28 @@ class UiToolsTest {
 				SetWidgetTextTool.typeText(control, "", true);
 				assertEquals(List.of(Integer.valueOf('7'), Integer.valueOf('\b')), keys, control.getClass().getSimpleName());
 			}
+		} finally {
+			display.dispose();
+		}
+	}
+
+	@Test
+	void leavingAWidgetReachesItsFocusListeners() throws Exception {
+		Display display;
+		try {
+			display = new Display();
+		} catch (SWTError | SWTException | LinkageError e) {
+			assumeTrue(false, "no display: " + e.getMessage());
+			return;
+		}
+		try {
+			Text text = new Text(new Shell(display), SWT.SINGLE);
+			List<String> seen = new ArrayList<>();
+			text.addFocusListener(FocusListener.focusLostAdapter(e -> seen.add(text.getText())));
+			SetWidgetTextTool.typeText(text, "selection-color", true);
+			assertEquals(List.of(), seen);
+			SetWidgetTextTool.leave(text);
+			assertEquals(List.of("selection-color"), seen);
 		} finally {
 			display.dispose();
 		}
