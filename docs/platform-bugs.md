@@ -9,6 +9,14 @@ rather than because we are.
 
 ## Open
 
+### Orbit `com.google.javascript` exports `org.jspecify.annotations` without importing it
+
+Orbit wraps the Closure Compiler with `-noimport:=true`, so versions from 0.0.20250407 on carry their own copy of the jspecify classes and list `org.jspecify.annotations` in the `Export-Package` header of their `META-INF/MANIFEST.MF` without a matching `Import-Package`, and no other bundle can replace it.
+`org.eclipse.wst.jsdt.core` requires both that bundle and Guava, and Guava imports `org.jspecify.annotations` `[1.0,2)` optionally, so once the feature installs `org.jspecify.jspecify` 1.0.1 (which the MCP SDK and reactor-core need) Guava wires to it and JSDT is exposed to two copies: a uses constraint violation that leaves JSDT and JBoss Tools unresolved (#150).
+A plain EPP install ships `com.google.javascript` 0.0.20160315, which exports no jspecify, so only JSDT combined with an Orbit repository from 2025 on is affected.
+`com.vogella.eclipse.mcp.jspecify` is a fragment of `com.google.javascript` that imports the package, which makes the host drop its own copy; its `p2.inf` makes the host requirement optional and not greedy, so an IDE without JSDT installs the fragment and never attaches it, and the target platform names the host only so that Tycho can resolve the fragment.
+Not filed upstream yet; reactor-core and the MCP SDK importing `org.jspecify.annotations` optionally would let the feature drop jspecify and this fragment.
+
 ### JGit 7.8.1: a fetch into an explicit `FETCH_HEAD` destination skips the objects once `FETCH_HEAD` exists
 
 With the refspec `refs/pull/7/head:FETCH_HEAD`, a second fetch after the remote ref moved advertises the new commit but downloads nothing and leaves `FETCH_HEAD` at the old one, so a following `RefUpdate` answers `REJECTED_MISSING_OBJECT`.
