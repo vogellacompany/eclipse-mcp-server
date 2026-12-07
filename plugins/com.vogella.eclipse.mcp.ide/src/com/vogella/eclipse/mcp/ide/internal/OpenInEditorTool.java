@@ -27,6 +27,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
+import com.vogella.eclipse.mcp.ui.internal.TextEditors;
 import com.vogella.eclipse.mcp.ui.internal.UiThread;
 import com.vogella.eclipse.mcp.ui.internal.Workbenches;
 
@@ -203,7 +204,8 @@ public final class OpenInEditorTool implements IMcpTool {
 
 	/** Returns the line actually revealed, which is clamped to the end of the file. */
 	private static int reveal(IEditorPart editor, int line) {
-		if (!(editor instanceof ITextEditor textEditor)) {
+		ITextEditor textEditor = TextEditors.of(editor);
+		if (textEditor == null) {
 			return -1;
 		}
 		IDocument document = textEditor.getDocumentProvider().getDocument(textEditor.getEditorInput());
