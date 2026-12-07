@@ -1,0 +1,8 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Eclipse MCP jspecify import for Closure Compiler
+Bundle-SymbolicName: com.vogella.eclipse.mcp.jspecify
+Bundle-Version: 5.1.0.qualifier
+Bundle-Vendor: vogella GmbH
+Fragment-Host: com.google.javascript
+Import-Package: org.jspecify.annotations;version="[1.0,2)";resolution:=optional
