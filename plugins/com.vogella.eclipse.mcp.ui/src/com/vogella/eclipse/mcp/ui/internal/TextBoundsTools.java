@@ -93,8 +93,9 @@ public final class TextBoundsTools {
 						.formatted(partId));
 			}
 		}
-		if (!(editor instanceof ITextEditor textEditor)) {
-			return Target.failed("The editor '%s' is not a text editor.".formatted(editor.getTitle())); //$NON-NLS-1$
+		ITextEditor textEditor = TextEditors.of(editor);
+		if (textEditor == null) {
+			return Target.failed(TextEditors.refusal(editor));
 		}
 		// a text editor hands its viewer out as the operation target; ITextViewer
 		// itself is not among its adapters
@@ -232,7 +233,7 @@ public final class TextBoundsTools {
 					result.put("line", Integer.valueOf(document.getLineOfOffset(start) + 1)) //$NON-NLS-1$
 							.put("text", document.get(start, Math.min(count, MAX_TEXT))) //$NON-NLS-1$
 							.put("textTruncated", Boolean.valueOf(count > MAX_TEXT)) //$NON-NLS-1$
-							.put("editor", target.editor().getTitle()) //$NON-NLS-1$
+							.put("editor", TextEditors.title(target.editor())) //$NON-NLS-1$
 							.put("textWidget", widgetPlacement(target)); //$NON-NLS-1$
 					return result;
 				} catch (BadLocationException e) {
@@ -341,7 +342,7 @@ public final class TextBoundsTools {
 				Rectangle inShell = WidgetTools.mapToCapture(text.getDisplay(), text, text.getShell(),
 						new Rectangle(x, y, 1, 1));
 				JsonObject result = new JsonObject().put("offset", Integer.valueOf(start)) //$NON-NLS-1$
-						.put("editor", target.editor().getTitle()) //$NON-NLS-1$
+						.put("editor", TextEditors.title(target.editor())) //$NON-NLS-1$
 						.put("clickedAt", new JsonObject().put("x", Integer.valueOf(x)).put("y", Integer.valueOf(y)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 								.put("in", "textWidget").put("inShell", Bounds.describe(inShell))) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 						.put("selectionOffset", Integer.valueOf(selected.x)) //$NON-NLS-1$
@@ -470,7 +471,7 @@ public final class TextBoundsTools {
 					}
 					listed.add(json);
 				}
-				return new JsonObject().put("editor", target.editor().getTitle()) //$NON-NLS-1$
+				return new JsonObject().put("editor", TextEditors.title(target.editor())) //$NON-NLS-1$
 						.put("total", Integer.valueOf(total)) //$NON-NLS-1$
 						.put("truncated", Boolean.valueOf(total > listed.size())) //$NON-NLS-1$
 						.put("textWidget", widgetPlacement(target)) //$NON-NLS-1$

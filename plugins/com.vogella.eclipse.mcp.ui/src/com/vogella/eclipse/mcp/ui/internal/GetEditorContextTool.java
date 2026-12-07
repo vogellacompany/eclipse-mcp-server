@@ -86,7 +86,8 @@ public final class GetEditorContextTool implements IMcpTool {
 	}
 
 	private static void addSelection(IEditorPart editor, JsonObject context) {
-		if (!(editor instanceof ITextEditor textEditor)) {
+		ITextEditor textEditor = TextEditors.of(editor);
+		if (textEditor == null) {
 			return;
 		}
 		ISelectionProvider provider = textEditor.getSelectionProvider();

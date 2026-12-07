@@ -75,8 +75,9 @@ public final class KeyboardTools {
 						"No open editor has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId)); //$NON-NLS-1$
 			}
 		}
-		if (!(editor instanceof ITextEditor textEditor)) {
-			throw new IllegalStateException("The editor '%s' is not a text editor.".formatted(editor.getTitle())); //$NON-NLS-1$
+		ITextEditor textEditor = TextEditors.of(editor);
+		if (textEditor == null) {
+			throw new IllegalStateException(TextEditors.refusal(editor));
 		}
 		return textEditor;
 	}
@@ -148,7 +149,7 @@ public final class KeyboardTools {
 				} catch (BadLocationException e) {
 					line = -1;
 				}
-				return new JsonObject().put("editor", editor.getTitle()) //$NON-NLS-1$
+				return new JsonObject().put("editor", TextEditors.title(editor)) //$NON-NLS-1$
 						.put("intoEditor", Boolean.TRUE) //$NON-NLS-1$
 						.put("inserted", text.length()) //$NON-NLS-1$
 						.put("replacedSelection", Integer.valueOf(length)) //$NON-NLS-1$
