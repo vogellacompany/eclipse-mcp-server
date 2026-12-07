@@ -20,6 +20,7 @@ import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.ide.FileStoreEditorInput;
 import org.eclipse.ui.ide.IDE;
+import org.eclipse.ui.part.FileEditorInput;
 import org.eclipse.ui.texteditor.ITextEditor;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
@@ -56,7 +57,8 @@ public final class OpenInEditorTool implements IMcpTool {
 				    "path": {"type":"string","description":"Workspace path, or an absolute disk path for a file outside the workspace."},
 				    "line": {"type":"integer","minimum":1,"description":"1 based."},
 				    "activate": {"type":"boolean","default":true},
-				    "useSystemEditor": {"type":"boolean","default":false,"description":"Launch an external default editor instead of using the Generic Editor."}
+				    "useSystemEditor": {"type":"boolean","default":false,"description":"Launch an external default editor instead of using the Generic Editor."},
+				    "editorId": {"type":"string","description":"Editor to open it with instead of the default, for example org.eclipse.ui.DefaultTextEditor for a text view of a file a form editor owns. An editor that launches an external program needs useSystemEditor."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
@@ -97,11 +99,12 @@ public final class OpenInEditorTool implements IMcpTool {
 		boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
 
 		boolean useSystemEditor = args.getBoolean("useSystemEditor", false); //$NON-NLS-1$
+		String requestedEditor = args.getString("editorId"); //$NON-NLS-1$
 
 		IFile workspaceFile = file;
 		IFileStore store = external;
 		return UiThread.call(UI_TIMEOUT_SECONDS,
-				() -> open(workspaceFile, store, line, activate, useSystemEditor));
+				() -> open(workspaceFile, store, line, activate, useSystemEditor, requestedEditor));
 	}
 
 	/** The path parsed for the disk, or null when the text is not a syntactically valid path. */
@@ -127,21 +130,42 @@ public final class OpenInEditorTool implements IMcpTool {
 	}
 
 	/** Opens the workspace file, or the file outside the workspace when {@code store} is set. */
-	private static JsonObject open(IFile file, IFileStore store, int line, boolean activate, boolean useSystemEditor) {
+	private static JsonObject open(IFile file, IFileStore store, int line, boolean activate, boolean useSystemEditor,
+			String requestedEditor) {
 		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 		IWorkbenchPage page = window == null ? null : window.getActivePage();
 		if (page == null) {
 			return new JsonObject().put("opened", false) //$NON-NLS-1$
 					.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
+		IEditorDescriptor requested = requestedEditor == null ? null
+				: PlatformUI.getWorkbench().getEditorRegistry().findEditor(requestedEditor);
+		if (requestedEditor != null && requested == null) {
+			return new JsonObject().put("opened", false) //$NON-NLS-1$
+					.put("reason", "No editor has the id '%s'.".formatted(requestedEditor)); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		if (requested != null && requested.isOpenExternal() && !useSystemEditor) {
+			return new JsonObject().put("opened", false) //$NON-NLS-1$
+					.put("reason", "The editor '%s' launches an external program; pass useSystemEditor to allow that." //$NON-NLS-1$ //$NON-NLS-2$
+							.formatted(requestedEditor));
+		}
 		try {
 			// never interactive, since the unassociated file strategy may otherwise ask in a dialog
 			IEditorDescriptor descriptor = store == null ? IDE.getEditorDescriptor(file, true, false)
 					: IDE.getEditorDescriptorForFileStore(store, false);
 			boolean external = descriptor.isOpenExternal();
-			String editorId = external && !useSystemEditor ? textEditorId() : descriptor.getId();
-			IEditorPart editor = store == null ? IDE.openEditor(page, file, editorId, activate)
-					: page.openEditor(new FileStoreEditorInput(store), editorId, activate);
+			String editorId = requestedEditor != null ? requestedEditor
+					: external && !useSystemEditor ? textEditorId() : descriptor.getId();
+			IEditorPart editor;
+			if (requested != null) {
+				// an editor already open on the file is reused only when it is this one
+				editor = page.openEditor(
+						store == null ? new FileEditorInput(file) : new FileStoreEditorInput(store), editorId,
+						activate, IWorkbenchPage.MATCH_INPUT | IWorkbenchPage.MATCH_ID);
+			} else {
+				editor = store == null ? IDE.openEditor(page, file, editorId, activate)
+						: page.openEditor(new FileStoreEditorInput(store), editorId, activate);
+			}
 			JsonObject result = new JsonObject().put("opened", true) //$NON-NLS-1$
 					.put("path", store == null ? file.getFullPath().toString() : store.toString()) //$NON-NLS-1$
 					.put("external", store != null) //$NON-NLS-1$
@@ -151,10 +175,10 @@ public final class OpenInEditorTool implements IMcpTool {
 				return result.put("editor", null) //$NON-NLS-1$
 						.put("launchedExternally", true) //$NON-NLS-1$
 						.put("note", "Handed to the external program '%s', so no editor opened in Eclipse." //$NON-NLS-1$ //$NON-NLS-2$
-								.formatted(label(descriptor)));
+								.formatted(label(requested != null ? requested : descriptor)));
 			}
-			result.put("editor", editor.getTitle()); //$NON-NLS-1$
-			if (external && !useSystemEditor) {
+			result.put("editor", editor.getTitle()).put("editorId", editor.getSite().getId()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			if (requestedEditor == null && external && !useSystemEditor) {
 				result.put("note", "The default editor for this name is the external program '%s', so the file was opened in a text editor of Eclipse instead; pass useSystemEditor to launch the program." //$NON-NLS-1$ //$NON-NLS-2$
 						.formatted(label(descriptor)));
 			}
