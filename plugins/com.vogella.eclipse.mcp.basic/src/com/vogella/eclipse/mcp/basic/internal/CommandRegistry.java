@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -75,6 +76,7 @@ public final class CommandRegistry {
 		private volatile int exitCode = -1;
 		private volatile long endedAt;
 		private volatile int droppedLines;
+		private volatile String environmentSource = ""; //$NON-NLS-1$
 
 		Execution(String id, List<String> command, String directory) {
 			this.id = id;
@@ -92,6 +94,10 @@ public final class CommandRegistry {
 
 		public String directory() {
 			return directory;
+		}
+
+		public String environmentSource() {
+			return environmentSource;
 		}
 
 		public String state() {
@@ -183,14 +189,20 @@ public final class CommandRegistry {
 		lastId = id;
 
 		Job job = Job.create("Running " + String.join(" ", command), (IProgressMonitor monitor) -> { //$NON-NLS-1$ //$NON-NLS-2$
-			ProcessBuilder builder = new ProcessBuilder(command).directory(directory.toFile());
-			// merged, because whoever reads a build log wants the failure in the same
-			// stream as the step that led to it
-			builder.redirectErrorStream(true);
-			if (environment != null) {
-				builder.environment().putAll(environment);
-			}
 			try {
+				ShellEnvironment.Snapshot shell = ShellEnvironment.get();
+				execution.environmentSource = shell.source();
+				Map<String, String> effective = new HashMap<>(shell.variables());
+				if (environment != null) {
+					effective.putAll(environment);
+				}
+				ProcessBuilder builder = new ProcessBuilder(ShellEnvironment.resolve(command, effective))
+						.directory(directory.toFile());
+				builder.environment().clear();
+				builder.environment().putAll(effective);
+				// merged, because whoever reads a build log wants the failure in the same
+				// stream as the step that led to it
+				builder.redirectErrorStream(true);
 				Process process = builder.start();
 				execution.process = process;
 				if (execution.cancelRequested) {
