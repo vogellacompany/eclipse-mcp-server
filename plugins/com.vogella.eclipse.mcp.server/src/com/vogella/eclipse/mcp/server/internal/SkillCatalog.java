@@ -217,6 +217,27 @@ public final class SkillCatalog {
 		return files.values();
 	}
 
+	/**
+	 * A paragraph for the server instructions naming every skill, for clients that do not speak the Skills
+	 * extension and would otherwise never learn they exist.
+	 */
+	public String instructions() {
+		if (isEmpty()) {
+			return ""; //$NON-NLS-1$
+		}
+		StringBuilder text = new StringBuilder(
+				" Skills: before a task one of these describes, read its SKILL.md with resources/read."); //$NON-NLS-1$
+		for (Skill skill : byUri.values()) {
+			String description = String.valueOf(skill.frontmatter().get("description")).strip().replaceAll("\\s+", " "); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			if (description.length() > 400) {
+				int cut = Character.isHighSurrogate(description.charAt(396)) ? 396 : 397;
+				description = description.substring(0, cut) + "..."; //$NON-NLS-1$
+			}
+			text.append(" %s (%s): %s".formatted(skill.name(), skill.uri(), description)); //$NON-NLS-1$
+		}
+		return text.toString();
+	}
+
 	public boolean isEmpty() {
 		return byUri.isEmpty();
 	}
