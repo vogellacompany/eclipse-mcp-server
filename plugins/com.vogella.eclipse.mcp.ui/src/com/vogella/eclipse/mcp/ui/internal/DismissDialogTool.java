@@ -153,8 +153,23 @@ public final class DismissDialogTool implements IMcpTool {
 
 	/** Sends the selection event a real click sends to the dialog's listeners. */
 	static void press(Button target) {
-		if ((target.getStyle() & SWT.CHECK) != 0) {
+		int style = target.getStyle();
+		if ((style & (SWT.CHECK | SWT.TOGGLE)) != 0) {
 			target.setSelection(!target.getSelection());
+		} else if ((style & SWT.RADIO) != 0) {
+			// setSelection does not touch the group, which a real click does
+			if ((target.getParent().getStyle() & SWT.NO_RADIO_GROUP) != 0) {
+				target.setSelection(!target.getSelection());
+			} else {
+				for (Control sibling : target.getParent().getChildren()) {
+					if (sibling != target && sibling instanceof Button other && (other.getStyle() & SWT.RADIO) != 0
+							&& other.getSelection()) {
+						other.setSelection(false);
+						other.notifyListeners(SWT.Selection, new Event());
+					}
+				}
+				target.setSelection(true);
+			}
 		}
 		target.notifyListeners(SWT.Selection, new Event());
 	}
@@ -201,12 +216,20 @@ public final class DismissDialogTool implements IMcpTool {
 		return false;
 	}
 
+	/** The visible labelled buttons; a hidden wizard page keeps its buttons enabled, so they are skipped. */
 	static void collectButtons(Composite parent, JsonArray into) {
 		for (Control child : parent.getChildren()) {
+			if (!child.getVisible()) {
+				continue;
+			}
 			if (child instanceof Button candidate && !label(candidate).isEmpty()) {
-				into.add(new JsonObject().put("label", label(candidate)) //$NON-NLS-1$
+				JsonObject entry = new JsonObject().put("label", label(candidate)) //$NON-NLS-1$
 						.put("enabled", candidate.isEnabled()) //$NON-NLS-1$
-						.put("kind", (candidate.getStyle() & SWT.CHECK) != 0 ? "checkbox" : "push")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+						.put("kind", kind(candidate)); //$NON-NLS-1$
+				if ((candidate.getStyle() & (SWT.CHECK | SWT.RADIO | SWT.TOGGLE)) != 0) {
+					entry.put("selected", candidate.getSelection()); //$NON-NLS-1$
+				}
+				into.add(entry);
 			}
 			if (child instanceof Composite composite) {
 				collectButtons(composite, into);
@@ -214,13 +237,36 @@ public final class DismissDialogTool implements IMcpTool {
 		}
 	}
 
+	static String kind(Button button) {
+		int style = button.getStyle();
+		if ((style & SWT.RADIO) != 0) {
+			return "radio"; //$NON-NLS-1$
+		}
+		if ((style & SWT.CHECK) != 0) {
+			return "checkbox"; //$NON-NLS-1$
+		}
+		if ((style & SWT.TOGGLE) != 0) {
+			return "toggle"; //$NON-NLS-1$
+		}
+		return (style & SWT.ARROW) != 0 ? "arrow" : "push"; //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	/** The button with that label, preferring a visible one over one on a hidden page. */
 	static Button findButton(Composite parent, String label) {
+		Button visible = findButton(parent, label, true);
+		return visible != null ? visible : findButton(parent, label, false);
+	}
+
+	private static Button findButton(Composite parent, String label, boolean visibleOnly) {
 		for (Control child : parent.getChildren()) {
+			if (visibleOnly && !child.getVisible()) {
+				continue;
+			}
 			if (child instanceof Button candidate && label(candidate).equalsIgnoreCase(label.trim())) {
 				return candidate;
 			}
 			if (child instanceof Composite composite) {
-				Button found = findButton(composite, label);
+				Button found = findButton(composite, label, visibleOnly);
 				if (found != null) {
 					return found;
 				}

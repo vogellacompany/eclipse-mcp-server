@@ -83,6 +83,11 @@ public final class DialogWatch {
 	}
 
 	private Seen newDialog(Display on) {
+		return newDialog(on, before, nativeBefore);
+	}
+
+	/** A dialog open on the UI thread now that is not among the baseline, or {@code null}. */
+	static Seen newDialog(Display on, Set<Shell> before, Set<Long> nativeBefore) {
 		Shell shell = Shells.newDialog(on, before);
 		if (shell != null) {
 			return new Seen(shell, shell.getText(), false);

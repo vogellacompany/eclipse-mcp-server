@@ -20,7 +20,7 @@ public final class WaitUntilSettledTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Waits until the display queue, jobs and editor reconcilers look idle, e.g. before a capture. Read only. A HEURISTIC: assert what you actually need. It STILL CANNOT SEE any other plain background thread or work not yet scheduled. A reconciler that cannot be read counts as BUSY rather than idle: a settle may never succeed, never one that succeeds too early."; //$NON-NLS-1$
+		return "Waits until the display queue, jobs and editor reconcilers look idle, e.g. before a capture. Read only. A HEURISTIC: assert what you actually need. It STILL CANNOT SEE any other plain background thread or work not yet scheduled. A reconciler that cannot be read counts as BUSY rather than idle: a settle may never succeed, never one that succeeds too early. Returns early with dialogOpen when a dialog opens while work is still busy, and lists open modal dialogs under modalDialogs."; //$NON-NLS-1$
 	}
 
 	@Override

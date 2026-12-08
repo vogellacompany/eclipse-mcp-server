@@ -1,11 +1,13 @@
 package com.vogella.eclipse.mcp.ui.internal;
 
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Shell;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
@@ -30,6 +32,9 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  * <p>
  * What remains unobservable is any OTHER plain background thread, and work that
  * has not been scheduled yet.
+ * <p>
+ * A dialog that opens during the wait, such as a trust prompt a provisioning job
+ * waits on, ends the wait at once: the job cannot finish until someone answers it.
  * <p>
  * So this reduces flakiness and cannot remove it. A caller that needs to be
  * right asserts the thing it cares about, the way a content assist scenario
@@ -81,16 +86,22 @@ final class UiSettle {
 		long slowestProbe = 0;
 		JsonObject jobs = null;
 		Reconcilers.State reconcilers = null;
+		Baseline baseline = new Baseline();
+		Object candidate = null;
+		JsonArray dialogs = null;
 		while (System.currentTimeMillis() < deadline) {
 			if (monitor != null && monitor.isCanceled()) {
 				return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
-						"The call was cancelled before the UI settled.", clamped); //$NON-NLS-1$
+						"The call was cancelled before the UI settled.", clamped, dialogs, null); //$NON-NLS-1$
 			}
 			rounds++;
 			// one hop: the fence proves the queue drained, and the reconcilers can only be read on the UI thread
-			Fenced fenced = fence(display, deadline - System.currentTimeMillis());
+			Fenced fenced = fence(display, deadline - System.currentTimeMillis(), baseline);
 			long fence = fenced.millis();
 			reconcilers = fenced.reconcilers();
+			if (fenced.dialogs() != null) {
+				dialogs = fenced.dialogs();
+			}
 			slowestFence = Math.max(slowestFence, Math.max(fence, 0));
 			long probe = reconcilers == null ? 0 : reconcilers.probeMillis();
 			slowestProbe = Math.max(slowestProbe, probe);
@@ -100,11 +111,20 @@ final class UiSettle {
 			boolean reconciling = reconcilers != null && reconcilers.isBusy();
 			if (uiBusy || jobsBusy || reconciling) {
 				consecutive = 0;
+				// seen on two rounds in a row, so a dialog flashing past does not end the wait
+				DialogWatch.Seen opened = fenced.opened();
+				if (opened != null && opened.key().equals(candidate)) {
+					return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
+							"The dialog '%s' opened during the wait and is likely what the busy work waits on; answer it with eclipse_dismiss_dialog and settle again." //$NON-NLS-1$
+									.formatted(opened.title()),
+							clamped, dialogs, opened);
+				}
+				candidate = opened == null ? null : opened.key();
 			} else {
 				consecutive++;
 				if (consecutive >= quietPasses) {
 					return answer(true, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
-							null, clamped);
+							null, clamped, dialogs, null);
 				}
 			}
 			// never let the probes take more of the UI thread than the pauses leave
@@ -112,14 +132,23 @@ final class UiSettle {
 			sleep(Math.max(pauseMillis, probe));
 		}
 		return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
-				"The budget ran out with %d of the %d consecutive quiet rounds needed. Something kept the UI thread or the job manager busy; jobs below is what it looked like at the end."
+				"The budget ran out with %d of the %d consecutive quiet rounds needed. Something kept the UI thread or the job manager busy; jobs below is what it looked like at the end, and a dialog under modalDialogs may be what a job waits on."
 						.formatted(Integer.valueOf(consecutive), Integer.valueOf(quietPasses)),
-				clamped);
+				clamped, dialogs, null);
 	}
 
 	private static JsonObject answer(boolean settled, int rounds, int consecutive, long started, long slowestFence,
-			long slowestProbe, JsonObject jobs, Reconcilers.State reconcilers, String reason, String clamped) {
-		return new JsonObject().put("settled", Boolean.valueOf(settled)) //$NON-NLS-1$
+			long slowestProbe, JsonObject jobs, Reconcilers.State reconcilers, String reason, String clamped,
+			JsonArray dialogs, DialogWatch.Seen opened) {
+		JsonObject answer = new JsonObject().put("settled", Boolean.valueOf(settled)); //$NON-NLS-1$
+		if (opened != null) {
+			answer.put("dialogOpen", Boolean.TRUE).put("dialog", opened.title()) //$NON-NLS-1$ //$NON-NLS-2$
+					.put("nativeDialog", Boolean.valueOf(opened.nativeDialog())); //$NON-NLS-1$
+		}
+		if (dialogs != null && dialogs.size() > 0) {
+			answer.put("modalDialogs", dialogs); //$NON-NLS-1$
+		}
+		return answer
 				.put("reconcilers", reconcilers == null ? null : reconcilers.describe()) //$NON-NLS-1$
 				.put("rounds", Integer.valueOf(rounds)) //$NON-NLS-1$
 				.put("consecutiveQuietRounds", Integer.valueOf(consecutive)) //$NON-NLS-1$
@@ -134,7 +163,13 @@ final class UiSettle {
 	}
 
 	/** What one fence came back with: how long it waited, and what it saw while there. */
-	private record Fenced(long millis, Reconcilers.State reconcilers) {
+	private record Fenced(long millis, Reconcilers.State reconcilers, DialogWatch.Seen opened, JsonArray dialogs) {
+	}
+
+	/** The shells open when the wait began, taken by the first fence; empty when that fence ran late. */
+	private static final class Baseline {
+		Set<Shell> shells;
+		Set<Long> nativeDialogs;
 	}
 
 	/**
@@ -146,9 +181,9 @@ final class UiSettle {
 	 *
 	 * @return the milliseconds it took, or -1 when it did not run in time
 	 */
-	private static Fenced fence(Display display, long budgetMillis) {
+	private static Fenced fence(Display display, long budgetMillis, Baseline baseline) {
 		if (budgetMillis <= 0) {
-			return new Fenced(-1, null);
+			return new Fenced(-1, null, null, null);
 		}
 		CompletableFuture<Fenced> ran = new CompletableFuture<>();
 		long posted = System.currentTimeMillis();
@@ -162,16 +197,45 @@ final class UiSettle {
 				// third signal and must not cost the fence
 				state = null;
 			}
-			ran.complete(new Fenced(waited, state));
+			DialogWatch.Seen opened = null;
+			JsonArray dialogs = null;
+			try {
+				if (baseline.shells == null) {
+					// a late fence may run inside the nested loop of a dialog the busy work opened, which must not become the baseline
+					boolean prompt = waited <= FENCE_BUDGET_MILLIS;
+					baseline.shells = prompt ? Set.of(display.getShells()) : Set.of();
+					baseline.nativeDialogs = prompt ? NativeDialogs.handles(display) : Set.of();
+				}
+				opened = DialogWatch.newDialog(display, baseline.shells, baseline.nativeDialogs);
+				dialogs = modalDialogs(display);
+			} catch (RuntimeException | LinkageError e) {
+				// a shell disposed mid-probe costs the dialog check, never the fence
+			}
+			ran.complete(new Fenced(waited, state, opened, dialogs));
 		});
 		try {
 			return ran.get(budgetMillis, TimeUnit.MILLISECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return new Fenced(-1, null);
+			return new Fenced(-1, null, null, null);
 		} catch (Exception e) {
-			return new Fenced(-1, null);
+			return new Fenced(-1, null, null, null);
 		}
+	}
+
+	/** The titles of every open modal dialog, which can hold a job that started before the wait. */
+	private static JsonArray modalDialogs(Display display) {
+		JsonArray titles = new JsonArray();
+		for (Shell shell : display.getShells()) {
+			if (!shell.isDisposed() && shell.isVisible() && Shells.isModal(shell) && !Shells.isWorkbench(shell)
+					&& !(shell.getData() instanceof org.eclipse.jface.dialogs.ProgressMonitorDialog)) {
+				titles.add(shell.getText());
+			}
+		}
+		for (NativeDialogs.Dialog dialog : NativeDialogs.list(display)) {
+			titles.add(dialog.title());
+		}
+		return titles;
 	}
 
 	/** What the job manager is doing, with a busy flag the caller removes before reporting. */
