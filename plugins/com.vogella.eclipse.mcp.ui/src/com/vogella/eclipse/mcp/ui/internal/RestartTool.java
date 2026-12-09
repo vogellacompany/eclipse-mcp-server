@@ -87,7 +87,7 @@ public final class RestartTool implements IMcpTool {
 				    "splash":{"type":"boolean","default":true},
 				    "clean":{"type":"boolean","description":"Relaunch with -clean. Defaults to true after a hot install or bundle substitution."},
 				    "workspace":{"type":"string","description":"Absolute workspace path to switch to, created if missing. Must not be open in another IDE."},
-				    "flightRecording":{"type":["object","string"],"description":"JFR from JVM start: an object ({} for defaults), or 'off', 'default' or 'profile'.","properties":{
+				    "flightRecording":{"description":"JFR from JVM start: an object ({} for defaults), or the string 'off', 'default' or 'profile'.","properties":{
 				      "settings":{"type":"string","default":"profile","description":"'profile', 'default' or absolute .jfc path."},
 				      "file":{"type":"string","description":"New absolute .jfr path, default a temporary file."},
 				      "stackDepth":{"type":"integer","minimum":1,"maximum":2048,"default":256},

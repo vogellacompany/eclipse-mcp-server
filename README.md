@@ -58,6 +58,7 @@ Add-ons can bring further sets, such as `perf` of MCP Pro for sampling, flight r
 Problems, builds, refresh, listing and importing projects, reading the Error Log and exiting the IDE are in no set and always published, so `core` publishes only those; `all` or an empty value publishes everything.
 The instructions leave out sentences that name a hidden tool.
 This reduces what a client is offered and is not a security boundary.
+To leave single tools out on top of that, set the preference `com.vogella.eclipse.mcp.server/excludedTools` to a comma separated list such as `eclipse_restart`, or pass `-Dcom.vogella.eclipse.mcp.server.excludedTools=eclipse_restart`; it applies at the next server start.
 An add-on places a tool with the `toolSet` attribute of its `com.vogella.eclipse.mcp.core.tools` contribution, in one of these sets or a new one; without the attribute the tool is always published.
 
 The page also shows the URL, the bearer token and the discovery file, and can regenerate the token.

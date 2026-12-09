@@ -146,6 +146,8 @@ public final class McpServerService {
 
 	private Set<String> toolSets = Set.of();
 
+	private Set<String> excludedTools = Set.of();
+
 	private String lastError;
 	private boolean lastErrorIsPort;
 
@@ -176,7 +178,7 @@ public final class McpServerService {
 	}
 
 	/** The registered tools the enabled tool sets publish. */
-	private static List<IMcpTool> publishedTools(Set<String> enabled) {
+	private static List<IMcpTool> publishedTools(Set<String> enabled, Set<String> excluded) {
 		McpToolRegistry registry = McpToolRegistry.getInstance();
 		if (!enabled.isEmpty()) {
 			var unknown = new TreeSet<>(enabled);
@@ -187,8 +189,13 @@ public final class McpServerService {
 						McpToolRegistry.declaredToolSets()));
 			}
 		}
+		var unknownExclusions = new TreeSet<>(excluded);
+		registry.getTools().forEach(tool -> unknownExclusions.remove(McpPreferences.normalize(tool.getName())));
+		if (!unknownExclusions.isEmpty()) {
+			ILog.get().warn("Unknown MCP tool(s) to exclude: %s".formatted(unknownExclusions)); //$NON-NLS-1$
+		}
 		// sorted, so that both generations list the tools in the same, stable order
-		return registry.getTools().stream()
+		return registry.getTools().stream().filter(tool -> !excluded.contains(McpPreferences.normalize(tool.getName())))
 				.filter(tool -> ToolSelection.publishes(enabled, registry.getToolSets(tool.getName())))
 				.sorted(Comparator.comparing(IMcpTool::getName)).toList();
 	}
@@ -197,12 +204,20 @@ public final class McpServerService {
 	 * The instructions without what names a tool the selection hides, plus the tools they or the
 	 * published descriptions name that this installation does not have.
 	 */
-	private static String adjust(String instructions, List<IMcpTool> published, Set<String> enabled) {
+	private static String adjust(String instructions, List<IMcpTool> published, Set<String> enabled,
+			Set<String> excluded) {
 		List<String> installed = McpToolRegistry.getInstance().getTools().stream().map(IMcpTool::getName).toList();
 		var hidden = new HashSet<>(installed);
 		published.forEach(tool -> hidden.remove(tool.getName()));
 		String text = ToolSelection.withoutSentencesNaming(instructions, hidden);
-		if (!hidden.isEmpty()) {
+		var left = installed.stream().filter(name -> excluded.contains(McpPreferences.normalize(name))).sorted().toList();
+		if (!left.isEmpty()) {
+			text += " The tools %s are excluded in this server's settings, so tools/list is what exists.".formatted(String.join(", ", left)); //$NON-NLS-1$
+		}
+		McpToolRegistry registry = McpToolRegistry.getInstance();
+		boolean setsHideTools = !enabled.isEmpty() && registry.getTools().stream()
+				.anyMatch(tool -> !ToolSelection.publishes(enabled, registry.getToolSets(tool.getName())));
+		if (setsHideTools) {
 			String sets = enabled.stream().filter(set -> !McpPreferences.CORE_TOOL_SET.equals(set))
 					.collect(Collectors.joining(", ")); //$NON-NLS-1$
 			text += sets.isEmpty() ? " This server publishes only the tools in no tool set, so tools/list is what exists." //$NON-NLS-1$
@@ -222,6 +237,11 @@ public final class McpServerService {
 	/** The tool sets the running server was started with, empty when it publishes every tool. */
 	public synchronized Set<String> getToolSets() {
 		return toolSets;
+	}
+
+	/** The tools the running server was started without. */
+	public synchronized Set<String> getExcludedTools() {
+		return excludedTools;
 	}
 
 	/** The endpoint clients have to talk to, or {@code null} while the server is stopped. */
@@ -398,12 +418,13 @@ public final class McpServerService {
 		List<SyncToolSpecification> specifications;
 		try {
 			toolSets = Collections.unmodifiableSortedSet(McpPreferences.getToolSets());
-			List<IMcpTool> tools = publishedTools(toolSets);
+			excludedTools = Collections.unmodifiableSortedSet(McpPreferences.getExcludedTools());
+			List<IMcpTool> tools = publishedTools(toolSets, excludedTools);
 			specifications = tools.stream()
 					.map(tool -> McpToolAdapter.toSpecification(tool, jsonMapper, toolExecutor)).toList();
 			McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp", //$NON-NLS-1$
 					version(), DEFAULT_INSTRUCTIONS));
-			String instructions = adjust(description.instructions(), tools, toolSets);
+			String instructions = adjust(description.instructions(), tools, toolSets, excludedTools);
 			BundleJsonSchemaValidator schemaValidator = new BundleJsonSchemaValidator();
 			mcpServer = McpServer.sync(transport).serverInfo(description.name(), description.version())
 					.instructions(instructions)
