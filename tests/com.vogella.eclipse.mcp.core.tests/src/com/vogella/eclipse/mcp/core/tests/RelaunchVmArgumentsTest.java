@@ -593,7 +593,18 @@ class RelaunchVmArgumentsTest {
 		assertEquals("string", ((Map<String, Object>) vmArgs.get("items")).get("type"));
 
 		Map<String, Object> recording = (Map<String, Object>) properties.get("flightRecording");
-		assertEquals(List.of("object", "string"), recording.get("type"));
+		// no type at all: both forms must validate, and an array-valued one breaks GitHub Copilot for Eclipse
+		assertFalse(recording.containsKey("type"), recording.toString());
+		var validator = new com.vogella.eclipse.mcp.server.internal.BundleJsonSchemaValidator();
+		Map<String, Object> schema = TestFixture.parse(tool.getInputSchema());
+		for (Object accepted : List.of("off", "profile", Map.of(), Map.of("seconds", 5))) {
+			assertTrue(String.valueOf(validator.validate(schema, Map.of("flightRecording", accepted))).contains("valid=true"),
+					accepted.toString());
+		}
+		// the record's text, since this bundle does not import the SDK's schema package
+		assertTrue(String.valueOf(validator.validate(schema, Map.of("flightRecording", Map.of("seconds", "soon"))))
+				.contains("valid=false"));
+		assertTrue(String.valueOf(recording.get("description")).contains("string 'off'"), recording.toString());
 		Map<String, Object> options = (Map<String, Object>) recording.get("properties");
 		assertEquals("string", ((Map<String, Object>) options.get("settings")).get("type"));
 		assertEquals("string", ((Map<String, Object>) options.get("file")).get("type"));

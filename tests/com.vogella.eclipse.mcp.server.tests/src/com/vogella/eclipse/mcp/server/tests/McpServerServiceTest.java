@@ -214,6 +214,32 @@ class McpServerServiceTest {
 	}
 
 	@Test
+	void leavesOutTheExcludedTools() throws Exception {
+		McpServerService service = McpServerService.getInstance();
+		try {
+			service.stop();
+			System.setProperty(McpPreferences.EXCLUDED_TOOLS_PROPERTY, "eclipse_mark_log, ECLIPSE_get_problems");
+			service.start();
+			try (McpSyncClient client = connect()) {
+				String instructions = client.initialize().instructions();
+				List<String> served = client.listTools().tools().stream().map(Tool::name).toList();
+
+				assertFalse(served.contains("eclipse_mark_log"), served.toString());
+				assertFalse(served.contains("eclipse_get_problems"), served.toString());
+				assertTrue(served.contains("eclipse_build"), served.toString());
+				assertTrue(instructions.contains("The tools eclipse_get_problems, eclipse_mark_log are excluded"), instructions);
+				// the sentence naming an excluded tool is dropped, and no tool set is blamed
+				assertFalse(instructions.contains("eclipse_mark_log then"), instructions);
+				assertFalse(instructions.contains("restricted to the tool sets"), instructions);
+			}
+		} finally {
+			System.clearProperty(McpPreferences.EXCLUDED_TOOLS_PROPERTY);
+			service.stop();
+			service.start();
+		}
+	}
+
+	@Test
 	void publishesOnlyTheEnabledToolSets() throws Exception {
 		McpServerService service = McpServerService.getInstance();
 		try {

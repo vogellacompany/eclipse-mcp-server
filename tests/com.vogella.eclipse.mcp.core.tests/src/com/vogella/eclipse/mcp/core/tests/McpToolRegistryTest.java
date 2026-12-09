@@ -49,6 +49,22 @@ class McpToolRegistryTest {
 	}
 
 	@Test
+	void noInputSchemaUsesAnArrayValuedType() {
+		// GitHub Copilot for Eclipse lists no tool of a server that has one
+		for (IMcpTool tool : McpToolRegistry.getInstance().getTools()) {
+			assertFalse(arrayValuedType(com.vogella.eclipse.mcp.core.json.Json.parse(tool.getInputSchema())),
+					tool.getName() + " has a type given as an array");
+		}
+	}
+
+	private static boolean arrayValuedType(Object schema) {
+		if (schema instanceof java.util.Map<?, ?> map) {
+			return map.get("type") instanceof List<?> || map.values().stream().anyMatch(McpToolRegistryTest::arrayValuedType);
+		}
+		return schema instanceof List<?> list && list.stream().anyMatch(McpToolRegistryTest::arrayValuedType);
+	}
+
+	@Test
 	void toolNamesAreUnique() {
 		List<String> names = McpToolRegistry.getInstance().getTools().stream().map(IMcpTool::getName).toList();
 		assertEquals(names.size(), names.stream().distinct().count(), "Duplicate tool names in " + names);

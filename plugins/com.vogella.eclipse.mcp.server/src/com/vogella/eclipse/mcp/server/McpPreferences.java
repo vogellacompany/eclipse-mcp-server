@@ -33,6 +33,12 @@ public final class McpPreferences {
 	/** The system property that overrides {@link #KEY_TOOL_SETS}. */
 	public static final String TOOL_SETS_PROPERTY = "com.vogella.eclipse.mcp.server.toolSets"; //$NON-NLS-1$
 
+	/** Tool names to leave out of every set, comma separated, such as a tool a client cannot handle. */
+	public static final String KEY_EXCLUDED_TOOLS = "excludedTools"; //$NON-NLS-1$
+
+	/** The system property that overrides {@link #KEY_EXCLUDED_TOOLS}. */
+	public static final String EXCLUDED_TOOLS_PROPERTY = "com.vogella.eclipse.mcp.server.excludedTools"; //$NON-NLS-1$
+
 	public static final String ALL_TOOL_SETS = "all"; //$NON-NLS-1$
 
 	/** Names no set of its own: selecting only this publishes just the tools that are in no set. */
@@ -71,12 +77,30 @@ public final class McpPreferences {
 		if (value == null || value.isBlank()) {
 			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_TOOL_SETS, "", null); //$NON-NLS-1$
 		}
-		SortedSet<String> sets = new TreeSet<>(Arrays.stream(value.split(",")) //$NON-NLS-1$
-				.map(set -> set.strip().toLowerCase(Locale.ROOT)).filter(set -> !set.isEmpty()).toList());
+		SortedSet<String> sets = names(value);
 		if (sets.contains(ALL_TOOL_SETS)) {
 			sets.clear();
 		}
 		return sets;
+	}
+
+	/** The names of the tools that are never published, empty when none is left out. */
+	public static SortedSet<String> getExcludedTools() {
+		String value = System.getProperty(EXCLUDED_TOOLS_PROPERTY);
+		if (value == null || value.isBlank()) {
+			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_EXCLUDED_TOOLS, "", null); //$NON-NLS-1$
+		}
+		return names(value);
+	}
+
+	/** The comparison form of a tool or tool set name. */
+	public static String normalize(String name) {
+		return name.strip().toLowerCase(Locale.ROOT);
+	}
+
+	private static SortedSet<String> names(String commaSeparated) {
+		return new TreeSet<>(Arrays.stream(commaSeparated.split(",")) //$NON-NLS-1$
+				.map(McpPreferences::normalize).filter(name -> !name.isEmpty()).toList());
 	}
 
 	/** How long a single tool call may run before the server abandons it. */
