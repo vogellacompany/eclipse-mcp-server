@@ -39,6 +39,15 @@ class McpToolRegistryTest {
 	}
 
 	@Test
+	void noSchemaHasAnArrayValuedType() {
+		// GitHub Copilot for Eclipse lists none of a server's tools when one has "type": [...]
+		java.util.regex.Pattern arrayType = java.util.regex.Pattern.compile("\"type\"\\s*:\\s*\\[");
+		for (IMcpTool tool : McpToolRegistry.getInstance().getTools()) {
+			assertFalse(arrayType.matcher(tool.getInputSchema()).find(), tool.getName() + " has an array-valued type");
+		}
+	}
+
+	@Test
 	void theToolsAHeadlessRunNeedsAreInNoToolSet() {
 		McpToolRegistry registry = McpToolRegistry.getInstance();
 		for (String name : List.of("eclipse_import_project", "eclipse_exit", "eclipse_get_problems", "eclipse_build")) {

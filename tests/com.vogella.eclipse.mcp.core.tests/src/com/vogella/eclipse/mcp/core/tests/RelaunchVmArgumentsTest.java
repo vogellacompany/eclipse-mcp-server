@@ -593,7 +593,7 @@ class RelaunchVmArgumentsTest {
 		assertEquals("string", ((Map<String, Object>) vmArgs.get("items")).get("type"));
 
 		Map<String, Object> recording = (Map<String, Object>) properties.get("flightRecording");
-		assertEquals(List.of("object", "string"), recording.get("type"));
+		assertEquals("object", recording.get("type"));
 		Map<String, Object> options = (Map<String, Object>) recording.get("properties");
 		assertEquals("string", ((Map<String, Object>) options.get("settings")).get("type"));
 		assertEquals("string", ((Map<String, Object>) options.get("file")).get("type"));
