@@ -11,8 +11,10 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -41,6 +43,7 @@ import com.vogella.eclipse.mcp.server.internal.EndpointFile;
 import com.vogella.eclipse.mcp.server.internal.LastPortFile;
 import com.vogella.eclipse.mcp.server.internal.McpToolAdapter;
 import com.vogella.eclipse.mcp.server.internal.PendingRequestManager;
+import com.vogella.eclipse.mcp.server.internal.CompactTools;
 import com.vogella.eclipse.mcp.server.internal.ProtocolRouter;
 import com.vogella.eclipse.mcp.server.internal.ReadyGate;
 import com.vogella.eclipse.mcp.server.internal.SessionSkillResources;
@@ -53,6 +56,8 @@ import com.vogella.eclipse.mcp.server.internal.ToolSelection;
 import com.vogella.eclipse.mcp.server.internal.TracePageStore;
 import com.vogella.eclipse.mcp.server.internal.TraceServlet;
 import com.vogella.eclipse.mcp.server.internal.TokenStore;
+import com.vogella.eclipse.mcp.server.internal.ViewRouter;
+import com.vogella.eclipse.mcp.server.internal.ViewSelection;
 
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapperSupplier;
@@ -121,19 +126,16 @@ public final class McpServerService {
 
 	private Server jetty;
 
-	private McpSyncServer mcpServer;
+	private McpJsonMapper jsonMapper;
 
-	private HttpServletStreamableServerTransportProvider transport;
+	private View defaultView;
 
-	private io.modelcontextprotocol.modern.server.McpServer statelessServer;
+	private int toolCount;
 
-	private PendingRequestManager statelessRequests;
+	/** The views built so far, the default one first; guarded by itself. */
+	private final Map<ViewSelection, View> views = new ConcurrentHashMap<>();
 
-	private TasksFeature tasks;
-
-	private int skillCount;
-
-	private HttpServletMcpTransport statelessTransport;
+	private ViewSelection defaultSelection = new ViewSelection(0, Set.of(), Set.of());
 
 	private ReadyGate readyGate;
 
@@ -235,14 +237,9 @@ public final class McpServerService {
 						+ String.join(", ", missing) + "."; //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
-	/** The tool sets the running server was started with, empty when it publishes every tool. */
-	public synchronized Set<String> getToolSets() {
-		return toolSets;
-	}
-
-	/** The tools the running server was started without. */
-	public synchronized Set<String> getExcludedTools() {
-		return excludedTools;
+	/** The tool list a URL without a query gets. */
+	public synchronized ViewSelection getDefaultSelection() {
+		return defaultSelection;
 	}
 
 	/** The endpoint clients have to talk to, or {@code null} while the server is stopped. */
@@ -355,17 +352,7 @@ public final class McpServerService {
 			return thread;
 		});
 
-		transport = HttpServletStreamableServerTransportProvider.builder().jsonMapper(jsonMapper)
-				.mcpEndpoint(ENDPOINT_PATH)
-				.securityValidator(DefaultServerTransportSecurityValidator.builder().allowedHost(LOOPBACK + ":*") //$NON-NLS-1$
-						.allowedHost("localhost:*").build()) //$NON-NLS-1$
-				.build();
-		statelessRequests = new PendingRequestManager();
-		statelessTransport = HttpServletMcpTransport.builder(statelessRequests).jsonMapper(jsonMapper)
-				.endpoint(ENDPOINT_PATH)
-				.httpHeaderValidator(DefaultServerTransportSecurityValidator.builder().allowedHost(LOOPBACK + ":*") //$NON-NLS-1$
-						.allowedHost("localhost:*").build()) //$NON-NLS-1$
-				.build();
+		this.jsonMapper = jsonMapper;
 		readyGate = new ReadyGate(READY_WAIT_MILLIS);
 
 		if (!ephemeralPort && !awaitPort(port)) {
@@ -416,45 +403,14 @@ public final class McpServerService {
 
 		// loading the tools takes seconds on a fresh start, and the socket is already bound by now so
 		// that a client reconnecting after a restart waits in the ready gate instead of being refused
-		List<SyncToolSpecification> specifications;
 		try {
 			toolSets = Collections.unmodifiableSortedSet(McpPreferences.getToolSets());
 			excludedTools = Collections.unmodifiableSortedSet(McpPreferences.getExcludedTools());
-			List<IMcpTool> tools = publishedTools(toolSets, excludedTools);
-			specifications = tools.stream()
-					.map(tool -> McpToolAdapter.toSpecification(tool, jsonMapper, toolExecutor)).toList();
-			McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp", //$NON-NLS-1$
-					version(), DEFAULT_INSTRUCTIONS));
-			SkillCatalog skillCatalog = SkillCatalog.of(McpSkill.read(), tools.stream().map(IMcpTool::getName).toList());
-			skillCount = skillCatalog.skills().size();
-			// most clients ignore resources until told about them, and few speak the Skills extension
-			String instructions = adjust(description.instructions(), tools, toolSets, excludedTools) + skillCatalog.instructions();
-			BundleJsonSchemaValidator schemaValidator = new BundleJsonSchemaValidator();
-			ServerCapabilities.Builder capabilities = ServerCapabilities.builder().tools(false);
-			if (!skillCatalog.isEmpty()) {
-				capabilities.resources(Boolean.FALSE, Boolean.FALSE);
-			}
-			mcpServer = McpServer.sync(transport).serverInfo(description.name(), description.version())
-					.instructions(instructions).capabilities(capabilities.build()).jsonMapper(jsonMapper)
-					.jsonSchemaValidator(schemaValidator).tools(specifications)
-					.resources(SessionSkillResources.of(skillCatalog)).build();
-			StatelessTools statelessTools = new StatelessTools(tools.stream()
-					.map(tool -> McpToolAdapter.toStatelessTool(tool, jsonMapper, toolExecutor)).toList());
-			tasks = new TasksFeature(
-					ToolsFeature.ofSync(statelessTools, jsonMapper, schemaValidator, 0L, CacheScope.PRIVATE),
-					jsonMapper, Duration.ofMillis(Long.getLong(TASK_AFTER_PROPERTY, DEFAULT_TASK_AFTER_MILLIS)));
-			var stateless = io.modelcontextprotocol.modern.server.McpServer.builder()
-					.serverInfo(new Implementation(description.name(), null, description.version(), null, null, null))
-					.instructions(instructions).supportedVersions(STATELESS_VERSIONS).jsonMapper(jsonMapper)
-					.feature(tasks);
-			// the Skills extension is 2026-07-28 only; the session server serves the same files as plain resources
-			if (!skillCatalog.isEmpty()) {
-				SkillsFeature skills = new SkillsFeature(skillCatalog);
-				stateless.feature(skills)
-						.feature(ResourcesFeature.ofSync(skills.resources(), jsonMapper, 0L, CacheScope.PRIVATE));
-			}
-			statelessServer = stateless.build();
-			statelessRequests.set(statelessServer);
+			defaultSelection = new ViewSelection(McpPreferences.getCompactLevel(), toolSets, excludedTools);
+			// left over when Jetty died on its own, built on an executor that is gone
+			closeViews();
+			defaultView = viewFor(defaultSelection);
+			toolCount = defaultView.toolCount;
 			runningPort = listeningPort;
 			portEphemeral = ephemeralPort;
 			endpoint = new McpEndpoint("http://%s:%d%s".formatted(LOOPBACK, listeningPort, ENDPOINT_PATH), token); //$NON-NLS-1$
@@ -474,9 +430,132 @@ public final class McpServerService {
 		lastError = null;
 		readyGate.open();
 		ILog.get().info("MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(), //$NON-NLS-1$
-				specifications.size(),
+				Integer.valueOf(toolCount),
 				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				Integer.valueOf(skillCount)));
+				Integer.valueOf(defaultView.skillCount)));
+	}
+
+	/** The most distinct URLs with their own tool list one server keeps, so that a client cannot grow it without end. */
+	private static final int MAX_VIEWS = 32;
+
+	/** The router of the view that {@code selection} names, built on first use; {@code null} past {@link #MAX_VIEWS}. */
+	private ProtocolRouter routerFor(ViewSelection selection) {
+		View view = viewFor(selection);
+		return view == null ? null : view.router;
+	}
+
+	private View viewFor(ViewSelection selection) {
+		// a request for a built view must not wait while another one is built
+		View built = views.get(selection);
+		if (built != null) {
+			return built;
+		}
+		synchronized (views) {
+			View view = views.get(selection);
+			if (view == null && jsonMapper != null && toolExecutor != null) {
+				if (views.size() >= MAX_VIEWS) {
+					return null;
+				}
+				view = buildView(selection);
+				views.put(selection, view);
+			}
+			return view;
+		}
+	}
+
+	/** One tool list, with the servers of both protocol generations that answer for it. */
+	private static final class View {
+
+		final McpSyncServer mcpServer;
+
+		final io.modelcontextprotocol.modern.server.McpServer statelessServer;
+
+		final TasksFeature tasks;
+
+		final ProtocolRouter router;
+
+		final int toolCount;
+
+		final int skillCount;
+
+		View(McpSyncServer mcpServer, io.modelcontextprotocol.modern.server.McpServer statelessServer,
+				TasksFeature tasks, ProtocolRouter router, int toolCount, int skillCount) {
+			this.mcpServer = mcpServer;
+			this.statelessServer = statelessServer;
+			this.tasks = tasks;
+			this.router = router;
+			this.toolCount = toolCount;
+			this.skillCount = skillCount;
+		}
+
+		void close() {
+			try {
+				mcpServer.closeGracefully();
+			} catch (RuntimeException e) {
+				ILog.get().warn("Could not close the MCP server gracefully", e); //$NON-NLS-1$
+			}
+			try {
+				statelessServer.closeGracefully();
+				tasks.close();
+			} catch (RuntimeException e) {
+				ILog.get().warn("Could not close the stateless MCP server gracefully", e); //$NON-NLS-1$
+			}
+		}
+	}
+
+	private View buildView(ViewSelection selection) {
+		HttpServletStreamableServerTransportProvider transport = HttpServletStreamableServerTransportProvider
+				.builder().jsonMapper(jsonMapper).mcpEndpoint(ENDPOINT_PATH)
+				.securityValidator(DefaultServerTransportSecurityValidator.builder().allowedHost(LOOPBACK + ":*") //$NON-NLS-1$
+						.allowedHost("localhost:*").build()) //$NON-NLS-1$
+				.build();
+		PendingRequestManager statelessRequests = new PendingRequestManager();
+		HttpServletMcpTransport statelessTransport = HttpServletMcpTransport.builder(statelessRequests)
+				.jsonMapper(jsonMapper).endpoint(ENDPOINT_PATH)
+				.httpHeaderValidator(DefaultServerTransportSecurityValidator.builder().allowedHost(LOOPBACK + ":*") //$NON-NLS-1$
+						.allowedHost("localhost:*").build()) //$NON-NLS-1$
+				.build();
+		List<IMcpTool> tools = publishedTools(selection.toolSets(), selection.excluded());
+		// the instructions and the checks of what they name use the full descriptions
+		List<IMcpTool> served = selection.compact() > 0
+				? tools.stream().map(tool -> CompactTools.of(tool, selection.compact())).toList() : tools;
+		List<SyncToolSpecification> specifications = served.stream()
+				.map(tool -> McpToolAdapter.toSpecification(tool, jsonMapper, toolExecutor)).toList();
+		McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp", //$NON-NLS-1$
+				version(), DEFAULT_INSTRUCTIONS));
+		SkillCatalog skillCatalog = SkillCatalog.of(McpSkill.read(), tools.stream().map(IMcpTool::getName).toList());
+		// most clients ignore resources until told about them, and few speak the Skills extension
+		String instructions = adjust(description.instructions(), tools, selection.toolSets(), selection.excluded())
+				+ skillCatalog.instructions();
+		BundleJsonSchemaValidator schemaValidator = new BundleJsonSchemaValidator();
+		ServerCapabilities.Builder capabilities = ServerCapabilities.builder().tools(false);
+		if (!skillCatalog.isEmpty()) {
+			capabilities.resources(Boolean.FALSE, Boolean.FALSE);
+		}
+		McpSyncServer mcpServer = McpServer.sync(transport).serverInfo(description.name(), description.version())
+				.instructions(instructions).capabilities(capabilities.build()).jsonMapper(jsonMapper)
+				.jsonSchemaValidator(schemaValidator).tools(specifications)
+				.resources(SessionSkillResources.of(skillCatalog)).build();
+		StatelessTools statelessTools = new StatelessTools(served.stream()
+				.map(tool -> McpToolAdapter.toStatelessTool(tool, jsonMapper, toolExecutor)).toList());
+		TasksFeature tasks = new TasksFeature(
+				ToolsFeature.ofSync(statelessTools, jsonMapper, schemaValidator, 0L, CacheScope.PRIVATE), jsonMapper,
+				Duration.ofMillis(Long.getLong(TASK_AFTER_PROPERTY, DEFAULT_TASK_AFTER_MILLIS)));
+		var stateless = io.modelcontextprotocol.modern.server.McpServer.builder()
+				.serverInfo(new Implementation(description.name(), null, description.version(), null, null, null))
+				.instructions(instructions).supportedVersions(STATELESS_VERSIONS).jsonMapper(jsonMapper)
+				.feature(tasks);
+		// the Skills extension is 2026-07-28 only; the session server serves the same files as plain resources
+		if (!skillCatalog.isEmpty()) {
+			SkillsFeature skills = new SkillsFeature(skillCatalog);
+			stateless.feature(skills)
+					.feature(ResourcesFeature.ofSync(skills.resources(), jsonMapper, 0L, CacheScope.PRIVATE));
+		}
+		var statelessServer = stateless.build();
+		statelessRequests.set(statelessServer);
+		return new View(mcpServer, statelessServer, tasks,
+				new ProtocolRouter(transport, statelessTransport, STATELESS_VERSIONS), tools.size(),
+				skillCatalog.skills().size());
 	}
 
 	/** Stops the server and removes the discovery file. Does nothing when it is not running. */
@@ -497,6 +576,13 @@ public final class McpServerService {
 		return McpServerDescription.versionOf(bundle);
 	}
 
+	private void closeViews() {
+		synchronized (views) {
+			views.values().forEach(View::close);
+			views.clear();
+		}
+	}
+
 	private Server createJetty(int port, String token) {
 		QueuedThreadPool threadPool = new QueuedThreadPool(16, 2);
 		threadPool.setName("mcp-jetty"); //$NON-NLS-1$
@@ -513,7 +599,7 @@ public final class McpServerService {
 		server.addConnector(connector);
 
 		ServletContextHandler context = new ServletContextHandler("/"); //$NON-NLS-1$
-		ServletHolder servlet = new ServletHolder(new ProtocolRouter(transport, statelessTransport, STATELESS_VERSIONS));
+		ServletHolder servlet = new ServletHolder(new ViewRouter(this::routerFor, () -> defaultSelection));
 		servlet.setAsyncSupported(true);
 		context.addServlet(servlet, ENDPOINT_PATH + "/*"); //$NON-NLS-1$
 		FilterHolder filter = new FilterHolder(new BearerTokenFilter(token));
@@ -566,23 +652,13 @@ public final class McpServerService {
 		endpoint = null;
 		runningPort = -1;
 		portEphemeral = false;
-		if (mcpServer != null) {
-			try {
-				mcpServer.closeGracefully();
-			} catch (RuntimeException e) {
-				ILog.get().warn("Could not close the MCP server gracefully", e); //$NON-NLS-1$
-			}
-			mcpServer = null;
+		synchronized (views) {
+			closeViews();
+			// a request that arrives while stopping must not build a view on the executor shut down below
+			jsonMapper = null;
 		}
-		if (statelessServer != null) {
-			statelessServer.closeGracefully();
-			statelessServer = null;
-		}
-		if (tasks != null) {
-			tasks.close();
-			tasks = null;
-		}
-		skillCount = 0;
+		defaultView = null;
+		toolCount = 0;
 		if (jetty != null) {
 			try {
 				jetty.stop();
@@ -591,9 +667,6 @@ public final class McpServerService {
 			}
 			jetty = null;
 		}
-		transport = null;
-		statelessTransport = null;
-		statelessRequests = null;
 		readyGate = null;
 		if (toolExecutor != null) {
 			toolExecutor.shutdownNow();

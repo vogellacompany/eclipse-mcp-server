@@ -59,6 +59,8 @@ Problems, builds, refresh, listing and importing projects, reading the Error Log
 The instructions leave out sentences that name a hidden tool.
 This reduces what a client is offered and is not a security boundary.
 To leave single tools out on top of that, set the preference `com.vogella.eclipse.mcp.server/excludedTools` to a comma separated list such as `eclipse_restart`, or pass `-Dcom.vogella.eclipse.mcp.server.excludedTools=eclipse_restart`; it applies at the next server start.
+A client that cannot set preferences can pick its list in the URL it connects to: `/mcp?toolsets=java,debug` replaces the sets, `&exclude=eclipse_restart` adds tools to leave out, and `&compact=1` shortens descriptions to their first sentences, `&compact=2` also drops the property descriptions, both keeping sentences that warn in capitals; level 2 cuts what `tools/list` costs by about a third.
+The preference `com.vogella.eclipse.mcp.server/compactTools` or `-Dcom.vogella.eclipse.mcp.server.compactTools=true` makes that level (`1`, `true` or `2`) the default of the plain URL.
 An add-on places a tool with the `toolSet` attribute of its `com.vogella.eclipse.mcp.core.tools` contribution, in one of these sets or a new one; without the attribute the tool is always published.
 
 The page also shows the URL, the bearer token and the discovery file, and can regenerate the token.
