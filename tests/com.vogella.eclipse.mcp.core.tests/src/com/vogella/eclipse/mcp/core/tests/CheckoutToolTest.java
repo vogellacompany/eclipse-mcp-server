@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.Map;
 
 import org.eclipse.jgit.api.Git;
@@ -38,15 +37,7 @@ class CheckoutToolTest {
 
 	@AfterEach
 	void deleteRepository() throws Exception {
-		if (directory == null || !Files.exists(directory)) {
-			return;
-		}
-		try (var walk = Files.walk(directory)) {
-			for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
-				path.toFile().setWritable(true);
-				Files.deleteIfExists(path);
-			}
-		}
+		TestFixture.deleteRepository(directory);
 	}
 
 	@Test

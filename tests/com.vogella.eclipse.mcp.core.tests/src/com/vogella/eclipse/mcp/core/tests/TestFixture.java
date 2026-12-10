@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -24,12 +27,14 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.debug.core.DebugPlugin;
+import org.eclipse.egit.core.RepositoryCache;
 import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.launching.JavaRuntime;
+import org.eclipse.jgit.lib.Repository;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
@@ -155,6 +160,50 @@ final class TestFixture {
 	static void build(IProject project) throws CoreException {
 		project.build(IncrementalProjectBuilder.FULL_BUILD, new NullProgressMonitor());
 		waitForBackgroundJobs();
+	}
+
+	/**
+	 * Deletes a temporary repository, retrying while JGit's background work, such
+	 * as its timestamp probe files, changes the tree underneath. A leftover is
+	 * reported rather than failing the test.
+	 */
+	static void deleteRepository(Path directory) {
+		if (directory == null) {
+			return;
+		}
+		// EGit's cache keeps repositories open, and Windows cannot delete an open pack file
+		for (Repository repository : RepositoryCache.INSTANCE.getAllRepositories()) {
+			if (repository.getDirectory().toPath().startsWith(directory)) {
+				repository.close();
+			}
+		}
+		RepositoryCache.INSTANCE.clear();
+		Exception failure = null;
+		for (int attempt = 0; attempt < 5 && Files.exists(directory); attempt++) {
+			if (attempt > 0) {
+				try {
+					Thread.sleep(100);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}
+			try (var walk = Files.walk(directory)) {
+				for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+					// jgit writes objects read-only, which Windows refuses to delete
+					path.toFile().setWritable(true);
+					try {
+						Files.deleteIfExists(path);
+					} catch (IOException e) {
+						failure = e;
+					}
+				}
+			} catch (IOException | UncheckedIOException e) {
+				failure = e;
+			}
+		}
+		if (Files.exists(directory)) {
+			System.err.println("Left behind " + directory + ": " + failure);
+		}
 	}
 
 	static void waitForBackgroundJobs() {

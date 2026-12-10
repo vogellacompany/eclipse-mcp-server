@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -47,16 +46,7 @@ class GetGitStatusToolTest {
 
 	@AfterEach
 	void deleteRepository() throws Exception {
-		if (directory == null || !Files.exists(directory)) {
-			return;
-		}
-		try (var walk = Files.walk(directory)) {
-			for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
-				// jgit writes objects read-only, which Windows refuses to delete
-				path.toFile().setWritable(true);
-				Files.deleteIfExists(path);
-			}
-		}
+		TestFixture.deleteRepository(directory);
 	}
 
 	@Test
