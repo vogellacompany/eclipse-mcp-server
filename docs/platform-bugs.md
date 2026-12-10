@@ -154,6 +154,14 @@ the previous generation of child metadata.
 
 Not seen here once both managers are refreshed.
 
+### SWT Cocoa: `Shell.forceActive` no longer activates the application
+
+Found 2026-12-10 on macOS 27 while a harness run left Terminal in front of the IDE.
+`Shell.forceActive` (`org.eclipse.swt.widgets.Shell`, Cocoa) calls `NSApplication.activateIgnoringOtherApps(true)`, which macOS 14 and later ignore, so the window is ordered front while the application stays inactive and posted keys go to the application in front.
+`NSRunningApplication.currentApplication` with `activateWithOptions:` still activates it.
+`NativeForeground.raise` calls that through `NativeAppKit.activate`, which `eclipse_press_key` with `activate` and `eclipse_set_ide_visibility` use.
+Not filed upstream yet.
+
 ### SWT Cocoa: `Display.post` of a shifted character presses the unshifted key
 
 Found 2026-11-18 while making `eclipse_press_key` type `H`, `!` and the like on macOS.

@@ -55,7 +55,7 @@ public final class NativeForeground {
 
 	/** Whether this window system has a native raise worth trying. */
 	static boolean isSupported() {
-		return FileLocations.isWindows();
+		return FileLocations.isWindows() || "cocoa".equals(SWT.getPlatform()); //$NON-NLS-1$
 	}
 
 	/**
@@ -67,8 +67,11 @@ public final class NativeForeground {
 	 *         knows that
 	 */
 	static String raise(Shell shell) {
+		if ("cocoa".equals(SWT.getPlatform())) { //$NON-NLS-1$
+			return NativeAppKit.activate();
+		}
 		if (!isSupported()) {
-			return "this is not Windows, so there is no foreground lock to work around"; //$NON-NLS-1$
+			return "this is not Windows or Cocoa, so there is no foreground lock to work around"; //$NON-NLS-1$
 		}
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
@@ -199,7 +202,7 @@ public final class NativeForeground {
 
 	/** Whether a window of this process holds the foreground, or null where that cannot be asked. */
 	private static Boolean ownsForeground() {
-		if (!isSupported()) {
+		if (!FileLocations.isWindows()) {
 			return null;
 		}
 		try {
@@ -217,9 +220,32 @@ public final class NativeForeground {
 		}
 	}
 
+	/** The application or window in front when it is not this IDE, or null where that cannot be told. */
+	static String frontApplication() {
+		String cocoa = NativeAppKit.frontmostApplication();
+		if (cocoa != null || !FileLocations.isWindows()) {
+			return cocoa;
+		}
+		try {
+			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
+			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null); //$NON-NLS-1$
+			int length = owner == 0 ? 0
+					: (Integer) os.getMethod("GetWindowTextLength", long.class).invoke(null, Long.valueOf(owner)); //$NON-NLS-1$
+			if (length <= 0) {
+				return null;
+			}
+			char[] title = new char[length + 1];
+			int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class) //$NON-NLS-1$
+					.invoke(null, Long.valueOf(owner), title, Integer.valueOf(title.length));
+			return read <= 0 ? null : new String(title, 0, read);
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			return null;
+		}
+	}
+
 	/** The title of another process's top-level window under the pointer, or null where that cannot be told or it has none. */
 	static String otherWindowAtPointer() {
-		if (!isSupported()) {
+		if (!FileLocations.isWindows()) {
 			return null;
 		}
 		try {

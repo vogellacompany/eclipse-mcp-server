@@ -198,6 +198,8 @@ public final class KeyboardTools {
 
 		private static final String CANCELLED = "The call was cancelled, so no key was sent."; //$NON-NLS-1$
 
+		private static final int ACTIVATION_WAIT_MILLIS = 1000;
+
 		@Override
 		public String getName() {
 			return "eclipse_press_key"; //$NON-NLS-1$
@@ -205,7 +207,7 @@ public final class KeyboardTools {
 
 		@Override
 		public String getDescription() {
-			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis, except where no window manager runs, where it raises the IDE itself (focusTaken); reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
+			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis, naming the application in front; activate true raises the IDE first, as it does by itself where no window manager runs (focusTaken); reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -214,13 +216,14 @@ public final class KeyboardTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "key":       {"type":"string","description":"E.g. 'Ctrl+Space', 'Escape', 'Down', 'Enter', 'Tab', 'BackSpace', 'F3' or a single character."},
+					    "key":       {"type":"string","description":"E.g. 'Ctrl+Space', 'M1+S' (Cmd on macOS, Ctrl elsewhere; M2 Shift, M3 Alt, M4 Ctrl on macOS), 'Escape', 'Down', 'Enter', 'F3' or a single character."},
 					    "count":     {"type":"integer","default":1,"minimum":1,"maximum":100},
 					    "part":      {"type":"string","description":"Synthetic only: part the path is rooted in."},
 					    "shellTitle": {"type":"string","description":"Synthetic only: shell title substring."},
 					    "shell":     {"type":"string","description":"Synthetic only: shell as eclipse_get_widget_tree takes it."},
 					    "path":      {"type":"string","description":"Synthetic only: target control; defaults to the focus control."},
 					    "waitForForegroundMillis": {"type":"integer","default":%d,"minimum":0,"maximum":%d,"description":"Wait for the IDE to become active; 0 disables."},
+					    "activate":  {"type":"boolean","default":false,"description":"Bring the IDE to the front first (os and auto delivery), taking the focus from the application the user has in front."},
 					    %s
 					  },
 					  "required": ["key"],
@@ -254,15 +257,19 @@ public final class KeyboardTools {
 			String path = args.getString("path"); //$NON-NLS-1$
 			int waitMillis = args.getInt("waitForForegroundMillis", ForegroundWait.DEFAULT_MILLIS, 0, //$NON-NLS-1$
 					ForegroundWait.MAX_MILLIS);
+			boolean activate = args.getBoolean("activate", false); //$NON-NLS-1$
 			AtomicBoolean focusTaken = new AtomicBoolean();
+			AtomicReference<String> activateRefusal = new AtomicReference<>();
 			if (delivery != SyntheticInput.Delivery.SYNTHETIC && Workbenches.running()) {
 				UiThread.run(UI_TIMEOUT_SECONDS, () -> {
-					focusTaken.set(claimFocus());
+					focusTaken.set(claimFocus() || (activate && activate(activateRefusal)));
 					return new JsonObject();
 				});
 			}
+			// a macOS raise is only queued, so it needs a wait even when the caller asked for none
+			int foregroundWait = activate && focusTaken.get() ? Math.max(waitMillis, ACTIVATION_WAIT_MILLIS) : waitMillis;
 			Long budget = ForegroundWait.budgetMillis(delivery == SyntheticInput.Delivery.SYNTHETIC, UiThread.onUiThread(),
-					waitMillis, CallBudget.leftMillis());
+					foregroundWait, CallBudget.leftMillis());
 			BooleanSupplier cancelled = () -> (monitor != null && monitor.isCanceled())
 					|| Thread.currentThread().isInterrupted();
 			ForegroundWait.Result wait = budget == null ? null
@@ -273,7 +280,7 @@ public final class KeyboardTools {
 			}
 			Long waited = wait == null ? null : Long.valueOf(wait.waitedMillis());
 			String waitState = wait == null ? null : wait.state().label();
-			Boolean clamped = budget == null ? null : Boolean.valueOf(budget.longValue() < waitMillis);
+			Boolean clamped = budget == null ? null : Boolean.valueOf(budget.longValue() < foregroundWait);
 			AtomicBoolean cancelledOnUi = new AtomicBoolean();
 			AtomicBoolean dialogAnswered = new AtomicBoolean();
 			DialogWatch watch = new DialogWatch();
@@ -287,10 +294,17 @@ public final class KeyboardTools {
 				String osFailure = null;
 				if (delivery != SyntheticInput.Delivery.SYNTHETIC) {
 					if (!NativeForeground.isForeground(display)) {
-						osFailure = "The IDE is not the active window%s, so a posted key would go to another application. Bring the IDE to the front, or use eclipse_type_text for plain text." //$NON-NLS-1$
-								.formatted(waited == null ? "" //$NON-NLS-1$
-										: " after waiting %d ms%s".formatted(waited, //$NON-NLS-1$
-												Boolean.TRUE.equals(clamped) ? ", all the call had left" : "")); //$NON-NLS-1$ //$NON-NLS-2$
+						String front = NativeForeground.frontApplication();
+						osFailure = "The IDE is not the active window%s%s, so a posted key would go to another application. %s, or use eclipse_type_text for plain text." //$NON-NLS-1$
+								.formatted(front == null ? "" : " ('%s' is in front)".formatted(front), //$NON-NLS-1$ //$NON-NLS-2$
+										waited == null ? "" //$NON-NLS-1$
+												: " after waiting %d ms%s".formatted(waited, //$NON-NLS-1$
+														Boolean.TRUE.equals(clamped) ? ", all the call had left" : ""), //$NON-NLS-1$ //$NON-NLS-2$
+										!activate ? "Pass activate true to bring the IDE to the front" //$NON-NLS-1$
+												: activateRefusal.get() != null
+														? "activate could not raise the IDE (%s); bring it to the front" //$NON-NLS-1$
+																.formatted(activateRefusal.get())
+														: "The window system refused activate's raise; bring the IDE to the front"); //$NON-NLS-1$
 						if (delivery == SyntheticInput.Delivery.OS) {
 							throw new IllegalStateException(osFailure);
 						}
@@ -389,6 +403,23 @@ public final class KeyboardTools {
 			}
 		}
 
+		/** Raises the IDE for activate, unless it is already in front; records why a native raise could not run. */
+		private static boolean activate(AtomicReference<String> refusal) {
+			Display display = Workbenches.display();
+			if (HeadlessInput.applies() || NativeForeground.isForeground(display)) {
+				return false;
+			}
+			Shell target = focusTarget(display);
+			if (target == null) {
+				return false;
+			}
+			target.forceActive();
+			if (NativeForeground.isSupported() && !NativeForeground.isForeground(display)) {
+				refusal.set(NativeForeground.raise(target));
+			}
+			return true;
+		}
+
 		/**
 		 * Gives an IDE shell the input focus when no X11 window holds it, or no window manager runs to move it
 		 * to the window that was clicked, which no wait would change.
@@ -401,9 +432,19 @@ public final class KeyboardTools {
 			if (!XTestInput.focusUnclaimed() && !(XTestInput.noWindowManager() && !NativeForeground.isForeground(display))) {
 				return false;
 			}
+			Shell target = focusTarget(display);
+			if (target == null) {
+				return false;
+			}
+			// without a window manager GDK sets the X input focus itself
+			target.forceActive();
+			return true;
+		}
+
+		/** The active shell, otherwise the newest visible one, a modal one before any other. */
+		private static Shell focusTarget(Display display) {
 			Shell target = display.getActiveShell();
 			if (target == null) {
-				// the newest visible shell, a modal one before any other
 				for (Shell shell : display.getShells()) {
 					if (shell.isVisible() && (target == null || (shell.getStyle() & MODAL) != 0
 							|| (target.getStyle() & MODAL) == 0)) {
@@ -411,12 +452,7 @@ public final class KeyboardTools {
 					}
 				}
 			}
-			if (target == null) {
-				return false;
-			}
-			// without a window manager GDK sets the X input focus itself
-			target.forceActive();
-			return true;
+			return target;
 		}
 
 		private static final int MODAL = SWT.PRIMARY_MODAL | SWT.APPLICATION_MODAL | SWT.SYSTEM_MODAL;
@@ -516,7 +552,13 @@ public final class KeyboardTools {
 			if (modifier == null) {
 				throw new IllegalArgumentException("'%s' is not a known modifier in '%s'.".formatted(token.strip(), key)); //$NON-NLS-1$
 			}
-			modifiers.add(modifier);
+			if (modifier.intValue() == 0) {
+				throw new IllegalArgumentException(
+						"'%s' is the Control key on macOS only and no key on this platform.".formatted(token.strip())); //$NON-NLS-1$
+			}
+			if (!modifiers.contains(modifier)) {
+				modifiers.add(modifier);
+			}
 		}
 		int keyCode = named(main);
 		// Display.post finds a key that has no SWT constant by its character, so Space needs one
@@ -533,6 +575,10 @@ public final class KeyboardTools {
 			}
 			character = main.charAt(0);
 			keyCode = Character.toLowerCase(character);
+			// with a modifier a letter names the key, as in M1+S, so Cocoa must not add Shift for its case
+			if (!prefix.isBlank() && Character.isLetter(character)) {
+				character = (char) keyCode;
+			}
 		}
 		return new Stroke(modifiers, keyCode, character);
 	}
@@ -543,6 +589,10 @@ public final class KeyboardTools {
 		case "shift" -> Integer.valueOf(SWT.SHIFT); //$NON-NLS-1$
 		case "alt" -> Integer.valueOf(SWT.ALT); //$NON-NLS-1$
 		case "cmd", "command", "meta" -> Integer.valueOf(SWT.COMMAND); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		case "m1", "mod1" -> Integer.valueOf(SWT.MOD1); //$NON-NLS-1$ //$NON-NLS-2$
+		case "m2", "mod2" -> Integer.valueOf(SWT.MOD2); //$NON-NLS-1$ //$NON-NLS-2$
+		case "m3", "mod3" -> Integer.valueOf(SWT.MOD3); //$NON-NLS-1$ //$NON-NLS-2$
+		case "m4", "mod4" -> Integer.valueOf(SWT.MOD4); //$NON-NLS-1$ //$NON-NLS-2$
 		default -> null;
 		};
 	}
