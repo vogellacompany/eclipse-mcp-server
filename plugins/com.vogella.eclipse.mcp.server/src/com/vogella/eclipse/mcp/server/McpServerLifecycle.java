@@ -6,6 +6,8 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
+import com.vogella.eclipse.mcp.server.internal.ViewSelection;
+
 /**
  * Brings the running server in line with the preferences, off the calling thread.
  */
@@ -54,8 +56,9 @@ public final class McpServerLifecycle {
 				}
 				// an ephemeral port never equals the preference, and moving it would drop every client
 				if (service.isRunning() && (service.isPortEphemeral() || service.getPort() == port)
-						&& service.getToolSets().equals(McpPreferences.getToolSets())
-						&& service.getExcludedTools().equals(McpPreferences.getExcludedTools())) {
+						&& service.getDefaultSelection().equals(new ViewSelection(
+								McpPreferences.getCompactLevel(), McpPreferences.getToolSets(),
+								McpPreferences.getExcludedTools()))) {
 					return Status.OK_STATUS;
 				}
 				service.stop();

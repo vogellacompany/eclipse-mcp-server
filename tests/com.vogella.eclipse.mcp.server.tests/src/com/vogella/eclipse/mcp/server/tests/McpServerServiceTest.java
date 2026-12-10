@@ -214,6 +214,38 @@ class McpServerServiceTest {
 	}
 
 	@Test
+	void theQueryOfTheUrlSelectsACompactListAndTheToolSets() throws Exception {
+		long full;
+		try (McpSyncClient client = connect()) {
+			full = client.listTools().tools().stream()
+					.mapToLong(tool -> tool.description().length() + tool.inputSchema().toString().length()).sum();
+		}
+		try (McpSyncClient client = connect("?compact=1")) {
+			List<Tool> tools = client.listTools().tools();
+			long compact = tools.stream()
+					.mapToLong(tool -> tool.description().length() + tool.inputSchema().toString().length()).sum();
+			assertTrue(compact < full * 0.95, "compact " + compact + " of " + full);
+			assertTrue(tools.stream().anyMatch(tool -> tool.name().equals("eclipse_run_command")));
+		}
+		try (McpSyncClient client = connect("?compact=2")) {
+			long minimal = client.listTools().tools().stream()
+					.mapToLong(tool -> tool.description().length() + tool.inputSchema().toString().length()).sum();
+			assertTrue(minimal < full * 0.75, "minimal " + minimal + " of " + full);
+		}
+		try (McpSyncClient client = connect("?toolsets=java&exclude=eclipse_find_references")) {
+			List<String> served = client.listTools().tools().stream().map(Tool::name).toList();
+			assertFalse(served.contains("eclipse_run_command"), served.toString());
+			assertFalse(served.contains("eclipse_find_references"), served.toString());
+			assertTrue(served.contains("eclipse_find_implementations"), served.toString());
+			assertTrue(served.contains("eclipse_get_problems"), "A tool in no set is always published");
+		}
+		try (McpSyncClient client = connect()) {
+			assertTrue(client.listTools().tools().stream().anyMatch(tool -> tool.name().equals("eclipse_run_command")),
+					"the plain URL keeps every tool");
+		}
+	}
+
+	@Test
 	void leavesOutTheExcludedTools() throws Exception {
 		McpServerService service = McpServerService.getInstance();
 		try {
@@ -1028,8 +1060,13 @@ class McpServerServiceTest {
 	}
 
 	private static McpSyncClient connect() {
+		return connect("");
+	}
+
+	/** A client of the endpoint with a query such as {@code ?compact=1}. */
+	private static McpSyncClient connect(String query) {
 		HttpClientStreamableHttpTransport transport = HttpClientStreamableHttpTransport
-				.builder("http://127.0.0.1:%d".formatted(McpServerService.getInstance().getPort())).endpoint("/mcp")
+				.builder("http://127.0.0.1:%d".formatted(McpServerService.getInstance().getPort())).endpoint("/mcp" + query)
 				.jsonMapper(new JacksonMcpJsonMapperSupplier().get())
 				.httpRequestCustomizer((builder, method, uri, body, context) -> builder.header("Authorization",
 						"Bearer " + endpoint().token()))

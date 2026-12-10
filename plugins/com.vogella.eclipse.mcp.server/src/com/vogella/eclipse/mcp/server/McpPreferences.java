@@ -9,6 +9,7 @@ import java.util.TreeSet;
 import org.eclipse.core.runtime.Platform;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.server.internal.ViewSelection;
 
 /**
  * The preferences that control the embedded MCP server.
@@ -38,6 +39,12 @@ public final class McpPreferences {
 
 	/** The system property that overrides {@link #KEY_EXCLUDED_TOOLS}. */
 	public static final String EXCLUDED_TOOLS_PROPERTY = "com.vogella.eclipse.mcp.server.excludedTools"; //$NON-NLS-1$
+
+	/** How far tools/list shortens descriptions, for a client that pays for every token of it: 1 or true, 2 or minimal. */
+	public static final String KEY_COMPACT_TOOLS = "compactTools"; //$NON-NLS-1$
+
+	/** The system property that overrides {@link #KEY_COMPACT_TOOLS}. */
+	public static final String COMPACT_TOOLS_PROPERTY = "com.vogella.eclipse.mcp.server.compactTools"; //$NON-NLS-1$
 
 	public static final String ALL_TOOL_SETS = "all"; //$NON-NLS-1$
 
@@ -82,6 +89,15 @@ public final class McpPreferences {
 			sets.clear();
 		}
 		return sets;
+	}
+
+	/** 0 sends full descriptions, 1 shortens them, 2 also drops the property descriptions. */
+	public static int getCompactLevel() {
+		String value = System.getProperty(COMPACT_TOOLS_PROPERTY);
+		if (value == null) {
+			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_COMPACT_TOOLS, "", null); //$NON-NLS-1$
+		}
+		return value.isBlank() ? 0 : ViewSelection.level(value, 0);
 	}
 
 	/** The names of the tools that are never published, empty when none is left out. */
