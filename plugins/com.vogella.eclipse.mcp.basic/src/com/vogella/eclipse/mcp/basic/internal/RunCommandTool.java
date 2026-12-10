@@ -31,7 +31,7 @@ public final class RunCommandTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "RUNS ARBITRARY CODE: a command with the rights of the user running the IDE. Returns a commandId to poll with eclipse_get_command_output. stdout and stderr are merged; the last 2000 lines are kept."; //$NON-NLS-1$
+		return "RUNS ARBITRARY CODE: a command with the rights of the user running the IDE. Returns a commandId to poll with eclipse_get_command_output. stdout and stderr are merged; the last 2000 lines are kept. On Linux and macOS it runs with the environment of the user's interactive shell, read from $SHELL's startup files, so tools set up there (SDKMAN, nvm) are on PATH; on Windows it keeps the IDE's. environmentSource says which."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -129,7 +129,7 @@ public final class RunCommandTool implements IMcpTool {
 			JsonArray command = new JsonArray();
 			execution.command().forEach(command::add);
 			List<String> tail = execution.tail(tailLines);
-			return new JsonObject().put("commandId", execution.id()) //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("commandId", execution.id()) //$NON-NLS-1$
 					.put("command", command) //$NON-NLS-1$
 					.put("directory", execution.directory()) //$NON-NLS-1$
 					.put("state", execution.state()) //$NON-NLS-1$
@@ -137,6 +137,11 @@ public final class RunCommandTool implements IMcpTool {
 					.put("elapsedMillis", Long.valueOf(execution.elapsedMillis())) //$NON-NLS-1$
 					.put("droppedLines", Integer.valueOf(execution.droppedLines())) //$NON-NLS-1$
 					.put("output", String.join("\n", tail)); //$NON-NLS-1$ //$NON-NLS-2$
+			// not known yet while the shell is still being read
+			if (!execution.environmentSource().isEmpty()) {
+				json.put("environmentSource", execution.environmentSource()); //$NON-NLS-1$
+			}
+			return json;
 		}
 	}
 }
