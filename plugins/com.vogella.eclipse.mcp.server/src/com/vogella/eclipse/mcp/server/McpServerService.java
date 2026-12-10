@@ -43,6 +43,7 @@ import com.vogella.eclipse.mcp.server.internal.McpToolAdapter;
 import com.vogella.eclipse.mcp.server.internal.PendingRequestManager;
 import com.vogella.eclipse.mcp.server.internal.ProtocolRouter;
 import com.vogella.eclipse.mcp.server.internal.ReadyGate;
+import com.vogella.eclipse.mcp.server.internal.SessionSkillResources;
 import com.vogella.eclipse.mcp.server.internal.SkillCatalog;
 import com.vogella.eclipse.mcp.server.internal.SkillsFeature;
 import com.vogella.eclipse.mcp.server.internal.StatelessTools;
@@ -424,12 +425,19 @@ public final class McpServerService {
 					.map(tool -> McpToolAdapter.toSpecification(tool, jsonMapper, toolExecutor)).toList();
 			McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp", //$NON-NLS-1$
 					version(), DEFAULT_INSTRUCTIONS));
-			String instructions = adjust(description.instructions(), tools, toolSets, excludedTools);
+			SkillCatalog skillCatalog = SkillCatalog.of(McpSkill.read(), tools.stream().map(IMcpTool::getName).toList());
+			skillCount = skillCatalog.skills().size();
+			// most clients ignore resources until told about them, and few speak the Skills extension
+			String instructions = adjust(description.instructions(), tools, toolSets, excludedTools) + skillCatalog.instructions();
 			BundleJsonSchemaValidator schemaValidator = new BundleJsonSchemaValidator();
+			ServerCapabilities.Builder capabilities = ServerCapabilities.builder().tools(false);
+			if (!skillCatalog.isEmpty()) {
+				capabilities.resources(Boolean.FALSE, Boolean.FALSE);
+			}
 			mcpServer = McpServer.sync(transport).serverInfo(description.name(), description.version())
-					.instructions(instructions)
-					.capabilities(ServerCapabilities.builder().tools(false).build()).jsonMapper(jsonMapper)
-					.jsonSchemaValidator(schemaValidator).tools(specifications).build();
+					.instructions(instructions).capabilities(capabilities.build()).jsonMapper(jsonMapper)
+					.jsonSchemaValidator(schemaValidator).tools(specifications)
+					.resources(SessionSkillResources.of(skillCatalog)).build();
 			StatelessTools statelessTools = new StatelessTools(tools.stream()
 					.map(tool -> McpToolAdapter.toStatelessTool(tool, jsonMapper, toolExecutor)).toList());
 			tasks = new TasksFeature(
@@ -439,9 +447,7 @@ public final class McpServerService {
 					.serverInfo(new Implementation(description.name(), null, description.version(), null, null, null))
 					.instructions(instructions).supportedVersions(STATELESS_VERSIONS).jsonMapper(jsonMapper)
 					.feature(tasks);
-			// the Skills extension is 2026-07-28 only, so the session server has no skills
-			SkillCatalog skillCatalog = SkillCatalog.of(McpSkill.read(), tools.stream().map(IMcpTool::getName).toList());
-			skillCount = skillCatalog.skills().size();
+			// the Skills extension is 2026-07-28 only; the session server serves the same files as plain resources
 			if (!skillCatalog.isEmpty()) {
 				SkillsFeature skills = new SkillsFeature(skillCatalog);
 				stateless.feature(skills)

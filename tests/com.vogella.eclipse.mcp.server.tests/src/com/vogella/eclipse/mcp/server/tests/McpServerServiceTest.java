@@ -908,6 +908,54 @@ class McpServerServiceTest {
 	}
 
 	@Test
+	void aSessionClientLearnsTheSkillsFromTheInstructionsAndReadsThem() throws Exception {
+		String uri = "skill://eclipse-java-fix-loop/SKILL.md";
+		try (McpSyncClient client = connect()) {
+			String instructions = client.initialize().instructions();
+			assertTrue(instructions.contains("eclipse-java-fix-loop (" + uri + "): "), instructions);
+			assertTrue(instructions.contains("resources/read"), instructions);
+
+			assertTrue(client.listResources().resources().stream().anyMatch(resource -> uri.equals(resource.uri())));
+		}
+		// by hand: the SDK client resolves the deduced contents type through a class loader a test bundle lacks
+		Map<?, ?> read = (Map<?, ?>) sessionCall("resources/read", "{\"uri\":\"%s\"}".formatted(uri)).get("result");
+		String text = (String) ((Map<?, ?>) ((List<?>) read.get("contents")).get(0)).get("text");
+		assertTrue(text.startsWith("---\nname: eclipse-java-fix-loop\n"), text);
+	}
+
+	/** Opens a session of a session-based revision by hand and sends one request in it. */
+	private static Map<?, ?> sessionCall(String method, String params) throws Exception {
+		try (HttpClient client = HttpClient.newHttpClient()) {
+			HttpResponse<String> initialized = client.send(sessionRequest(null,
+					"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"session-probe\",\"version\":\"1\"}}}"),
+					HttpResponse.BodyHandlers.ofString());
+			String session = initialized.headers().firstValue("Mcp-Session-Id").orElseThrow();
+			client.send(sessionRequest(session, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"),
+					HttpResponse.BodyHandlers.ofString());
+			String answer = client.send(sessionRequest(session,
+					"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"%s\",\"params\":%s}".formatted(method, params)),
+					HttpResponse.BodyHandlers.ofString()).body();
+			client.send(HttpRequest.newBuilder(URI.create(endpoint().url()))
+					.header("Authorization", "Bearer " + endpoint().token()).header("Mcp-Session-Id", session).DELETE()
+					.build(), HttpResponse.BodyHandlers.discarding());
+			String json = answer.strip().startsWith("{") ? answer
+					: answer.lines().filter(line -> line.startsWith("data:")).map(line -> line.substring(5).strip())
+							.reduce((first, last) -> last).orElse(answer);
+			return (Map<?, ?>) com.vogella.eclipse.mcp.core.json.Json.parse(json);
+		}
+	}
+
+	private static HttpRequest sessionRequest(String session, String body) {
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(endpoint().url()))
+				.header("Authorization", "Bearer " + endpoint().token()).header("Content-Type", "application/json")
+				.header("Accept", "application/json, text/event-stream").POST(HttpRequest.BodyPublishers.ofString(body));
+		if (session != null) {
+			request.header("Mcp-Session-Id", session).header("MCP-Protocol-Version", "2025-06-18");
+		}
+		return request.build();
+	}
+
+	@Test
 	void answersALongCallWithATaskTheClientPollsToItsResult() throws Exception {
 		McpServerService service = McpServerService.getInstance();
 		service.stop();
