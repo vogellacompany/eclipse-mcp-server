@@ -190,7 +190,7 @@ public final class GetInstallationTool implements IMcpTool {
 					.put("installedNotResolvedTotal", Integer.valueOf(unresolved)) //$NON-NLS-1$
 					.put("installedNotResolvedTruncated", Boolean.valueOf(unresolved > notResolved.size())) //$NON-NLS-1$
 					.put("installedNotResolvedNote", //$NON-NLS-1$
-							"These copies are installed in the framework but NOT resolved, so none of them is running and none was compared above. Usually a second copy of a singleton that lost to a higher version; a line left in bundles.info by an earlier eclipse_substitute_bundle is the common cause, and restarting with -clean does not remove it. Check eclipse_substitute_bundle action status, whose referencingSubstitutedJars lists such lines."); //$NON-NLS-1$
+							"These copies are installed in the framework but NOT resolved, so none of them is running and none was compared above. Usually a second copy of a singleton that lost to a higher version; a line left in bundles.info by an earlier bundle substitution is the common cause, and restarting with -clean does not remove it."); //$NON-NLS-1$
 		}
 		if (diverged > 0) {
 			runtime.put("warning", //$NON-NLS-1$

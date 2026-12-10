@@ -141,13 +141,9 @@ The UI tools address widgets by their place in the SWT hierarchy rather than by 
 
 1. `eclipse_list_ui_targets` names the shells and parts; `eclipse_get_widget_tree` lists the widgets under one with a path for each, bounds in three coordinate systems, CSS id and class, and with `includeMetrics` what the control computes for itself: preferred size, trim, font and item height.
 2. `eclipse_press_widget`, `eclipse_set_widget_text`, `eclipse_select_tab`, `eclipse_expand_row`, `eclipse_click`, `eclipse_press_key` and `eclipse_type_text` act on a path, and `eclipse_press_widget`, `eclipse_select_tab` and `eclipse_expand_row` also on a text given as `find`; key and click fall back to SWT events where the window system refuses synthetic input.
-3. `eclipse_wait_for` waits for a shell, widget, selection, editor or job condition, and `eclipse_wait_until_settled` for the display queue, the jobs and the reconcilers.
+3. `eclipse_wait_for` waits for a shell, widget, selection, editor or job condition.
 4. `eclipse_screenshot` captures a part, a shell, a widget, a screen region or the display; `method: print` paints the widgets instead of reading the screen.
 5. `eclipse_mark_log` and then `eclipse_get_log_entries` show what an action logged, UI freezes included.
-
-To run modified SWT or platform code, import the bundle's project into the IDE's workspace, build it, run `eclipse_substitute_bundle` with `action: substitute` and then `eclipse_restart`; `action: restore` and another restart put the installed bundle back.
-For SWT, import the fragment for your platform, such as `binaries/org.eclipse.swt.gtk.linux.x86_64`, from a checkout whose native libraries match the Java code: a checkout without Git LFS has pointer files in their place, which the substitution refuses.
-`eclipse_hot_code_replace` redefines changed classes without a restart where the change allows it.
 
 ## Tools
 
@@ -194,18 +190,16 @@ Tools marked ✎ change something; the rest are read-only.
 | `eclipse_get_quick_fixes`, ✎ `eclipse_apply_quick_fix` | A file's compiler problems with JDT's quick fixes for each, and applying one, without JDT UI |
 | ✎ `eclipse_set_java_version` | Set a project's compiler level and JDK |
 | ✎ `eclipse_run_tests`, `eclipse_get_test_results` | Run JUnit tests with optional VM arguments and read the results |
-| ✎ `eclipse_hot_code_replace` | Redefine classes in the running IDE |
-| ✎ `eclipse_list_launched_shells` | List the SWT shells of a launched application |
 
 **Plug-in development**
 
 | Tool | Purpose |
 |---|---|
-| `eclipse_get_bundle_info`, `eclipse_analyze_dependencies` | Bundles as PDE resolved them, declared versus used dependencies |
+| `eclipse_get_bundle_info` | Bundles as PDE resolved them |
 | `eclipse_validate_launch_configuration` | Resolve the bundles of Eclipse Application and OSGi Framework launches without launching: missing constraints and what could provide them, configured bundles that exist nowhere, and what `automaticAdd` pulls in |
 | ✎ `eclipse_edit_manifest`, `eclipse_set_bree` | Edit manifest headers, set the execution environment |
 | `eclipse_get_target_platform`, ✎ `eclipse_set_target_platform` | Read and set the active target platform |
-| ✎ `eclipse_install_bundle`, `eclipse_substitute_bundle` | Install a bundle into the live framework, or run a workspace bundle in place of the installed one |
+| ✎ `eclipse_install_bundle` | Install a bundle into the live framework |
 
 **Debugging and profiling**
 
@@ -242,8 +236,8 @@ Needs Buildship; without it the tools say so.
 | `eclipse_get_editor_context`, `eclipse_list_editors`, ✎ `eclipse_close_editor` | Active editor, cursor and selection, open editors |
 | ✎ `eclipse_open`, `eclipse_open_compare` | Open a file or element, open a compare editor |
 | `eclipse_get_selection`, ✎ `eclipse_set_selection` | Read and set the selection |
-| ✎ `eclipse_type_text`, `eclipse_press_key`, `eclipse_set_widget_text`, `eclipse_press_widget`, `eclipse_set_sash`, `eclipse_click`, `eclipse_double_click_text`, `eclipse_expand_row`, `eclipse_select_tab`, `eclipse_combo_list` | Drive editors and widgets |
-| `eclipse_get_text_bounds`, `eclipse_list_annotations`, `eclipse_get_context_menu` | Text geometry, editor annotations, context menu contents |
+| ✎ `eclipse_type_text`, `eclipse_press_key`, `eclipse_set_widget_text`, `eclipse_press_widget`, `eclipse_set_sash`, `eclipse_click`, `eclipse_expand_row`, `eclipse_select_tab`, `eclipse_combo_list` | Drive editors and widgets |
+| `eclipse_get_context_menu` | Context menu contents |
 | `eclipse_read_clipboard` | Read the text on the system clipboard |
 | `eclipse_list_ui_targets`, `eclipse_get_widget_tree`, `eclipse_inspect_widget`, `eclipse_get_focus` | Shells, parts and widgets, with bounds, computed sizes, CSS styling and keyboard focus |
 | ✎ `eclipse_dismiss_dialog` | Answer an open dialog |
@@ -256,7 +250,6 @@ Needs Buildship; without it the tools say so.
 | ✎ `eclipse_manage_window`, `eclipse_set_shell_bounds`, `eclipse_set_ide_visibility`, `eclipse_set_model_visibility` | Windows, their bounds, and what of the IDE is visible |
 | `eclipse_list_themes`, `eclipse_list_theme_definitions`, ✎ `eclipse_set_theme`, `eclipse_register_theme`, `eclipse_apply_css` | Themes and live CSS |
 | `eclipse_get_display_info`, `eclipse_screenshot` | Display scaling and PNG captures |
-| `eclipse_wait_until_settled` | Wait until the UI has stopped changing |
 | `eclipse_wait_for` | Wait until a shell, widget, selection, editor or job condition holds |
 
 **Web pages**

@@ -15,7 +15,6 @@
       <tool class="com.vogella.eclipse.mcp.ui.internal.SetWidgetTextTool" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.PressWidgetTool" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.SetSashTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WaitUntilSettledTool" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.WaitForTool" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.PauseTool" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ApplyCssTool" toolSet="ui"/>
@@ -25,9 +24,6 @@
       <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeDefinitionTool" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$ListTargets" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$Capture" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.TextBoundsTools$TextBounds" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.TextBoundsTools$DoubleClickText" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.TextBoundsTools$ListAnnotations" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$TypeText" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$PressKey" toolSet="ui"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$GetSelection" toolSet="ui"/>

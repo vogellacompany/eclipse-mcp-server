@@ -6,7 +6,6 @@
       <tool class="com.vogella.eclipse.mcp.pde.internal.SetBreeTool" toolSet="pde"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.GetBundleInfoTool" toolSet="pde"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.EditManifestTool" toolSet="pde"/>
-      <tool class="com.vogella.eclipse.mcp.pde.internal.AnalyzeDependenciesTool" toolSet="pde"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.GetTargetPlatformTool" toolSet="pde"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.SetTargetPlatformTool" toolSet="pde"/>
       <tool class="com.vogella.eclipse.mcp.pde.internal.FindResourcesTool" toolSet="pde"/>

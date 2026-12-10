@@ -87,7 +87,6 @@ public final class McpServerService {
 			+ "A tool that changes something says so in capitals in its description. " //$NON-NLS-1$
 			+ "For UI tests, eclipse_list_ui_targets and eclipse_get_widget_tree find widgets; eclipse_press_widget, eclipse_set_widget_text, eclipse_click, eclipse_press_key and eclipse_type_text drive them; use eclipse_wait_for rather than pauses, and eclipse_screenshot to capture. " //$NON-NLS-1$
 			+ "eclipse_mark_log then eclipse_get_log_entries shows what an action logged. " //$NON-NLS-1$
-			+ "To run changed platform code, use eclipse_substitute_bundle then eclipse_restart. eclipse_hot_code_replace redefines classes in place. " //$NON-NLS-1$
 			+ "Builds, test runs and provisioning return a handle to poll. " //$NON-NLS-1$
 			+ "With several clients connected, pass ids explicitly."; //$NON-NLS-1$
 

@@ -18,7 +18,6 @@
       <tool class="com.vogella.eclipse.mcp.basic.internal.SetPreferenceTool" toolSet="workspace"/>
       <tool class="com.vogella.eclipse.mcp.basic.internal.SetProjectStateTool" toolSet="workspace"/>
       <tool class="com.vogella.eclipse.mcp.basic.internal.RemoveProjectTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.SubstituteBundleTool" toolSet="pde"/>
       <tool class="com.vogella.eclipse.mcp.basic.internal.GetProjectDependenciesTool" toolSet="workspace,pde"/>
       <tool class="com.vogella.eclipse.mcp.basic.internal.ReadFileTool" toolSet="workspace"/>
       <tool class="com.vogella.eclipse.mcp.basic.internal.ReadWorkingCopyTool" toolSet="workspace"/>

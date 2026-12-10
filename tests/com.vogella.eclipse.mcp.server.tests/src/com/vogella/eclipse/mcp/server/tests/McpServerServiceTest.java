@@ -285,7 +285,6 @@ class McpServerServiceTest {
 				assertTrue(served.contains("eclipse_find_references"), served.toString());
 				assertTrue(served.contains("eclipse_get_problems"), "A tool in no set is always published");
 				assertFalse(served.contains("eclipse_run_command"), served.toString());
-				assertFalse(instructions.contains("eclipse_substitute_bundle"), instructions);
 				assertTrue(instructions.contains("restricted to the tool sets java"), instructions);
 			}
 		} finally {
@@ -854,8 +853,6 @@ class McpServerServiceTest {
 		// so the tool reports that rather than importing anything
 		case "eclipse_import_project" -> Map.of("location", org.eclipse.core.resources.ResourcesPlugin.getWorkspace()
 				.getRoot().getLocation().append(PROJECT).toOSString());
-		// status only: the smoke test must not rewrite the bundles.info it runs on
-		case "eclipse_substitute_bundle" -> Map.of("action", "status");
 		// a name nothing has, so the search runs over every scope and finds nothing
 		case "eclipse_find_resources" -> Map.of("namePattern", "no-such-icon-*.svg");
 		// an id nothing matches, so the smoke test hides nothing persistently
@@ -891,9 +888,6 @@ class McpServerServiceTest {
 		case "eclipse_delete" -> Map.of("typeName", "example.Sample");
 		// a dry run against a throwaway jar, so the smoke test installs nothing
 		case "eclipse_install_bundle" -> Map.of("jar", SMOKE_JAR.toString(), "dryRun", Boolean.TRUE);
-		// a dry run naming a class no directory has, so nothing attaches to the test JVM
-		case "eclipse_hot_code_replace" -> Map.of("directory", System.getProperty("java.io.tmpdir"), "classes",
-				List.of("no.such.Type"), "dryRun", Boolean.TRUE);
 		// scoped to the fixture: an unscoped text search reads every file in the
 		// workspace and outruns the client timeout
 		case "eclipse_search_text" -> Map.of("pattern", "class", "projects", List.of(PROJECT));
