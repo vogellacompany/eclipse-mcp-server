@@ -23,6 +23,7 @@ https://vogellacompany.github.io/eclipse-mcp-server/
 
 and install the **Eclipse MCP Server** feature.
 It needs Eclipse 2026-06 or newer: the Java tools build on JDT APIs that release added, so on an older IDE the install is refused.
+If the IDE also has the JavaScript Development Tools (JSDT), install **Eclipse MCP Server JSDT Compatibility** too, also when updating an existing installation, or JSDT may not load next to the server.
 The site lists the newest build only.
 
 ## Building

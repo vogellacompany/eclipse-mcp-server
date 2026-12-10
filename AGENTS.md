@@ -38,6 +38,7 @@ plugins/com.vogella.eclipse.mcp.jspecify  fragment of Orbit's com.google.javascr
 plugins/com.vogella.eclipse.mcp.ai       AI perspective: local Claude Code sessions, their terminals and transcripts
 features/com.vogella.eclipse.mcp.feature
 features/com.vogella.eclipse.mcp.ai.feature
+features/com.vogella.eclipse.mcp.jsdt.feature
 tests/com.vogella.eclipse.mcp.core.tests    the tools, headless
 tests/com.vogella.eclipse.mcp.server.tests  the HTTP endpoint, driven by a real MCP client
 target-platform/com.vogella.eclipse.mcp.target
@@ -179,8 +180,8 @@ Do not undo these without understanding why they are there.
 
 - The root pom sets `project.build.outputTimestamp` to the build time: Tycho takes the qualifier from it, and the super POM of Maven 3.10 and later pins it to 1980, which gives every build the same version and p2 never sees an update.
 - `.mvn/maven.config` sets the Tycho version, which `.mvn/extensions.xml` and the root pom read, and `tycho.pomless.aggregator.names`, without which `update-site/` is not an aggregator and the build fails.
-- The feature includes Jetty ee11, the MCP SDK, Jackson 3, networknt, reactor, jspecify and `jakarta.servlet-api`, and leaves out `slf4j.api`, which the host IDE ships.
-- `com.vogella.eclipse.mcp.jspecify` is a fragment of Orbit's `com.google.javascript`, which exports its own `org.jspecify.annotations` and would otherwise clash with the jspecify bundle the feature installs (JSDT does not resolve); its `p2.inf` keeps the host optional and not greedy, so no IDE gets `com.google.javascript` from this feature, and the target names the host only for Tycho (`docs/platform-bugs.md`).
+- The server feature includes Jetty ee11, the MCP SDK, Jackson 3, networknt, reactor, jspecify and `jakarta.servlet-api`, and leaves out `slf4j.api`, which the host IDE ships.
+- `com.vogella.eclipse.mcp.jspecify` is a fragment of Orbit's `com.google.javascript`, which exports its own `org.jspecify.annotations` and would otherwise clash with the jspecify bundle the server feature installs (JSDT does not resolve); it ships in the opt-in `com.vogella.eclipse.mcp.jsdt.feature`, since in an IDE without the host it stays unresolved and PDE's "Validate Plug-ins" fails every launch that selects it; its `p2.inf` keeps the host optional and not greedy, so no IDE gets `com.google.javascript` from this feature, and the target names the host only for Tycho (`docs/platform-bugs.md`).
 - The target pins Jackson 3.2.4 and reactor-core 3.9.0 next to the SDK: its pom brings Jackson 3.1, which networknt 3.0.8 does not resolve against, and a reactor release candidate.
   The server imports `jakarta.servlet` `[6.1,7)`, which a plain SDK does not provide, so without the bundle an install from the update site alone fails.
 - Jetty imports are pinned to `[12.1.12,13)`, the floor `jetty-ee11-servlet` needs.

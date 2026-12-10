@@ -6,9 +6,17 @@
    <feature id="com.vogella.eclipse.mcp.ai.feature" version="0.0.0">
       <category name="com.vogella.eclipse.mcp"/>
    </feature>
+   <feature id="com.vogella.eclipse.mcp.jsdt.feature" version="0.0.0">
+      <category name="com.vogella.eclipse.mcp.compatibility"/>
+   </feature>
    <category-def name="com.vogella.eclipse.mcp" label="Eclipse MCP Server">
       <description>
          Read-only MCP server capabilities for the Eclipse IDE.
+      </description>
+   </category-def>
+   <category-def name="com.vogella.eclipse.mcp.compatibility" label="Eclipse MCP Server Compatibility">
+      <description>
+         Only needed next to particular other plug-ins.
       </description>
    </category-def>
 </site>
