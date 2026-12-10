@@ -127,10 +127,31 @@ public final class WriteFileTool implements IMcpTool {
 		}
 		try {
 			for (IFolder folder : missing) {
-				folder.create(false, true, monitor);
+				createFolder(folder, monitor);
 			}
-			if (!exists) {
-				file.create(bytes, IResource.NONE, monitor);
+			if (!exists && !created(file, bytes, monitor)) {
+				// someone else, such as a wizard finishing, created it since the check
+				if (!overwrite && !append) {
+					return McpToolResult.error(
+							"'%s' already exists. Pass overwrite true to replace it, or append true to add to it." //$NON-NLS-1$
+									.formatted(file.getFullPath()));
+				}
+				if (file.isReadOnly()) {
+					return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath())); //$NON-NLS-1$
+				}
+				Charset own = requested != null ? charset : Charset.forName(charset(file, true));
+				byte[] encoded = text.getBytes(own);
+				result.put("created", false).put("appended", append).put("appearedMeanwhile", true) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+						.put("charset", own.name()).put("bytes", encoded.length); //$NON-NLS-1$ //$NON-NLS-2$
+				if (append) {
+					file.appendContents(new ByteArrayInputStream(encoded), IResource.KEEP_HISTORY, monitor);
+				} else {
+					file.setContents(encoded, IResource.KEEP_HISTORY, monitor);
+				}
+				if (requested != null && !append) {
+					file.setCharset(own.name(), monitor);
+				}
+			} else if (!exists) {
 				if (requested != null) {
 					// otherwise a file written as anything but the container's default
 					// decodes wrongly the next time anything reads it
@@ -146,6 +167,32 @@ public final class WriteFileTool implements IMcpTool {
 		}
 		putCreatedFolders(result, missing);
 		return McpToolResult.of(result.put("written", true).toString()); //$NON-NLS-1$
+	}
+
+	/** Creates the file and answers true, or false when another writer created it since the check. */
+	private static boolean created(IFile file, byte[] bytes, IProgressMonitor monitor) throws CoreException {
+		try {
+			file.create(bytes, IResource.NONE, monitor);
+			return true;
+		} catch (CoreException e) {
+			FileSupport.refresh(file, monitor);
+			if (!file.exists()) {
+				throw e;
+			}
+			return false;
+		}
+	}
+
+	/** Creates the folder unless another writer created it since the check. */
+	private static void createFolder(IFolder folder, IProgressMonitor monitor) throws CoreException {
+		try {
+			folder.create(false, true, monitor);
+		} catch (CoreException e) {
+			folder.refreshLocal(IResource.DEPTH_ZERO, monitor);
+			if (!folder.exists()) {
+				throw e;
+			}
+		}
 	}
 
 	private static void putCreatedFolders(JsonObject result, List<IFolder> folders) {
