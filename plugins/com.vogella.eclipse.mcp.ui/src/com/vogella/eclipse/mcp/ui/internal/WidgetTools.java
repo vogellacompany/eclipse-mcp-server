@@ -860,8 +860,8 @@ public final class WidgetTools {
 					    "shell":{"type":"string","description":"'popup', index from eclipse_list_ui_targets, or bounds. Wins over shellTitle."},
 					    "includeToolbar":{"type":"boolean","default":false,"description":"Root the path in the part stack (view toolbar, tabs)."},
 					    "path":{"type":"string","description":"Widget, item (0/i2) or row (0/r3) path; omit for the root."},
-					    "x":{"type":"integer","minimum":0,"description":"Offset in the widget, default centre."},
-					    "y":{"type":"integer","minimum":0},
+					    "x":{"type":"integer","minimum":0,"description":"Offset in the widget, a shell's from its outer bounds as eclipse_get_widget_tree reports them; default centre."},
+					    "y":{"type":"integer","minimum":0,"description":"Offset in the widget, counted like x."},
 					    "displayX":{"type":"integer","description":"Screen x, with displayY, instead of a widget."},
 					    "displayY":{"type":"integer"},
 					    "button":{"type":"string","enum":["left","middle","right","none"],"default":"left","description":"none only moves the pointer."},
@@ -1040,6 +1040,8 @@ public final class WidgetTools {
 				Rectangle own = target instanceof Control control
 						? new Rectangle(0, 0, control.getSize().x, control.getSize().y)
 						: rectangleOf(target);
+				// a shell's offsets count from its outer bounds, which the widget tree reports, not from its client area
+				Shell targetShell = target instanceof Shell shell ? shell : null;
 				if (owner == null || own == null) {
 					return Aim.answer(refusal("A %s has no bounds to click.".formatted(target.getClass().getSimpleName()))); //$NON-NLS-1$
 				}
@@ -1047,7 +1049,7 @@ public final class WidgetTools {
 					return Aim.answer(refusal("The %s is not showing, so there is nothing on screen to click." //$NON-NLS-1$
 							.formatted(target.getClass().getSimpleName())));
 				}
-				Rectangle onScreen = display.map(owner, null, own);
+				Rectangle onScreen = targetShell != null ? targetShell.getBounds() : display.map(owner, null, own);
 				int dx = offsetX == null ? own.width / 2 : offsetX.intValue();
 				int dy = offsetY == null ? own.height / 2 : offsetY.intValue();
 				if (dx >= own.width || dy >= own.height) {
@@ -1056,7 +1058,8 @@ public final class WidgetTools {
 									Integer.valueOf(own.height))));
 				}
 				point = new org.eclipse.swt.graphics.Point(onScreen.x + dx, onScreen.y + dy);
-				local = new org.eclipse.swt.graphics.Point(own.x + dx, own.y + dy);
+				local = targetShell != null ? display.map(null, targetShell, point)
+						: new org.eclipse.swt.graphics.Point(own.x + dx, own.y + dy);
 				result.put("target", target.getClass().getSimpleName()) //$NON-NLS-1$
 						.put("boundsInDisplay", Bounds.describe(onScreen)); //$NON-NLS-1$
 				if (delivery == SyntheticInput.Delivery.SYNTHETIC) {
