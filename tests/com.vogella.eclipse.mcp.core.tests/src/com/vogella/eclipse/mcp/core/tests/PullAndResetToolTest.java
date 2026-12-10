@@ -3,7 +3,6 @@ package com.vogella.eclipse.mcp.core.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -36,12 +35,8 @@ class PullAndResetToolTest {
 	}
 
 	@AfterEach
-	void delete() {
-		try (var walk = Files.walk(root)) {
-			walk.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
-		} catch (IOException e) {
-			// left to the operating system
-		}
+	void deleteRepository() throws Exception {
+		TestFixture.deleteRepository(root);
 	}
 
 	@Test

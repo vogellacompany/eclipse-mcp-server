@@ -6,10 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.AfterEach;
@@ -38,25 +36,8 @@ class RepositoryLookupTest {
 	}
 
 	@AfterEach
-	void deleteRepository() {
-		// EGit's repository cache keeps the handle the lookup opened and can still write to .git
-		for (int attempt = 0; attempt < 2 && directory != null && Files.exists(directory); attempt++) {
-			deleteQuietly(directory);
-		}
-	}
-
-	private static void deleteQuietly(Path root) {
-		try (var walk = Files.walk(root)) {
-			for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
-				try {
-					Files.deleteIfExists(path);
-				} catch (IOException e) {
-					// reopened meanwhile; the next attempt or the operating system gets it
-				}
-			}
-		} catch (IOException e) {
-			// the tree went away underneath us, which is the outcome we wanted
-		}
+	void deleteRepository() throws Exception {
+		TestFixture.deleteRepository(directory);
 	}
 
 	@Test

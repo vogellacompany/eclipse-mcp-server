@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
-import java.util.Comparator;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -51,24 +50,8 @@ class RevertFilesToolTest {
 	}
 
 	@AfterEach
-	void deleteRepository() {
-		for (int attempt = 0; attempt < 2 && directory != null && Files.exists(directory); attempt++) {
-			deleteQuietly(directory);
-		}
-	}
-
-	private static void deleteQuietly(Path root) {
-		try (var walk = Files.walk(root)) {
-			for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
-				try {
-					Files.deleteIfExists(path);
-				} catch (IOException e) {
-					// jgit reopens what it cached; the next attempt or the OS gets it
-				}
-			}
-		} catch (IOException e) {
-			// already gone, which is the outcome we wanted
-		}
+	void deleteRepository() throws Exception {
+		TestFixture.deleteRepository(directory);
 	}
 
 	@Test

@@ -10,13 +10,10 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.Map;
 
-import org.eclipse.egit.core.RepositoryCache;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.RefUpdate;
@@ -91,45 +88,7 @@ class FetchPullRequestToolTest {
 		if (api != null) {
 			api.stop(0);
 		}
-		release(root);
-		delete(root);
-	}
-
-	/**
-	 * Closes the repositories the tool opened through EGit's cache, which keeps them
-	 * open on purpose; on Windows an open pack file cannot be deleted.
-	 */
-	private static void release(Path directory) {
-		for (Repository repository : RepositoryCache.INSTANCE.getAllRepositories()) {
-			if (repository.getDirectory().toPath().startsWith(directory)) {
-				repository.close();
-			}
-		}
-		RepositoryCache.INSTANCE.clear();
-	}
-
-	/**
-	 * Deletes the temporary clone, retrying whatever is left over.
-	 * <p>
-	 * One walk is not enough: jgit's own background work writes a lock or a log
-	 * file into a directory the walk has already listed, and that directory then
-	 * fails to delete while everything around it succeeds, which fails the test
-	 * that happened to run last rather than anything that is wrong.
-	 */
-	private static void delete(Path directory) throws IOException {
-		for (int attempt = 0; directory != null && attempt < 5 && Files.exists(directory); attempt++) {
-			try (var walk = Files.walk(directory)) {
-				for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
-					try {
-						// jgit writes objects read-only, which Windows refuses to delete
-						path.toFile().setWritable(true);
-						Files.deleteIfExists(path);
-					} catch (DirectoryNotEmptyException e) {
-						// something appeared after the walk listed it, so the next attempt takes it
-					}
-				}
-			}
-		}
+		TestFixture.deleteRepository(root);
 	}
 
 	@Test
