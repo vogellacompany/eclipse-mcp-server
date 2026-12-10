@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="com.vogella.eclipse.mcp.jsdt.feature"
+      label="Eclipse MCP Server JSDT Compatibility"
+      version="5.1.0.qualifier"
+      provider-name="vogella GmbH">
+
+   <description>
+      Only for IDEs with the JavaScript Development Tools (JSDT) from Orbit
+      2025 or later, where JSDT does not resolve next to the MCP server.
+   </description>
+
+   <copyright>
+      Copyright (c) 2026 vogella GmbH and others.
+   </copyright>
+
+   <license url="https://www.eclipse.org/legal/epl-2.0/">
+      Eclipse Public License 2.0
+   </license>
+
+   <plugin id="com.vogella.eclipse.mcp.jspecify" download-size="0" install-size="0" version="0.0.0" unpack="false" fragment="true"/>
+
+</feature>
