@@ -50,6 +50,25 @@ class KeyboardToolsTest {
 	}
 
 	@Test
+	void theSwtModifierNamesFollowThePlatform() throws Exception {
+		Map<String, Object> save = TestFixture.parse(KeyboardTools.describe("M1+S").toString());
+		assertEquals(List.of(Integer.valueOf(SWT.MOD1)), save.get("modifiers"));
+		assertEquals("s", save.get("character"), "a letter with a modifier names the key, so Cocoa adds no Shift");
+		Map<String, Object> three = TestFixture.parse(KeyboardTools.describe("M1+M2+M3+F4").toString());
+		assertEquals(List.of(Integer.valueOf(SWT.MOD1), Integer.valueOf(SWT.MOD2), Integer.valueOf(SWT.MOD3)),
+				three.get("modifiers"));
+		if (SWT.MOD4 == 0) {
+			assertThrows(IllegalArgumentException.class, () -> KeyboardTools.describe("M4+S"),
+					"a modifier that is no key here must not send the bare key");
+		} else {
+			assertEquals(List.of(Integer.valueOf(SWT.MOD4)),
+					TestFixture.parse(KeyboardTools.describe("M4+S").toString()).get("modifiers"));
+		}
+		assertEquals("A", TestFixture.parse(KeyboardTools.describe("A").toString()).get("character"),
+				"without a modifier a capital letter is still typed as one");
+	}
+
+	@Test
 	void anUnknownKeyIsRejected() {
 		try {
 			KeyboardTools.describe("Ctrl+Nonsense");

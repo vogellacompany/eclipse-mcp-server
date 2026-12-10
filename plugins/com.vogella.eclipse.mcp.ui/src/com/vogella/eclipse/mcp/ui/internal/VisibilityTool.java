@@ -8,6 +8,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
+import com.vogella.eclipse.mcp.core.FileLocations;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -51,7 +52,7 @@ public final class VisibilityTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "visible":{"type":"boolean","description":"True restores and ASKS for focus, which the window system may refuse: check 'foreground' and 'foregroundMethod' (Windows may attach to the foreground input queue)."},
+				    "visible":{"type":"boolean","description":"True restores and ASKS for focus, which the window system may refuse: check 'foreground' and 'foregroundMethod' (Windows may attach to the foreground input queue, macOS activates the application)."},
 				    "mode":{"type":"string","enum":["hidden","minimized"],"default":"hidden","description":"Ignored when visible is true."}
 				  },
 				  "required": ["visible"],
@@ -135,7 +136,7 @@ public final class VisibilityTool implements IMcpTool {
 					nativeRefusal = NativeForeground.raise(shell);
 					active = NativeForeground.isForeground(shell.getDisplay());
 					if (nativeRefusal == null) {
-						method = "attachThreadInput"; //$NON-NLS-1$
+						method = FileLocations.isWindows() ? "attachThreadInput" : "activateWithOptions"; //$NON-NLS-1$ //$NON-NLS-2$
 					}
 				}
 				entry.put("foreground", Boolean.valueOf(active)) //$NON-NLS-1$
@@ -143,7 +144,7 @@ public final class VisibilityTool implements IMcpTool {
 				if (!active) {
 					unconfirmed.add(entry);
 					entry.put("foregroundNote", nativeRefusal != null //$NON-NLS-1$
-							? "Focus was requested, the window system did not grant it, and the native raise that works around the Windows foreground lock could not run: %s. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'." //$NON-NLS-1$
+							? "Focus was requested, the window system did not grant it, and the native raise (input-queue attachment on Windows, application activation on macOS) could not run: %s. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'." //$NON-NLS-1$
 									.formatted(nativeRefusal)
 							: "Focus was requested and the window system did not grant it, which it is entitled to do: most window managers refuse the foreground to a process that does not already own it, and on Windows the input-queue attachment that works around it can be refused as well. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'."); //$NON-NLS-1$
 				}

@@ -35,6 +35,73 @@ public final class NativeAppKit {
 	}
 
 	/**
+	 * Asks AppKit to make this application the active one, or says why that could not be asked. Call on the UI
+	 * thread; activation arrives later, so read it back with {@link #active()}.
+	 */
+	public static String activate() {
+		if (!"cocoa".equals(SWT.getPlatform())) { //$NON-NLS-1$
+			return "this is not Cocoa"; //$NON-NLS-1$
+		}
+		try {
+			Class<?> os = os();
+			// NSApplication.activateIgnoringOtherApps, which Shell.forceActive uses, is ignored since macOS 14
+			long runningApplication = classNamed(os, "NSRunningApplication"); //$NON-NLS-1$
+			if (runningApplication == 0) {
+				return "AppKit has no NSRunningApplication class"; //$NON-NLS-1$
+			}
+			long application = send(os, runningApplication, "currentApplication"); //$NON-NLS-1$
+			long accepted = (Long) os.getMethod("objc_msgSend", long.class, long.class, long.class).invoke(null, //$NON-NLS-1$
+					Long.valueOf(application), Long.valueOf(selector(os, "activateWithOptions:")), //$NON-NLS-1$
+					Long.valueOf(ACTIVATE_ALL_WINDOWS | ACTIVATE_IGNORING_OTHER_APPS));
+			return (accepted & 0xff) != 0 ? null : "AppKit refused to activate the application"; //$NON-NLS-1$
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			return "SWT's Cocoa internals could not be reached: " + e; //$NON-NLS-1$
+		}
+	}
+
+	/** The name of the frontmost application, or null off Cocoa or when it cannot be read. */
+	public static String frontmostApplication() {
+		if (!"cocoa".equals(SWT.getPlatform())) { //$NON-NLS-1$
+			return null;
+		}
+		try {
+			Class<?> os = os();
+			long workspace = send(os, classNamed(os, "NSWorkspace"), "sharedWorkspace"); //$NON-NLS-1$ //$NON-NLS-2$
+			long application = workspace == 0 ? 0 : send(os, workspace, "frontmostApplication"); //$NON-NLS-1$
+			long name = application == 0 ? 0 : send(os, application, "localizedName"); //$NON-NLS-1$
+			if (name == 0) {
+				return null;
+			}
+			Object string = Class.forName(COCOA + "NSString", true, Shell.class.getClassLoader()) //$NON-NLS-1$
+					.getConstructor(long.class).newInstance(Long.valueOf(name));
+			return stringOf(string);
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			return null;
+		}
+	}
+
+	private static final long ACTIVATE_ALL_WINDOWS = 1;
+
+	private static final long ACTIVATE_IGNORING_OTHER_APPS = 2;
+
+	private static Class<?> os() throws ClassNotFoundException {
+		return Class.forName(COCOA + "OS", true, Shell.class.getClassLoader()); //$NON-NLS-1$
+	}
+
+	private static long classNamed(Class<?> os, String name) throws ReflectiveOperationException {
+		return (Long) os.getMethod("objc_getClass", String.class).invoke(null, name); //$NON-NLS-1$
+	}
+
+	private static long selector(Class<?> os, String name) throws ReflectiveOperationException {
+		return (Long) os.getMethod("sel_registerName", String.class).invoke(null, name); //$NON-NLS-1$
+	}
+
+	private static long send(Class<?> os, long receiver, String selector) throws ReflectiveOperationException {
+		return (Long) os.getMethod("objc_msgSend", long.class, long.class).invoke(null, Long.valueOf(receiver), //$NON-NLS-1$
+				Long.valueOf(selector(os, selector)));
+	}
+
+	/**
 	 * The active state, key window and first responder, or null off Cocoa. On Cocoa
 	 * it never returns null and reports a failure to read SWT's internals under
 	 * {@code unreadable}.
