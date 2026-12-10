@@ -48,7 +48,7 @@ public final class CloseWatch {
 	/** Starts watching for dialogs that are not open yet, on the UI thread. */
 	public static CloseWatch start(Display display, boolean force, String action, Consumer<JsonObject> onHeld) {
 		CloseWatch watch = new CloseWatch(display, force, action, onHeld);
-		display.timerExec(PROBE_MILLIS, watch::probe);
+		UiThread.later(display, PROBE_MILLIS, watch::probe);
 		return watch;
 	}
 
@@ -65,7 +65,7 @@ public final class CloseWatch {
 		if (stopped || display.isDisposed()) {
 			return;
 		}
-		display.timerExec(PROBE_MILLIS, this::probe);
+		UiThread.later(display, PROBE_MILLIS, this::probe);
 		// a press the dialog survives, such as a refused validation, leaves it holding the close
 		if (pressed != null && !pressed.isDisposed() && pressed.isVisible()) {
 			reportHeld(pressed);
