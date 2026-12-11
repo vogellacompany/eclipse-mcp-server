@@ -31,6 +31,7 @@ import org.osgi.framework.FrameworkUtil;
 
 import com.vogella.eclipse.mcp.core.ClientSessions;
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.McpLog;
 import com.vogella.eclipse.mcp.core.McpServerDescription;
 import com.vogella.eclipse.mcp.core.McpSkill;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
@@ -341,6 +342,7 @@ public final class McpServerService {
 		if (isRunning()) {
 			return;
 		}
+		quietLibraries();
 		boolean ephemeralPort = isEphemeralPortRequested();
 		int port = ephemeralPort ? 0 : McpPreferences.getPort();
 		String token = TokenStore.get();
@@ -428,7 +430,7 @@ public final class McpServerService {
 		}
 		lastError = null;
 		readyGate.open();
-		ILog.get().info("MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(), //$NON-NLS-1$
+		McpLog.info(McpServerService.class, "MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(), //$NON-NLS-1$
 				Integer.valueOf(toolCount),
 				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				Integer.valueOf(defaultView.skillCount)));
@@ -563,7 +565,7 @@ public final class McpServerService {
 			return;
 		}
 		stopQuietly();
-		ILog.get().info("MCP server stopped"); //$NON-NLS-1$
+		McpLog.info(McpServerService.class, "MCP server stopped"); //$NON-NLS-1$
 	}
 
 	/** Read from the bundle, so that the version a client sees cannot drift from the build. */
@@ -615,6 +617,21 @@ public final class McpServerService {
 		context.addServlet(new ServletHolder(new TraceServlet()), TRACE_PATH + "/*"); //$NON-NLS-1$
 		server.setHandler(context);
 		return server;
+	}
+
+	/**
+	 * With {@link McpLog#QUIET}, raises the slf4j-simple level of Jetty, the MCP SDK, reactor and networknt to warn for
+	 * the whole JVM, unless the application set one; it has to happen before their first logger is created.
+	 */
+	private static void quietLibraries() {
+		if (McpLog.quiet()) {
+			for (String name : List.of("org.eclipse.jetty", "io.modelcontextprotocol", "reactor", "com.networknt")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				String key = "org.slf4j.simpleLogger.log." + name; //$NON-NLS-1$
+				if (System.getProperty(key) == null) {
+					System.setProperty(key, "warn"); //$NON-NLS-1$
+				}
+			}
+		}
 	}
 
 	private Server startEphemeralJetty(int port, String token) throws Exception {

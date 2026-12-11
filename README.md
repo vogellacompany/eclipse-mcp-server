@@ -85,6 +85,7 @@ com.vogella.eclipse.mcp.server/port=8642
 ```
 
 The product only reads `plugin_customization.ini` when it points at it, with the `preferenceCustomization` product property or `-pluginCustomization <file>` on the command line.
+`-Dcom.vogella.eclipse.mcp.server.quiet=true` keeps the server's informational entries (start, stop, replaced tools, unpublished skills) out of the log and raises Jetty, the MCP SDK, reactor and networknt to `warn` under slf4j-simple, for the whole JVM and unless the application configured them, so they stop writing to the application's console.
 
 The server bundle's built manifest requires the `osgi.component` extender, so without `org.apache.felix.scr` in the product it does not resolve.
 A product materialized by Tycho does not start bundles on its own, so start `org.apache.felix.scr` (`org.apache.felix.scr@2:start` in `config.ini`) for the server, and `org.eclipse.core.runtime@start` and `org.eclipse.equinox.common@2:start` for the application itself, in the `.product` configuration or as `osgi.bundles` entries; an application whose runtime bundles are not started fails with "Unable to acquire application service".
