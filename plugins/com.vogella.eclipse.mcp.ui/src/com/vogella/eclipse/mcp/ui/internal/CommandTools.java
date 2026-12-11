@@ -47,7 +47,7 @@ public final class CommandTools {
 
 	private static final int RETURN_VALUE_LIMIT = 500;
 
-	private static final String EXIT = "org.eclipse.ui.file.exit"; //$NON-NLS-1$
+	static final String EXIT = "org.eclipse.ui.file.exit"; //$NON-NLS-1$
 
 	private static final String RESTART_WORKBENCH = "org.eclipse.ui.file.restartWorkbench"; //$NON-NLS-1$
 
@@ -180,7 +180,7 @@ public final class CommandTools {
 
 		@Override
 		public String getDescription() {
-			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Refuses the exit and restart commands."; //$NON-NLS-1$
+			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Runs in a pure E4 application too. Refuses the restart command, and the exit command except in an application with allowExit; for the IDE use eclipse_exit."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -195,7 +195,8 @@ public final class CommandTools {
 					    "dryRun":         {"type":"boolean","default":false,"description":"Only report handled, enabled and parameters; execute nothing."},
 				    "selection":      {"type":"array","items":{"type":"string"},"description":"dryRun only: evaluate enablement for these workspace paths or project names; reports enabledForSelection."},
 					    "timeoutSeconds": {"type":"integer","default":10,"minimum":1,"maximum":25,"description":"Seconds to wait for the handler."},
-					    "returnOnDialog": {"type":"boolean","default":true,"description":"Answer as soon as the handler opens a new dialog (progress dialogs excluded)."}
+					    "returnOnDialog": {"type":"boolean","default":true,"description":"Answer as soon as the handler opens a new dialog (progress dialogs excluded)."},
+					    "allowExit":      {"type":"boolean","default":false,"description":"Outside the IDE: run org.eclipse.ui.file.exit, which ends the application and this server. The answer reports the request, sent before the handler runs."}
 					  },
 					  "additionalProperties": false
 					}"""; //$NON-NLS-1$
@@ -208,7 +209,9 @@ public final class CommandTools {
 			if (wanted == null) {
 				return McpToolResult.error("The argument 'command' is required."); //$NON-NLS-1$
 			}
-			String refusal = refusalFor(wanted);
+			boolean allowExit = args.getBoolean("allowExit", false); //$NON-NLS-1$
+			boolean ide = PlatformUI.isWorkbenchRunning();
+			String refusal = refusalFor(wanted, allowExit, ide);
 			if (refusal != null) {
 				return McpToolResult.error(refusal);
 			}
@@ -223,8 +226,11 @@ public final class CommandTools {
 			}
 			long timeoutSeconds = args.getInt("timeoutSeconds", 10, 1, 25); //$NON-NLS-1$
 			Map<String, String> parameters = parameterMap(arguments.get("parameters")); //$NON-NLS-1$
-			if (!PlatformUI.isWorkbenchRunning()) {
+			if (!ide && !Workbenches.running()) {
 				return McpToolResult.error(Workbenches.noIde());
+			}
+			if (!ide && !selection.isEmpty()) {
+				return McpToolResult.error("'selection' needs the IDE workbench; a pure E4 application evaluates against its own selection."); //$NON-NLS-1$
 			}
 
 			boolean returnOnDialog = args.getBoolean("returnOnDialog", true) && !dryRun; //$NON-NLS-1$
@@ -236,7 +242,8 @@ public final class CommandTools {
 					if (returnOnDialog) {
 						watch.mark(Workbenches.display());
 					}
-					pending.complete(execute(wanted, parameters, dryRun, selection, recorder).toString());
+					pending.complete((ide ? execute(wanted, parameters, dryRun, selection, allowExit, recorder)
+							: E4Commands.execute(wanted, parameters, dryRun, allowExit, recorder)).toString());
 				} catch (Throwable e) {
 					// an Error must complete the future too, or the wait reports a dialog that is not there
 					pending.completeExceptionally(e);
@@ -280,7 +287,7 @@ public final class CommandTools {
 		 * apart from one that already finished.
 		 */
 		private static JsonObject execute(String wanted, Map<String, String> parameters, boolean dryRun,
-				List<String> selection, ExecutionRecorder recorder) {
+				List<String> selection, boolean allowExit, ExecutionRecorder recorder) {
 			long started = System.nanoTime();
 			ICommandService service = PlatformUI.getWorkbench().getService(ICommandService.class);
 			List<Command> matches = match(service, wanted);
@@ -296,7 +303,7 @@ public final class CommandTools {
 			}
 			Command command = matches.get(0);
 
-			String refusal = refusalFor(command.getId());
+			String refusal = refusalFor(command.getId(), allowExit, true);
 			if (refusal != null) {
 				// a label can resolve to a refused command even though the raw argument got
 				// past the guard before resolution
@@ -615,9 +622,15 @@ public final class CommandTools {
 		return parameters;
 	}
 
-	private static String refusalFor(String commandId) {
-		if (EXIT.equals(commandId)) {
-			return "Refused: %s ends the IDE, and this server with it, and nothing outside the machine could undo that.".formatted(EXIT); //$NON-NLS-1$
+	static String refusalFor(String commandId, boolean allowExit, boolean ide) {
+		if (EXIT.equals(commandId) && ide) {
+			return "Refused: %s ends the IDE, and this server with it. Use eclipse_exit, which deals with unsaved editors and the exit confirmation.".formatted(EXIT); //$NON-NLS-1$
+		}
+		if (EXIT.equals(commandId) && !allowExit) {
+			return "Refused: %s ends this application, and this server with it. Pass allowExit true for an application that is meant to end, such as one a client launched.".formatted(EXIT); //$NON-NLS-1$
+		}
+		if (RESTART_WORKBENCH.equals(commandId) && !ide) {
+			return "Refused: %s restarts the application, which this server cannot bring back. Exit it with allowExit and launch it again.".formatted(RESTART_WORKBENCH); //$NON-NLS-1$
 		}
 		if (RESTART_WORKBENCH.equals(commandId)) {
 			return "Refused: %s restarts the IDE. Use eclipse_restart instead, which shuts the server down in an orderly way and relaunches into the same workspace.".formatted(RESTART_WORKBENCH); //$NON-NLS-1$
@@ -625,11 +638,11 @@ public final class CommandTools {
 		return null;
 	}
 
-	private static String cap(String value) {
+	static String cap(String value) {
 		return value.length() <= RETURN_VALUE_LIMIT ? value : value.substring(0, RETURN_VALUE_LIMIT) + "..."; //$NON-NLS-1$
 	}
 
-	private static Long elapsed(long started) {
+	static Long elapsed(long started) {
 		return Long.valueOf((System.nanoTime() - started) / 1_000_000);
 	}
 }

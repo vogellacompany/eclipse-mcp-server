@@ -76,7 +76,7 @@ The actual endpoint remains in `endpoint.json`, which clients must rediscover af
 
 The server starts through a declarative service, so an RCP application needs `org.apache.felix.scr` and a workspace, but no `org.eclipse.ui.startup`.
 Install `com.vogella.eclipse.mcp.core`, `com.vogella.eclipse.mcp.basic`, `com.vogella.eclipse.mcp.server` and the third party bundles the feature lists; specialized provider bundles are optional and each adds its own tools.
-`com.vogella.eclipse.mcp.ui` also resolves in a pure E4 application that ships the `org.eclipse.ui` bundles it requires, which then gets the widget, screenshot, keyboard, dialog and settle tools, with parts named by their model element id; the tools built on editors, views, perspectives and workbench commands need the 3.x workbench and say so.
+`com.vogella.eclipse.mcp.ui` also resolves in a pure E4 application that ships the `org.eclipse.ui` bundles it requires, which then gets the widget, screenshot, keyboard, dialog and settle tools, with parts named by their model element id; `eclipse_run_workbench_command` runs the application's commands, and the tools built on editors, views, perspectives and the command list need the 3.x workbench and say so.
 Without the ui bundle there is no preference page, so enable the server in `plugin_customization.ini`:
 
 ```

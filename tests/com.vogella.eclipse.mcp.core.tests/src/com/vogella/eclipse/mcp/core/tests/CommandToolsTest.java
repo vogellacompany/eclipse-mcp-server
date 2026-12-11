@@ -39,16 +39,25 @@ class CommandToolsTest {
 		assertTrue(result.isError());
 		assertFalse(result.text().toLowerCase().contains("no running workbench"),
 				"the refusal has to fire before the workbench check, got " + result.text());
-		assertTrue(result.text().contains("ends the IDE"), result.text());
+		assertTrue(result.text().contains("ends this application"), result.text());
 	}
 
 	@Test
-	void restartingIsRefusedTowardsEclipseRestart() throws Exception {
+	void allowExitLiftsTheExitRefusal() throws Exception {
+		McpToolResult result = TestFixture.call("eclipse_run_workbench_command",
+				Map.of("command", "org.eclipse.ui.file.exit", "allowExit", Boolean.TRUE));
+
+		assertRefused(result, "no running workbench");
+		assertFalse(result.text().contains("allowExit"), result.text());
+	}
+
+	@Test
+	void restartingIsRefusedOutsideTheIde() throws Exception {
 		McpToolResult result = TestFixture.call("eclipse_run_workbench_command",
 				Map.of("command", "org.eclipse.ui.file.restartWorkbench"));
 
 		assertTrue(result.isError());
-		assertTrue(result.text().contains("eclipse_restart"), result.text());
+		assertTrue(result.text().contains("launch it again"), result.text());
 		assertFalse(result.text().toLowerCase().contains("no running workbench"), result.text());
 	}
 
