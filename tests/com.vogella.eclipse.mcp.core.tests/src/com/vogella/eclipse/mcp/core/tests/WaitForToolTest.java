@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -64,6 +67,34 @@ class WaitForToolTest {
 
 	private WaitCondition.Result evaluate(Map<String, Object> condition) {
 		return WaitCondition.parse(condition).evaluate(display);
+	}
+
+	@Test
+	void aKeyTheKindDoesNotReadIsRefusedRatherThanIgnored() {
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> WaitCondition.parse(Map.of("kind", "widget", "path", "0/r0", "properties",
+						Map.of("textEquals", "SWTBot for Eclipse Testing"))));
+		assertTrue(e.getMessage().contains("properties"), e.getMessage());
+		assertThrows(IllegalArgumentException.class,
+				() -> WaitCondition.parse(Map.of("kind", "shell", "shellTitle", "New", "textEquals", "x")));
+	}
+
+	@Test
+	void everyConditionKeyOfTheSchemaIsReadBySomeKind() throws Exception {
+		Map<String, Object> schema = TestFixture.parse(TestFixture.tool("eclipse_wait_for").getInputSchema());
+		@SuppressWarnings("unchecked")
+		Map<String, Object> items = (Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) schema
+				.get("properties")).get("conditions")).get("items");
+		Set<String> read = new TreeSet<>();
+		WaitCondition.KEYS.values().forEach(read::addAll);
+		assertEquals(new TreeSet<>(((Map<?, ?>) items.get("properties")).keySet()), read);
+	}
+
+	@Test
+	void anExplicitNullIsNoCheckAndNotRefused() {
+		Map<String, Object> condition = new HashMap<>(Map.of("kind", "shell", "shellTitle", "New"));
+		condition.put("textEquals", null);
+		WaitCondition.parse(condition);
 	}
 
 	@Test

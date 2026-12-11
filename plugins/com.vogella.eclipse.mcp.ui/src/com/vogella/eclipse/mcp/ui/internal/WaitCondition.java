@@ -62,6 +62,15 @@ public sealed interface WaitCondition {
 
 	Result evaluate(Display display);
 
+	/** The keys a condition of each kind reads. */
+	Map<String, List<String>> KEYS = Map.of( //
+			"shell", List.of("kind", "shellTitle", "state"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			"widget", List.of("kind", "part", "shell", "shellTitle", "path", "find", "exists", "selected", "enabled", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+					"visible", "textEquals", "textContains", "rowCount", "minRowCount"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+			"selection", List.of("kind", "part", "contains", "empty"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+			"editor", List.of("kind", "input", "state", "dirty"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+			"jobs", List.of("kind", "scope", "jobName")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
 	/** Parses one condition, throwing {@link IllegalArgumentException} with a message for the caller. */
 	public static WaitCondition parse(Object value) {
 		if (!(value instanceof Map<?, ?> map)) {
@@ -72,6 +81,16 @@ public sealed interface WaitCondition {
 		String kind = args.getString("kind"); //$NON-NLS-1$
 		if (kind == null) {
 			throw new IllegalArgumentException("A condition has no 'kind'; use shell, widget, selection, editor or jobs."); //$NON-NLS-1$
+		}
+		List<String> known = KEYS.get(kind);
+		if (known != null) {
+			// an ignored key would let the condition hold without the check the caller asked for
+			List<String> unknown = map.entrySet().stream().filter(entry -> entry.getValue() != null)
+					.map(entry -> String.valueOf(entry.getKey())).filter(key -> !known.contains(key)).sorted().toList();
+			if (!unknown.isEmpty()) {
+				throw new IllegalArgumentException("A %s condition does not take %s; it takes %s." //$NON-NLS-1$
+						.formatted(kind, String.join(", ", unknown), String.join(", ", known))); //$NON-NLS-1$ //$NON-NLS-2$
+			}
 		}
 		return switch (kind) {
 		case "shell" -> new ShellCondition(required(args, "shellTitle", kind), //$NON-NLS-1$ //$NON-NLS-2$
