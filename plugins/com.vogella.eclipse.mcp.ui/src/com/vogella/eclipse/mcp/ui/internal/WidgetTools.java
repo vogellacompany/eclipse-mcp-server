@@ -29,6 +29,7 @@ import org.eclipse.ui.PlatformUI;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.json.Json;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -846,7 +847,7 @@ public final class WidgetTools {
 
 		@Override
 		public String getDescription() {
-			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work."; //$NON-NLS-1$
+			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect; where it is delivered inside the call (synthetic, or a headless backend refusing posted buttons) a listener that opens a dialog answers dialogOpen. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -915,10 +916,14 @@ public final class WidgetTools {
 				return mutterClick(absolute, displayX, displayY, partId, shellSpec, path, offsetX, offsetY, includeToolbar,
 						button, delivery);
 			}
-			return UiThread.call(10, () -> {
+			DialogWatch watch = new DialogWatch();
+			// a snapshot taken right before the press, since the dialog answer is written while the press still runs
+			AtomicReference<String> clicking = new AtomicReference<>("{}"); //$NON-NLS-1$
+			UiThread.Outcome outcome = UiThread.run(10, () -> {
 				Display display = Workbenches.display();
+				watch.mark(display);
 				Aim aim = aim(display, absolute, displayX, displayY, partId, shellSpec, path, offsetX, offsetY,
-						includeToolbar, button, delivery);
+						includeToolbar, button, delivery, clicking);
 				if (aim.answer() != null) {
 					return aim.answer();
 				}
@@ -957,6 +962,7 @@ public final class WidgetTools {
 							.put("reason", "A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead." //$NON-NLS-1$
 									.formatted(under.getClass().getSimpleName()));
 				}
+				clicking.set(result.toString());
 				String failure;
 				boolean halfPosted = false;
 				if (HeadlessInput.applies() && post(display, SWT.MouseDown, button)) {
@@ -1003,7 +1009,21 @@ public final class WidgetTools {
 					result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
 				}
 				return result;
-			});
+			}, watch, dialog -> dialogOpen(clicking.get(), dialog, button));
+			return outcome.error() == null ? McpToolResult.of(outcome.value().toString()) : outcome.errorResult();
+		}
+
+		/** The answer for a click whose listener opened a dialog and waits in it, which a synchronous delivery holds. */
+		private static JsonObject dialogOpen(String snapshot, DialogWatch.Seen dialog, int button) {
+			JsonObject result = new JsonObject();
+			if (Json.parse(snapshot) instanceof Map<?, ?> fields) {
+				fields.forEach((key, value) -> result.put(String.valueOf(key), value));
+			}
+			return result.put("clicked", Boolean.valueOf(button != 0)) //$NON-NLS-1$
+					.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
+					.put("dialog", dialog.title()) //$NON-NLS-1$
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
+					.put("note", "This dialog opened while the click was delivered, most likely by a listener that now waits in it; the rest of the click follows once it closes. Answer it with eclipse_dismiss_dialog or eclipse_press_widget."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 
 		/** Whether the pointer is off where it was put, by more than the rounding of a scaled display. */
@@ -1027,7 +1047,7 @@ public final class WidgetTools {
 		/** Resolves the clicked point on the UI thread. */
 		private static Aim aim(Display display, boolean absolute, int displayX, int displayY, String partId,
 				String shellSpec, String path, Integer offsetX, Integer offsetY, boolean includeToolbar, int button,
-				SyntheticInput.Delivery delivery) {
+				SyntheticInput.Delivery delivery, AtomicReference<String> snapshot) {
 			Control owner = null;
 			org.eclipse.swt.graphics.Point local = null;
 			JsonObject result = new JsonObject();
@@ -1070,6 +1090,7 @@ public final class WidgetTools {
 				result.put("target", target.getClass().getSimpleName()) //$NON-NLS-1$
 						.put("boundsInDisplay", Bounds.describe(onScreen)); //$NON-NLS-1$
 				if (delivery == SyntheticInput.Delivery.SYNTHETIC) {
+					snapshot.set(result.put("delivery", "synthetic").toString()); //$NON-NLS-1$ //$NON-NLS-2$
 					return Aim.answer(synthetic(owner, local, button, result, null));
 				}
 			}
@@ -1087,7 +1108,7 @@ public final class WidgetTools {
 			UiThread.Outcome outcome = UiThread.run(10, () -> {
 				Display display = Workbenches.display();
 				Aim aim = aim(display, absolute, displayX, displayY, partId, shellSpec, path, offsetX, offsetY,
-						includeToolbar, button, delivery);
+						includeToolbar, button, delivery, new AtomicReference<>());
 				String offScreen = aim.answer() == null ? offScreen(display, aim.point()) : null;
 				if (offScreen == null) {
 					aimed.set(aim);

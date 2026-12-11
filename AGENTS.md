@@ -109,7 +109,7 @@ Do not let it be raised on a client path; answer it and report what was answered
 Before adding a tool that runs project code or touches the installation, look for a prompting `IStatusHandler` on that path.
 A launch tool reports a dialog that keeps its launch from coming up through core's `LaunchDialogs`, whose probe `McpUiComponent` registers; a launch is registered before its delegate runs, so only a process, a debug target or the returned launch call means it came up.
 `eclipse_run_workbench_command` probes the Display while it waits, which a modal dialog's nested event loop answers, and returns `dialogOpen` with the title once a new dialog (`Shells.newDialog`: modal, or a titled JFace window, which a product can block on without it being modal) other than a `ProgressMonitorDialog` shows on two probes in a row; otherwise it caps its wait and answers `timedOut`.
-That probe is `DialogWatch`, which `eclipse_press_key` (synthetic keys) and `eclipse_press_widget` share for a listener that opens a dialog, so they answer `dialogOpen` too instead of timing out.
+That probe is `DialogWatch`, which `eclipse_press_key` (synthetic keys), `eclipse_press_widget` and `eclipse_click` (where it delivers inside the call: synthetic, or a headless backend refusing posted buttons) share for a listener that opens a dialog, so they answer `dialogOpen` too instead of timing out.
 Either way the future keeps running and a late result goes to the Error Log; its `IExecutionListener` is what makes `handlerFinished` trustworthy.
 
 **IDE-only tools live in `com.vogella.eclipse.mcp.ide`.**
