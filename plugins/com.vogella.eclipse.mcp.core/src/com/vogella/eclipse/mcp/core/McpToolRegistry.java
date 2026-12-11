@@ -117,11 +117,11 @@ public final class McpToolRegistry {
 					IMcpTool replaced = discovered.put(name, tool);
 					priorities.put(name, Integer.valueOf(priority));
 					if (replaced != null) {
-						ILog.get().info("MCP tool '%s' of %s replaces %s, which has a lower priority".formatted(name, //$NON-NLS-1$
+						McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s replaces %s, which has a lower priority".formatted(name, //$NON-NLS-1$
 								tool.getClass().getName(), replaced.getClass().getName()));
 					}
 				} else if (priority < previous.intValue()) {
-					ILog.get().info("MCP tool '%s' of %s is replaced by %s, which has a higher priority".formatted(name, //$NON-NLS-1$
+					McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s is replaced by %s, which has a higher priority".formatted(name, //$NON-NLS-1$
 							tool.getClass().getName(), discovered.get(name).getClass().getName()));
 				} else if (priority == previous.intValue()) {
 					ILog.get().error("Duplicate MCP tool name '%s' contributed by %s, ignoring it".formatted(name, //$NON-NLS-1$

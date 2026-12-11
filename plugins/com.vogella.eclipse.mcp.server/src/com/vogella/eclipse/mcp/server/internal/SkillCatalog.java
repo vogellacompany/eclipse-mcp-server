@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 
 import org.eclipse.core.runtime.ILog;
 
+import com.vogella.eclipse.mcp.core.McpLog;
 import com.vogella.eclipse.mcp.core.McpSkill;
 
 import tools.jackson.core.JacksonException;
@@ -131,7 +132,7 @@ public final class SkillCatalog {
 		});
 		missing.removeAll(published);
 		if (!missing.isEmpty()) {
-			ILog.get().info("The skill %s is not published, because this server does not publish %s".formatted(name, //$NON-NLS-1$
+			McpLog.info(SkillCatalog.class, "The skill %s is not published, because this server does not publish %s".formatted(name, //$NON-NLS-1$
 					String.join(", ", missing))); //$NON-NLS-1$
 			return null;
 		}
