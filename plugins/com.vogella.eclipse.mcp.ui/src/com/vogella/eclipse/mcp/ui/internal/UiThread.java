@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.eclipse.core.runtime.ILog;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.widgets.Display;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
@@ -52,6 +53,20 @@ public final class UiThread {
 	 */
 	static boolean onUiThread() {
 		return Workbenches.running() && Workbenches.display() == Display.getCurrent();
+	}
+
+	/**
+	 * Runs work on the UI thread after a wall-clock delay. Unlike {@code Display.timerExec} it does not wait on the
+	 * display clock, which SWT's headless backend with {@code swt.headless.clock=controlled} only advances on request.
+	 */
+	static void later(Display display, long millis, Runnable work) {
+		CompletableFuture.delayedExecutor(millis, TimeUnit.MILLISECONDS).execute(() -> {
+			try {
+				display.asyncExec(work);
+			} catch (SWTException e) {
+				// the display was disposed during the delay, which ends whatever the work was for
+			}
+		});
 	}
 
 	/**

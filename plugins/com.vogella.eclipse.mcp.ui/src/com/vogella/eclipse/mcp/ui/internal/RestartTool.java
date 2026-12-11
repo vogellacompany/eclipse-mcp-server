@@ -510,7 +510,7 @@ public final class RestartTool implements IMcpTool {
 		boolean current = workspaceForExitData == null;
 		lastFailure = null;
 		restartPending = true;
-		display.timerExec(RESTART_DELAY_MILLIS, () -> performRestart(current, force, previousExitData, previousExitCode));
+		UiThread.later(display, RESTART_DELAY_MILLIS, () -> performRestart(current, force, previousExitData, previousExitCode));
 		JsonObject result = new JsonObject().put("restarting", Boolean.TRUE) //$NON-NLS-1$
 				.put("inMillis", RESTART_DELAY_MILLIS) //$NON-NLS-1$
 				.put("cleared", cleared) //$NON-NLS-1$

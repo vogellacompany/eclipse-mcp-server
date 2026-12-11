@@ -95,7 +95,7 @@ public final class ExitTool implements IMcpTool {
 		Display display = Workbenches.display();
 		lastFailure = null;
 		closing = true;
-		display.timerExec(EXIT_DELAY_MILLIS, () -> performExit(force));
+		UiThread.later(display, EXIT_DELAY_MILLIS, () -> performExit(force));
 		JsonObject result = new JsonObject().put("exiting", Boolean.TRUE) //$NON-NLS-1$
 				.put("inMillis", Integer.valueOf(EXIT_DELAY_MILLIS)) //$NON-NLS-1$
 				.put("cleared", cleared) //$NON-NLS-1$

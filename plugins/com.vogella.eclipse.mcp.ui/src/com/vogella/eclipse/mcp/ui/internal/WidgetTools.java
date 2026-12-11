@@ -958,8 +958,15 @@ public final class WidgetTools {
 									.formatted(under.getClass().getSimpleName()));
 				}
 				String failure;
-				if (HeadlessInput.applies()) {
-					result.put("method", HeadlessInput.METHOD); //$NON-NLS-1$
+				boolean halfPosted = false;
+				if (HeadlessInput.applies() && post(display, SWT.MouseDown, button)) {
+					// queued, so a listener that opens a modal dialog runs after this call has answered
+					result.put("method", HeadlessInput.METHOD + "Post"); //$NON-NLS-1$ //$NON-NLS-2$
+					halfPosted = !post(display, SWT.MouseUp, button);
+					failure = halfPosted ? "Display.post took the press but refused the release, so the button may still be down." : null; //$NON-NLS-1$
+				} else if (HeadlessInput.applies()) {
+					// this backend refuses posted buttons, so the click runs inside the call and a dialog it opens holds it
+					result.put("method", HeadlessInput.METHOD).put("postRefused", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
 					failure = HeadlessInput.mouseButton(button, true);
 					if (failure == null) {
 						failure = HeadlessInput.mouseButton(button, false);
@@ -978,7 +985,7 @@ public final class WidgetTools {
 					failure = post(display, SWT.MouseDown, button) && post(display, SWT.MouseUp, button) ? null
 							: "Display.post refused the button event."; //$NON-NLS-1$
 				}
-				if (failure != null && fallback) {
+				if (failure != null && fallback && !halfPosted) {
 					return synthetic(owner, local, button, result, failure);
 				}
 				result.put("delivery", "os").put("synthetic", Boolean.FALSE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
