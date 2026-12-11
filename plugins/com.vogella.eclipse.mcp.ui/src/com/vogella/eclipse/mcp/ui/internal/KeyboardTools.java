@@ -216,7 +216,7 @@ public final class KeyboardTools {
 					{
 					  "type": "object",
 					  "properties": {
-					    "key":       {"type":"string","description":"E.g. 'Ctrl+Space', 'M1+S' (Cmd on macOS, Ctrl elsewhere; M2 Shift, M3 Alt, M4 Ctrl on macOS), 'Escape', 'Down', 'Enter', 'F3' or a single character."},
+					    "key":       {"type":"string","description":"E.g. 'Ctrl+Space', 'M1+S' (Cmd on macOS, Ctrl elsewhere; M2 Shift, M3 Alt, M4 Ctrl on macOS), 'Escape', 'Down', 'Enter', 'F3', a single character, or a modifier alone such as 'Shift' or 'Ctrl'."},
 					    "count":     {"type":"integer","default":1,"minimum":1,"maximum":100},
 					    "part":      {"type":"string","description":"Synthetic only: part the path is rooted in."},
 					    "shellTitle": {"type":"string","description":"Synthetic only: shell title substring."},
@@ -552,15 +552,23 @@ public final class KeyboardTools {
 			if (modifier == null) {
 				throw new IllegalArgumentException("'%s' is not a known modifier in '%s'.".formatted(token.strip(), key)); //$NON-NLS-1$
 			}
-			if (modifier.intValue() == 0) {
-				throw new IllegalArgumentException(
-						"'%s' is the Control key on macOS only and no key on this platform.".formatted(token.strip())); //$NON-NLS-1$
-			}
+			refuseMissing(token.strip(), modifier);
 			if (!modifiers.contains(modifier)) {
 				modifiers.add(modifier);
 			}
 		}
 		int keyCode = named(main);
+		Integer lone = keyCode == 0 && !plusKey ? modifier(main) : null;
+		if (lone != null) {
+			refuseMissing(main, lone);
+			if (lone.intValue() == SWT.COMMAND && !"cocoa".equals(SWT.getPlatform())) { //$NON-NLS-1$
+				throw new IllegalArgumentException(
+						"'%s' alone is a key on macOS only; press Ctrl or M1 instead.".formatted(main)); //$NON-NLS-1$
+			}
+			// the modifier is the key itself, pressed and released while the other modifiers are held
+			modifiers.remove(lone);
+			return new Stroke(modifiers, lone.intValue(), (char) 0);
+		}
 		// Display.post finds a key that has no SWT constant by its character, so Space needs one
 		char character = keyCode == ' ' ? ' ' : 0;
 		if (keyCode == 0) {
@@ -581,6 +589,13 @@ public final class KeyboardTools {
 			}
 		}
 		return new Stroke(modifiers, keyCode, character);
+	}
+
+	private static void refuseMissing(String name, Integer modifier) {
+		if (modifier.intValue() == 0) {
+			throw new IllegalArgumentException(
+					"'%s' is the Control key on macOS only and no key on this platform.".formatted(name)); //$NON-NLS-1$
+		}
 	}
 
 	private static Integer modifier(String token) {
