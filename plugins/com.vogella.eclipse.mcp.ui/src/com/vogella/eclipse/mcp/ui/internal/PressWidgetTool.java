@@ -43,7 +43,7 @@ public final class PressWidgetTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Presses a Button, ToolItem or Tree/Table column header, or selects a Tree/Table row, by SWT events, so it works without OS focus and inside modal dialogs. CHANGES WHAT THE IDE DOES: whatever the listeners do. A listener that opens a dialog and waits in it answers dialogOpen with its title. Name the widget by path or find text. Answers widgetDisposed and shellClosed."; //$NON-NLS-1$
+		return "Presses a Button, ToolItem or Tree/Table column header, or selects a Tree/Table row (or sets its check box with selected), by SWT events, so it works without OS focus and inside modal dialogs. CHANGES WHAT THE IDE DOES: whatever the listeners do. A listener that opens a dialog and waits in it answers dialogOpen with its title. Name the widget by path or find text. Answers widgetDisposed and shellClosed."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -59,7 +59,7 @@ public final class PressWidgetTool implements IMcpTool {
 				    "find":{"type":"string","description":"Text instead of a path: button, item, row or tree label path A/B/C; exact matches first."},
 				    "label":{"type":"string","description":"Expected text; the press is refused if it differs (stale path guard)."},
 				    "defaultSelection":{"type":"boolean","default":false,"description":"Row only: also send DefaultSelection (double click or Enter)."},
-				    "selected":{"type":"boolean","description":"Check or toggle only: state to set instead of flipping."},
+				    "selected":{"type":"boolean","description":"State to set instead of flipping: a check box, toggle or check ToolItem, or on a row of a CHECK Tree/Table its check box."},
 				    "focus":{"type":"boolean","default":false,"description":"Give the widget keyboard focus before pressing."},
 				    "timeoutSeconds":{"type":"integer","minimum":1,"maximum":25,"default":10}
 				  },
@@ -143,7 +143,11 @@ public final class PressWidgetTool implements IMcpTool {
 		}
 		if (target instanceof TreeItem || target instanceof TableItem) {
 			if (request.selected() != null) {
-				return refusal("'selected' applies to a check box, toggle or check ToolItem, and this is a row; a row press always selects it."); //$NON-NLS-1$
+				if (request.defaultSelection() || request.focus()) {
+					return refusal("'%s' does not combine with 'selected' on a row, which only sets its check box." //$NON-NLS-1$
+							.formatted(request.focus() ? "focus" : "defaultSelection")); //$NON-NLS-1$ //$NON-NLS-2$
+				}
+				return checkRow((Item) target, request.path(), request.label(), request.selected().booleanValue());
 			}
 			return pressRow((Item) target, request.path(), request.label(), request.defaultSelection(),
 					request.focus() ? new Focus(root) : null);
@@ -194,7 +198,7 @@ public final class PressWidgetTool implements IMcpTool {
 		boolean radio = (style & SWT.RADIO) != 0;
 		boolean twoState = (style & (SWT.CHECK | SWT.TOGGLE)) != 0;
 		if (request.selected() != null && !twoState) {
-			return refusal("'selected' applies to a check box, toggle or check ToolItem, and this is a %s." //$NON-NLS-1$
+			return refusal("'selected' applies to a check box, toggle, check ToolItem or a row of a CHECK Tree/Table, and this is a %s." //$NON-NLS-1$
 					.formatted(kind(target)));
 		}
 		Shell shell = owner.getShell();
@@ -409,6 +413,69 @@ public final class PressWidgetTool implements IMcpTool {
 		}
 		if (listeners == 0) {
 			result.put("note", "The widget has no Selection listener, so the selection reached nothing; the action may hang off a mouse listener instead, which only eclipse_click reaches."); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		return result;
+	}
+
+	/**
+	 * Sets the check box of a row in a CHECK Tree or Table and notifies the owner as SWT does for a click on the box:
+	 * a Selection with detail CHECK, which leaves the selection alone and is what a JFace checkbox viewer listens to.
+	 */
+	public static JsonObject checkRow(Item row, String path, String label, boolean checked) {
+		if (!(row instanceof TreeItem || row instanceof TableItem)) {
+			return refusal("'%s' is not a Tree or Table row.".formatted(path)); //$NON-NLS-1$
+		}
+		Control owner = row instanceof TreeItem tree ? tree.getParent() : ((TableItem) row).getParent();
+		if (owner.isDisposed() || row.isDisposed()) {
+			return refusal("The row at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName())); //$NON-NLS-1$
+		}
+		String name = owner.getClass().getSimpleName();
+		if ((owner.getStyle() & SWT.CHECK) == 0) {
+			return refusal("The %s holding the row at '%s' has no check boxes; without 'selected' a press selects the row.".formatted(name, path)); //$NON-NLS-1$
+		}
+		String text = row.getText();
+		if (!matchesLabel(text, label)) {
+			return refusal("The row at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read." //$NON-NLS-1$
+					.formatted(path, text, label));
+		}
+		if (!owner.isEnabled()) {
+			return refusal("The %s holding the row at '%s' is disabled.".formatted(name, path)); //$NON-NLS-1$
+		}
+		if (!owner.isVisible()) {
+			return refusal("The %s holding the row at '%s' is not visible.".formatted(name, path)); //$NON-NLS-1$
+		}
+		boolean grayed = row instanceof TreeItem tree ? tree.getGrayed() : ((TableItem) row).getGrayed();
+		boolean before = row instanceof TreeItem tree ? tree.getChecked() : ((TableItem) row).getChecked();
+		JsonObject result = new JsonObject().put("widget", row.getClass().getSimpleName()) //$NON-NLS-1$
+				.put("item", text) //$NON-NLS-1$
+				.put("checkedBefore", Boolean.valueOf(before)) //$NON-NLS-1$
+				.put("grayedBefore", Boolean.valueOf(grayed)); //$NON-NLS-1$
+		// a grayed box is a partial state, which a tri-state viewer resolves on the check event
+		if (before == checked && !grayed) {
+			return result.put("changed", Boolean.FALSE).put("checked", Boolean.valueOf(checked)) //$NON-NLS-1$ //$NON-NLS-2$
+					.put("note", "The check box already had this state, so no event was sent."); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		int listeners = owner.getListeners(SWT.Selection).length;
+		Shell shell = owner.getShell();
+		if (row instanceof TreeItem tree) {
+			tree.setChecked(checked);
+		} else {
+			((TableItem) row).setChecked(checked);
+		}
+		Event event = new Event();
+		event.item = row;
+		event.detail = SWT.CHECK;
+		owner.notifyListeners(SWT.Selection, event);
+		boolean disposed = owner.isDisposed() || row.isDisposed();
+		result.put("pressed", Boolean.TRUE) //$NON-NLS-1$
+				.put("widgetDisposed", Boolean.valueOf(disposed)) //$NON-NLS-1$
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+		if (!disposed) {
+			result.put("checked", Boolean.valueOf(row instanceof TreeItem tree ? tree.getChecked() : ((TableItem) row).getChecked())) //$NON-NLS-1$
+					.put("grayed", Boolean.valueOf(row instanceof TreeItem tree ? tree.getGrayed() : ((TableItem) row).getGrayed())); //$NON-NLS-1$
+		}
+		if (listeners == 0) {
+			result.put("note", "The widget has no Selection listener, so only the box changed."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		return result;
 	}

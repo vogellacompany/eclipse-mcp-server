@@ -84,6 +84,69 @@ class PressRowTest {
 	}
 
 	@Test
+	void aCheckRowGetsItsBoxSetAndACheckSelectionWithoutBeingSelected() {
+		Tree tree = new Tree(shell, SWT.CHECK);
+		TreeItem first = new TreeItem(tree, SWT.NONE);
+		first.setText("first");
+		TreeItem second = new TreeItem(tree, SWT.NONE);
+		second.setText("second");
+		tree.setSelection(first);
+		tree.addListener(SWT.Selection, events::add);
+		shell.open();
+
+		String result = PressWidgetTool.checkRow(second, "r1", "second", true).toString();
+
+		assertTrue(second.getChecked());
+		assertEquals(1, events.size());
+		assertEquals(SWT.CHECK, events.get(0).detail);
+		assertSame(second, events.get(0).item);
+		assertSame(first, tree.getSelection()[0]);
+		assertTrue(result.contains("\"checked\":true"), result);
+	}
+
+	@Test
+	void aCheckRowAlreadyInTheStateSendsNothing() {
+		Table table = new Table(shell, SWT.CHECK);
+		TableItem row = new TableItem(table, SWT.NONE);
+		row.setText("row");
+		row.setChecked(true);
+		table.addListener(SWT.Selection, events::add);
+
+		String result = PressWidgetTool.checkRow(row, "r0", null, true).toString();
+
+		assertTrue(events.isEmpty());
+		assertTrue(result.contains("\"changed\":false"), result);
+	}
+
+	@Test
+	void aGrayedRowIsNotTakenForAlreadyChecked() {
+		Tree tree = new Tree(shell, SWT.CHECK);
+		TreeItem row = new TreeItem(tree, SWT.NONE);
+		row.setText("parent");
+		row.setChecked(true);
+		row.setGrayed(true);
+		tree.addListener(SWT.Selection, events::add);
+		shell.open();
+
+		PressWidgetTool.checkRow(row, "r0", null, true);
+
+		assertEquals(1, events.size());
+		assertEquals(SWT.CHECK, events.get(0).detail);
+	}
+
+	@Test
+	void aRowWithoutCheckBoxesIsRefusedForSelected() {
+		Table table = new Table(shell, SWT.NONE);
+		TableItem row = new TableItem(table, SWT.NONE);
+		row.setText("row");
+
+		String result = PressWidgetTool.checkRow(row, "r0", null, true).toString();
+
+		assertTrue(result.contains("has no check boxes"), result);
+		assertTrue(events.isEmpty());
+	}
+
+	@Test
 	void aTreeRowIsExpandedSelectedAndNotified() {
 		Tree tree = new Tree(shell, SWT.SINGLE);
 		TreeItem parent = new TreeItem(tree, SWT.NONE);
