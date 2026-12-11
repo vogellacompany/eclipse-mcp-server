@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -66,6 +67,26 @@ class KeyboardToolsTest {
 		}
 		assertEquals("A", TestFixture.parse(KeyboardTools.describe("A").toString()).get("character"),
 				"without a modifier a capital letter is still typed as one");
+	}
+
+	@Test
+	void aModifierCanBeTheKeyItself() throws Exception {
+		Map<String, Object> shift = TestFixture.parse(KeyboardTools.describe("Shift").toString());
+		assertEquals(Integer.valueOf(SWT.SHIFT), shift.get("keyCode"));
+		assertEquals(List.of(), shift.get("modifiers"));
+		assertNull(shift.get("character"));
+		Map<String, Object> ctrlAlt = TestFixture.parse(KeyboardTools.describe("Ctrl+Alt").toString());
+		assertEquals(Integer.valueOf(SWT.ALT), ctrlAlt.get("keyCode"));
+		assertEquals(List.of(Integer.valueOf(SWT.CTRL)), ctrlAlt.get("modifiers"));
+		assertEquals(Integer.valueOf(SWT.CTRL),
+				TestFixture.parse(KeyboardTools.describe("Ctrl").toString()).get("keyCode"));
+		if (SWT.MOD4 == 0) {
+			assertThrows(IllegalArgumentException.class, () -> KeyboardTools.describe("M4"));
+		}
+		if (!"cocoa".equals(SWT.getPlatform())) {
+			assertThrows(IllegalArgumentException.class, () -> KeyboardTools.describe("Cmd"),
+					"Cmd alone has no key off macOS and must not post an unknown key code");
+		}
 	}
 
 	@Test
