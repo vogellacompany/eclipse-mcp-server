@@ -1,5 +1,7 @@
 package com.vogella.eclipse.mcp.ui.internal;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -161,14 +163,24 @@ public final class DismissDialogTool implements IMcpTool {
 			if ((target.getParent().getStyle() & SWT.NO_RADIO_GROUP) != 0) {
 				target.setSelection(!target.getSelection());
 			} else {
+				// the whole group changes before any listener runs, since listeners read the group
+				List<Button> cleared = new ArrayList<>();
 				for (Control sibling : target.getParent().getChildren()) {
 					if (sibling != target && sibling instanceof Button other && (other.getStyle() & SWT.RADIO) != 0
 							&& other.getSelection()) {
 						other.setSelection(false);
-						other.notifyListeners(SWT.Selection, new Event());
+						cleared.add(other);
 					}
 				}
 				target.setSelection(true);
+				for (Button other : cleared) {
+					if (!other.isDisposed()) {
+						other.notifyListeners(SWT.Selection, new Event());
+					}
+				}
+				if (target.isDisposed()) {
+					return;
+				}
 			}
 		}
 		target.notifyListeners(SWT.Selection, new Event());
