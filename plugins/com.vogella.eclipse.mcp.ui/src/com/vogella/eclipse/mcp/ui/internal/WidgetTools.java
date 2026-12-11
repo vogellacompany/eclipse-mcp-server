@@ -329,7 +329,7 @@ public final class WidgetTools {
 					    "filter":{"type":"string","description":"Class name substring to report."},
 					    "includeToolbar":{"type":"boolean","default":false,"description":"Start at the part stack, where view toolbars and tabs are."},
 					    "includeItems":{"type":"boolean","default":false,"description":"Also Items (ToolItem, tabs, columns), paths like 2/i0."},
-					    "includeRows":{"type":"boolean","default":false,"description":"Also Tree/Table rows, paths like 0/r2. Children of collapsed nodes are absent until expanded."},
+					    "includeRows":{"type":"boolean","default":false,"description":"Also Tree/Table rows, paths like 0/r2, with checked and grayed in a CHECK one. Children of collapsed nodes are absent until expanded."},
 					    "includeMetrics":{"type":"boolean","default":false,"description":"Also computed size, border, font, trim and native handle per control."},
 					    "maxDepth":{"type":"integer","default":6,"minimum":1,"maximum":30},
 					    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":2000}
@@ -483,6 +483,13 @@ public final class WidgetTools {
 									Bounds.describe(rowBounds)) //$NON-NLS-1$
 							.put("boundsInShell", Bounds.describe(inShell)) //$NON-NLS-1$
 							.put("boundsInDisplay", Bounds.describe(table.getDisplay().map(table, null, rowBounds))); //$NON-NLS-1$
+					if ((table.getStyle() & SWT.CHECK) != 0) {
+						boolean checked = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getChecked()
+								: ((org.eclipse.swt.widgets.TableItem) rows[i]).getChecked();
+						boolean grayed = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getGrayed()
+								: ((org.eclipse.swt.widgets.TableItem) rows[i]).getGrayed();
+						row.put("checked", Boolean.valueOf(checked)).put("grayed", Boolean.valueOf(grayed)); //$NON-NLS-1$ //$NON-NLS-2$
+					}
 					JsonArray cells = cellsOf(rows[i]);
 					if (cells != null) {
 						row.put("cells", cells); //$NON-NLS-1$
