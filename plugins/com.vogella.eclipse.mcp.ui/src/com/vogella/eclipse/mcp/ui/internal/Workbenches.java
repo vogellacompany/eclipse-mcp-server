@@ -111,13 +111,29 @@ public final class Workbenches {
 			IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 			return window == null ? null : window.getShell();
 		}
-		MApplication application = e4Application();
-		if (application != null && application.getSelectedElement() != null
-				&& application.getSelectedElement().getWidget() instanceof Shell shell && !shell.isDisposed()) {
+		if (e4ActiveWindow() instanceof MWindow window && window.getWidget() instanceof Shell shell) {
 			return shell;
 		}
 		List<Shell> shells = e4WindowShells();
 		return shells.isEmpty() ? null : shells.get(0);
+	}
+
+	/** The selected window of an E4 application, or else the first with a live shell; null if there is none. */
+	static MWindow e4ActiveWindow() {
+		MApplication application = e4Application();
+		if (application == null) {
+			return null;
+		}
+		MWindow selected = application.getSelectedElement();
+		if (selected != null && selected.getWidget() instanceof Shell shell && !shell.isDisposed()) {
+			return selected;
+		}
+		for (MWindow window : application.getChildren()) {
+			if (window.getWidget() instanceof Shell shell && !shell.isDisposed()) {
+				return window;
+			}
+		}
+		return null;
 	}
 
 	/** The application context, which the IDE's workbench and an E4 application both have, or null. */

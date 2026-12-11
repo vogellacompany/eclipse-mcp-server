@@ -12,6 +12,7 @@ import org.eclipse.core.commands.common.NotDefinedException;
 import org.eclipse.e4.core.commands.EHandlerService;
 import org.eclipse.e4.core.contexts.EclipseContextFactory;
 import org.eclipse.e4.core.contexts.IEclipseContext;
+import org.eclipse.e4.ui.model.application.ui.basic.MWindow;
 
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -31,7 +32,12 @@ final class E4Commands {
 		long started = System.nanoTime();
 		IEclipseContext context = Workbenches.applicationContext();
 		CommandManager manager = context == null ? null : context.get(CommandManager.class);
-		EHandlerService handlers = context == null ? null : context.get(EHandlerService.class);
+		// the handler service of the active window's leaf, as a key binding uses: a handler that injects the Shell finds it there
+		IEclipseContext leaf = context == null ? null : executionContext(context);
+		if (leaf == null) {
+			leaf = context;
+		}
+		EHandlerService handlers = leaf == null ? null : leaf.get(EHandlerService.class);
 		JsonObject answer = new JsonObject().put("executed", Boolean.FALSE).put("id", wanted) //$NON-NLS-1$ //$NON-NLS-2$
 				.put("workbench", "e4"); //$NON-NLS-1$ //$NON-NLS-2$
 		if (manager == null || handlers == null) {
@@ -97,6 +103,13 @@ final class E4Commands {
 			command.removeExecutionListener(recorder);
 		}
 		return recorder.reportInto(answer.put("elapsedMillis", CommandTools.elapsed(started))); //$NON-NLS-1$
+	}
+
+	/** The active leaf of the window the menus act on; the application's own context has no Shell. */
+	private static IEclipseContext executionContext(IEclipseContext application) {
+		MWindow window = Workbenches.e4ActiveWindow();
+		IEclipseContext windowContext = window == null ? null : window.getContext();
+		return windowContext == null ? application.getActiveLeaf() : windowContext.getActiveLeaf();
 	}
 
 	/** By id, then by name, then by a part of either, as the IDE's lookup does. */
