@@ -213,9 +213,17 @@ public final class PressWidgetTool implements IMcpTool {
 		}
 		int deselected = 0;
 		if (radio) {
+			// the whole group changes before any listener runs, as with a click, since listeners read the group
+			List<Widget> cleared = new ArrayList<>();
 			for (Widget sibling : radioGroup(target)) {
 				if (!sibling.isDisposed() && selection(sibling)) {
 					select(sibling, false);
+					cleared.add(sibling);
+				}
+			}
+			select(target, true);
+			for (Widget sibling : cleared) {
+				if (!sibling.isDisposed()) {
 					sibling.notifyListeners(SWT.Selection, new Event());
 					deselected++;
 				}
@@ -224,9 +232,8 @@ public final class PressWidgetTool implements IMcpTool {
 				return result.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
 						.put("shellClosed", Boolean.valueOf(shell.isDisposed())) //$NON-NLS-1$
 						.put("radioDeselected", Integer.valueOf(deselected)) //$NON-NLS-1$
-						.put("reason", "A listener of a deselected radio button disposed this one before it could be selected."); //$NON-NLS-1$ //$NON-NLS-2$
+						.put("reason", "A listener of a deselected radio button disposed this one before its own Selection was sent."); //$NON-NLS-1$ //$NON-NLS-2$
 			}
-			select(target, true);
 		} else if (twoState) {
 			select(target, request.selected() != null ? request.selected().booleanValue() : !before);
 		}

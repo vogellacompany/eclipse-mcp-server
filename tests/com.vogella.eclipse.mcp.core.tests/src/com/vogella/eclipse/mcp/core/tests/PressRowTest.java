@@ -63,6 +63,27 @@ class PressRowTest {
 	}
 
 	@Test
+	void everyRadioListenerSeesExactlyOneSelected() {
+		Button first = new Button(shell, SWT.RADIO);
+		first.setText("first");
+		first.setSelection(true);
+		Button second = new Button(shell, SWT.RADIO);
+		second.setText("second");
+		List<Integer> selectedSeen = new ArrayList<>();
+		for (Button radio : List.of(first, second)) {
+			radio.addListener(SWT.Selection, e -> selectedSeen
+					.add(Integer.valueOf((first.getSelection() ? 1 : 0) + (second.getSelection() ? 1 : 0))));
+		}
+		shell.open();
+
+		PressWidgetTool.pressButton(second, "w1", null);
+
+		assertEquals(List.of(Integer.valueOf(1), Integer.valueOf(1)), selectedSeen);
+		assertFalse(first.getSelection());
+		assertTrue(second.getSelection());
+	}
+
+	@Test
 	void aTreeRowIsExpandedSelectedAndNotified() {
 		Tree tree = new Tree(shell, SWT.SINGLE);
 		TreeItem parent = new TreeItem(tree, SWT.NONE);
