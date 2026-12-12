@@ -93,6 +93,38 @@ class DialogWatchTest {
 	}
 
 	@Test
+	void aDialogOpenedShortlyAfterTheWorkReturnedIsSeenLate() throws Exception {
+		Shell parent = new Shell(display);
+		DialogWatch watch = new DialogWatch();
+		watch.mark(display);
+		// what a job does once the handler returned: ask the user a moment later
+		display.timerExec(200, () -> {
+			Shell dialog = new Shell(parent, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
+			dialog.setText("Organize Imports");
+			dialog.open();
+		});
+		CompletableFuture<DialogWatch.Seen> seen = new CompletableFuture<>();
+		Thread waiter = new Thread(() -> {
+			try {
+				seen.complete(watch.lateDialog(2_000));
+			} catch (Throwable e) {
+				seen.completeExceptionally(e);
+			}
+			display.wake();
+		});
+		waiter.start();
+		long end = System.currentTimeMillis() + 10_000;
+		while (!seen.isDone() && System.currentTimeMillis() < end) {
+			if (!display.readAndDispatch()) {
+				display.sleep();
+			}
+		}
+		DialogWatch.Seen dialog = seen.get(1, TimeUnit.SECONDS);
+		assertNotNull(dialog, "the late dialog was not seen");
+		assertEquals("Organize Imports", dialog.title());
+	}
+
+	@Test
 	@SuppressWarnings("unchecked")
 	void aRowPressWhoseDefaultSelectionOpensADialogAnswersDialogOpen() throws Exception {
 		Shell parent = new Shell(display);

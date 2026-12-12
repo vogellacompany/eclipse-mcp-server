@@ -63,23 +63,69 @@ public final class DialogWatch {
 					return found;
 				}
 				candidate = found == null ? null : found.key();
-				CompletableFuture<Seen> next = new CompletableFuture<>();
-				try {
-					on.asyncExec(() -> {
-						// a shell disposed mid-probe must not stall the watch or fail a delivered action
-						try {
-							next.complete(newDialog(on));
-						} catch (Throwable e) {
-							next.complete(null);
-						}
-					});
-				} catch (SWTException e) {
+				CompletableFuture<Seen> next = probe(on);
+				if (next == null) {
 					return null;
 				}
 				probe = next;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Looks for a new dialog for up to {@code millis} after the work returned, for one it left to open later,
+	 * as a job that asks the user does. Like {@link #await} it answers one seen on two probes in a row, and
+	 * {@code null} when none showed.
+	 */
+	public Seen lateDialog(long millis) throws InterruptedException {
+		Display on = display;
+		long deadline = System.currentTimeMillis() + millis;
+		Object candidate = null;
+		boolean confirming = false;
+		while (on != null && !on.isDisposed()) {
+			CompletableFuture<Seen> next = probe(on);
+			if (next == null) {
+				return null;
+			}
+			Seen found;
+			try {
+				found = next.get(Math.max(PROBE_MILLIS, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS);
+			} catch (ExecutionException | TimeoutException e) {
+				return null;
+			}
+			if (found != null && found.key().equals(candidate)) {
+				return found;
+			}
+			if (System.currentTimeMillis() >= deadline) {
+				if (found == null || confirming) {
+					return null;
+				}
+				// a dialog first seen by the last probe still gets its second one
+				confirming = true;
+			}
+			candidate = found == null ? null : found.key();
+			Thread.sleep(PROBE_MILLIS);
+		}
+		return null;
+	}
+
+	/** Asks the UI thread for a new dialog, or answers {@code null} when the display is gone. */
+	private CompletableFuture<Seen> probe(Display on) {
+		CompletableFuture<Seen> probe = new CompletableFuture<>();
+		try {
+			on.asyncExec(() -> {
+				// a shell disposed mid-probe must not stall the watch or fail a delivered action
+				try {
+					probe.complete(newDialog(on));
+				} catch (Throwable e) {
+					probe.complete(null);
+				}
+			});
+		} catch (SWTException e) {
+			return null;
+		}
+		return probe;
 	}
 
 	private Seen newDialog(Display on) {

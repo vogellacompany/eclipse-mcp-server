@@ -25,6 +25,7 @@ import org.eclipse.ui.commands.ICommandService;
 import org.eclipse.ui.handlers.IHandlerService;
 import org.eclipse.ui.keys.IBindingService;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -173,6 +174,9 @@ public final class CommandTools {
 	/** Runs one command through the framework its menu entries go through. */
 	public static final class Run implements IMcpTool {
 
+		/** How long a finished command is watched for a dialog it left to open, as Organize Imports does from a job. */
+		private static final long LATE_DIALOG_MILLIS = 750;
+
 		@Override
 		public String getName() {
 			return "eclipse_run_workbench_command"; //$NON-NLS-1$
@@ -180,7 +184,7 @@ public final class CommandTools {
 
 		@Override
 		public String getDescription() {
-			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Runs in a pure E4 application too. Refuses the restart command, and the exit command except in an application with allowExit; for the IDE use eclipse_exit."; //$NON-NLS-1$
+			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog, or one opening shortly after it returned, answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Runs in a pure E4 application too. Refuses the restart command, and the exit command except in an application with allowExit; for the IDE use eclipse_exit."; //$NON-NLS-1$
 		}
 
 		@Override
@@ -235,15 +239,15 @@ public final class CommandTools {
 
 			boolean returnOnDialog = args.getBoolean("returnOnDialog", true) && !dryRun; //$NON-NLS-1$
 			ExecutionRecorder recorder = new ExecutionRecorder();
-			CompletableFuture<String> pending = new CompletableFuture<>();
+			CompletableFuture<JsonObject> pending = new CompletableFuture<>();
 			DialogWatch watch = new DialogWatch();
 			UiThread.exec(() -> {
 				try {
 					if (returnOnDialog) {
 						watch.mark(Workbenches.display());
 					}
-					pending.complete((ide ? execute(wanted, parameters, dryRun, selection, allowExit, recorder)
-							: E4Commands.execute(wanted, parameters, dryRun, allowExit, recorder)).toString());
+					pending.complete(ide ? execute(wanted, parameters, dryRun, selection, allowExit, recorder)
+							: E4Commands.execute(wanted, parameters, dryRun, allowExit, recorder));
 				} catch (Throwable e) {
 					// an Error must complete the future too, or the wait reports a dialog that is not there
 					pending.completeExceptionally(e);
@@ -261,8 +265,14 @@ public final class CommandTools {
 					}
 				}
 				// one deadline for both waits, or a handler that opens no dialog is waited for twice
-				return McpToolResult.of(pending.get(Math.max(0, deadline - System.currentTimeMillis()),
-						TimeUnit.MILLISECONDS));
+				JsonObject answer = pending.get(Math.max(0, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS);
+				if (returnOnDialog && !UiThread.onUiThread() && Boolean.TRUE.equals(answer.get("executed"))) { //$NON-NLS-1$
+					DialogWatch.Seen late = watch.lateDialog(Math.min(LATE_DIALOG_MILLIS, CallBudget.leftMillis()));
+					if (late != null) {
+						withLateDialog(answer, late);
+					}
+				}
+				return McpToolResult.of(answer.toString());
 			} catch (TimeoutException e) {
 				// registered here so a completion between the timeout and this line is logged too
 				pending.whenComplete((text, error) -> logLateCompletion(wanted, null, text, error));
@@ -494,9 +504,23 @@ public final class CommandTools {
 					.put("waitedMillis", Long.valueOf(waitedMillis)) //$NON-NLS-1$
 					.put("note", //$NON-NLS-1$
 							"The dialog '%s' opened while the handler was running and the handler has not returned, so it is most likely waiting inside that dialog for an answer. %s; what the command does after that is written to the Error Log." //$NON-NLS-1$
-									.formatted(title, dialog.nativeDialog()
-											? "It is a native dialog, so the widget tools cannot see inside it: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one" //$NON-NLS-1$
-											: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons"))); //$NON-NLS-1$
+									.formatted(title, howToAnswer(dialog))));
+		}
+
+		/** Adds the dialog that was open after the handler returned to its answer. */
+		public static void withLateDialog(JsonObject answer, DialogWatch.Seen dialog) {
+			String note = "The dialog '%s' is open although the handler returned: most likely the handler left it open, or work it started waits for an answer in it. %s." //$NON-NLS-1$
+					.formatted(dialog.title(), howToAnswer(dialog));
+			Object earlier = answer.get("note"); //$NON-NLS-1$
+			answer.put("dialogOpen", Boolean.TRUE).put("dialog", dialog.title()) //$NON-NLS-1$ //$NON-NLS-2$
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
+					.put("note", earlier == null ? note : earlier + " " + note); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+
+		private static String howToAnswer(DialogWatch.Seen dialog) {
+			return dialog.nativeDialog()
+					? "It is a native dialog, so the widget tools cannot see inside it: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one" //$NON-NLS-1$
+					: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons"; //$NON-NLS-1$
 		}
 
 		private static JsonObject timedOut(String wanted, long timeoutSeconds, ExecutionRecorder recorder) {
@@ -507,9 +531,9 @@ public final class CommandTools {
 									.formatted(Long.valueOf(timeoutSeconds))));
 		}
 
-		private static void logLateCompletion(String wanted, String dialog, String answer, Throwable error) {
+		private static void logLateCompletion(String wanted, String dialog, JsonObject answer, Throwable error) {
 			ILog.get().log(new Status(IStatus.INFO, McpUiComponent.PLUGIN_ID,
-					lateCompletionMessage(wanted, dialog, answer, error)));
+					lateCompletionMessage(wanted, dialog, answer == null ? null : answer.toString(), error)));
 		}
 
 		/** The Error Log text for a command that finished after its call answered; {@code dialog} is the title it answered with. */

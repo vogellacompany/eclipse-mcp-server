@@ -19,6 +19,11 @@ public final class JsonObject {
 		return this;
 	}
 
+	/** The member's value as it was put, or {@code null}. */
+	public Object get(String name) {
+		return values.get(name);
+	}
+
 	/** Removes a member and returns its value, for flags that must not reach the client. */
 	public Object remove(String name) {
 		return values.remove(name);
