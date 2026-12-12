@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.core.resources.IFile;
@@ -25,6 +27,7 @@ import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jdt.core.IJavaProject;
 
 import com.vogella.eclipse.mcp.basic.internal.BuildRegistry;
+import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -192,6 +195,39 @@ class GetProblemsToolTest {
 			Thread.sleep(10);
 		}
 		return finished;
+	}
+
+	@Test
+	void aHeldWorkspaceLockEndsTheRefreshInsteadOfTheCall() throws Exception {
+		fixture.createProject(PROJECT);
+		CountDownLatch holding = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		Job holder = Job.create("Waiting for a person", monitor -> {
+			holding.countDown();
+			try {
+				release.await(60, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			return Status.OK_STATUS;
+		});
+		holder.setRule(ResourcesPlugin.getWorkspace().getRoot());
+		holder.schedule();
+		assertTrue(holding.await(10, TimeUnit.SECONDS), "the lock holder never started");
+		long start = System.currentTimeMillis();
+		CallBudget.enter(5);
+		try {
+			Map<String, Object> result = TestFixture.callAndParse("eclipse_get_problems",
+					Map.of("project", PROJECT, "severity", "all"));
+			assertEquals(Boolean.FALSE, result.get("refreshed"));
+			assertEquals(Boolean.FALSE, result.get("upToDate"));
+			assertTrue(String.valueOf(result.get("staleness")).contains("Waiting for a person"), "got " + result);
+			assertTrue(System.currentTimeMillis() - start < 10_000, "the call waited for the lock");
+		} finally {
+			CallBudget.leave();
+			release.countDown();
+			holder.join();
+		}
 	}
 
 	@Test

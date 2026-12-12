@@ -97,11 +97,14 @@ final class JavaModelSupport {
 	}
 
 	/** Whether the call refreshed and how long it took, reported in the answer. */
-	record Refreshed(boolean done, long millis) {
+	record Refreshed(boolean done, long millis, String notRefreshed) {
 		JsonObject report(JsonObject result) {
-			result.put("refreshed", Boolean.valueOf(done)); //$NON-NLS-1$
+			result.put("refreshed", Boolean.valueOf(done && notRefreshed == null)); //$NON-NLS-1$
 			if (done) {
 				result.put("refreshMillis", Long.valueOf(millis)); //$NON-NLS-1$
+			}
+			if (notRefreshed != null) {
+				result.put("refreshNote", notRefreshed); //$NON-NLS-1$
 			}
 			return result;
 		}
@@ -111,11 +114,17 @@ final class JavaModelSupport {
 	static Refreshed refreshUnlessSkipped(ToolArguments args, String projectName, IProgressMonitor monitor)
 			throws McpToolException {
 		if (!args.getBoolean("refresh", true)) { //$NON-NLS-1$
-			return new Refreshed(false, 0);
+			return new Refreshed(false, 0, null);
 		}
 		long start = System.nanoTime();
-		refresh(projectName, monitor);
-		return new Refreshed(true, (System.nanoTime() - start) / 1_000_000);
+		String notRefreshed;
+		try {
+			notRefreshed = WorkspaceSync.refreshWithinBudget(projectName == null ? ResourcesPlugin.getWorkspace().getRoot()
+					: ResourcesPlugin.getWorkspace().getRoot().getProject(projectName), monitor);
+		} catch (CoreException e) {
+			throw new McpToolException("Could not refresh the workspace", e); //$NON-NLS-1$
+		}
+		return new Refreshed(true, (System.nanoTime() - start) / 1_000_000, notRefreshed);
 	}
 
 	/** Reads outside edits into the workspace, so the search index does not answer from stale files. */

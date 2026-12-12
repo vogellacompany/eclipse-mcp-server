@@ -104,9 +104,10 @@ public final class GetProblemsTool implements IMcpTool {
 			}
 		}
 		IResource scope = project == null ? ResourcesPlugin.getWorkspace().getRoot() : project;
+		String notRefreshed = null;
 		if (refresh) {
 			try {
-				WorkspaceSync.refresh(scope, monitor);
+				notRefreshed = WorkspaceSync.refreshWithinBudget(scope, monitor);
 			} catch (CoreException e) {
 				throw new McpToolException("Could not refresh the workspace", e); //$NON-NLS-1$
 			} catch (OperationCanceledException e) {
@@ -118,10 +119,10 @@ public final class GetProblemsTool implements IMcpTool {
 		// every open project, so a read took thirty seconds; starting a build is
 		// eclipse_build's job, where the caller asked for it. It comes before the read,
 		// or the markers would predate the build the answer claims to have waited for
-		boolean waited = BuildCounter.waitForBuilds(monitor);
+		boolean waited = BuildCounter.waitForBuilds(WorkspaceSync.untilBudget(monitor));
 		// read before the markers, so a build finishing during the read is not counted
 		long buildsNow = BuildCounter.finished();
-		boolean upToDate = refresh && waited && WorkspaceSync.isAutoBuilding();
+		boolean upToDate = refresh && notRefreshed == null && waited && WorkspaceSync.isAutoBuilding();
 
 		IMarker[] markers;
 		try {
@@ -189,7 +190,7 @@ public final class GetProblemsTool implements IMcpTool {
 		JsonObject result = new JsonObject().put("total", problems.size()) //$NON-NLS-1$
 				.put("byType", byType) //$NON-NLS-1$
 				.put("truncated", problems.size() > reported.size()) //$NON-NLS-1$
-				.put("refreshed", Boolean.valueOf(refresh)) //$NON-NLS-1$
+				.put("refreshed", Boolean.valueOf(refresh && notRefreshed == null)) //$NON-NLS-1$
 				.put("waitedForBuild", Boolean.valueOf(waited)) //$NON-NLS-1$
 				.put("upToDate", upToDate) //$NON-NLS-1$
 				.put("autoBuild", WorkspaceSync.isAutoBuilding()) //$NON-NLS-1$
@@ -198,6 +199,12 @@ public final class GetProblemsTool implements IMcpTool {
 		if (!WorkspaceSync.isAutoBuilding()) {
 			staleness.add(
 					"Auto-build is off and this tool never starts a build, so these markers are from the last build and may predate recent edits. Run eclipse_build first when that matters."); //$NON-NLS-1$
+		}
+		if (notRefreshed != null) {
+			staleness.add(notRefreshed);
+		}
+		if (!waited && !monitor.isCanceled()) {
+			staleness.add("A build was still pending when the call's time ran out, so the markers may predate it."); //$NON-NLS-1$
 		}
 		if (baseline != null) {
 			result.put("marker", problemMarker) //$NON-NLS-1$

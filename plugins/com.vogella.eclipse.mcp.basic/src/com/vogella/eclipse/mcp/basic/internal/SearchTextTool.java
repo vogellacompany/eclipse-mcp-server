@@ -124,10 +124,13 @@ public final class SearchTextTool implements IMcpTool {
 		// the traversal set comes from the resource tree, so a file created outside
 		// the IDE is invisible to the search and a deleted one is searched as a ghost.
 		// The scope is what has to be refreshed, not the files it finds
+		String notRefreshed = null;
 		if (args.getBoolean("refresh", true)) { //$NON-NLS-1$
 			for (IResource root : roots) {
 				try {
-					WorkspaceSync.refresh(root, monitor);
+					if (notRefreshed == null) {
+						notRefreshed = WorkspaceSync.refreshWithinBudget(root, monitor);
+					}
 				} catch (org.eclipse.core.runtime.CoreException e) {
 					// an unrefreshable scope is still searchable, and stale beats nothing
 				}
@@ -150,6 +153,9 @@ public final class SearchTextTool implements IMcpTool {
 				.put("excludedByPath", Integer.valueOf(collector.excludedMatches)) //$NON-NLS-1$
 				.put("truncated", Boolean.valueOf(collector.distinct.size() > maxResults)) //$NON-NLS-1$
 				.put("matches", collector.matches(maxResults)); //$NON-NLS-1$
+		if (notRefreshed != null) {
+			result.put("refreshNote", notRefreshed); //$NON-NLS-1$
+		}
 		if (collector.collapsed > 0) {
 			result.put("note", //$NON-NLS-1$
 					"%d further workspace path(s) reach the same file on disk and were collapsed. Nested projects make one file reachable through several paths, and counting those separately inflates a result in a way a client cannot detect without a filesystem. alsoVisibleAs lists the other paths." //$NON-NLS-1$
