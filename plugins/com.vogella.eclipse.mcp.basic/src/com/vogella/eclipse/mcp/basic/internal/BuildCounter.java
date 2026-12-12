@@ -46,7 +46,7 @@ final class BuildCounter {
 
 	/**
 	 * Waits for the platform's build jobs and the builds eclipse_build started.
-	 * Returns {@code false} when cancelled.
+	 * Returns {@code false} when the wait was cancelled with a build still pending.
 	 */
 	static boolean waitForBuilds(IProgressMonitor monitor) {
 		try {
@@ -55,8 +55,18 @@ final class BuildCounter {
 			Thread.currentThread().interrupt();
 			return false;
 		} catch (OperationCanceledException e) {
-			return false;
+			return !pending();
 		}
-		return WorkspaceSync.waitForBuild(monitor);
+		return WorkspaceSync.waitForBuild(monitor) || !pending();
+	}
+
+	private static boolean pending() {
+		for (Object family : new Object[] { BuildRegistry.FAMILY, ResourcesPlugin.FAMILY_AUTO_BUILD,
+				ResourcesPlugin.FAMILY_MANUAL_BUILD }) {
+			if (Job.getJobManager().find(family).length > 0) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
