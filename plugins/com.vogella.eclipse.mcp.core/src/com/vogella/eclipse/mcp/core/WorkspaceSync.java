@@ -5,9 +5,19 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.resources.ResourcesPlugin;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
+import org.eclipse.core.runtime.ProgressMonitorWrapper;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
 /**
@@ -27,6 +37,83 @@ public final class WorkspaceSync {
 		if (resource != null && resource.exists()) {
 			resource.refreshLocal(IResource.DEPTH_INFINITE, monitor);
 		}
+	}
+
+	/**
+	 * Refreshes like {@link #refresh}, but gives up once the call's budget is spent, answering why, or
+	 * {@code null} when it refreshed. A job holding the workspace lock while it waits for a person, such as
+	 * Organize Imports asking which import to add, would otherwise block the call until the dialog closes.
+	 */
+	public static String refreshWithinBudget(IResource resource, IProgressMonitor monitor) throws CoreException {
+		if (resource == null || !resource.exists()) {
+			return null;
+		}
+		if (Job.getJobManager().currentRule() != null) {
+			// a job of our own could never get a lock this thread holds
+			refresh(resource, monitor);
+			return null;
+		}
+		CompletableFuture<Void> done = new CompletableFuture<>();
+		Job job = Job.create("Refresh " + resource.getFullPath(), progress -> { //$NON-NLS-1$
+			try {
+				resource.refreshLocal(IResource.DEPTH_INFINITE, progress);
+				done.complete(null);
+			} catch (CoreException | RuntimeException e) {
+				done.completeExceptionally(e);
+			}
+			return Status.OK_STATUS;
+		});
+		job.setSystem(true);
+		job.schedule();
+		long deadline = System.currentTimeMillis() + CallBudget.leftMillis();
+		try {
+			while (true) {
+				if (monitor != null && monitor.isCanceled()) {
+					job.cancel();
+					throw new OperationCanceledException();
+				}
+				long left = deadline - System.currentTimeMillis();
+				if (left <= 0) {
+					break;
+				}
+				try {
+					done.get(Math.min(left, 100), TimeUnit.MILLISECONDS);
+					return null;
+				} catch (TimeoutException e) {
+					// poll the monitor again
+				}
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			job.cancel();
+			throw new OperationCanceledException();
+		} catch (ExecutionException e) {
+			if (e.getCause() instanceof CoreException core) {
+				throw core;
+			}
+			throw (RuntimeException) e.getCause();
+		}
+		// the job stays queued and refreshes once the lock is free
+		List<String> holders = new ArrayList<>();
+		for (Job running : Job.getJobManager().find(null)) {
+			if (running != job && running.getState() == Job.RUNNING && !running.isSystem() && holders.size() < 5) {
+				holders.add(running.getName());
+			}
+		}
+		return "Not refreshed: the workspace lock stayed taken for the whole call" //$NON-NLS-1$
+				+ (holders.isEmpty() ? "" : ", running: " + String.join(", ", holders)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				+ ". A modal dialog the job waits for (eclipse_list_ui_targets) is a common cause; the answer may miss edits made outside the IDE."; //$NON-NLS-1$
+	}
+
+	/** {@code monitor}, also cancelled once the call's budget is spent, for a wait that has to end in time. */
+	public static IProgressMonitor untilBudget(IProgressMonitor monitor) {
+		long deadline = System.currentTimeMillis() + CallBudget.leftMillis();
+		return new ProgressMonitorWrapper(monitor == null ? new NullProgressMonitor() : monitor) {
+			@Override
+			public boolean isCanceled() {
+				return super.isCanceled() || System.currentTimeMillis() > deadline;
+			}
+		};
 	}
 
 	/**
