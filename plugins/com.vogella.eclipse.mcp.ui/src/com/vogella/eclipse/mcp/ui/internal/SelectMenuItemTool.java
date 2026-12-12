@@ -7,6 +7,7 @@ import java.util.Map;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Menu;
@@ -42,7 +43,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Selects a main menu or context menu entry by its labels through SWT events, e.g. 'File/New/Project...'. CHANGES WHAT THE IDE DOES: whatever the entry does. It runs after the call returns, so verify the effect. An unresolved path answers the labels available there."; //$NON-NLS-1$
+		return "Selects a main menu or context menu entry by its labels through SWT events, e.g. 'File/New/Project...'; on macOS 'Application/Quit' reaches the application menu. CHANGES WHAT THE IDE DOES: whatever the entry does. It runs after the call returns, so verify the effect. An unresolved path answers the labels available there."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -92,13 +93,32 @@ public final class SelectMenuItemTool implements IMcpTool {
 				ContextMenuTool.show(current, shown);
 			}
 			String[] segments = path.isBlank() ? new String[0] : path.split("/"); //$NON-NLS-1$
+			Menu appMenu = context ? null : appMenu();
+			String under = "the top level"; //$NON-NLS-1$
+			if (appMenu != null && segments.length > 0 && isAppMenu(segments[0].strip())) {
+				// macOS keeps About, Preferences and Quit there, and e4 hides the model's own items for them
+				current = appMenu;
+				under = segments[0].strip();
+				segments = java.util.Arrays.copyOfRange(segments, 1, segments.length);
+				result.put("menu", "application"); //$NON-NLS-1$ //$NON-NLS-2$
+				if (segments.length == 0) {
+					result.put("available", entries(appMenu)); //$NON-NLS-1$
+					return dryRun ? result.put("selected", Boolean.FALSE).put("dryRun", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
+							: result.put("selected", Boolean.FALSE).put("reason", //$NON-NLS-1$ //$NON-NLS-2$
+									"'%s' is a submenu; add the entry under it to the path.".formatted(under)); //$NON-NLS-1$
+				}
+			}
 			for (int i = 0; i < segments.length; i++) {
-				MenuItem item = find(current, segments[i].strip());
+				MenuItem item = find(current, segments[i].strip(), current == appMenu);
 				if (item == null) {
-					return result.put("selected", Boolean.FALSE) //$NON-NLS-1$
-							.put("reason", "No entry '%s' under '%s'.".formatted(segments[i].strip(), //$NON-NLS-1$
-									i == 0 ? "the top level" : String.join("/", List.of(segments).subList(0, i)))) //$NON-NLS-1$ //$NON-NLS-2$
+					String parent = i == 0 ? under : prefixed(under, String.join("/", List.of(segments).subList(0, i))); //$NON-NLS-1$
+					result.put("selected", Boolean.FALSE) //$NON-NLS-1$
+							.put("reason", "No single entry '%s' under '%s'.".formatted(segments[i].strip(), parent)) //$NON-NLS-1$
 							.put("available", entries(current)); //$NON-NLS-1$
+					if (appMenu != null && current != appMenu && i == 0) {
+						result.put("appMenuNote", "On macOS Quit, About and Preferences live in the application menu: use 'Application/Quit', 'Application/About' or 'Application/Preferences'."); //$NON-NLS-1$ //$NON-NLS-2$
+					}
+					return result;
 				}
 				boolean last = i == segments.length - 1;
 				if (!last) {
@@ -125,8 +145,13 @@ public final class SelectMenuItemTool implements IMcpTool {
 			}
 			if (chosen == null) {
 				// an empty path with dryRun: the top level
+				JsonArray available = entries(current);
+				if (appMenu != null && current != appMenu) {
+					available.add(new JsonObject().put("label", APPLICATION).put("enabled", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
+							.put("hasSubmenu", Boolean.TRUE).put("note", "The macOS application menu: About, Preferences, Quit.")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				}
 				return result.put("selected", Boolean.FALSE).put("dryRun", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("available", entries(current)); //$NON-NLS-1$
+						.put("available", available); //$NON-NLS-1$
 			}
 			if ((chosen.getStyle() & SWT.SEPARATOR) != 0) {
 				chosen = null;
@@ -145,12 +170,14 @@ public final class SelectMenuItemTool implements IMcpTool {
 						.put("note", "Resolved and enabled; nothing was selected."); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 			toggle(chosen);
+			boolean listened = chosen.getListeners(SWT.Selection).length > 0;
 			result.put("selected", Boolean.TRUE) //$NON-NLS-1$
 					.put("checkedAfter", (chosen.getStyle() & (SWT.CHECK | SWT.RADIO)) != 0 //$NON-NLS-1$
 							? Boolean.valueOf(chosen.getSelection())
 							: null)
-					.put("note", //$NON-NLS-1$
-							"The selection is dispatched once this call returns. Verify what it did with eclipse_list_ui_targets or eclipse_screenshot; a dialog it opened is answered with eclipse_dismiss_dialog."); //$NON-NLS-1$
+					.put("note", listened //$NON-NLS-1$
+							? "The selection is dispatched once this call returns. Verify what it did with eclipse_list_ui_targets or eclipse_screenshot; a dialog it opened is answered with eclipse_dismiss_dialog." //$NON-NLS-1$
+							: "The entry has no SWT selection listener, so selecting it most likely does nothing."); //$NON-NLS-1$
 			dispatch(chosen, shown);
 			return result;
 		} finally {
@@ -159,6 +186,19 @@ public final class SelectMenuItemTool implements IMcpTool {
 				hideAll(shown);
 			}
 		}
+	}
+
+	private static final String APPLICATION = "Application"; //$NON-NLS-1$
+
+	/** The macOS application menu, or null where the platform has none. */
+	private static Menu appMenu() {
+		Display display = Display.getCurrent();
+		return display == null ? null : display.getSystemMenu();
+	}
+
+	private static boolean isAppMenu(String segment) {
+		String name = Display.getAppName();
+		return APPLICATION.equalsIgnoreCase(segment) || name != null && name.equalsIgnoreCase(segment);
 	}
 
 	private static Menu menuBar() {
@@ -212,7 +252,11 @@ public final class SelectMenuItemTool implements IMcpTool {
 		return null;
 	}
 
-	private static MenuItem find(Menu menu, String wanted) {
+	private static String prefixed(String under, String path) {
+		return "the top level".equals(under) ? path : under + "/" + path; //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	private static MenuItem find(Menu menu, String wanted, boolean inAppMenu) {
 		String bare = withoutEllipsis(wanted);
 		for (MenuItem item : menu.getItems()) {
 			if ((item.getStyle() & SWT.SEPARATOR) == 0
@@ -220,7 +264,26 @@ public final class SelectMenuItemTool implements IMcpTool {
 				return item;
 			}
 		}
-		return null;
+		if (!inAppMenu) {
+			return null;
+		}
+		// its labels carry the application name, as in 'Quit Eclipse'; several other prefix matches are refused
+		String withName = Display.getAppName() == null ? null : bare + " " + Display.getAppName(); //$NON-NLS-1$
+		String prefix = bare.toLowerCase(java.util.Locale.ROOT) + " "; //$NON-NLS-1$
+		List<MenuItem> prefixed = new ArrayList<>();
+		for (MenuItem item : menu.getItems()) {
+			if ((item.getStyle() & SWT.SEPARATOR) != 0) {
+				continue;
+			}
+			String label = withoutEllipsis(ContextMenuTool.label(item));
+			if (withName != null && label.equalsIgnoreCase(withName)) {
+				return item;
+			}
+			if (label.toLowerCase(java.util.Locale.ROOT).startsWith(prefix)) {
+				prefixed.add(item);
+			}
+		}
+		return prefixed.size() == 1 ? prefixed.get(0) : null;
 	}
 
 	private static String withoutEllipsis(String label) {
