@@ -45,6 +45,7 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 				  "required": ["typeName"],
 				  "properties": {
 				    "typeName":   {"type":"string","description":"Fully qualified type name."},
+				    "symbol":         {"type":"string","description":"Instead of typeName: Foo or com.x.Foo; an ambiguous name answers candidates."},
 				    "project":    {"type":"string","description":"Resolves and scopes; default workspace."},
 				    "direction":  {"type":"string","enum":["supertypes","subtypes","both"],"default":"both"},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
@@ -55,6 +56,11 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
+		try {
+			arguments = Symbols.expand(arguments, false, monitor);
+		} catch (ToolInputException e) {
+			return McpToolResult.error(e.getMessage());
+		}
 		ToolArguments args = ToolArguments.of(arguments);
 		String typeName = args.getString("typeName"); //$NON-NLS-1$
 		if (typeName == null) {

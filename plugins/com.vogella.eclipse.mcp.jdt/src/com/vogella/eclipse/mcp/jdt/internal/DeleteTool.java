@@ -59,6 +59,7 @@ public final class DeleteTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "typeName": {"type":"string","description":"Fully qualified type."},
+				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "typeNames": {"type":"array","items":{"type":"string"},"description":"Delete several types, each reported separately."},
 				    "memberName": {"type":"string","description":"Member to delete instead of the file; overloaded names are refused."},
 				    "project":  {"type":"string","description":"Default: all Java projects."},
@@ -71,6 +72,11 @@ public final class DeleteTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
+		try {
+			arguments = Symbols.expand(arguments, true, monitor);
+		} catch (ToolInputException e) {
+			return McpToolResult.error(e.getMessage());
+		}
 		ToolArguments args = ToolArguments.of(arguments);
 		List<String> typeNames = new ArrayList<>();
 		if (arguments.get("typeNames") instanceof List<?> list) { //$NON-NLS-1$

@@ -70,6 +70,7 @@ public final class FindReferencesTool implements IMcpTool {
 				  "properties": {
 				    "queries":    {"type":"array","description":"Batch of elements, returning COUNTS ONLY.","items":{"type":"object","properties":{"typeName":{"type":"string"},"memberName":{"type":"string"},"paramTypes":{"type":"array","items":{"type":"string"}},"accessKind":{"type":"string","enum":["all","read","write"]}},"required":["typeName"],"additionalProperties":false}},
 				    "typeName":   {"type":"string","description":"Fully qualified type name."},
+				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "memberName": {"type":"string","description":"Method or field; omit for the type itself."},
 				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload by parameter types, e.g. ['String','int']; [] is no-arg."},
 				    "project":    {"type":"string","description":"Scopes to this project and its build path."},
@@ -84,6 +85,11 @@ public final class FindReferencesTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
+		try {
+			arguments = Symbols.expand(arguments, true, monitor);
+		} catch (ToolInputException e) {
+			return McpToolResult.error(e.getMessage());
+		}
 		ToolArguments args = ToolArguments.of(arguments);
 		List<Map<String, Object>> queries = queries(arguments);
 		if (!queries.isEmpty()) {

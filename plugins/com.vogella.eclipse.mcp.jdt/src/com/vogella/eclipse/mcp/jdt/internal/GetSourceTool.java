@@ -44,6 +44,7 @@ public final class GetSourceTool implements IMcpTool {
 				  "required": ["typeName"],
 				  "properties": {
 				    "typeName":   {"type":"string","description":"Fully qualified; member type as Outer.Inner or Outer$Inner."},
+				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "memberName": {"type":"string","description":"Method, field or member type; omit for the whole type."},
 				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload, e.g. [String, int]; [] for none."},
 				    "project":    {"type":"string"},
@@ -55,6 +56,11 @@ public final class GetSourceTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
+		try {
+			arguments = Symbols.expand(arguments, true, monitor);
+		} catch (ToolInputException e) {
+			return McpToolResult.error(e.getMessage());
+		}
 		ToolArguments args = ToolArguments.of(arguments);
 		String typeName = args.getString("typeName"); //$NON-NLS-1$
 		if (typeName == null) {
