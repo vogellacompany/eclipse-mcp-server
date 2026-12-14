@@ -147,6 +147,26 @@ class LaunchConfigurationEditTest {
 	}
 
 	@Test
+	void anUnknownStorageIsRefused() {
+		assertThrows(McpToolException.class, () -> save(Map.of("storage", "Project")));
+	}
+
+	@Test
+	void withoutAStorageAReplacedConfigurationStaysInItsProject() throws Exception {
+		IProject project = fixture.createProject(PROJECT);
+		save(Map.of("project", PROJECT, "storage", "project", "type", ECLIPSE_APPLICATION));
+
+		Map<String, Object> replaced = save(
+				Map.of("type", "org.eclipse.jdt.launching.localJavaApplication", "allowTypeChange", Boolean.TRUE));
+
+		assertEquals("replace", replaced.get("action"), String.valueOf(replaced));
+		assertEquals(1, named().size());
+		ILaunchConfiguration saved = named().get(0);
+		assertFalse(saved.isLocal());
+		assertEquals(project, saved.getFile().getProject());
+	}
+
+	@Test
 	void recreatingFromAProductFindsTheConfigurationsMadeFromIt() throws Exception {
 		IProject project = fixture.createProject(PROJECT);
 		IFile product = project.getFile("app.product");
