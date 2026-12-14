@@ -2,6 +2,8 @@ package com.vogella.eclipse.mcp.git.internal;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -71,9 +73,52 @@ final class EGit {
 		return FileKey.isGitRepository(gitDir, FS.DETECTED);
 	}
 
-	/** {@code .git} under the directory, or the directory itself when it already is one. */
+	/**
+	 * {@code .git} under the directory, or the directory itself when it already is one; for a linked worktree, whose
+	 * {@code .git} is a file, the git directory that file points to.
+	 */
 	static File gitDir(File directory) {
 		File candidate = new File(directory, ".git"); //$NON-NLS-1$
+		File linkFile = candidate.isFile() ? candidate : isGitFile(directory) ? directory : null;
+		if (linkFile != null && linkFile.getParentFile() != null) {
+			File linked = FileKey.resolve(linkFile.getParentFile(), FS.DETECTED);
+			if (linked != null) {
+				return linked;
+			}
+		}
 		return candidate.exists() ? candidate : directory;
+	}
+
+	/** The working tree the directory given for {@link #gitDir(File)} belongs to. */
+	static File workTree(File directory, File gitDir) {
+		if (new File(directory, ".git").exists()) { //$NON-NLS-1$
+			return directory;
+		}
+		if (directory.isFile()) {
+			return directory.getParentFile();
+		}
+		File linked = linkedWorkTree(gitDir);
+		if (linked != null) {
+			return linked;
+		}
+		return ".git".equals(gitDir.getName()) ? gitDir.getParentFile() : gitDir; //$NON-NLS-1$
+	}
+
+	private static boolean isGitFile(File file) {
+		return file.isFile() && ".git".equals(file.getName()); //$NON-NLS-1$
+	}
+
+	/** The work tree a linked worktree's git directory records in its {@code gitdir} file, or null. */
+	private static File linkedWorkTree(File gitDir) {
+		File pointer = new File(gitDir, "gitdir"); //$NON-NLS-1$
+		if (!pointer.isFile()) {
+			return null;
+		}
+		try {
+			File dotGit = new File(Files.readString(pointer.toPath()).strip());
+			return dotGit.getParentFile();
+		} catch (IOException | InvalidPathException e) {
+			return null;
+		}
 	}
 }

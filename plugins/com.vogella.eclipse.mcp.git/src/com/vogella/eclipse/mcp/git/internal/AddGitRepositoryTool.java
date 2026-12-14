@@ -44,7 +44,7 @@ public final class AddGitRepositoryTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "action":          {"type":"string","enum":["add","remove","list"],"default":"add"},
-				    "directory":       {"type":"string","description":"Working tree or .git directory; required for add and remove."},
+				    "directory":       {"type":"string","description":"Working tree, also of a linked worktree, or .git directory; required for add and remove."},
 				    "connectProjects": {"type":"boolean","default":false,"description":"With add, also connect the open projects inside the repository (Team > Share Project)."},
 				    "dryRun":          {"type":"boolean","default":true}
 				  },
@@ -79,13 +79,14 @@ public final class AddGitRepositoryTool implements IMcpTool {
 		}
 		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
 		return "remove".equals(action) ? remove(gitDir, dryRun) //$NON-NLS-1$
-				: add(gitDir, args.getBoolean("connectProjects", false), dryRun, monitor); //$NON-NLS-1$
+				: add(gitDir, EGit.workTree(new File(directory), gitDir), args.getBoolean("connectProjects", false), //$NON-NLS-1$
+						dryRun, monitor);
 	}
 
-	private static McpToolResult add(File gitDir, boolean connectProjects, boolean dryRun, IProgressMonitor monitor)
-			throws McpToolException {
+	private static McpToolResult add(File gitDir, File workTree, boolean connectProjects, boolean dryRun,
+			IProgressMonitor monitor) throws McpToolException {
 		boolean already = RepositoryUtil.INSTANCE.contains(gitDir.getAbsolutePath());
-		List<IProject> inside = connectProjects ? projectsInside(gitDir) : List.of();
+		List<IProject> inside = connectProjects ? projectsInside(workTree) : List.of();
 		JsonObject result = new JsonObject().put("gitDir", gitDir.getAbsolutePath()) //$NON-NLS-1$
 				.put("alreadyRegistered", Boolean.valueOf(already)); //$NON-NLS-1$
 		JsonArray names = new JsonArray();
@@ -130,8 +131,7 @@ public final class AddGitRepositoryTool implements IMcpTool {
 	}
 
 	/** Open projects whose location lies under the repository's working tree. */
-	private static List<IProject> projectsInside(File gitDir) {
-		File workTree = ".git".equals(gitDir.getName()) ? gitDir.getParentFile() : gitDir; //$NON-NLS-1$
+	private static List<IProject> projectsInside(File workTree) {
 		if (workTree == null) {
 			return List.of();
 		}
