@@ -122,15 +122,20 @@ public final class FindAffectedTestsTool implements IMcpTool {
 			throw new McpToolException("Could not read the type hierarchy", e); //$NON-NLS-1$
 		}
 
+		boolean cancelled = monitor.isCanceled() && !queue.isEmpty();
 		JsonArray testClasses = new JsonArray();
 		JsonArray details = new JsonArray();
-		tests.forEach((type, methods) -> {
+		Set<String> listed = new HashSet<>();
+		tests.forEach((key, methods) -> {
 			if (details.size() < maxResults) {
-				testClasses.add(type);
+				String type = key.substring(key.indexOf('/') + 1);
+				if (listed.add(type)) {
+					testClasses.add(type);
+				}
 				JsonArray names = new JsonArray();
 				methods.forEach(names::add);
-				details.add(new JsonObject().put("testClass", type).put("project", projects.get(type)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("methods", names).put("reachedFrom", reachedFrom.get(type))); //$NON-NLS-1$ //$NON-NLS-2$
+				details.add(new JsonObject().put("testClass", type).put("project", projects.get(key)) //$NON-NLS-1$ //$NON-NLS-2$
+						.put("methods", names).put("reachedFrom", reachedFrom.get(key))); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 		});
 		JsonArray changedNames = new JsonArray();
@@ -139,11 +144,14 @@ public final class FindAffectedTestsTool implements IMcpTool {
 				.put("testClasses", testClasses) //$NON-NLS-1$
 				.put("tests", details) //$NON-NLS-1$
 				.put("total", Integer.valueOf(tests.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(tests.size() > maxResults)) //$NON-NLS-1$
+				.put("truncated", Boolean.valueOf(truncated || cancelled || tests.size() > maxResults)) //$NON-NLS-1$
 				.put("callersVisited", Integer.valueOf(Math.min(visited, maxNodes))) //$NON-NLS-1$
 				.put("depthReached", Integer.valueOf(deepest)); //$NON-NLS-1$
 		if (truncated) {
 			result.put("note", "Stopped after maxNodes callers, so tests further out may be missing; raise maxNodes or lower depth."); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		if (cancelled) {
+			result.put("note", "Cancelled before every caller was visited, so tests may be missing."); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
@@ -163,9 +171,10 @@ public final class FindAffectedTestsTool implements IMcpTool {
 			return;
 		}
 		String name = type.getFullyQualifiedName();
-		Set<String> methods = tests.computeIfAbsent(name, key -> new LinkedHashSet<>());
-		reachedFrom.putIfAbsent(name, origin);
-		projects.putIfAbsent(name, type.getJavaProject().getElementName());
+		String key = type.getJavaProject().getElementName() + "/" + name; //$NON-NLS-1$
+		Set<String> methods = tests.computeIfAbsent(key, k -> new LinkedHashSet<>());
+		reachedFrom.putIfAbsent(key, origin);
+		projects.putIfAbsent(key, type.getJavaProject().getElementName());
 		if (testMethod) {
 			methods.add(member.getElementName());
 		}

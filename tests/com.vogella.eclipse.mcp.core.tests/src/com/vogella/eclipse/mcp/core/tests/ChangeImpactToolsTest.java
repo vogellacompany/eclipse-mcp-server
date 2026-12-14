@@ -104,6 +104,18 @@ class ChangeImpactToolsTest {
 	}
 
 	@Test
+	void aSymbolNamingNoMemberIsRefusedAndNonJavaFilesAreSkipped() throws Exception {
+		McpToolResult result = TestFixture.call("eclipse_find_affected_tests",
+				Map.of("symbols", List.of("example.Service#helper(NoSuchType)"), "project", PROJECT));
+		assertTrue(result.isError(), "an overload that matches nothing is no silent no-op");
+
+		Map<String, Object> mixed = TestFixture.callAndParse("eclipse_find_affected_tests",
+				Map.of("files", List.of("/" + PROJECT + "/README.md"), "symbols", List.of("example.Service#helper"),
+						"project", PROJECT));
+		assertEquals(List.of("example.ServiceTest"), mixed.get("testClasses"), String.valueOf(mixed));
+	}
+
+	@Test
 	void nothingToAnalyzeIsRefused() throws Exception {
 		McpToolResult result = TestFixture.call("eclipse_find_affected_tests", Map.of("project", PROJECT));
 

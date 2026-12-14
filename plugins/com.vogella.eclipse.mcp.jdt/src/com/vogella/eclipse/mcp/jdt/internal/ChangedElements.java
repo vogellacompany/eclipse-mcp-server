@@ -1,11 +1,16 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
@@ -15,6 +20,7 @@ import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.ISourceRange;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.ITypeHierarchy;
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
@@ -23,6 +29,7 @@ import org.eclipse.jdt.core.search.SearchMatch;
 import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
 import org.eclipse.jdt.core.search.SearchRequestor;
+import org.eclipse.jdt.internal.corext.util.MethodOverrideTester;
 
 import com.vogella.eclipse.mcp.core.McpToolException;
 
@@ -50,6 +57,9 @@ final class ChangedElements {
 			int colon = file.lastIndexOf(':');
 			boolean ranged = colon > 0 && file.substring(colon + 1).matches("[0-9,\\- ]+"); //$NON-NLS-1$
 			String path = ranged ? file.substring(0, colon) : file;
+			if (!path.endsWith(".java")) { //$NON-NLS-1$
+				continue;
+			}
 			ICompilationUnit unit = JavaModelSupport.compilationUnit(path, monitor);
 			List<int[]> lines = ranged ? lines(file.substring(colon + 1)) : List.of();
 			try {
@@ -75,15 +85,21 @@ final class ChangedElements {
 				members.putIfAbsent(type.getHandleIdentifier(), type);
 				continue;
 			}
+			boolean matched = false;
 			for (IMember member : JavaModelSupport.findMembers(type, memberName)) {
-				if (paramTypes == null || !(member instanceof IMethod method)
-						|| JavaModelSupport.takesParameters(method, paramTypes)) {
+				if (paramTypes == null
+						|| member instanceof IMethod method && JavaModelSupport.takesParameters(method, paramTypes)) {
 					members.putIfAbsent(member.getHandleIdentifier(), member);
+					matched = true;
 				}
+			}
+			if (!matched) {
+				throw new ToolInputException("'%s' selects no member of %s.".formatted(symbol, //$NON-NLS-1$
+						type.getFullyQualifiedName()));
 			}
 		}
 		if (members.isEmpty()) {
-			throw new ToolInputException("Give 'files' or 'symbols' that name at least one Java element."); //$NON-NLS-1$
+			throw new ToolInputException("Give 'files' (Java sources) or 'symbols' that name at least one Java element."); //$NON-NLS-1$
 		}
 		return List.copyOf(members.values());
 	}
@@ -138,11 +154,13 @@ final class ChangedElements {
 	/** The methods the method overrides or implements, since a call through them reaches it too. */
 	static List<IMethod> overridden(IMethod method, IProgressMonitor monitor) throws JavaModelException {
 		List<IMethod> result = new ArrayList<>();
-		ITypeHierarchy hierarchy = method.getDeclaringType().newSupertypeHierarchy(monitor);
-		for (IType supertype : hierarchy.getAllSupertypes(method.getDeclaringType())) {
-			IMethod[] found = supertype.findMethods(method);
+		IType declaring = method.getDeclaringType();
+		ITypeHierarchy hierarchy = declaring.newSupertypeHierarchy(monitor);
+		MethodOverrideTester tester = new MethodOverrideTester(declaring, hierarchy);
+		for (IType supertype : hierarchy.getAllSupertypes(declaring)) {
+			IMethod found = tester.findOverriddenMethodInType(supertype, method);
 			if (found != null) {
-				result.addAll(List.of(found));
+				result.add(found);
 			}
 		}
 		return result;
@@ -151,11 +169,12 @@ final class ChangedElements {
 	/** The methods that override the method in subtypes. */
 	static List<IMethod> overriders(IMethod method, IProgressMonitor monitor) throws JavaModelException {
 		List<IMethod> result = new ArrayList<>();
-		ITypeHierarchy hierarchy = method.getDeclaringType().newTypeHierarchy(monitor);
-		for (IType subtype : hierarchy.getAllSubtypes(method.getDeclaringType())) {
-			IMethod[] found = subtype.findMethods(method);
+		IType declaring = method.getDeclaringType();
+		ITypeHierarchy hierarchy = declaring.newTypeHierarchy(monitor);
+		for (IType subtype : hierarchy.getAllSubtypes(declaring)) {
+			IMethod found = new MethodOverrideTester(subtype, hierarchy).findOverridingMethodInType(subtype, method);
 			if (found != null) {
-				result.addAll(List.of(found));
+				result.add(found);
 			}
 		}
 		return result;
@@ -165,7 +184,18 @@ final class ChangedElements {
 		if (projectName == null) {
 			return SearchEngine.createWorkspaceScope();
 		}
-		List<IJavaProject> projects = JavaModelSupport.javaProjects(projectName);
+		Set<IJavaProject> projects = new LinkedHashSet<>(JavaModelSupport.javaProjects(projectName));
+		// a change reaches the projects that depend on its project, which the search scope would not include
+		Deque<IProject> pending = new ArrayDeque<>();
+		projects.forEach(project -> pending.add(project.getProject()));
+		while (!pending.isEmpty()) {
+			for (IProject referencing : pending.poll().getReferencingProjects()) {
+				if (referencing.isOpen() && JavaCore.create(referencing) instanceof IJavaProject java
+						&& java.exists() && projects.add(java)) {
+					pending.add(referencing);
+				}
+			}
+		}
 		return SearchEngine.createJavaSearchScope(projects.toArray(IJavaElement[]::new), true);
 	}
 

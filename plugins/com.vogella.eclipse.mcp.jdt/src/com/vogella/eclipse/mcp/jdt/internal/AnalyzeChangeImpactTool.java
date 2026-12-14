@@ -89,14 +89,18 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		String home = member.getJavaProject().getElementName();
 		affectedProjects.add(home);
 		List<IMember> targets = new ArrayList<>(List.of(member));
+		boolean truncated = false;
 		JsonObject entry = new JsonObject().put("element", JavaModelSupport.describe(member)).put("project", home); //$NON-NLS-1$ //$NON-NLS-2$
 		if (member instanceof IMethod method && !method.isConstructor()) {
 			List<IMethod> overridden = ChangedElements.overridden(method, monitor);
 			targets.addAll(overridden);
+			List<IMethod> overriders = ChangedElements.overriders(method, monitor);
 			entry.put("overrides", names(overridden, maxResults)); //$NON-NLS-1$
-			entry.put("overriddenBy", names(ChangedElements.overriders(method, monitor), maxResults)); //$NON-NLS-1$
+			entry.put("overriddenBy", names(overriders, maxResults)); //$NON-NLS-1$
+			truncated = overridden.size() > maxResults || overriders.size() > maxResults;
 		} else if (member instanceof IType type) {
 			IType[] subtypes = type.newTypeHierarchy(monitor).getAllSubtypes(type);
+			truncated = subtypes.length > maxResults;
 			entry.put("subtypes", names(List.of(subtypes), maxResults)) //$NON-NLS-1$
 					.put("subtypeTotal", Integer.valueOf(subtypes.length)); //$NON-NLS-1$
 		}
@@ -120,7 +124,7 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		return entry.put("references", Integer.valueOf(matches.size())) //$NON-NLS-1$
 				.put("callers", callerNames) //$NON-NLS-1$
 				.put("callerTotal", Integer.valueOf(callers.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(callers.size() > maxResults)) //$NON-NLS-1$
+				.put("truncated", Boolean.valueOf(truncated || callers.size() > maxResults)) //$NON-NLS-1$
 				.put("usedInProjects", projectNames) //$NON-NLS-1$
 				.put("dependentProjects", dependents); //$NON-NLS-1$
 	}
