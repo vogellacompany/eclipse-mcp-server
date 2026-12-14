@@ -224,6 +224,8 @@ class RunTestsToolTest {
 		assertTrue(TestFixture.call(TOOL, Map.of("configuration", "no such configuration")).isError());
 		assertTrue(TestFixture.call(TOOL, Map.of("project", PROJECT, "product", "some.product", "pluginTest", "false"))
 				.isError(), "a product needs a plug-in test");
+		assertTrue(TestFixture.call(TOOL, Map.of("project", PROJECT, "product", "some.product", "application",
+				"some.application", "pluginTest", "true")).isError(), "product and application exclude each other");
 	}
 
 	@Test

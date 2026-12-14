@@ -106,7 +106,7 @@ public final class RunTestsTool implements IMcpTool {
 				    "display":        {"type":"string","description":"X display for a UI run, such as :99; GTK only."},
 				    "workspacePlugins": {"type":"string","enum":["required","all"],"default":"required","description":"required: the test bundle and its dependencies; all: every workspace plug-in."},
 				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
-				    "product":        {"type":"string","description":"Product id to launch the tests in, such as an RCP product; implies ui, and workspacePlugins defaults to all."},
+				    "product":        {"type":"string","description":"Product id to launch the tests in, such as an RCP product, instead of application; implies ui, and workspacePlugins defaults to all."},
 				    "application":    {"type":"string","description":"Application id to test in instead of the IDE workbench; implies ui."},
 				    "uiThread":       {"type":"boolean","default":true,"description":"false runs the tests off the UI thread, which SWTBot needs."},
 				    "configuration":  {"type":"string","description":"Name of a saved JUnit or JUnit Plug-in Test launch configuration to run; it runs as saved, so ui, pluginTest, runtimeWorkspace and workspacePlugins do not apply; project must match it; testClass and testMethod replace its target."},
@@ -240,6 +240,10 @@ public final class RunTestsTool implements IMcpTool {
 			String application = args.getString("application"); //$NON-NLS-1$
 			if (!asPlugin && (product != null || application != null || arguments.containsKey("uiThread"))) { //$NON-NLS-1$
 				return McpToolResult.error("product, application and uiThread need a JUnit Plug-in Test launch."); //$NON-NLS-1$
+			}
+			if (product != null && application != null) {
+				return McpToolResult.error(
+						"Give either product, for an RCP product, or application, for a bare application, not both."); //$NON-NLS-1$
 			}
 			if (args.getBoolean("dryRun", false)) { //$NON-NLS-1$
 				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000), //$NON-NLS-1$
