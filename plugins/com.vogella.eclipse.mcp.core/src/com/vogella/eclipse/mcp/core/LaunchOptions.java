@@ -21,8 +21,11 @@ public final class LaunchOptions {
 	/** VM arguments that read further arguments from a file, which can carry an agent. */
 	private static final List<String> ARGUMENT_FILES = List.of("@", "-XX:Flags=", "-XX:VMOptionsFile="); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
-	private static final Set<String> ENVIRONMENT = Set.of("LD_PRELOAD", "LD_LIBRARY_PATH", "JAVA_TOOL_OPTIONS", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "NODE_OPTIONS"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	/** VM arguments that add classes to the boot class path or run a command when the JVM fails. */
+	private static final List<String> CODE = List.of("-Xbootclasspath", "-XX:OnError=", "-XX:OnOutOfMemoryError="); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+	private static final Set<String> ENVIRONMENT = Set.of("LD_PRELOAD", "LD_AUDIT", "LD_LIBRARY_PATH", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "NODE_OPTIONS"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
 	private static final String DYLD = "DYLD_"; //$NON-NLS-1$
 
@@ -40,7 +43,8 @@ public final class LaunchOptions {
 		if (vmArguments != null) {
 			for (String token : vmArguments.split("\\s+")) { //$NON-NLS-1$
 				String argument = token.replaceAll("^[\"']+|[\"']+$", ""); //$NON-NLS-1$ //$NON-NLS-2$
-				if (isAgent(argument) || ARGUMENT_FILES.stream().anyMatch(argument::startsWith)) {
+				if (isAgent(argument) || ARGUMENT_FILES.stream().anyMatch(argument::startsWith)
+						|| CODE.stream().anyMatch(argument::startsWith)) {
 					found.add(argument);
 				}
 			}

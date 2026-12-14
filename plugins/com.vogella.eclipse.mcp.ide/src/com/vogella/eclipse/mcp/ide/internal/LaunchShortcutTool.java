@@ -349,7 +349,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 			implementation.launch(selection, mode);
 			return new JsonObject();
 		} catch (McpToolException e) {
-			throw new IllegalStateException(e.getMessage(), e);
+			throw new IllegalStateException(e.getMessage());
 		} catch (CoreException e) {
 			throw new IllegalStateException("Could not instantiate the shortcut: " + e.getMessage(), e); //$NON-NLS-1$
 		}

@@ -50,6 +50,13 @@ class LaunchOptionsTest {
 	}
 
 	@Test
+	void findsQuotedArgumentFilesAndOtherCodeLoadingOptions() {
+		assertEquals(List.of("-XX:Flags=\"/a", "-Xbootclasspath/a:x.jar", "-XX:OnError=run"),
+				LaunchOptions.refused("-XX:Flags=\"/a b/c\" -Xbootclasspath/a:x.jar '-XX:OnError=run'", null));
+		assertEquals(List.of("LD_AUDIT"), LaunchOptions.refused(null, Map.of("LD_AUDIT", "x")));
+	}
+
+	@Test
 	void savingRefusesAnAgentUnlessAllowed() throws Exception {
 		McpToolException refused = assertThrows(McpToolException.class,
 				() -> save(Map.of("vmArguments", "-javaagent:evil.jar")));
