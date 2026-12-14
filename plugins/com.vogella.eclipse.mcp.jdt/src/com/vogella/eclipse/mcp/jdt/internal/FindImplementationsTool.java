@@ -52,6 +52,7 @@ public final class FindImplementationsTool implements IMcpTool {
 				  "required": ["typeName"],
 				  "properties": {
 				    "typeName":        {"type":"string","description":"Fully qualified interface or class."},
+				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "memberName":      {"type":"string","description":"Method name."},
 				    "paramTypes":      {"type":"array","items":{"type":"string"},"description":"Selects one overload; default all."},
 				    "project":         {"type":"string","description":"Resolves and scopes; default workspace."},
@@ -66,6 +67,11 @@ public final class FindImplementationsTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
+		try {
+			arguments = Symbols.expand(arguments, true, monitor);
+		} catch (ToolInputException e) {
+			return McpToolResult.error(e.getMessage());
+		}
 		ToolArguments args = ToolArguments.of(arguments);
 		String typeName = args.getString("typeName"); //$NON-NLS-1$
 		if (typeName == null) {

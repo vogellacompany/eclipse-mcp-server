@@ -61,6 +61,7 @@ public final class RenameTool implements IMcpTool {
 				  "required": ["typeName","newName"],
 				  "properties": {
 				    "typeName":    {"type":"string","description":"Fully qualified type (declaring type with memberName), or the package name."},
+				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "memberName":  {"type":"string","description":"Method or field; an overloaded method is refused."},
 				    "newName":     {"type":"string","description":"New simple name."},
 				    "project":     {"type":"string","description":"Resolves and scopes; default workspace."},
@@ -76,6 +77,11 @@ public final class RenameTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
+		try {
+			arguments = Symbols.expand(arguments, true, monitor);
+		} catch (ToolInputException e) {
+			return McpToolResult.error(e.getMessage());
+		}
 		// the rename processors read jdt.ui preferences, which are unregistered headless
 		if (JavaManipulation.getPreferenceNodeId() == null) {
 			JavaManipulation.setPreferenceNodeId("org.eclipse.jdt.ui"); //$NON-NLS-1$
