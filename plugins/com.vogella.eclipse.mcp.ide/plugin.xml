@@ -3,10 +3,10 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.ide.internal.OpenInEditorTool" toolSet="ui,java"/>
-      <tool class="com.vogella.eclipse.mcp.ide.internal.CompareTool" toolSet="ui,git"/>
-      <tool class="com.vogella.eclipse.mcp.ide.internal.LaunchShortcutTool" toolSet="debug,ui"/>
-      <tool class="com.vogella.eclipse.mcp.ide.internal.ImportProjectTool"/>
+      <tool class="com.vogella.eclipse.mcp.ide.internal.OpenInEditorTool" toolSet="ui,java" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ide.internal.CompareTool" toolSet="ui,git" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.ide.internal.LaunchShortcutTool" toolSet="debug,ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ide.internal.ImportProjectTool" effect="write" idempotent="true"/>
    </extension>
 
 </plugin>

@@ -3,37 +3,37 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.basic.internal.ListProjectsTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.RunCommandTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.GetCommandOutputTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.GetProblemsTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.GetLogEntriesTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.GetPreferencesTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.BuildTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.CancelBuildTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.RefreshTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.SaveWorkspaceTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.GetBuildStatusTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.WaitUntilQuietTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.SetPreferenceTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.SetProjectStateTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.RemoveProjectTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.GetProjectDependenciesTool" toolSet="workspace,pde"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.ReadFileTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.ReadWorkingCopyTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.EditWorkingCopyTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.ReadImageTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.WriteFileTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.EditFileTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.LocalHistoryTools$Get" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.LocalHistoryTools$Restore" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.ResolvePathTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.SearchTextTool" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.LogStateTools$Mark"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.LogStateTools$Clear" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.LogStateTools$Write" toolSet="workspace"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.MarkProblemsTool"/>
-      <tool class="com.vogella.eclipse.mcp.basic.internal.InstallBundleTool" toolSet="pde"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.ListProjectsTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.RunCommandTool" toolSet="workspace" effect="destructive" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.GetCommandOutputTool" toolSet="workspace" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.GetProblemsTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.GetLogEntriesTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.GetPreferencesTool" toolSet="workspace" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.BuildTool" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.CancelBuildTool" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.RefreshTool" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.SaveWorkspaceTool" toolSet="workspace" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.GetBuildStatusTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.WaitUntilQuietTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.SetPreferenceTool" toolSet="workspace" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.SetProjectStateTool" toolSet="workspace" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.RemoveProjectTool" toolSet="workspace" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.GetProjectDependenciesTool" toolSet="workspace,pde" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.ReadFileTool" toolSet="workspace" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.ReadWorkingCopyTool" toolSet="workspace" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.EditWorkingCopyTool" toolSet="workspace" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.ReadImageTool" toolSet="workspace" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.WriteFileTool" toolSet="workspace" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.EditFileTool" toolSet="workspace" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.LocalHistoryTools$Get" toolSet="workspace" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.LocalHistoryTools$Restore" toolSet="workspace" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.ResolvePathTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.SearchTextTool" toolSet="workspace" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.LogStateTools$Mark" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.LogStateTools$Clear" toolSet="workspace" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.LogStateTools$Write" toolSet="workspace" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.MarkProblemsTool" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.basic.internal.InstallBundleTool" toolSet="pde" effect="destructive"/>
    </extension>
 
 </plugin>

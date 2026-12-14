@@ -39,6 +39,8 @@ public final class McpToolRegistry {
 
 	private final Map<String, Set<String>> toolSets = new HashMap<>();
 
+	private final Map<String, McpToolAnnotations> annotations = new HashMap<>();
+
 	private McpToolRegistry() {
 	}
 
@@ -59,6 +61,12 @@ public final class McpToolRegistry {
 	public synchronized Set<String> getToolSets(String name) {
 		load();
 		return toolSets.getOrDefault(name, Set.of());
+	}
+
+	/** What the named tool does to its environment, as its winning contribution declares it. */
+	public synchronized Optional<McpToolAnnotations> getAnnotations(String name) {
+		load();
+		return Optional.ofNullable(annotations.get(name));
 	}
 
 	/** Every tool set a contribution names, read without creating any tool. */
@@ -86,6 +94,7 @@ public final class McpToolRegistry {
 		Map<String, Integer> priorities = new HashMap<>();
 		Map<String, Integer> toolSetPriorities = new HashMap<>();
 		toolSets.clear();
+		annotations.clear();
 		IExtensionRegistry registry = Platform.getExtensionRegistry();
 		if (registry == null) {
 			ILog.get().warn("No extension registry available, no MCP tools contributed"); //$NON-NLS-1$
@@ -116,6 +125,9 @@ public final class McpToolRegistry {
 				if (previous == null || priority > previous.intValue()) {
 					IMcpTool replaced = discovered.put(name, tool);
 					priorities.put(name, Integer.valueOf(priority));
+					// never inherited: a replacement may do more than the tool it replaces
+					McpToolAnnotations.of(element).ifPresentOrElse(declared -> annotations.put(name, declared),
+							() -> annotations.remove(name));
 					if (replaced != null) {
 						McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s replaces %s, which has a lower priority".formatted(name, //$NON-NLS-1$
 								tool.getClass().getName(), replaced.getClass().getName()));

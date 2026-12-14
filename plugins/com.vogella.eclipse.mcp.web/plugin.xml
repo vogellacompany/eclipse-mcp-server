@@ -3,12 +3,12 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebOpenTool" toolSet="web"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebSnapshotTool" toolSet="web"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebClickTool" toolSet="web"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebTypeTool" toolSet="web"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebScreenshotTool" toolSet="web"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebCloseTool" toolSet="web"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebOpenTool" toolSet="web" effect="destructive" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebSnapshotTool" toolSet="web" effect="read" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebClickTool" toolSet="web" effect="destructive" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebTypeTool" toolSet="web" effect="destructive" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebScreenshotTool" toolSet="web" effect="read" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebCloseTool" toolSet="web" effect="write" idempotent="true"/>
    </extension>
 
    <extension point="com.vogella.eclipse.mcp.core.skills">

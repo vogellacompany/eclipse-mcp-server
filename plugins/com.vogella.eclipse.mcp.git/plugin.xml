@@ -3,13 +3,13 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.git.internal.GetGitStatusTool" toolSet="git"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.CheckoutTool" toolSet="git"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.RevertFilesTool" toolSet="git"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.AddGitRepositoryTool" toolSet="git"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.FetchPullRequestTool" toolSet="git"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.PullTool" toolSet="git"/>
-      <tool class="com.vogella.eclipse.mcp.git.internal.ResetTool" toolSet="git"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.GetGitStatusTool" toolSet="git" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.CheckoutTool" toolSet="git" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.RevertFilesTool" toolSet="git" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.AddGitRepositoryTool" toolSet="git" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.FetchPullRequestTool" toolSet="git" effect="write" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.PullTool" toolSet="git" effect="write" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.git.internal.ResetTool" toolSet="git" effect="destructive" idempotent="true"/>
    </extension>
 
 </plugin>

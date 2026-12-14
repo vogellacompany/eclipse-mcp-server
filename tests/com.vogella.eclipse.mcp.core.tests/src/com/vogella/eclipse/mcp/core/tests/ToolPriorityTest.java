@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.eclipse.core.internal.registry.ExtensionRegistry;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.osgi.framework.FrameworkUtil;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.McpToolAnnotations;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 
@@ -84,6 +86,30 @@ class ToolPriorityTest {
 
 		assertEquals(Richer.class, tool().getClass());
 		assertEquals(Set.of("java", "ui"), McpToolRegistry.getInstance().getToolSets(NAME));
+	}
+
+	@Test
+	void aReplacementDoesNotInheritTheEffectOfTheReplacedTool() {
+		contribute("<tool class=\"%s\" effect=\"read\"/><tool class=\"%s\" priority=\"1\"/>".formatted(
+				Plain.class.getName(), Richer.class.getName()));
+
+		assertEquals(Optional.empty(), McpToolRegistry.getInstance().getAnnotations(NAME));
+	}
+
+	@Test
+	void theWinningContributionDeclaresTheEffect() {
+		contribute("<tool class=\"%s\" effect=\"read\"/><tool class=\"%s\" priority=\"1\" effect=\"Write\" idempotent=\"true\" openWorld=\"true\"/>"
+				.formatted(Plain.class.getName(), Richer.class.getName()));
+
+		assertEquals(Optional.of(new McpToolAnnotations(false, false, true, true)),
+				McpToolRegistry.getInstance().getAnnotations(NAME));
+	}
+
+	@Test
+	void anUnknownEffectDeclaresNothing() {
+		contribute("<tool class=\"%s\" effect=\"harmless\"/>".formatted(Plain.class.getName()));
+
+		assertEquals(Optional.empty(), McpToolRegistry.getInstance().getAnnotations(NAME));
 	}
 
 	private static IMcpTool tool() {

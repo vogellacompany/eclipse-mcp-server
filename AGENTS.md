@@ -62,7 +62,8 @@ A workaround for an Eclipse bug is recorded in `docs/platform-bugs.md` with what
 2. Contribute it through the `com.vogella.eclipse.mcp.core.tools` extension point in the `plugin.xml` of the bundle whose dependencies it needs.
 3. To replace a tool another bundle contributes under the same name, for example with a richer version of it, give the contribution a higher `priority`; the highest wins while both are installed.
 4. Give it the `toolSet` of its area in the contribution; a tool without one is published even by a server restricted to some tool sets, which is meant for the few every task needs, `eclipse_import_project` and `eclipse_exit` among them because a headless run calls them.
-5. Add a test. `McpToolRegistryTest` already checks that every registered tool has a name, a description and an input schema that parses as JSON.
+5. Give it the `effect` it has on its environment (`read`, `write` or `destructive`, plus `idempotent` and `openWorld` where they hold), which the server publishes as MCP tool annotations; clients run a `read` tool without asking, so a tool that writes under any argument is not `read`, and a contribution that declares none publishes no annotations.
+6. Add a test. `McpToolRegistryTest` already checks that every registered tool has a name, a description, an input schema that parses as JSON and an effect that agrees with the warnings in its description.
 
 ## Architecture rules
 

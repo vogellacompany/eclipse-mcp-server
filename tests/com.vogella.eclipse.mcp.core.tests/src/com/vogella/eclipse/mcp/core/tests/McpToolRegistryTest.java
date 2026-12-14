@@ -9,11 +9,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpSkill;
+import com.vogella.eclipse.mcp.core.McpToolAnnotations;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.server.internal.ToolReferences;
 
@@ -46,6 +48,35 @@ class McpToolRegistryTest {
 			assertEquals(Set.of(), registry.getToolSets(name), name);
 		}
 		assertEquals(Set.of("java"), registry.getToolSets("eclipse_find_references"));
+	}
+
+	@Test
+	void everyToolDeclaresItsEffect() {
+		McpToolRegistry registry = McpToolRegistry.getInstance();
+		for (IMcpTool tool : registry.getTools()) {
+			assertTrue(registry.getAnnotations(tool.getName()).isPresent(), tool.getName() + " declares no effect");
+		}
+		assertEquals(new McpToolAnnotations(true, false, true, false),
+				registry.getAnnotations("eclipse_list_projects").orElseThrow());
+		assertEquals(new McpToolAnnotations(false, true, false, true),
+				registry.getAnnotations("eclipse_run_command").orElseThrow());
+	}
+
+	@Test
+	void theEffectAgreesWithTheWarningsInTheDescription() {
+		// a client runs a read tool without asking, so one that warns of a change must not be declared read
+		Pattern writes = Pattern.compile("\\b(WRITES|MODIFIES|(?<!UNSAVED )CHANGES|DELETES|RUNS|CLEARS|CANCELS?|DISCARDS|LOSES)\\b");
+		Pattern loses = Pattern.compile("\\b(DELETES|DISCARDS|DESTROYS|LOSES)\\b");
+		McpToolRegistry registry = McpToolRegistry.getInstance();
+		for (IMcpTool tool : registry.getTools()) {
+			McpToolAnnotations declared = registry.getAnnotations(tool.getName()).orElseThrow();
+			if (writes.matcher(tool.getDescription()).find()) {
+				assertFalse(declared.readOnly(), tool.getName() + " warns of a change but is declared read");
+			}
+			if (loses.matcher(tool.getDescription()).find()) {
+				assertTrue(declared.destructive(), tool.getName() + " warns of a loss but is not declared destructive");
+			}
+		}
 	}
 
 	@Test

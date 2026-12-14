@@ -3,53 +3,53 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.ui.internal.GetEditorContextTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.LayoutTools$SetShellBounds" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.LayoutTools$SetPartState" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$GetWidgetTree" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$InspectWidget" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$SelectTab" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$ExpandRow" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$Click" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ComboListTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.SetWidgetTextTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.PressWidgetTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.SetSashTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WaitForTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.PauseTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ApplyCssTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$ListThemes" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$SetTheme" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$RegisterTheme" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeDefinitionTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$ListTargets" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$Capture" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$TypeText" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$PressKey" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$GetSelection" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$SetSelection" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ContextMenuTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectMenuItemTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.RestartTool" toolSet="ui,pde,p2"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ExitTool"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.DisplayInfoTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ClipboardTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.FocusTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.DismissDialogTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ResetDialogSettingsTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ViewTools$Show" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ViewTools$Hide" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$ListPerspectives" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Switch" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Reset" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.MovePartTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.VisibilityTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ModelVisibilityTool" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.EditorTools$ListEditors" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.EditorTools$CloseEditor" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.CommandTools$ListCommands" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.CommandTools$Run" toolSet="ui"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WindowTools" toolSet="ui"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.GetEditorContextTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.LayoutTools$SetShellBounds" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.LayoutTools$SetPartState" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$GetWidgetTree" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$InspectWidget" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$SelectTab" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$ExpandRow" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$Click" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ComboListTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.SetWidgetTextTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.PressWidgetTool" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.SetSashTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WaitForTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.PauseTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ApplyCssTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$ListThemes" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$SetTheme" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$RegisterTheme" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeDefinitionTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$ListTargets" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$Capture" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$TypeText" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$PressKey" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$GetSelection" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$SetSelection" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ContextMenuTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectMenuItemTool" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.RestartTool" toolSet="ui,pde,p2" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ExitTool" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.DisplayInfoTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ClipboardTool" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.FocusTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.DismissDialogTool" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ResetDialogSettingsTool" toolSet="ui" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ViewTools$Show" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ViewTools$Hide" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$ListPerspectives" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Switch" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Reset" toolSet="ui" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.MovePartTool" toolSet="ui" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.VisibilityTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ModelVisibilityTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.EditorTools$ListEditors" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.EditorTools$CloseEditor" toolSet="ui" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.CommandTools$ListCommands" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.CommandTools$Run" toolSet="ui" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.WindowTools" toolSet="ui" effect="write"/>
    </extension>
 
    <extension point="org.eclipse.ui.preferencePages">

@@ -22,6 +22,8 @@ import org.eclipse.osgi.service.datalocation.Location;
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.FileLocations;
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.McpToolAnnotations;
+import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.server.McpPreferences;
 
@@ -32,6 +34,7 @@ import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.ImageContent;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
+import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 
 /**
  * Presents an {@link IMcpTool} as an MCP tool of either protocol generation, under a hard call timeout.
@@ -66,6 +69,39 @@ public final class McpToolAdapter {
 		return ALWAYS_LOADED.contains(tool.getName()) ? Map.of("anthropic/alwaysLoad", Boolean.TRUE) : null; //$NON-NLS-1$
 	}
 
+	/** The annotations of the registered tool of this name; a read tool leaves out the hints it implies. */
+	private static McpToolAnnotations annotations(IMcpTool tool) {
+		return McpToolRegistry.getInstance().getAnnotations(tool.getName()).orElse(null);
+	}
+
+	private static ToolAnnotations sessionAnnotations(IMcpTool tool) {
+		McpToolAnnotations declared = annotations(tool);
+		if (declared == null) {
+			return null;
+		}
+		ToolAnnotations.Builder builder = ToolAnnotations.builder().readOnlyHint(Boolean.valueOf(declared.readOnly()))
+				.openWorldHint(Boolean.valueOf(declared.openWorld()));
+		if (!declared.readOnly()) {
+			builder.destructiveHint(Boolean.valueOf(declared.destructive()))
+					.idempotentHint(Boolean.valueOf(declared.idempotent()));
+		}
+		return builder.build();
+	}
+
+	private static io.modelcontextprotocol.modern.McpSchema.ToolAnnotations statelessAnnotations(IMcpTool tool) {
+		McpToolAnnotations declared = annotations(tool);
+		if (declared == null) {
+			return null;
+		}
+		var builder = io.modelcontextprotocol.modern.McpSchema.ToolAnnotations.builder()
+				.readOnlyHint(Boolean.valueOf(declared.readOnly())).openWorldHint(Boolean.valueOf(declared.openWorld()));
+		if (!declared.readOnly()) {
+			builder.destructiveHint(Boolean.valueOf(declared.destructive()))
+					.idempotentHint(Boolean.valueOf(declared.idempotent()));
+		}
+		return builder.build();
+	}
+
 	public static SyncToolSpecification toSpecification(IMcpTool tool, McpJsonMapper jsonMapper,
 			ExecutorService executor) {
 		return toSpecification(tool, jsonMapper, executor, INSTALLATION);
@@ -75,7 +111,8 @@ public final class McpToolAdapter {
 	public static SyncToolSpecification toSpecification(IMcpTool tool, McpJsonMapper jsonMapper,
 			ExecutorService executor, Path installation) {
 		Tool descriptor = Tool.builder().name(tool.getName()).description(tool.getDescription())
-				.inputSchema(jsonMapper, tool.getInputSchema()).meta(meta(tool)).build();
+				.inputSchema(jsonMapper, tool.getInputSchema()).annotations(sessionAnnotations(tool)).meta(meta(tool))
+				.build();
 		return SyncToolSpecification.builder().tool(descriptor)
 				.callHandler((exchange, request) -> toSessionResult(call(tool, request.arguments(), executor, installation)))
 				.build();
@@ -91,7 +128,7 @@ public final class McpToolAdapter {
 			Path installation) {
 		var descriptor = io.modelcontextprotocol.modern.McpSchema.Tool
 				.builder(tool.getName(), jsonMapper, tool.getInputSchema()).description(tool.getDescription())
-				.meta(meta(tool)).build();
+				.annotations(statelessAnnotations(tool)).meta(meta(tool)).build();
 		return McpSyncTool.of(descriptor, (context, request) -> McpSyncResponse
 				.result(toStatelessResult(call(tool, request.arguments(), executor, installation))));
 	}
