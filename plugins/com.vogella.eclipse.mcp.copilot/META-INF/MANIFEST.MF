@@ -1,0 +1,13 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Eclipse MCP Server for GitHub Copilot
+Bundle-SymbolicName: com.vogella.eclipse.mcp.copilot;singleton:=true
+Bundle-Version: 5.1.0.qualifier
+Bundle-Vendor: vogella GmbH
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Bundle-ActivationPolicy: lazy
+Automatic-Module-Name: com.vogella.eclipse.mcp.copilot
+Require-Bundle: org.eclipse.core.runtime;bundle-version="3.31.0",
+ com.vogella.eclipse.mcp.server;bundle-version="5.1.0"
+Import-Package: com.microsoft.copilot.eclipse.ui.extensions,
+ com.vogella.eclipse.mcp.core.json

@@ -6,6 +6,9 @@
    <feature id="com.vogella.eclipse.mcp.ai.feature" version="0.0.0">
       <category name="com.vogella.eclipse.mcp"/>
    </feature>
+   <feature id="com.vogella.eclipse.mcp.copilot.feature" version="0.0.0">
+      <category name="com.vogella.eclipse.mcp"/>
+   </feature>
    <feature id="com.vogella.eclipse.mcp.jsdt.feature" version="0.0.0">
       <category name="com.vogella.eclipse.mcp.compatibility"/>
    </feature>
