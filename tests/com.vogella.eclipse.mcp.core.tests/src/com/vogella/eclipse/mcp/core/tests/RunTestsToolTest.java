@@ -15,14 +15,19 @@ import java.util.jar.JarOutputStream;
 import javax.tools.ToolProvider;
 
 import org.eclipse.core.runtime.IPath;
+import org.eclipse.debug.core.DebugPlugin;
+import org.eclipse.debug.core.ILaunchConfiguration;
+import org.eclipse.debug.core.ILaunchConfigurationWorkingCopy;
 import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.pde.launching.IPDELauncherConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.vogella.eclipse.mcp.core.McpToolResult;
+import com.vogella.eclipse.mcp.jdt.internal.RunTestsTool;
 
 class RunTestsToolTest {
 
@@ -162,6 +167,58 @@ class RunTestsToolTest {
 				Map.of("project", JUNIT6_PROJECT, "dryRun", Boolean.TRUE));
 
 		assertEquals("org.eclipse.jdt.junit.loader.junit6", result.get("testKind"), String.valueOf(result));
+	}
+
+	@Test
+	void runsASavedConfigurationByNameWithoutChangingIt() throws Exception {
+		withTests();
+		ILaunchConfigurationWorkingCopy copy = DebugPlugin.getDefault().getLaunchManager()
+				.getLaunchConfigurationType("org.eclipse.jdt.junit.launchconfig").newInstance(null, "mcp-saved-" + System.nanoTime());
+		copy.setAttribute("org.eclipse.jdt.launching.PROJECT_ATTR", PROJECT);
+		copy.setAttribute("org.eclipse.jdt.launching.MAIN_TYPE", "sample.SampleTest");
+		copy.setAttribute("org.eclipse.jdt.junit.TEST_KIND", "org.eclipse.jdt.junit.loader.junit5");
+		ILaunchConfiguration saved = copy.doSave();
+		try {
+			Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("configuration", saved.getName(),
+					"testClass", "sample.SampleTest", "testMethod", "passes", "timeoutSeconds", Integer.valueOf(120)));
+
+			assertEquals("done", result.get("state"), "the run did not finish: " + result);
+			assertEquals("configuration", result.get("launchedAs"), result.toString());
+			assertEquals(Integer.valueOf(1), result.get("total"), "only the named method should run: " + result);
+			assertNull(saved.getAttribute("org.eclipse.jdt.junit.TESTNAME", (String) null), "the saved one changed");
+		} finally {
+			saved.delete();
+		}
+	}
+
+	@Test
+	void refusesAConfigurationThatIsNoJUnitOneOrUnknown() throws Exception {
+		withTests();
+
+		assertTrue(TestFixture.call(TOOL, Map.of("configuration", "no such configuration")).isError());
+		assertTrue(TestFixture.call(TOOL, Map.of("project", PROJECT, "product", "some.product", "pluginTest", "false"))
+				.isError(), "a product needs a plug-in test");
+	}
+
+	@Test
+	void aProductRunStartsTheProductOffTheUiThread() throws Exception {
+		ILaunchConfigurationWorkingCopy copy = DebugPlugin.getDefault().getLaunchManager()
+				.getLaunchConfigurationType("org.eclipse.pde.ui.JunitLaunchConfig").newInstance(null, "mcp-product");
+		copy.setAttribute(IPDELauncherConstants.APPLICATION, "org.eclipse.pde.junit.runtime.coretestapplication");
+		copy.setAttribute(IPDELauncherConstants.APP_TO_TEST, "org.eclipse.ui.ide.workbench");
+
+		RunTestsTool.testIn(copy, "com.example.product", null, false);
+
+		assertNull(copy.getAttribute(IPDELauncherConstants.APPLICATION, (String) null));
+		assertNull(copy.getAttribute(IPDELauncherConstants.APP_TO_TEST, (String) null));
+		assertTrue(copy.getAttribute(IPDELauncherConstants.USE_PRODUCT, false));
+		assertEquals("com.example.product", copy.getAttribute(IPDELauncherConstants.PRODUCT, ""));
+		assertEquals(Boolean.FALSE, Boolean.valueOf(copy.getAttribute(IPDELauncherConstants.RUN_IN_UI_THREAD, true)));
+
+		RunTestsTool.testIn(copy, null, "com.example.application", true);
+
+		assertEquals("com.example.application", copy.getAttribute(IPDELauncherConstants.APP_TO_TEST, ""));
+		assertEquals(Boolean.FALSE, Boolean.valueOf(copy.getAttribute(IPDELauncherConstants.USE_PRODUCT, true)));
 	}
 
 	@Test
