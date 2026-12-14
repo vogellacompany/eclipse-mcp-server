@@ -448,7 +448,9 @@ class RelaunchVmArgumentsTest {
 		// started at all, the first would listen on a port and wait for a debugger until the probe times out
 		for (String agent : List.of("-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=127.0.0.1:0",
 				"-agentpath:" + dir.resolve("none.so"), "-javaagent:" + dir.resolve("none.jar"), "-Xrunnosuchlibrary")) {
-			RelaunchVmArguments arguments = RelaunchVmArguments.of(Map.of("vmArgs", List.of(agent, "-Xmx64m")));
+			refuses("allowAdvancedOptions", Map.of("vmArgs", List.of(agent, "-Xmx64m")));
+			RelaunchVmArguments arguments = RelaunchVmArguments
+					.of(Map.of("vmArgs", List.of(agent, "-Xmx64m"), "allowAdvancedOptions", Boolean.TRUE));
 
 			assertNull(arguments.jvmRefusal(null), agent);
 

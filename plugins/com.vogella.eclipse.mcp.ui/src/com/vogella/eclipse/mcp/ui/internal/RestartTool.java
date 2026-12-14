@@ -94,7 +94,8 @@ public final class RestartTool implements IMcpTool {
 				      "seconds":{"type":"integer","minimum":0,"maximum":86400,"default":60,"description":"File is written after this long; empty until then. 0 records until exit."},
 				      "eventSettings":{"type":"array","items":{"type":"string"},"description":"Such as jdk.ExecutionSample#period=1ms."}
 				    },"additionalProperties":false},
-				    "vmArgs":{"type":"array","items":{"type":"string"},"description":"Extra JVM arguments, one per item, unquoted. Ones that exit or replace the program are refused."}
+				    "vmArgs":{"type":"array","items":{"type":"string"},"description":"Extra JVM arguments, one per item, unquoted. Ones that exit or replace the program are refused, agents unless allowAdvancedOptions."},
+				    "allowAdvancedOptions": {"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$

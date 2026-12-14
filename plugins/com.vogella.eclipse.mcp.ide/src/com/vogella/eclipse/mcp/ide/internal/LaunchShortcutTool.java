@@ -24,12 +24,15 @@ import org.eclipse.debug.core.ILaunchListener;
 import org.eclipse.debug.core.ILaunchManager;
 import org.eclipse.debug.ui.IDebugUIConstants;
 import org.eclipse.debug.ui.ILaunchShortcut;
+import org.eclipse.debug.ui.ILaunchShortcut2;
 import org.eclipse.jface.viewers.StructuredSelection;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
+import com.vogella.eclipse.mcp.core.LaunchOptions;
+import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
@@ -39,6 +42,9 @@ import com.vogella.eclipse.mcp.ui.internal.UiThread;
 
 /** Invokes a Run As or Debug As shortcut with resources named by the caller. */
 public final class LaunchShortcutTool implements IMcpTool {
+
+	/** JDT's VM arguments attribute, which PDE's launches use too; this bundle does not require JDT. */
+	private static final String VM_ARGUMENTS = "org.eclipse.jdt.launching.VM_ARGUMENTS"; //$NON-NLS-1$
 
 	private static final String EXTENSION_POINT = "org.eclipse.debug.ui.launchShortcuts"; //$NON-NLS-1$
 
@@ -71,7 +77,8 @@ public final class LaunchShortcutTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":120,"default":20},
 				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100},
 				    "recreateFromProduct": {"type":"boolean","default":false,"description":"For one .product file in 'elements': delete its launch configurations and create a new one."},
-				    "dryRun": {"type":"boolean","default":true}
+				    "dryRun": {"type":"boolean","default":true},
+				    "allowAdvancedOptions": {"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "required": ["elements"],
 				  "additionalProperties": false
@@ -184,7 +191,8 @@ public final class LaunchShortcutTool implements IMcpTool {
 		result.put("compileErrorPromptWas", promptWas); //$NON-NLS-1$
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeout);
 		try {
-			UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> launch(shortcut, elements, mode));
+			UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> launch(shortcut, elements, mode,
+					args.getBoolean(LaunchOptions.ALLOW, false)));
 			if (outcome.error() != null) {
 				return McpToolResult.error(replaced.isEmpty() ? outcome.error()
 						: outcome.error() + " The product's previous launch configurations were already deleted."); //$NON-NLS-1$
@@ -324,11 +332,24 @@ public final class LaunchShortcutTool implements IMcpTool {
 		}
 	}
 
-	private static JsonObject launch(Candidate shortcut, List<Object> elements, String mode) {
+	private static JsonObject launch(Candidate shortcut, List<Object> elements, String mode, boolean allowed) {
 		try {
 			ILaunchShortcut implementation = (ILaunchShortcut) shortcut.element().createExecutableExtension("class"); //$NON-NLS-1$
-			implementation.launch(new StructuredSelection(elements), mode);
+			StructuredSelection selection = new StructuredSelection(elements);
+			// a shortcut reuses a saved configuration for the selection, which brings its own VM arguments
+			if (implementation instanceof ILaunchShortcut2 reusing) {
+				ILaunchConfiguration[] reused = reusing.getLaunchConfigurations(selection);
+				for (ILaunchConfiguration configuration : reused == null ? new ILaunchConfiguration[0] : reused) {
+					LaunchOptions.check(
+							configuration.getAttribute(VM_ARGUMENTS, (String) null),
+							configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()),
+							allowed);
+				}
+			}
+			implementation.launch(selection, mode);
 			return new JsonObject();
+		} catch (McpToolException e) {
+			throw new IllegalStateException(e.getMessage(), e);
 		} catch (CoreException e) {
 			throw new IllegalStateException("Could not instantiate the shortcut: " + e.getMessage(), e); //$NON-NLS-1$
 		}

@@ -141,6 +141,13 @@ public final class RelaunchVmArguments {
 				}
 			}
 		}
+		boolean allowed = arguments != null && Boolean.TRUE.equals(arguments.get(LaunchOptions.ALLOW));
+		List<String> refused = vmArgs.stream().flatMap(argument -> LaunchOptions.refused(argument, null).stream()).toList();
+		if (!allowed && !refused.isEmpty()) {
+			throw new IllegalArgumentException(
+					"Refused: %s would load foreign code into this IDE on its next start, and arguments can come from an untrusted source. Pass %s true only if the user asked for them." //$NON-NLS-1$
+							.formatted(String.join(", ", refused), LaunchOptions.ALLOW)); //$NON-NLS-1$
+		}
 		all.addAll(vmArgs);
 		return new RelaunchVmArguments(List.copyOf(all), file, recording);
 	}
