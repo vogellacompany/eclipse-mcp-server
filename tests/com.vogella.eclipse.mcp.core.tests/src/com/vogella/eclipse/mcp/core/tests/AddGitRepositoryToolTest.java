@@ -79,9 +79,15 @@ class AddGitRepositoryToolTest {
 	@Test
 	void aLinkedWorktreeResolvesToItsOwnGitDir() throws Exception {
 		Path worktree = directory.resolveSibling(directory.getFileName() + "-wt");
-		Process process = new ProcessBuilder("git", "worktree", "add", "-q", "-b", "feature", worktree.toString())
-				.directory(directory.toFile()).redirectErrorStream(true).start();
-		assumeTrue(process.waitFor() == 0, "git cannot add a worktree: " + new String(process.getInputStream().readAllBytes()));
+		try {
+			Process process = new ProcessBuilder("git", "worktree", "add", "-q", "-b", "feature", worktree.toString())
+					.directory(directory.toFile()).redirectErrorStream(true).start();
+			assumeTrue(process.waitFor() == 0,
+					"git cannot add a worktree: " + new String(process.getInputStream().readAllBytes()));
+		} catch (IOException e) {
+			assumeTrue(false, "no git executable: " + e.getMessage());
+		}
+		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject("mcp-git-worktree-project");
 		try {
 			String linked = directory.resolve(".git/worktrees").resolve(worktree.getFileName()).toFile().getCanonicalPath();
 			Map<String, Object> fromWorkTree = TestFixture.callAndParse(NAME, Map.of("directory", worktree.toString()));
@@ -91,9 +97,27 @@ class AddGitRepositoryToolTest {
 			assertEquals(linked, new File(String.valueOf(fromWorkTree.get("gitDir"))).getCanonicalPath(),
 					"got " + fromWorkTree);
 			assertEquals(fromWorkTree.get("gitDir"), fromGitFile.get("gitDir"), "got " + fromGitFile);
+
+			IProjectDescription description = ResourcesPlugin.getWorkspace().newProjectDescription(project.getName());
+			description.setLocation(new org.eclipse.core.runtime.Path(worktree.toString()));
+			project.create(description, null);
+			project.open(null);
+			for (String spelling : new String[] { worktree.toString(), String.valueOf(fromWorkTree.get("gitDir")) }) {
+				Map<String, Object> answer = TestFixture.callAndParse(NAME,
+						Map.of("directory", spelling, "connectProjects", Boolean.TRUE));
+				assertEquals(List.of(project.getName()), answer.get("projectsToConnect"), "got " + answer);
+			}
 		} finally {
+			project.delete(false, true, null);
 			TestFixture.deleteRepository(worktree);
 		}
+	}
+
+	@Test
+	void aPlainFileInsideARepositoryIsNoRepositoryEntryPoint() throws Exception {
+		McpToolResult result = TestFixture.call(NAME, Map.of("directory", directory.resolve("tracked.txt").toString()));
+
+		assertTrue(result.isError(), "got " + result.text());
 	}
 
 	@Test

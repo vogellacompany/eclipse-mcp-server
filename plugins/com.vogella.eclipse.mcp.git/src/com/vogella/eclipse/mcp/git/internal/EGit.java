@@ -2,6 +2,8 @@ package com.vogella.eclipse.mcp.git.internal;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -77,7 +79,7 @@ final class EGit {
 	 */
 	static File gitDir(File directory) {
 		File candidate = new File(directory, ".git"); //$NON-NLS-1$
-		File linkFile = candidate.isFile() ? candidate : directory.isFile() ? directory : null;
+		File linkFile = candidate.isFile() ? candidate : isGitFile(directory) ? directory : null;
 		if (linkFile != null && linkFile.getParentFile() != null) {
 			File linked = FileKey.resolve(linkFile.getParentFile(), FS.DETECTED);
 			if (linked != null) {
@@ -95,6 +97,28 @@ final class EGit {
 		if (directory.isFile()) {
 			return directory.getParentFile();
 		}
+		File linked = linkedWorkTree(gitDir);
+		if (linked != null) {
+			return linked;
+		}
 		return ".git".equals(gitDir.getName()) ? gitDir.getParentFile() : gitDir; //$NON-NLS-1$
+	}
+
+	private static boolean isGitFile(File file) {
+		return file.isFile() && ".git".equals(file.getName()); //$NON-NLS-1$
+	}
+
+	/** The work tree a linked worktree's git directory records in its {@code gitdir} file, or null. */
+	private static File linkedWorkTree(File gitDir) {
+		File pointer = new File(gitDir, "gitdir"); //$NON-NLS-1$
+		if (!pointer.isFile()) {
+			return null;
+		}
+		try {
+			File dotGit = new File(Files.readString(pointer.toPath()).strip());
+			return dotGit.getParentFile();
+		} catch (IOException | InvalidPathException e) {
+			return null;
+		}
 	}
 }
