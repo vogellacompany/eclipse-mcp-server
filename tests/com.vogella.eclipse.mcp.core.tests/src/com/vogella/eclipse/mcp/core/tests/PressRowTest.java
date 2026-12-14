@@ -111,6 +111,7 @@ class PressRowTest {
 		row.setText("row");
 		row.setChecked(true);
 		table.addListener(SWT.Selection, events::add);
+		shell.open();
 
 		String result = PressWidgetTool.checkRow(row, "r0", null, true).toString();
 
