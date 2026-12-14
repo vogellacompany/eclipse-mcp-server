@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="com.vogella.eclipse.mcp.copilot.feature"
+      label="Eclipse MCP Server for GitHub Copilot"
+      version="5.1.0.qualifier"
+      provider-name="vogella GmbH">
+
+   <description>
+      Registers the Eclipse MCP server with GitHub Copilot for Eclipse, with
+      the Java, workspace, Git and debug tools in a compact list.
+   </description>
+
+   <copyright>
+      Copyright (c) 2026 vogella GmbH and others.
+   </copyright>
+
+   <license url="https://www.eclipse.org/legal/epl-2.0/">
+      Eclipse Public License 2.0
+   </license>
+
+   <requires>
+      <import plugin="com.vogella.eclipse.mcp.server" version="5.1.0" match="compatible"/>
+   </requires>
+
+   <plugin id="com.vogella.eclipse.mcp.copilot" download-size="0" install-size="0" version="0.0.0" unpack="false"/>
+
+</feature>

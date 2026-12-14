@@ -36,8 +36,10 @@ plugins/com.vogella.eclipse.mcp.p2       provisioning tools, repositories, insta
 plugins/com.vogella.eclipse.mcp.web      web page tools: a Chromium driven over the DevTools Protocol
 plugins/com.vogella.eclipse.mcp.jspecify  fragment of Orbit's com.google.javascript that imports org.jspecify.annotations
 plugins/com.vogella.eclipse.mcp.ai       AI perspective: local Claude Code sessions, their terminals and transcripts
+plugins/com.vogella.eclipse.mcp.copilot  registers the server with GitHub Copilot for Eclipse
 features/com.vogella.eclipse.mcp.feature
 features/com.vogella.eclipse.mcp.ai.feature
+features/com.vogella.eclipse.mcp.copilot.feature
 features/com.vogella.eclipse.mcp.jsdt.feature
 tests/com.vogella.eclipse.mcp.core.tests    the tools, headless
 tests/com.vogella.eclipse.mcp.server.tests  the HTTP endpoint, driven by a real MCP client
@@ -162,6 +164,11 @@ A session it starts is matched to its sessions file by pid or by the `--session-
 The perspective holds the one `AiView`: its terminals live in a `StackLayout` inside it rather than in views of their own, because the session drawer has to lie over them, and a terminal keeps running while another is on top.
 Its view and perspective are 3.x contributions whose registry is read at startup, so a hot install shows nothing until a restart.
 While the AI perspective is active, `WindowChrome` hides the top trim and moves the `PerspectiveSwitcher` into the bottom trim, and records both in the window's persisted state, so leaving the perspective restores them even after a restart in between; without the move the switcher would disappear with the toolbar.
+
+**GitHub Copilot registration is its own feature.**
+`com.vogella.eclipse.mcp.copilot` implements Copilot's `IMcpRegistrationProvider` and has its own feature, so the server installs without Copilot; the target names Copilot only to compile against.
+It registers the endpoint with `toolsets=java,workspace,git,debug&compact=1`, because Copilot refuses more than 128 tools, and with the current token, which Copilot reads again on each of its registration events.
+Copilot passes neither the server instructions nor skills to its model, so whatever a Copilot user's model must know belongs in a tool description or schema.
 
 ## Tests and CI
 
