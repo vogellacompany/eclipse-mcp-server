@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
@@ -57,7 +58,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 				    "attributes":        {"type":"object","description":"Other attributes by key: string, boolean, int, string array (list or set) or string map."},
 				    "stringSets":        {"type":"object","additionalProperties":{"type":"array","items":{"type":"string"}},"description":"Attributes stored as string sets."},
 				    "removeAttributes":  {"type":"array","items":{"type":"string"},"description":"Attribute keys to remove."},
-				    "storage":           {"type":"string","enum":["workspace","project"],"default":"workspace","description":"'project' writes a .launch file into project."},
+				    "storage":           {"type":"string","enum":["workspace","project"],"description":"'project' writes a .launch file into project. Without it the one configuration of this name is updated wherever it is stored, and a new one goes to the workspace."},
 				    "dryRun":            {"type":"boolean","default":true},
 				    "allowTypeChange":   {"type":"boolean","default":false,"description":"Replace a same-named configuration of another type."}
 				  },
@@ -74,7 +75,8 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			throw new McpToolException("'name' is required."); //$NON-NLS-1$
 		}
 		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean inProject = "project".equals(args.getString("storage", "workspace")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		String storage = args.getString("storage"); //$NON-NLS-1$
+		boolean inProject = "project".equals(storage); //$NON-NLS-1$
 		String projectName = args.getString("project"); //$NON-NLS-1$
 		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
 		IProject project = null;
@@ -88,7 +90,13 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			throw new McpToolException("storage 'project' needs 'project'."); //$NON-NLS-1$
 		}
 		try {
-			ILaunchConfiguration existing = find(manager, name, inProject ? project : null, inProject);
+			ILaunchConfiguration existing = storage != null ? find(manager, name, project, inProject)
+					: onlyOneNamed(manager, name);
+			IContainer container = inProject ? project : null;
+			if (storage == null && existing != null && existing.getFile() != null) {
+				inProject = true;
+				container = existing.getFile().getParent();
+			}
 			String typeId = args.getString("type", existing != null ? existing.getType().getIdentifier() //$NON-NLS-1$
 					: IJavaLaunchConfigurationConstants.ID_JAVA_APPLICATION);
 			ILaunchConfigurationType type = manager.getLaunchConfigurationType(typeId);
@@ -105,7 +113,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			if (update) {
 				copy = existing.getWorkingCopy();
 			} else {
-				copy = type.newInstance(inProject ? project : null, name);
+				copy = type.newInstance(container, name);
 			}
 			Map<String, Object> before = new LinkedHashMap<>(copy.getAttributes());
 			Map<String, Object> set = new LinkedHashMap<>();
@@ -202,6 +210,26 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			}
 		}
 		return null;
+	}
+
+	/** The configuration of this name in any storage, refusing when several share it. */
+	private static ILaunchConfiguration onlyOneNamed(ILaunchManager manager, String name)
+			throws CoreException, McpToolException {
+		List<ILaunchConfiguration> matches = new ArrayList<>();
+		for (ILaunchConfiguration candidate : manager.getLaunchConfigurations()) {
+			if (candidate.getName().equals(name)) {
+				matches.add(candidate);
+			}
+		}
+		if (matches.size() > 1) {
+			List<String> places = new ArrayList<>();
+			for (ILaunchConfiguration match : matches) {
+				places.add(match.getFile() == null ? "workspace" : match.getFile().getFullPath().toString()); //$NON-NLS-1$
+			}
+			throw new McpToolException("%d launch configurations are named '%s' (%s). Pass storage, and project for one stored in a project." //$NON-NLS-1$
+					.formatted(Integer.valueOf(matches.size()), name, String.join(", ", places))); //$NON-NLS-1$
+		}
+		return matches.isEmpty() ? null : matches.get(0);
 	}
 
 	/** The configuration of this name in the target storage, so a same-named one elsewhere is left alone. */
