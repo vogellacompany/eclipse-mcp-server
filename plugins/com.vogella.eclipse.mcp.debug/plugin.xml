@@ -3,17 +3,17 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.debug.internal.ListBreakpointsTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.SetBreakpointTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugLaunchTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.ListLaunchConfigurationsTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugStatusTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.GetLaunchOutputTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.SaveLaunchConfigurationTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.DeleteLaunchConfigurationTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.GetFramesTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.EvaluateTool" toolSet="debug"/>
-      <tool class="com.vogella.eclipse.mcp.debug.internal.ControlTool" toolSet="debug"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.ListBreakpointsTool" toolSet="debug" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.SetBreakpointTool" toolSet="debug" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugLaunchTool" toolSet="debug" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.ListLaunchConfigurationsTool" toolSet="debug" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.DebugStatusTool" toolSet="debug" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.GetLaunchOutputTool" toolSet="debug" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.SaveLaunchConfigurationTool" toolSet="debug" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.DeleteLaunchConfigurationTool" toolSet="debug" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.GetFramesTool" toolSet="debug" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.EvaluateTool" toolSet="debug" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.debug.internal.ControlTool" toolSet="debug" effect="destructive"/>
    </extension>
 
 </plugin>

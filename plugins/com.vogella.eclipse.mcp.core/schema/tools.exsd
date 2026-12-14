@@ -67,6 +67,37 @@
                </documentation>
             </annotation>
          </attribute>
+         <attribute name="effect">
+            <annotation>
+               <documentation>
+                  What the tool does to its environment, published as MCP tool annotations; a client may run a read tool without asking. read: changes nothing, whatever the arguments. write: changes something, but loses nothing. destructive: can delete, overwrite or discard data, or does whatever a pressed button or a run program does. A tool without it publishes no annotations, which clients treat as destructive; a replacement does not inherit the effect of the tool it replaces.
+               </documentation>
+            </annotation>
+            <simpleType>
+               <restriction base="string">
+                  <enumeration value="read">
+                  </enumeration>
+                  <enumeration value="write">
+                  </enumeration>
+                  <enumeration value="destructive">
+                  </enumeration>
+               </restriction>
+            </simpleType>
+         </attribute>
+         <attribute name="idempotent" type="boolean">
+            <annotation>
+               <documentation>
+                  For a write or destructive tool: calling it again with the same arguments has no further effect. Defaults to false; a read tool is always idempotent.
+               </documentation>
+            </annotation>
+         </attribute>
+         <attribute name="openWorld" type="boolean">
+            <annotation>
+               <documentation>
+                  The tool reaches beyond the IDE and this machine: the network, a web page, a remote repository, or a shell command that can do any of these. Defaults to false.
+               </documentation>
+            </annotation>
+         </attribute>
       </complexType>
    </element>
 

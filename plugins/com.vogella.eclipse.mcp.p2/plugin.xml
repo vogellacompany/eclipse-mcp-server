@@ -3,14 +3,14 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.p2.internal.CheckForUpdatesTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.UpdateTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.InstallTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.UninstallTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.GetProvisioningStatusTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.GetInstallationTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.AddRepositoryTool" toolSet="p2"/>
-      <tool class="com.vogella.eclipse.mcp.p2.internal.RemoveRepositoryTool" toolSet="p2"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.CheckForUpdatesTool" toolSet="p2" effect="read" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.UpdateTool" toolSet="p2" effect="destructive" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.InstallTool" toolSet="p2" effect="destructive" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.UninstallTool" toolSet="p2" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.GetProvisioningStatusTool" toolSet="p2" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.GetInstallationTool" toolSet="p2" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.AddRepositoryTool" toolSet="p2" effect="write" idempotent="true" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.p2.internal.RemoveRepositoryTool" toolSet="p2" effect="write" idempotent="true"/>
    </extension>
 
 </plugin>

@@ -3,26 +3,26 @@
 <plugin>
 
    <extension point="com.vogella.eclipse.mcp.core.tools">
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindReferencesTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTypeHierarchyTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetSourceTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetOutlineTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.SearchTypesTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.OrganizeImportsTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.FormatTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetClasspathTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetCallHierarchyTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindImplementationsTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RenameTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RunTestsTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.SetJavaVersionTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTestResultsTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.ListDeclarationsTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.DeleteTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RemoveUnusedImportsTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.CleanUpTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetQuickFixesTool" toolSet="java"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.ApplyQuickFixTool" toolSet="java"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindReferencesTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTypeHierarchyTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetSourceTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetOutlineTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.SearchTypesTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.OrganizeImportsTool" toolSet="java" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.FormatTool" toolSet="java" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetClasspathTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetCallHierarchyTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.FindImplementationsTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RenameTool" toolSet="java" effect="destructive"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RunTestsTool" toolSet="java" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.SetJavaVersionTool" toolSet="java" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTestResultsTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.ListDeclarationsTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.DeleteTool" toolSet="java" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RemoveUnusedImportsTool" toolSet="java" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.CleanUpTool" toolSet="java" effect="destructive" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetQuickFixesTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.ApplyQuickFixTool" toolSet="java" effect="destructive"/>
    </extension>
 
    <extension point="com.vogella.eclipse.mcp.core.skills">

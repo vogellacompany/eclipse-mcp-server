@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,9 +25,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
+import java.util.stream.Collectors;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
@@ -667,6 +670,28 @@ class McpServerServiceTest {
 			assertTrue(text.contains("HTTP DELETE"), "the refusal should say how a session ends: " + text);
 			assertTrue(text.contains("buildId"), "the refusal should name the argument to pass: " + text);
 		}
+	}
+
+	@Test
+	void publishesTheToolAnnotationsInBothGenerationsAndInACompactList() throws Exception {
+		try (McpSyncClient client = connect("?compact=2")) {
+			Map<String, Tool> tools = client.listTools().tools().stream()
+					.collect(Collectors.toMap(Tool::name, Function.identity()));
+			var read = tools.get("eclipse_list_projects").annotations();
+			assertEquals(Boolean.TRUE, read.readOnlyHint());
+			assertEquals(Boolean.FALSE, read.openWorldHint());
+			assertNull(read.destructiveHint(), "a read tool leaves out the hints it implies");
+			var command = tools.get("eclipse_run_command").annotations();
+			assertEquals(Boolean.FALSE, command.readOnlyHint());
+			assertEquals(Boolean.TRUE, command.destructiveHint());
+			assertEquals(Boolean.TRUE, command.openWorldHint());
+		}
+		var stateless = connectStateless("stateless-probe").tools().list().tools().stream()
+				.filter(tool -> tool.name().equals("eclipse_build")).findFirst().orElseThrow().annotations();
+		assertEquals(Boolean.FALSE, stateless.readOnlyHint());
+		assertEquals(Boolean.FALSE, stateless.destructiveHint());
+		assertEquals(Boolean.TRUE, stateless.idempotentHint());
+		assertEquals(Boolean.FALSE, stateless.openWorldHint());
 	}
 
 	@Test
