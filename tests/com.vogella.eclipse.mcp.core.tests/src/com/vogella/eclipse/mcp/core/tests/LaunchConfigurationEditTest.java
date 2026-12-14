@@ -119,6 +119,34 @@ class LaunchConfigurationEditTest {
 	}
 
 	@Test
+	void withoutAStorageTheConfigurationStoredInAProjectIsUpdatedAndKeepsItsType() throws Exception {
+		fixture.createProject(PROJECT);
+		save(Map.of("project", PROJECT, "storage", "project", "type", ECLIPSE_APPLICATION));
+
+		Map<String, Object> updated = save(Map.of("vmArguments", "-Dupdated=true"));
+
+		assertEquals("update", updated.get("action"), String.valueOf(updated));
+		assertEquals("project", updated.get("storage"), String.valueOf(updated));
+		assertEquals(1, named().size());
+		ILaunchConfiguration saved = named().get(0);
+		assertEquals(ECLIPSE_APPLICATION, saved.getType().getIdentifier());
+		assertFalse(saved.isLocal());
+		assertEquals("-Dupdated=true", saved.getAttribute("org.eclipse.jdt.launching.VM_ARGUMENTS", ""));
+	}
+
+	@Test
+	void withoutAStorageSeveralSameNamedConfigurationsAreRefused() throws Exception {
+		fixture.createProject(PROJECT);
+		save(Map.of());
+		save(Map.of("project", PROJECT, "storage", "project"));
+
+		McpToolException refused = assertThrows(McpToolException.class, () -> save(Map.of("vmArguments", "-Dx")));
+
+		assertTrue(refused.getMessage().contains("storage"), refused.getMessage());
+		assertEquals(2, named().size());
+	}
+
+	@Test
 	void recreatingFromAProductFindsTheConfigurationsMadeFromIt() throws Exception {
 		IProject project = fixture.createProject(PROJECT);
 		IFile product = project.getFile("app.product");
