@@ -49,6 +49,7 @@ import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
+import com.vogella.eclipse.mcp.core.LaunchOptions;
 import com.vogella.eclipse.mcp.core.LaunchRecording;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -117,7 +118,8 @@ public final class RunTestsTool implements IMcpTool {
 				    "flightRecording":{"type":"string","enum":["off","default","profile"],"default":"off","description":"Java Flight Recorder for the test JVM; the file is written when it exits."},
 				    "dryRun":         {"type":"boolean","default":false,"description":"Only list the test types."},
 				    "wait":           {"type":"boolean","default":true,"description":"Defaults to false for a plug-in test."},
-				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Keep below the server's call timeout."}
+				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Keep below the server's call timeout."},
+				    "allowAdvancedOptions":{"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
@@ -317,6 +319,15 @@ public final class RunTestsTool implements IMcpTool {
 				if (asPlugin) {
 					testIn(configuration, product, application, args.getBoolean("uiThread", //$NON-NLS-1$
 							configuration.getAttribute(IPDELauncherConstants.RUN_IN_UI_THREAD, true)));
+				}
+				try {
+					LaunchOptions.check(
+							configuration.getAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, (String) null),
+							configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()),
+							args.getBoolean(LaunchOptions.ALLOW, false));
+				} catch (McpToolException e) {
+					TestRunRegistry.failed(run, "refused launch options"); //$NON-NLS-1$
+					return McpToolResult.error(e.getMessage());
 				}
 				// unbuilt workspace plug-ins shadow installed bundles and keep the UI workbench from starting
 				JsonObject preflight = ui && asPlugin ? unbuiltWorkspacePlugins() : null;

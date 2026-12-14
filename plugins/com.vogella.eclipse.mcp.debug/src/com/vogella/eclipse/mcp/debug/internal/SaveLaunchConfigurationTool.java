@@ -20,6 +20,7 @@ import org.eclipse.debug.core.ILaunchManager;
 import org.eclipse.jdt.launching.IJavaLaunchConfigurationConstants;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.LaunchOptions;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -60,7 +61,8 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 				    "removeAttributes":  {"type":"array","items":{"type":"string"},"description":"Attribute keys to remove."},
 				    "storage":           {"type":"string","enum":["workspace","project"],"description":"'project' writes a .launch file into project. Without it the one configuration of this name is updated wherever it is stored, and a new one goes to the workspace."},
 				    "dryRun":            {"type":"boolean","default":true},
-				    "allowTypeChange":   {"type":"boolean","default":false,"description":"Replace a same-named configuration of another type."}
+				    "allowTypeChange":   {"type":"boolean","default":false,"description":"Replace a same-named configuration of another type."},
+				    "allowAdvancedOptions":{"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "required": ["name"],
 				  "additionalProperties": false
@@ -147,6 +149,15 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 					removed.add(key);
 				}
 			}
+			String vmArguments = copy.getAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, (String) null);
+			Map<String, String> environment = copy.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES,
+					Map.<String, String>of());
+			// what the configuration already holds is the user's; only what this call changes is checked
+			LaunchOptions.check(
+					java.util.Objects.equals(vmArguments, before.get(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS))
+							? null : vmArguments,
+					environment.equals(before.get(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES)) ? null : environment,
+					args.getBoolean(LaunchOptions.ALLOW, false));
 			JsonObject attributes = new JsonObject();
 			set.forEach((key, value) -> attributes.put(key, AttributeChanges.json(value)));
 			JsonObject previous = new JsonObject();
