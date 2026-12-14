@@ -42,7 +42,7 @@ final class Symbols {
 		if (!(arguments.get(ARGUMENT) instanceof String symbol) || symbol.isBlank()) {
 			return arguments;
 		}
-		for (String spelled : List.of("typeName", "memberName", "paramTypes")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		for (String spelled : List.of("typeName", "memberName", "paramTypes", "typeNames", "queries")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 			if (arguments.get(spelled) != null) {
 				throw new ToolInputException("Give either 'symbol' or '%s', not both.".formatted(spelled)); //$NON-NLS-1$
 			}
@@ -52,7 +52,17 @@ final class Symbols {
 			throw new ToolInputException("This tool takes a type, so '%s' names a member it cannot use.".formatted(symbol)); //$NON-NLS-1$
 		}
 		Object project = arguments.get("project"); //$NON-NLS-1$
-		String typeName = resolveType(parsed.type(), project instanceof String name ? name : null, monitor);
+		String projectName = project instanceof String name ? name : null;
+		String typeName = resolveType(parsed.type(), projectName, monitor);
+		if (typeName == null) {
+			// the index may predate an edit made outside the IDE
+			JavaModelSupport.refresh(projectName, monitor);
+			typeName = resolveType(parsed.type(), projectName, monitor);
+		}
+		if (typeName == null) {
+			throw new ToolInputException("No type named '%s'%s.".formatted(parsed.type(), //$NON-NLS-1$
+					projectName == null ? " in the workspace" : " visible from project '%s'".formatted(projectName))); //$NON-NLS-1$ //$NON-NLS-2$
+		}
 		Map<String, Object> expanded = new HashMap<>(arguments);
 		expanded.remove(ARGUMENT);
 		expanded.put("typeName", typeName); //$NON-NLS-1$
@@ -126,6 +136,8 @@ final class Symbols {
 	/**
 	 * The one type the name means: a match of name and container first, then of the simple name, then of the
 	 * simple name in any case, source before binary; several in the best tier are refused with the candidates.
+	 * A qualified name that matches no container is refused with the types of that simple name, since renaming or
+	 * deleting {@code com.old.Foo} must not land on {@code com.new.Foo}. Returns {@code null} when nothing matches.
 	 */
 	private static String resolveType(String name, String projectName, IProgressMonitor monitor)
 			throws ToolInputException, McpToolException {
@@ -152,6 +164,10 @@ final class Symbols {
 				sourceTiers.get(tier).add(fullName);
 			}
 		}
+		if (qualified && tiers.get(0).isEmpty() && !tiers.get(1).isEmpty()) {
+			throw new ToolInputException("No type named '%s'; types called '%s': %s.".formatted(name, simple, //$NON-NLS-1$
+					String.join(", ", tiers.get(1).stream().sorted().limit(MAX_CANDIDATES).toList()))); //$NON-NLS-1$
+		}
 		for (int tier = 0; tier < tiers.size(); tier++) {
 			Set<String> found = sourceTiers.get(tier).isEmpty() ? tiers.get(tier) : sourceTiers.get(tier);
 			if (found.size() == 1) {
@@ -164,8 +180,7 @@ final class Symbols {
 								String.join(", ", candidates))); //$NON-NLS-1$
 			}
 		}
-		throw new ToolInputException("No type named '%s'%s.".formatted(name, //$NON-NLS-1$
-				projectName == null ? " in the workspace" : " visible from project '%s'".formatted(projectName))); //$NON-NLS-1$ //$NON-NLS-2$
+		return null;
 	}
 
 	private static List<TypeNameMatch> search(String simple, String projectName, IProgressMonitor monitor)

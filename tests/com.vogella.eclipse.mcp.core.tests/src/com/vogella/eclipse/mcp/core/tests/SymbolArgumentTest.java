@@ -90,4 +90,32 @@ class SymbolArgumentTest {
 		assertEquals("two.UniqueName", TestFixture.callAndParse("eclipse_get_type_hierarchy",
 				Map.of("symbol", "UniqueName", "project", PROJECT)).get("type"));
 	}
+
+	@Test
+	void aQualifiedNameWithAnotherPackageIsRefused() throws Exception {
+		McpToolResult result = TestFixture.call("eclipse_get_source",
+				Map.of("symbol", "old.UniqueName", "project", PROJECT));
+
+		assertTrue(result.isError(), result.text());
+		assertTrue(result.text().contains("two.UniqueName"), result.text());
+	}
+
+	@Test
+	void aSignatureThatDoesNotExistIsNotRenamedOrDeleted() throws Exception {
+		McpToolResult rename = TestFixture.call("eclipse_rename",
+				Map.of("symbol", "one.Shared#greet(double)", "newName", "hello", "project", PROJECT));
+		McpToolResult delete = TestFixture.call("eclipse_delete",
+				Map.of("symbol", "one.Shared#greet(double)", "project", PROJECT));
+
+		assertTrue(rename.isError(), rename.text());
+		assertTrue(delete.isError(), delete.text());
+	}
+
+	@Test
+	void aSymbolBesideABatchIsRefused() throws Exception {
+		McpToolResult result = TestFixture.call("eclipse_delete",
+				Map.of("symbol", "UniqueName", "typeNames", List.of("two.Shared"), "project", PROJECT));
+
+		assertTrue(result.isError(), result.text());
+	}
 }
