@@ -71,9 +71,30 @@ final class EGit {
 		return FileKey.isGitRepository(gitDir, FS.DETECTED);
 	}
 
-	/** {@code .git} under the directory, or the directory itself when it already is one. */
+	/**
+	 * {@code .git} under the directory, or the directory itself when it already is one; for a linked worktree, whose
+	 * {@code .git} is a file, the git directory that file points to.
+	 */
 	static File gitDir(File directory) {
 		File candidate = new File(directory, ".git"); //$NON-NLS-1$
+		File linkFile = candidate.isFile() ? candidate : directory.isFile() ? directory : null;
+		if (linkFile != null && linkFile.getParentFile() != null) {
+			File linked = FileKey.resolve(linkFile.getParentFile(), FS.DETECTED);
+			if (linked != null) {
+				return linked;
+			}
+		}
 		return candidate.exists() ? candidate : directory;
+	}
+
+	/** The working tree the directory given for {@link #gitDir(File)} belongs to. */
+	static File workTree(File directory, File gitDir) {
+		if (new File(directory, ".git").exists()) { //$NON-NLS-1$
+			return directory;
+		}
+		if (directory.isFile()) {
+			return directory.getParentFile();
+		}
+		return ".git".equals(gitDir.getName()) ? gitDir.getParentFile() : gitDir; //$NON-NLS-1$
 	}
 }

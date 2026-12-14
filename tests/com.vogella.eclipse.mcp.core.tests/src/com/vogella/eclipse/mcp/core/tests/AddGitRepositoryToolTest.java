@@ -77,6 +77,26 @@ class AddGitRepositoryToolTest {
 	}
 
 	@Test
+	void aLinkedWorktreeResolvesToItsOwnGitDir() throws Exception {
+		Path worktree = directory.resolveSibling(directory.getFileName() + "-wt");
+		Process process = new ProcessBuilder("git", "worktree", "add", "-q", "-b", "feature", worktree.toString())
+				.directory(directory.toFile()).redirectErrorStream(true).start();
+		assumeTrue(process.waitFor() == 0, "git cannot add a worktree: " + new String(process.getInputStream().readAllBytes()));
+		try {
+			String linked = directory.resolve(".git/worktrees").resolve(worktree.getFileName()).toFile().getCanonicalPath();
+			Map<String, Object> fromWorkTree = TestFixture.callAndParse(NAME, Map.of("directory", worktree.toString()));
+			Map<String, Object> fromGitFile = TestFixture.callAndParse(NAME,
+					Map.of("directory", worktree.resolve(".git").toString()));
+
+			assertEquals(linked, new File(String.valueOf(fromWorkTree.get("gitDir"))).getCanonicalPath(),
+					"got " + fromWorkTree);
+			assertEquals(fromWorkTree.get("gitDir"), fromGitFile.get("gitDir"), "got " + fromGitFile);
+		} finally {
+			TestFixture.deleteRepository(worktree);
+		}
+	}
+
+	@Test
 	void aDirectoryThatIsNoRepositoryIsRefusedBeforeAnythingIsWritten() throws Exception {
 		Path empty = Files.createTempDirectory("mcp-git-add-none");
 		try {
