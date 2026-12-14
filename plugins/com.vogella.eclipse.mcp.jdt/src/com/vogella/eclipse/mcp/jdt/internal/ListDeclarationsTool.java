@@ -59,7 +59,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' (no known registry names it, not proof it is safe to delete), 'live-via-registry' (not provably dead) or 'undecidable'. Use for dead code candidates. Confirm them with eclipse_find_references."; //$NON-NLS-1$
+		return "Finds unused or dead code: lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' (no known registry names it, not proof it is safe to delete), 'live-via-registry' (not provably dead) or 'undecidable'. Use for dead code candidates. Confirm them with eclipse_find_references."; //$NON-NLS-1$
 	}
 
 	@Override
