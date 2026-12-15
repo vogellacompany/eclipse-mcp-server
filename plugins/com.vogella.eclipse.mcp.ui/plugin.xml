@@ -40,7 +40,7 @@
       <tool class="com.vogella.eclipse.mcp.ui.internal.ViewTools$Show" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ViewTools$Hide" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$ListPerspectives" toolSet="ui" effect="read"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Switch" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Switch" toolSet="ui" effect="destructive" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.PerspectiveTools$Reset" toolSet="ui" effect="destructive" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.MovePartTool" toolSet="ui" effect="write"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.VisibilityTool" toolSet="ui" effect="write" idempotent="true"/>

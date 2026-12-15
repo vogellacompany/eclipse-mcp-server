@@ -53,7 +53,6 @@ public final class GetCallHierarchyTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["typeName"],
 				  "properties": {
 				    "typeName":   {"type":"string","description":"Fully qualified declaring type."},
 				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},

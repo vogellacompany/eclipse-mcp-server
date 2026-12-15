@@ -106,10 +106,10 @@ public final class RunTestsTool implements IMcpTool {
 				    "display":        {"type":"string","description":"X display for a UI run, such as :99; GTK only."},
 				    "workspacePlugins": {"type":"string","enum":["required","all"],"default":"required","description":"required: the test bundle and its dependencies; all: every workspace plug-in."},
 				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
-				    "product":        {"type":"string","description":"Product id to launch the tests in, such as an RCP product; implies ui, and workspacePlugins defaults to all."},
+				    "product":        {"type":"string","description":"Product id to launch the tests in, such as an RCP product, instead of application; implies ui, and workspacePlugins defaults to all."},
 				    "application":    {"type":"string","description":"Application id to test in instead of the IDE workbench; implies ui."},
 				    "uiThread":       {"type":"boolean","default":true,"description":"false runs the tests off the UI thread, which SWTBot needs."},
-				    "configuration":  {"type":"string","description":"Name of a saved JUnit or JUnit Plug-in Test launch configuration to run; testClass and testMethod narrow it."},
+				    "configuration":  {"type":"string","description":"Name of a saved JUnit or JUnit Plug-in Test launch configuration to run; it runs as saved, so ui, pluginTest, runtimeWorkspace and workspacePlugins do not apply; project must match it; testClass and testMethod replace its target."},
 				    "debug":          {"type":"boolean","default":false,"description":"Launch in the debugger."},
 				    "vmArguments":    {"type":"string","description":"VM arguments for the test JVM."},
 				    "runtimeWorkspace": {"type":"string","description":"Workspace of the launched platform, CLEARED on every run."},
@@ -188,6 +188,13 @@ public final class RunTestsTool implements IMcpTool {
 			base = savedConfiguration(args.getString("configuration")); //$NON-NLS-1$
 			if (base != null && projectName == null) {
 				projectName = base.getAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, (String) null);
+			} else if (base != null) {
+				String savedProject = base.getAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME,
+						(String) null);
+				if (savedProject != null && !savedProject.equals(projectName)) {
+					return McpToolResult.error("Configuration '%s' belongs to project '%s', not '%s'." //$NON-NLS-1$
+							.formatted(base.getName(), savedProject, projectName));
+				}
 			}
 		} catch (McpToolException e) {
 			return McpToolResult.error(e.getMessage());
@@ -226,17 +233,6 @@ public final class RunTestsTool implements IMcpTool {
 				}
 			}
 			String vmArguments = args.getString("vmArguments"); //$NON-NLS-1$
-			if (args.getBoolean("dryRun", false)) { //$NON-NLS-1$
-				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000), //$NON-NLS-1$
-						launchedAs(project, args, base), vmArguments).toString());
-			}
-
-			TestRunRegistry.Run active = TestRunRegistry.getInstance().findRunning();
-			if (active != null) {
-				return McpToolResult.error(
-						"A test run is already in progress (%s). Two overlapping runs share JDT's AST parser and can fail with an IllegalStateException, so this one is refused; poll eclipse_get_test_results for the active run first." //$NON-NLS-1$
-								.formatted(active.id()));
-			}
 			String kind = base != null && base.hasAttribute(ATTR_TEST_KIND) ? base.getAttribute(ATTR_TEST_KIND, "") //$NON-NLS-1$
 					: testKind(type == null ? javaProject : type);
 			boolean asPlugin = asPlugin(project, args, base);
@@ -245,7 +241,22 @@ public final class RunTestsTool implements IMcpTool {
 			if (!asPlugin && (product != null || application != null || arguments.containsKey("uiThread"))) { //$NON-NLS-1$
 				return McpToolResult.error("product, application and uiThread need a JUnit Plug-in Test launch."); //$NON-NLS-1$
 			}
-			boolean ui = args.getBoolean("ui", false) || product != null || application != null //$NON-NLS-1$
+			if (product != null && application != null) {
+				return McpToolResult.error(
+						"Give either product, for an RCP product, or application, for a bare application, not both."); //$NON-NLS-1$
+			}
+			if (args.getBoolean("dryRun", false)) { //$NON-NLS-1$
+				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000), //$NON-NLS-1$
+						launchedAs(project, args, base), vmArguments, kind).toString());
+			}
+
+			TestRunRegistry.Run active = TestRunRegistry.getInstance().findRunning();
+			if (active != null) {
+				return McpToolResult.error(
+						"A test run is already in progress (%s). Two overlapping runs share JDT's AST parser and can fail with an IllegalStateException, so this one is refused; poll eclipse_get_test_results for the active run first." //$NON-NLS-1$
+								.formatted(active.id()));
+			}
+			boolean ui = (base == null && args.getBoolean("ui", false)) || product != null || application != null //$NON-NLS-1$
 					|| (base != null && asPlugin && !CORE_TEST_APPLICATION
 							.equals(base.getAttribute(IPDELauncherConstants.APPLICATION, (String) null)));
 			String launchedAs = launchedAs(project, args, base);
@@ -361,8 +372,8 @@ public final class RunTestsTool implements IMcpTool {
 									configuration.getAttribute(IPDELauncherConstants.APPLICATION, (String) null))
 							.put(IPDELauncherConstants.APP_TO_TEST,
 									configuration.getAttribute(IPDELauncherConstants.APP_TO_TEST, (String) null))
-							.put("workspacePlugins", allWorkspacePlugins ? "all" : "required") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							.put("workspaceBundle", testBundle) //$NON-NLS-1$
+							.put("workspacePlugins", base != null ? null : allWorkspacePlugins ? "all" : "required") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+							.put("workspaceBundle", base != null ? null : testBundle) //$NON-NLS-1$
 							.put(IPDELauncherConstants.USE_DEFAULT,
 									configuration.getAttribute(IPDELauncherConstants.USE_DEFAULT, true))
 							.put("configurationArea", //$NON-NLS-1$
@@ -481,9 +492,6 @@ public final class RunTestsTool implements IMcpTool {
 		return e.getClass().getName() + (frames.length == 0 ? "" : " at " + frames[0]); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
-	/**
-	 * Configures a plug-in test launch with its own workspace and a headless application unless {@code ui} is set.
-	 */
 	/** The tests run inside a product or an application other than the IDE, on or off the UI thread. */
 	public static void testIn(ILaunchConfigurationWorkingCopy configuration, String product, String application,
 			boolean uiThread) {
@@ -535,6 +543,9 @@ public final class RunTestsTool implements IMcpTool {
 		return "true".equals(pluginTest) || ("auto".equals(pluginTest) && project.hasNature(PLUGIN_NATURE)); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
+	/**
+	 * Configures a plug-in test launch with its own workspace and a headless application unless {@code ui} is set.
+	 */
 	private static void configurePlatform(ILaunchConfigurationWorkingCopy configuration, String runtimeWorkspace,
 			boolean ui, boolean allWorkspacePlugins, String testBundle) {
 		// APPLICATION set means a headless app, unset means the UI one; APP_TO_TEST is the UI product only
@@ -706,8 +717,16 @@ public final class RunTestsTool implements IMcpTool {
 							"DISPLAY only redirects an X11 toolkit, and this IDE runs on the %s window system, where SWT does not draw through X11. The run will open on the usual screen." //$NON-NLS-1$
 									.formatted(windowSystem));
 		}
-		configuration.setAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES,
-				Map.of("DISPLAY", display, "GDK_BACKEND", "x11")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		Map<String, String> environment = new HashMap<>();
+		try {
+			environment.putAll(configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES,
+					Map.<String, String>of()));
+		} catch (CoreException e) {
+			// an unreadable saved environment is replaced rather than failing the run
+		}
+		environment.put("DISPLAY", display); //$NON-NLS-1$
+		environment.put("GDK_BACKEND", "x11"); //$NON-NLS-1$ //$NON-NLS-2$
+		configuration.setAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, environment);
 		configuration.setAttribute(ILaunchManager.ATTR_APPEND_ENVIRONMENT_VARIABLES, true);
 		return result.put("applied", Boolean.TRUE) //$NON-NLS-1$
 				.put("variables", "DISPLAY=%s, GDK_BACKEND=x11".formatted(display)) //$NON-NLS-1$ //$NON-NLS-2$
@@ -727,10 +746,10 @@ public final class RunTestsTool implements IMcpTool {
 	}
 
 	private static JsonObject dryRun(IJavaProject javaProject, IType type, IProgressMonitor monitor, int maxResults,
-			String launchedAs, String vmArguments) throws CoreException {
+			String launchedAs, String vmArguments, String kind) throws CoreException {
 		List<String> names = new ArrayList<>();
 		JsonObject result = new JsonObject().put("dryRun", Boolean.TRUE) //$NON-NLS-1$
-				.put("testKind", testKind(type == null ? javaProject : type)) //$NON-NLS-1$
+				.put("testKind", kind) //$NON-NLS-1$
 				.put("launchedAs", launchedAs); //$NON-NLS-1$
 		if (vmArguments != null && !vmArguments.isBlank()) {
 			result.put("vmArguments", vmArguments); //$NON-NLS-1$

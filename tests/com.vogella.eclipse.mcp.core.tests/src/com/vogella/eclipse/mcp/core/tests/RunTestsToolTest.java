@@ -177,6 +177,7 @@ class RunTestsToolTest {
 		copy.setAttribute("org.eclipse.jdt.launching.PROJECT_ATTR", PROJECT);
 		copy.setAttribute("org.eclipse.jdt.launching.MAIN_TYPE", "sample.SampleTest");
 		copy.setAttribute("org.eclipse.jdt.junit.TEST_KIND", "org.eclipse.jdt.junit.loader.junit5");
+		copy.setAttribute("org.eclipse.jdt.junit.TESTNAME", "other");
 		ILaunchConfiguration saved = copy.doSave();
 		try {
 			Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("configuration", saved.getName(),
@@ -185,7 +186,32 @@ class RunTestsToolTest {
 			assertEquals("done", result.get("state"), "the run did not finish: " + result);
 			assertEquals("configuration", result.get("launchedAs"), result.toString());
 			assertEquals(Integer.valueOf(1), result.get("total"), "only the named method should run: " + result);
-			assertNull(saved.getAttribute("org.eclipse.jdt.junit.TESTNAME", (String) null), "the saved one changed");
+			assertEquals("other", saved.getAttribute("org.eclipse.jdt.junit.TESTNAME", (String) null),
+					"the saved one changed");
+		} finally {
+			saved.delete();
+		}
+	}
+
+	@Test
+	void runsASavedConfigurationAsSavedAndRefusesAnotherProject() throws Exception {
+		withTests();
+		ILaunchConfigurationWorkingCopy copy = DebugPlugin.getDefault().getLaunchManager()
+				.getLaunchConfigurationType("org.eclipse.jdt.junit.launchconfig").newInstance(null, "mcp-saved-" + System.nanoTime());
+		copy.setAttribute("org.eclipse.jdt.launching.PROJECT_ATTR", PROJECT);
+		copy.setAttribute("org.eclipse.jdt.launching.MAIN_TYPE", "sample.SampleTest");
+		copy.setAttribute("org.eclipse.jdt.junit.TEST_KIND", "org.eclipse.jdt.junit.loader.junit5");
+		ILaunchConfiguration saved = copy.doSave();
+		try {
+			assertTrue(TestFixture.call(TOOL, Map.of("configuration", saved.getName(), "project", "another-project"))
+					.isError(), "a project the configuration does not belong to");
+
+			Map<String, Object> result = TestFixture.callAndParse(TOOL,
+					Map.of("configuration", saved.getName(), "timeoutSeconds", Integer.valueOf(120)));
+
+			assertEquals("done", result.get("state"), "the run did not finish: " + result);
+			assertEquals("configuration", result.get("launchedAs"), result.toString());
+			assertTrue(((Number) result.get("total")).intValue() >= 1, result.toString());
 		} finally {
 			saved.delete();
 		}
@@ -198,6 +224,8 @@ class RunTestsToolTest {
 		assertTrue(TestFixture.call(TOOL, Map.of("configuration", "no such configuration")).isError());
 		assertTrue(TestFixture.call(TOOL, Map.of("project", PROJECT, "product", "some.product", "pluginTest", "false"))
 				.isError(), "a product needs a plug-in test");
+		assertTrue(TestFixture.call(TOOL, Map.of("project", PROJECT, "product", "some.product", "application",
+				"some.application", "pluginTest", "true")).isError(), "product and application exclude each other");
 	}
 
 	@Test

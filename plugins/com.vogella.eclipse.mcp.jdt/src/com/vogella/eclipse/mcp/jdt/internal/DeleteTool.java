@@ -125,7 +125,13 @@ public final class DeleteTool implements IMcpTool {
 				return McpToolResult.error(
 						"'%s' is a binary type, so there is no source file here to delete.".formatted(typeName)); //$NON-NLS-1$
 			}
-			return deleteMember(type, memberName, dryRun, force, progress);
+			List<String> paramTypes;
+			try {
+				paramTypes = JavaModelSupport.paramTypes(arguments);
+			} catch (ToolInputException e) {
+				return McpToolResult.error(e.getMessage());
+			}
+			return deleteMember(type, memberName, paramTypes, dryRun, force, progress);
 		}
 		return McpToolResult.of(
 				deleteOne(typeName, projects, RegistryIndex.build(progress), dryRun, force, progress).toString());
@@ -276,11 +282,15 @@ public final class DeleteTool implements IMcpTool {
 	/**
 	 * Deletes one member through the Java model, so its javadoc goes with it.
 	 */
-	private McpToolResult deleteMember(IType type, String memberName, boolean dryRun, boolean force,
+	private McpToolResult deleteMember(IType type, String memberName, List<String> paramTypes, boolean dryRun, boolean force,
 			IProgressMonitor progress) throws McpToolException {
 		List<IMember> members;
 		try {
 			members = JavaModelSupport.findMembers(type, memberName);
+			if (paramTypes != null) {
+				members = JavaModelSupport.withParameters(members, paramTypes,
+						type.getFullyQualifiedName() + "#" + memberName); //$NON-NLS-1$
+			}
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}

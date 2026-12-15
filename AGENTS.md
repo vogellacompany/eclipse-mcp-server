@@ -166,8 +166,8 @@ Its view and perspective are 3.x contributions whose registry is read at startup
 While the AI perspective is active, `WindowChrome` hides the top trim and moves the `PerspectiveSwitcher` into the bottom trim, and records both in the window's persisted state, so leaving the perspective restores them even after a restart in between; without the move the switcher would disappear with the toolbar.
 
 **GitHub Copilot registration is its own feature.**
-`com.vogella.eclipse.mcp.copilot` implements Copilot's `IMcpRegistrationProvider` and has its own feature, so the server installs without Copilot; the target names Copilot only to compile against.
-It registers the endpoint with `toolsets=java,workspace,git,debug&compact=1`, because Copilot refuses more than 128 tools, and with the current token, which Copilot reads again on each of its registration events.
+`com.vogella.eclipse.mcp.copilot` implements Copilot's `IMcpRegistrationProvider` and has its own feature, so the server installs without Copilot; the target names Copilot only to compile against, and the feature sits in the compatibility category because its mandatory import of Copilot's package cannot resolve where Copilot is missing, which would fail "select all" on the main category.
+It registers the endpoint with `toolsets=java,workspace,git,debug&compact=1`, because Copilot refuses more than 128 tools, narrowed to the configured tool sets and never less compact than configured, and with the current token, which Copilot reads again on each of its registration events.
 Copilot passes neither the server instructions nor skills to its model, so whatever a Copilot user's model must know belongs in a tool description or schema.
 
 ## Tests and CI
@@ -241,7 +241,7 @@ Do not undo these without understanding why they are there.
 - Organize imports, rename and clean-up need the `org.eclipse.jdt.ui` preference node seeded, or JDT throws deep inside; `ensureCodeStylePreferences` fills defaults only.
 - `RenameTool` calls `initializeValidationData` and runs through `IWorkspace.run`, and refuses binary elements, which JDT's processor dereferences as null.
 - `JavaModelSupport.findType` prefers source over a binary type from build output.
-- `symbol` is resolved for every Java tool by `Symbols.expand` into `typeName`, `memberName` and `paramTypes` before the tool reads them; an ambiguous name answers its candidates rather than picking one, since a refactoring on a guessed type is worse than a refusal.
+- `symbol` is resolved, in the source, references, call hierarchy, type hierarchy, implementations, rename and delete tools, by `Symbols.expand` into `typeName`, `memberName` and `paramTypes` before the tool reads them; an ambiguous name answers its candidates rather than picking one, since a refactoring on a guessed type is worse than a refusal.
 - `SourceText` is the one offset-to-line index of the jdt bundle; do not add another, or line numbers drift between tools.
 - `SearchMatch.getResource()` names the owning project for a jar match; use `JavaModelSupport.describeLocation` and never `match.getResource().getFullPath()`.
 - `eclipse_run_tests` takes the test kind from the x-friends `TestKindRegistry.getContainerTestKindId`, because `JUnitLaunchConfigurationDelegate.preLaunchCheck` rechecks it and refuses a JUnit 6 project launched as junit5; a copy of that decision would drift from the delegate.

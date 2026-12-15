@@ -24,8 +24,8 @@ public record McpToolAnnotations(boolean readOnly, boolean destructive, boolean 
 		if (effect == null || effect.isBlank()) {
 			return Optional.empty();
 		}
-		boolean openWorld = Boolean.parseBoolean(element.getAttribute(ATTRIBUTE_OPEN_WORLD));
-		boolean idempotent = Boolean.parseBoolean(element.getAttribute(ATTRIBUTE_IDEMPOTENT));
+		boolean openWorld = flag(element, ATTRIBUTE_OPEN_WORLD);
+		boolean idempotent = flag(element, ATTRIBUTE_IDEMPOTENT);
 		return switch (effect.strip().toLowerCase(Locale.ROOT)) {
 			case "read" -> Optional.of(new McpToolAnnotations(true, false, true, openWorld)); //$NON-NLS-1$
 			case "write" -> Optional.of(new McpToolAnnotations(false, false, idempotent, openWorld)); //$NON-NLS-1$
@@ -36,5 +36,14 @@ public record McpToolAnnotations(boolean readOnly, boolean destructive, boolean 
 				yield Optional.empty();
 			}
 		};
+	}
+
+	private static boolean flag(IConfigurationElement element, String attribute) {
+		String value = element.getAttribute(attribute);
+		if (value != null && !"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) { //$NON-NLS-1$ //$NON-NLS-2$
+			ILog.get().warn("Tool contributed by %s has a malformed %s: %s" //$NON-NLS-1$
+					.formatted(element.getContributor().getName(), attribute, value));
+		}
+		return Boolean.parseBoolean(value);
 	}
 }

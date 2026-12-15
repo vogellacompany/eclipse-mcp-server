@@ -14,7 +14,7 @@
       <tool class="com.vogella.eclipse.mcp.jdt.internal.GetCallHierarchyTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.FindImplementationsTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.RenameTool" toolSet="java" effect="destructive"/>
-      <tool class="com.vogella.eclipse.mcp.jdt.internal.RunTestsTool" toolSet="java" effect="write"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.RunTestsTool" toolSet="java" effect="destructive"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.SetJavaVersionTool" toolSet="java" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTestResultsTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.ListDeclarationsTool" toolSet="java" effect="read"/>

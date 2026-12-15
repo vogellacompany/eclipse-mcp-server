@@ -49,7 +49,6 @@ public final class FindImplementationsTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["typeName"],
 				  "properties": {
 				    "typeName":        {"type":"string","description":"Fully qualified interface or class."},
 				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},

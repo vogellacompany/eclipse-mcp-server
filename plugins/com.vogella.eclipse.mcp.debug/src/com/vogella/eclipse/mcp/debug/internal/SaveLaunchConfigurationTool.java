@@ -38,7 +38,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "CREATES OR UPDATES A SAVED LAUNCH CONFIGURATION; DRY RUN unless dryRun is false. Only passed attributes change; environment is merged. A new one defaults to Java Application."; //$NON-NLS-1$
+		return "CREATES OR UPDATES A SAVED LAUNCH CONFIGURATION; DRY RUN unless dryRun is false. Only passed attributes change; environment is merged. A new one defaults to Java Application. Without storage, the one configuration of this name is updated wherever it is stored."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -49,7 +49,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 				  "properties": {
 				    "name":              {"type":"string"},
 				    "type":              {"type":"string","description":"Launch configuration type id; defaults to the existing one, else Java Application."},
-				    "project":           {"type":"string","description":"Project the program runs in."},
+				    "project":           {"type":"string","description":"Project the program runs in; with storage 'project' also the one holding the .launch file."},
 				    "mainType":          {"type":"string","description":"Fully qualified main class."},
 				    "vmArguments":       {"type":"string"},
 				    "programArguments":  {"type":"string"},
@@ -76,6 +76,9 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 		}
 		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
 		String storage = args.getString("storage"); //$NON-NLS-1$
+		if (storage != null && !"workspace".equals(storage) && !"project".equals(storage)) { //$NON-NLS-1$ //$NON-NLS-2$
+			throw new McpToolException("storage must be 'workspace' or 'project'."); //$NON-NLS-1$
+		}
 		boolean inProject = "project".equals(storage); //$NON-NLS-1$
 		String projectName = args.getString("project"); //$NON-NLS-1$
 		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();

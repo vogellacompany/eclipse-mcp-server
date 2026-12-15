@@ -42,7 +42,6 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["typeName"],
 				  "properties": {
 				    "typeName":   {"type":"string","description":"Fully qualified type name."},
 				    "symbol":         {"type":"string","description":"Instead of typeName: Foo or com.x.Foo; an ambiguous name answers candidates."},

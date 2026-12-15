@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -485,6 +486,19 @@ final class JavaModelSupport {
 		// Signature.toString drops a $ that starts a name, so it is hidden from it
 		String readable = Signature.toString(typeSignature.replace('$', DOLLAR_STAND_IN));
 		return simpleTypeName(readable.replace(DOLLAR_STAND_IN, '$'));
+	}
+
+	/** The methods among {@code members} that take {@code paramTypes}; refused when none does. */
+	static List<IMember> withParameters(List<IMember> members, List<String> paramTypes, String name)
+			throws ToolInputException {
+		List<IMember> selected = members.stream()
+				.filter(member -> member instanceof IMethod method && takesParameters(method, paramTypes)).toList();
+		if (selected.isEmpty()) {
+			throw new ToolInputException("No overload of '%s' takes (%s). Overloads: %s".formatted(name, //$NON-NLS-1$
+					String.join(", ", paramTypes), members.stream().map(JavaModelSupport::signatureOf) //$NON-NLS-1$
+							.collect(Collectors.joining(", ")))); //$NON-NLS-1$
+		}
+		return selected;
 	}
 
 	/**

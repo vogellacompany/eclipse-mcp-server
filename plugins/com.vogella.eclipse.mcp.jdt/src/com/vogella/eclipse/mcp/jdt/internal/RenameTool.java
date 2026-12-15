@@ -58,7 +58,7 @@ public final class RenameTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["typeName","newName"],
+				  "required": ["newName"],
 				  "properties": {
 				    "typeName":    {"type":"string","description":"Fully qualified type (declaring type with memberName), or the package name."},
 				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
@@ -103,7 +103,8 @@ public final class RenameTool implements IMcpTool {
 				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
 			}
 			JavaModelSupport.refresh(projectName, monitor);
-			element = resolve(typeName, memberName, args.getString("kind", "auto"), projects); //$NON-NLS-1$ //$NON-NLS-2$
+			element = resolve(typeName, memberName, JavaModelSupport.paramTypes(arguments),
+					args.getString("kind", "auto"), projects); //$NON-NLS-1$ //$NON-NLS-2$
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}
@@ -193,7 +194,8 @@ public final class RenameTool implements IMcpTool {
 		}
 	}
 
-	private static IJavaElement resolve(String typeName, String memberName, String kind, List<IJavaProject> projects)
+	private static IJavaElement resolve(String typeName, String memberName, List<String> paramTypes, String kind,
+			List<IJavaProject> projects)
 			throws ToolInputException, McpToolException {
 		if (!KINDS.contains(kind)) {
 			throw new ToolInputException("Unknown kind '%s', expected one of %s.".formatted(kind, String.join(", ", KINDS))); //$NON-NLS-1$ //$NON-NLS-2$
@@ -221,6 +223,9 @@ public final class RenameTool implements IMcpTool {
 			return "compilationUnit".equals(kind) ? type.getCompilationUnit() : type; //$NON-NLS-1$
 		}
 		List<IMember> members = JavaModelSupport.findMembers(type, memberName);
+		if (paramTypes != null) {
+			members = JavaModelSupport.withParameters(members, paramTypes, typeName + "#" + memberName); //$NON-NLS-1$
+		}
 		if (members.size() > 1) {
 			throw new ToolInputException(
 					"'%s#%s' is ambiguous, it resolves to %d members. A rename has to name exactly one, so overloaded methods cannot be renamed through this tool."
