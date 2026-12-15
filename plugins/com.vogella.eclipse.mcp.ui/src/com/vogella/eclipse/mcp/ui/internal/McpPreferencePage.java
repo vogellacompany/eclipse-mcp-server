@@ -18,6 +18,7 @@ import org.eclipse.jface.preference.BooleanFieldEditor;
 import org.eclipse.jface.preference.FieldEditorPreferencePage;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.IntegerFieldEditor;
+import org.eclipse.jface.preference.StringFieldEditor;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.dnd.Clipboard;
 import org.eclipse.swt.dnd.TextTransfer;
@@ -79,7 +80,7 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 	public void init(IWorkbench workbench) {
 		setPreferenceStore(serverPreferenceStore());
 		setDescription(
-				"Exposes information about this IDE to MCP clients over HTTP on the loopback interface. Most tools only read; a few format a file, run a build, open and close projects or change plug-in and IDE settings.");
+				"Exposes information about this IDE to MCP clients over HTTP, on the loopback interface unless another listen address is set. Most tools only read; a few format a file, run a build, open and close projects or change plug-in and IDE settings.");
 	}
 
 	/** The store for the server bundle's preference node, with the defaults applied. */
@@ -90,6 +91,7 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		IEclipsePreferences defaults = DefaultScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
 		defaults.putBoolean(McpPreferences.KEY_ENABLED, McpPreferences.DEFAULT_ENABLED);
 		defaults.putInt(McpPreferences.KEY_PORT, McpPreferences.DEFAULT_PORT);
+		defaults.put(McpPreferences.KEY_BIND_ADDRESS, McpPreferences.DEFAULT_BIND_ADDRESS);
 		defaults.putInt(McpPreferences.KEY_CALL_TIMEOUT_SECONDS, McpPreferences.DEFAULT_CALL_TIMEOUT_SECONDS);
 		defaults.putInt(McpPreferences.KEY_UI_WAIT_SECONDS, McpPreferences.DEFAULT_UI_WAIT_SECONDS);
 		serverPreferences = new ScopedPreferenceStore(InstanceScope.INSTANCE, McpPreferences.QUALIFIER);
@@ -108,6 +110,17 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		}
 		addField(portField);
 		portField.setEnabled(!ephemeral, getFieldEditorParent());
+		boolean addressOverridden = !System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank();
+		StringFieldEditor address = new StringFieldEditor(McpPreferences.KEY_BIND_ADDRESS,
+				addressOverridden ? "&Listen address (%s from -D%s):".formatted(McpPreferences.getBindAddress(),
+						McpPreferences.BIND_ADDRESS_PROPERTY)
+						: "&Listen address:",
+				getFieldEditorParent());
+		address.setEmptyStringAllowed(false);
+		address.getLabelControl(getFieldEditorParent()).setToolTipText(
+				"127.0.0.1 keeps the server on this machine. Another address, such as a container bridge, lets everything that reaches it call the tools with the token.");
+		addField(address);
+		address.setEnabled(!addressOverridden, getFieldEditorParent());
 		IntegerFieldEditor timeout = new IntegerFieldEditor(McpPreferences.KEY_CALL_TIMEOUT_SECONDS,
 				"&Tool call timeout (seconds):", getFieldEditorParent());
 		timeout.setValidRange(McpPreferences.MIN_CALL_TIMEOUT_SECONDS, McpPreferences.MAX_CALL_TIMEOUT_SECONDS);

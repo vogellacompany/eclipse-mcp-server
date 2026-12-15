@@ -11,7 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -49,6 +51,7 @@ import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.launching.JavaRuntime;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.FrameworkUtil;
@@ -335,6 +338,50 @@ class McpServerServiceTest {
 					assertFalse(client.listTools().tools().isEmpty(), "The existing MCP session must remain usable");
 				}
 			}
+		}
+	}
+
+	@Test
+	void listensOnTheConfiguredAddressUntilThePreferenceIsRemoved() throws Exception {
+		McpServerService service = McpServerService.getInstance();
+		try (ServerTestState ignored = new ServerTestState()) {
+			// every 127/8 address is loopback on Linux, so this exercises the wiring without opening the server to the network
+			try (ServerSocket probe = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.2"))) {
+				// bindable
+			} catch (IOException e) {
+				Assumptions.abort("127.0.0.2 cannot be bound here: " + e.getMessage());
+			}
+			Preferences preferences = InstanceScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
+			preferences.put(McpPreferences.KEY_BIND_ADDRESS, "127.0.0.2");
+			preferences.putBoolean(McpPreferences.KEY_ENABLED, true);
+			McpServerLifecycle.reconcile().join();
+
+			assertEquals("127.0.0.2", service.getBindAddress());
+			assertEquals("http://127.0.0.2:%d/mcp".formatted(testPort), endpoint().url());
+			assertEquals(200, post("Bearer " + endpoint().token()), "the Host header naming the address is accepted");
+			try (Socket loopback = new Socket()) {
+				assertThrows(IOException.class, () -> loopback.connect(new InetSocketAddress("127.0.0.1", testPort), 2000));
+			}
+
+			preferences.remove(McpPreferences.KEY_BIND_ADDRESS);
+			McpServerLifecycle.reconcile().join();
+
+			assertEquals("127.0.0.1", service.getBindAddress());
+			assertEquals("http://127.0.0.1:%d/mcp".formatted(testPort), endpoint().url());
+			assertEquals(200, post("Bearer " + endpoint().token()));
+		}
+	}
+
+	@Test
+	void blamesTheListenAddressRatherThanThePort() throws Exception {
+		McpServerService service = McpServerService.getInstance();
+		try (ServerTestState ignored = new ServerTestState()) {
+			InstanceScope.INSTANCE.getNode(McpPreferences.QUALIFIER).put(McpPreferences.KEY_BIND_ADDRESS, "192.0.2.1");
+
+			assertThrows(McpServerException.class, service::start);
+			assertFalse(service.isRunning());
+			assertFalse(service.isLastErrorPortFailure(), service.getLastError());
+			assertTrue(service.getLastError().contains("listen address 192.0.2.1"), service.getLastError());
 		}
 	}
 
@@ -1133,6 +1180,8 @@ class McpServerServiceTest {
 
 		private final String enabledPreference;
 
+		private final String bindAddressPreference;
+
 		private final boolean wasRunning;
 
 		private final boolean hadPortFile;
@@ -1144,6 +1193,7 @@ class McpServerServiceTest {
 			ephemeralProperty = System.getProperty(McpServerService.EPHEMERAL_PORT_PROPERTY);
 			portPreference = preferences.get(McpPreferences.KEY_PORT, null);
 			enabledPreference = preferences.get(McpPreferences.KEY_ENABLED, null);
+			bindAddressPreference = preferences.get(McpPreferences.KEY_BIND_ADDRESS, null);
 			wasRunning = service.isRunning();
 			hadPortFile = Files.exists(portFile());
 			portFileContents = hadPortFile ? Files.readString(portFile()) : null;
@@ -1157,6 +1207,7 @@ class McpServerServiceTest {
 				restoreProperty(McpServerService.EPHEMERAL_PORT_PROPERTY, ephemeralProperty);
 				restorePreference(McpPreferences.KEY_PORT, portPreference);
 				restorePreference(McpPreferences.KEY_ENABLED, enabledPreference);
+				restorePreference(McpPreferences.KEY_BIND_ADDRESS, bindAddressPreference);
 				if (hadPortFile) {
 					Files.writeString(portFile(), portFileContents);
 				} else {

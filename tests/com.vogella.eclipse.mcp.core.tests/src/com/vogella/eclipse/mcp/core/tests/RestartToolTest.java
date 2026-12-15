@@ -188,6 +188,25 @@ class RestartToolTest {
 	}
 
 	@Test
+	void theListenAddressGoesAlongToTheNewWorkspace(@TempDir Path workspace) throws Exception {
+		var node = org.eclipse.core.runtime.preferences.InstanceScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
+		String previous = node.get(McpPreferences.KEY_BIND_ADDRESS, null);
+		node.put(McpPreferences.KEY_BIND_ADDRESS, "172.17.0.1");
+		try {
+			RestartTool.carryTheServerOver(workspace);
+
+			String written = Files.readString(RestartTool.settingsFile(workspace));
+			assertTrue(written.contains(McpPreferences.KEY_BIND_ADDRESS + "=172.17.0.1\n"), written);
+		} finally {
+			if (previous == null) {
+				node.remove(McpPreferences.KEY_BIND_ADDRESS);
+			} else {
+				node.put(McpPreferences.KEY_BIND_ADDRESS, previous);
+			}
+		}
+	}
+
+	@Test
 	void settingsAWorkspaceAlreadyHasAreLeftAlone(@TempDir Path workspace) throws Exception {
 		Path settings = RestartTool.settingsFile(workspace);
 		Files.createDirectories(settings.getParent());

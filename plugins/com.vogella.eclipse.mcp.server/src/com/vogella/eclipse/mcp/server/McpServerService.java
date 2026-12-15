@@ -36,6 +36,7 @@ import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.TracePages;
 import com.vogella.eclipse.mcp.server.internal.ActiveSessions;
 import com.vogella.eclipse.mcp.server.internal.BearerTokenFilter;
+import com.vogella.eclipse.mcp.server.internal.BindAddress;
 import com.vogella.eclipse.mcp.server.internal.BoundedCallExecutor;
 import com.vogella.eclipse.mcp.server.internal.JsonRpcErrorFilter;
 import com.vogella.eclipse.mcp.server.internal.BundleJsonSchemaValidator;
@@ -76,7 +77,7 @@ import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
 import jakarta.servlet.DispatcherType;
 
 /**
- * The embedded MCP server: an HTTP endpoint on the loopback interface that exposes every
+ * The embedded MCP server: an HTTP endpoint, on the loopback interface unless configured otherwise, that exposes every
  * tool of the {@link McpToolRegistry} over Streamable HTTP, to stateless clients of protocol
  * revision 2026-07-28 and to session-based clients of the earlier revisions alike.
  */
@@ -93,8 +94,6 @@ public final class McpServerService {
 	private static final String ENDPOINT_PATH = "/mcp"; //$NON-NLS-1$
 
 	private static final String TRACE_PATH = "/trace"; //$NON-NLS-1$
-
-	private static final String LOOPBACK = "127.0.0.1"; //$NON-NLS-1$
 
 	/** The stateless protocol revisions served next to the session-based ones the SDK's legacy server negotiates. */
 	private static final List<String> STATELESS_VERSIONS = List.of(io.modelcontextprotocol.modern.McpSchema.LATEST_PROTOCOL_VERSION);
@@ -146,6 +145,8 @@ public final class McpServerService {
 
 	private boolean portEphemeral;
 
+	private BindAddress bindAddress = new BindAddress(McpPreferences.DEFAULT_BIND_ADDRESS);
+
 	private Set<String> toolSets = Set.of();
 
 	private Set<String> excludedTools = Set.of();
@@ -167,6 +168,11 @@ public final class McpServerService {
 	/** The port the server is listening on, or {@code -1} while it is stopped. */
 	public synchronized int getPort() {
 		return runningPort;
+	}
+
+	/** The address the server listens on, or was last asked to. */
+	public synchronized String getBindAddress() {
+		return bindAddress.address();
 	}
 
 	/** Whether this IDE was started to take its port from the operating system, so the preference is not used. */
@@ -275,15 +281,16 @@ public final class McpServerService {
 	}
 
 	/**
-	 * The first port after {@code taken} that can be bound on the loopback interface, or
+	 * The first port after {@code taken} that can be bound on the configured address, or
 	 * {@code -1} when none of the next {@value #PORT_SEARCH_RANGE} is free. Only a
 	 * suggestion for the user; the server never moves to it on its own.
 	 */
 	public static int findFreePort(int taken) {
+		String address = McpPreferences.getBindAddress();
 		for (int port = taken + 1; port <= Math.min(taken + PORT_SEARCH_RANGE, 65535); port++) {
 			try (ServerSocket probe = new ServerSocket()) {
 				probe.setReuseAddress(false);
-				probe.bind(new InetSocketAddress(LOOPBACK, port));
+				probe.bind(new InetSocketAddress(address, port));
 				return port;
 			} catch (IOException e) {
 				// taken as well, try the next one
@@ -293,13 +300,13 @@ public final class McpServerService {
 	}
 
 	/** Waits until the port can be bound, and answers whether it could within {@value #PORT_WAIT_MILLIS} ms. */
-	private static boolean awaitPort(int port) {
+	private static boolean awaitPort(String address, int port) {
 		long deadline = System.nanoTime() + PORT_WAIT_MILLIS * 1_000_000;
 		while (true) {
 			// the same reuse setting as the connector, so a socket in TIME_WAIT does not count as taken
 			try (ServerSocket probe = new ServerSocket()) {
 				probe.setReuseAddress(true);
-				probe.bind(new InetSocketAddress(LOOPBACK, port));
+				probe.bind(new InetSocketAddress(address, port));
 				return true;
 			} catch (IOException e) {
 				if (System.nanoTime() > deadline) {
@@ -349,6 +356,18 @@ public final class McpServerService {
 		quietLibraries();
 		boolean ephemeralPort = isEphemeralPortRequested();
 		int port = ephemeralPort ? 0 : McpPreferences.getPort();
+		bindAddress = new BindAddress(McpPreferences.getBindAddress());
+		String host = bindAddress.address();
+		if (!bindAddress.isLocal()) {
+			// a port conflict would be blamed otherwise, and the page would suggest another port
+			lastErrorIsPort = false;
+			lastError = "The listen address %s is not an address of this machine. Change it %s." //$NON-NLS-1$
+					.formatted(host, System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank() //$NON-NLS-1$
+							? "on the MCP preference page" //$NON-NLS-1$
+							: "in -D" + McpPreferences.BIND_ADDRESS_PROPERTY); //$NON-NLS-1$
+			EndpointFile.markFailed(lastError);
+			throw new McpServerException(lastError);
+		}
 		String token = TokenStore.get();
 		McpJsonMapper jsonMapper = new JacksonMcpJsonMapperSupplier().get();
 		// bounded, since a call that outlives its timeout keeps its thread; past the bound a call is refused as busy
@@ -357,9 +376,9 @@ public final class McpServerService {
 		this.jsonMapper = jsonMapper;
 		readyGate = new ReadyGate(READY_WAIT_MILLIS);
 
-		if (!ephemeralPort && !awaitPort(port)) {
+		if (!ephemeralPort && !awaitPort(host, port)) {
 			ILog.get().warn("Port %d on %s is still taken after %d seconds, trying to listen on it anyway" //$NON-NLS-1$
-					.formatted(Integer.valueOf(port), LOOPBACK, Long.valueOf(PORT_WAIT_MILLIS / 1000)));
+					.formatted(Integer.valueOf(port), host, Long.valueOf(PORT_WAIT_MILLIS / 1000)));
 		}
 		try {
 			if (ephemeralPort) {
@@ -395,7 +414,7 @@ public final class McpServerService {
 			stopQuietly();
 			// no other port would help when the system picks it, so the page offers none
 			lastErrorIsPort = !ephemeralPort && isBindFailure(e);
-			String address = ephemeralPort ? LOOPBACK + " (ephemeral port)" : LOOPBACK + ":" + port; //$NON-NLS-1$ //$NON-NLS-2$
+			String address = ephemeralPort ? host + " (ephemeral port)" : host + ":" + port; //$NON-NLS-1$ //$NON-NLS-2$
 			lastError = "Could not listen on %s. %s".formatted(address, //$NON-NLS-1$
 					e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
 			EndpointFile.markFailed(lastError);
@@ -415,9 +434,10 @@ public final class McpServerService {
 			toolCount = defaultView.toolCount;
 			runningPort = listeningPort;
 			portEphemeral = ephemeralPort;
-			endpoint = new McpEndpoint("http://%s:%d%s".formatted(LOOPBACK, listeningPort, ENDPOINT_PATH), token); //$NON-NLS-1$
+			String urlHost = bindAddress.urlHost();
+			endpoint = new McpEndpoint("http://%s:%d%s".formatted(urlHost, listeningPort, ENDPOINT_PATH), token); //$NON-NLS-1$
 			ClientSessions.setProvider(ActiveSessions::count);
-			TracePages.setPublisher((title, html) -> "http://%s:%d%s/%s".formatted(LOOPBACK, Integer.valueOf(listeningPort), //$NON-NLS-1$
+			TracePages.setPublisher((title, html) -> "http://%s:%d%s/%s".formatted(urlHost, Integer.valueOf(listeningPort), //$NON-NLS-1$
 					TRACE_PATH, TracePageStore.add(title, html)));
 			LastPortFile.write(listeningPort);
 			EndpointFile.write(endpoint);
@@ -430,6 +450,10 @@ public final class McpServerService {
 			throw new McpServerException("Could not load the MCP tools", e); //$NON-NLS-1$
 		}
 		lastError = null;
+		if (!bindAddress.isLoopback()) {
+			ILog.get().warn("The MCP server listens on %s, so every machine that reaches this address can call its tools with the bearer token" //$NON-NLS-1$
+					.formatted(host));
+		}
 		readyGate.open();
 		McpLog.info(McpServerService.class, "MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(), //$NON-NLS-1$
 				Integer.valueOf(toolCount),
@@ -506,17 +530,15 @@ public final class McpServerService {
 	}
 
 	private View buildView(ViewSelection selection) {
+		DefaultServerTransportSecurityValidator hostValidator = DefaultServerTransportSecurityValidator.builder()
+				.allowedHosts(bindAddress.allowedHosts()).build();
 		HttpServletStreamableServerTransportProvider transport = HttpServletStreamableServerTransportProvider
 				.builder().jsonMapper(jsonMapper).mcpEndpoint(ENDPOINT_PATH)
-				.securityValidator(DefaultServerTransportSecurityValidator.builder().allowedHost(LOOPBACK + ":*") //$NON-NLS-1$
-						.allowedHost("localhost:*").build()) //$NON-NLS-1$
-				.build();
+				.securityValidator(hostValidator).build();
 		PendingRequestManager statelessRequests = new PendingRequestManager();
 		HttpServletMcpTransport statelessTransport = HttpServletMcpTransport.builder(statelessRequests)
 				.jsonMapper(jsonMapper).endpoint(ENDPOINT_PATH)
-				.httpHeaderValidator(DefaultServerTransportSecurityValidator.builder().allowedHost(LOOPBACK + ":*") //$NON-NLS-1$
-						.allowedHost("localhost:*").build()) //$NON-NLS-1$
-				.build();
+				.httpHeaderValidator(hostValidator).build();
 		List<IMcpTool> tools = publishedTools(selection.toolSets(), selection.excluded());
 		// the instructions and the checks of what they name use the full descriptions
 		List<IMcpTool> served = selection.compact() > 0
@@ -592,8 +614,8 @@ public final class McpServerService {
 		Server server = new Server(threadPool);
 
 		ServerConnector connector = new ServerConnector(server);
-		// binds to 127.0.0.1 only, so the socket is not reachable from another machine
-		connector.setHost(LOOPBACK);
+		// 127.0.0.1 unless configured, so the socket is not reachable from another machine
+		connector.setHost(bindAddress.address());
 		connector.setPort(port);
 		// Jetty's default, stated because a restart right after a stop relies on it: the old
 		// connections may still be in TIME_WAIT, which must not keep the port from binding

@@ -56,6 +56,7 @@ public final class McpServerLifecycle {
 				}
 				// an ephemeral port never equals the preference, and moving it would drop every client
 				if (service.isRunning() && (service.isPortEphemeral() || service.getPort() == port)
+						&& service.getBindAddress().equals(McpPreferences.getBindAddress())
 						&& service.getDefaultSelection().equals(new ViewSelection(
 								McpPreferences.getCompactLevel(), McpPreferences.getToolSets(),
 								McpPreferences.getExcludedTools()))

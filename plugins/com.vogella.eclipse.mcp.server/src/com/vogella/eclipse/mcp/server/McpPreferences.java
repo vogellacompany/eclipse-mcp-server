@@ -24,6 +24,14 @@ public final class McpPreferences {
 
 	public static final String KEY_PORT = "port"; //$NON-NLS-1$
 
+	/** The address the server listens on; anything but loopback exposes it to whoever can reach that interface. */
+	public static final String KEY_BIND_ADDRESS = "bindAddress"; //$NON-NLS-1$
+
+	/** The system property that overrides {@link #KEY_BIND_ADDRESS}. */
+	public static final String BIND_ADDRESS_PROPERTY = "com.vogella.eclipse.mcp.server.bindAddress"; //$NON-NLS-1$
+
+	public static final String DEFAULT_BIND_ADDRESS = "127.0.0.1"; //$NON-NLS-1$
+
 	public static final String KEY_CALL_TIMEOUT_SECONDS = "callTimeoutSeconds"; //$NON-NLS-1$
 
 	/** How long a tool waits for a busy UI thread before withdrawing its request; read by {@code CallBudget.uiWaitSeconds}. */
@@ -85,6 +93,15 @@ public final class McpPreferences {
 
 	public static int getPort() {
 		return Platform.getPreferencesService().getInt(QUALIFIER, KEY_PORT, DEFAULT_PORT, null);
+	}
+
+	/** The address to listen on, {@value #DEFAULT_BIND_ADDRESS} unless configured. */
+	public static String getBindAddress() {
+		String value = System.getProperty(BIND_ADDRESS_PROPERTY);
+		if (value == null || value.isBlank()) {
+			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_BIND_ADDRESS, "", null); //$NON-NLS-1$
+		}
+		return value.isBlank() ? DEFAULT_BIND_ADDRESS : value.strip();
 	}
 
 	/** The enabled tool sets, empty when every tool is published. */
