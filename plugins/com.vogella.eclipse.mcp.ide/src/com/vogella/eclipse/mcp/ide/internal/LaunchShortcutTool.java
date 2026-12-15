@@ -20,16 +20,20 @@ import org.eclipse.core.runtime.Platform;
 import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.ILaunchConfiguration;
+import org.eclipse.debug.core.ILaunchConfigurationType;
 import org.eclipse.debug.core.ILaunchListener;
 import org.eclipse.debug.core.ILaunchManager;
 import org.eclipse.debug.ui.IDebugUIConstants;
 import org.eclipse.debug.ui.ILaunchShortcut;
+import org.eclipse.debug.ui.ILaunchShortcut2;
 import org.eclipse.jface.viewers.StructuredSelection;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
+import com.vogella.eclipse.mcp.core.LaunchOptions;
+import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
@@ -39,6 +43,9 @@ import com.vogella.eclipse.mcp.ui.internal.UiThread;
 
 /** Invokes a Run As or Debug As shortcut with resources named by the caller. */
 public final class LaunchShortcutTool implements IMcpTool {
+
+	/** JDT's VM arguments attribute, which PDE's launches use too; this bundle does not require JDT. */
+	private static final String VM_ARGUMENTS = "org.eclipse.jdt.launching.VM_ARGUMENTS"; //$NON-NLS-1$
 
 	private static final String EXTENSION_POINT = "org.eclipse.debug.ui.launchShortcuts"; //$NON-NLS-1$
 
@@ -54,7 +61,7 @@ public final class LaunchShortcutTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Invokes a Run As or Debug As shortcut on workspace paths or projects, creating a launch configuration if none is saved. RUNS PROJECT CODE when dryRun is false; the default is a dry run. Pick one shortcut by shortcutId, label or launchConfigurationTypeId. With recreateFromProduct, saved configurations of the .product file are DELETED first. A blocking dialog is reported as dialogOpen with 'dialogs'. Answer it with eclipse_dismiss_dialog. Stop a debug mode launch with eclipse_debug_control action terminate."; //$NON-NLS-1$
+		return "Invokes a Run As or Debug As shortcut on workspace paths or projects, creating a launch configuration if none is saved. RUNS PROJECT CODE when dryRun is false; the default is a dry run. Pick one shortcut by shortcutId, label or launchConfigurationTypeId. Agents and code-loading options in a saved configuration the shortcut may reuse are refused unless allowAdvancedOptions; a shortcut that declares no configuration type is not checked. With recreateFromProduct, saved configurations of the .product file are DELETED first. A blocking dialog is reported as dialogOpen with 'dialogs'. Answer it with eclipse_dismiss_dialog. Stop a debug mode launch with eclipse_debug_control action terminate."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -71,7 +78,8 @@ public final class LaunchShortcutTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":120,"default":20},
 				    "maxResults": {"type":"integer","minimum":1,"maximum":2000,"default":100},
 				    "recreateFromProduct": {"type":"boolean","default":false,"description":"For one .product file in 'elements': delete its launch configurations and create a new one."},
-				    "dryRun": {"type":"boolean","default":true}
+				    "dryRun": {"type":"boolean","default":true},
+				    "allowAdvancedOptions": {"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "required": ["elements"],
 				  "additionalProperties": false
@@ -184,7 +192,8 @@ public final class LaunchShortcutTool implements IMcpTool {
 		result.put("compileErrorPromptWas", promptWas); //$NON-NLS-1$
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeout);
 		try {
-			UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> launch(shortcut, elements, mode));
+			UiThread.TimedOutcome outcome = UiThread.timed(timeout, () -> launch(shortcut, elements, mode,
+					args.getBoolean(LaunchOptions.ALLOW, false)));
 			if (outcome.error() != null) {
 				return McpToolResult.error(replaced.isEmpty() ? outcome.error()
 						: outcome.error() + " The product's previous launch configurations were already deleted."); //$NON-NLS-1$
@@ -324,11 +333,20 @@ public final class LaunchShortcutTool implements IMcpTool {
 		}
 	}
 
-	private static JsonObject launch(Candidate shortcut, List<Object> elements, String mode) {
+	private static JsonObject launch(Candidate shortcut, List<Object> elements, String mode, boolean allowed) {
 		try {
 			ILaunchShortcut implementation = (ILaunchShortcut) shortcut.element().createExecutableExtension("class"); //$NON-NLS-1$
-			implementation.launch(new StructuredSelection(elements), mode);
+			StructuredSelection selection = new StructuredSelection(elements);
+			// a shortcut reuses a saved configuration for the selection, which brings its own VM arguments
+			for (ILaunchConfiguration configuration : reusable(implementation, shortcut, selection, elements)) {
+				LaunchOptions.check(configuration.getAttribute(VM_ARGUMENTS, (String) null),
+						configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()),
+						allowed);
+			}
+			implementation.launch(selection, mode);
 			return new JsonObject();
+		} catch (McpToolException e) {
+			throw new IllegalStateException(e.getMessage());
 		} catch (CoreException e) {
 			throw new IllegalStateException("Could not instantiate the shortcut: " + e.getMessage(), e); //$NON-NLS-1$
 		}
@@ -363,6 +381,36 @@ public final class LaunchShortcutTool implements IMcpTool {
 	private static boolean supports(IConfigurationElement shortcut, String mode) {
 		String modes = shortcut.getAttribute("modes"); //$NON-NLS-1$
 		return modes != null && Arrays.stream(modes.split(",")).map(String::strip).anyMatch(mode::equals); //$NON-NLS-1$
+	}
+
+	/**
+	 * The saved configurations the shortcut may reuse: those it reports itself, else those of a selected product,
+	 * else every saved configuration of the types it declares, which PDE's shortcuts match on their own.
+	 */
+	private static List<ILaunchConfiguration> reusable(ILaunchShortcut implementation, Candidate shortcut,
+			StructuredSelection selection, List<Object> elements) throws CoreException {
+		if (implementation instanceof ILaunchShortcut2 reporting) {
+			ILaunchConfiguration[] reused = reporting.getLaunchConfigurations(selection);
+			return reused == null ? List.of() : List.of(reused);
+		}
+		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
+		List<ILaunchConfiguration> products = new ArrayList<>();
+		for (Object element : elements) {
+			if (element instanceof IFile file && "product".equals(file.getFileExtension())) { //$NON-NLS-1$
+				products.addAll(productConfigurations(manager, file));
+			}
+		}
+		if (!products.isEmpty()) {
+			return products;
+		}
+		List<ILaunchConfiguration> declared = new ArrayList<>();
+		for (IConfigurationElement type : shortcut.element().getChildren("configurationType")) { //$NON-NLS-1$
+			ILaunchConfigurationType launchType = manager.getLaunchConfigurationType(type.getAttribute("id")); //$NON-NLS-1$
+			if (launchType != null) {
+				declared.addAll(List.of(manager.getLaunchConfigurations(launchType)));
+			}
+		}
+		return declared;
 	}
 
 	private static boolean declares(IConfigurationElement shortcut, String typeId) {

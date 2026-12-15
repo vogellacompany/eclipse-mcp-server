@@ -25,6 +25,7 @@ import com.vogella.eclipse.mcp.core.CompileErrorPrompt;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
+import com.vogella.eclipse.mcp.core.LaunchOptions;
 import com.vogella.eclipse.mcp.core.LaunchRecording;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -87,10 +88,23 @@ public final class DebugLaunchTool implements IMcpTool {
 				    "waitForPort":             {"type":"integer","minimum":1,"maximum":65535,"description":"Wait until localhost accepts TCP on this port."},
 				    "readyTimeoutSeconds":     {"type":"integer","default":20,"minimum":1,"maximum":25,"description":"Limit for waitForOutput and waitForPort."},
 				    "flightRecordingSeconds":  {"type":"integer","default":0,"minimum":0,"maximum":3600,"description":"End the recording after this long while the program runs; 0 writes it only at exit."},
-				    "flightRecording":         {"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the launched JVM with Java Flight Recorder."}
+				    "flightRecording":         {"type":"string","enum":["off","default","profile"],"default":"off","description":"Record the launched JVM with Java Flight Recorder."},
+				    "allowAdvancedOptions":{"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "additionalProperties": false
 				}"""; //$NON-NLS-1$
+	}
+
+	/** Refuses agents and code-loading environment variables, whether the call or the saved configuration brings them. */
+	static void checkOptions(ILaunchConfiguration configuration, boolean allowed) throws McpToolException {
+		try {
+			LaunchOptions.check(
+					configuration.getAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, (String) null),
+					configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()),
+					allowed);
+		} catch (CoreException e) {
+			throw new McpToolException("Could not read the launch configuration: %s".formatted(e.getMessage()), e); //$NON-NLS-1$
+		}
 	}
 
 	@Override
@@ -114,6 +128,7 @@ public final class DebugLaunchTool implements IMcpTool {
 			throw new McpToolException("Could not build the launch configuration: %s".formatted(e.getMessage()), e);
 		}
 		applyEnvironment(configuration, arguments);
+		checkOptions(configuration, args.getBoolean(LaunchOptions.ALLOW, false));
 		int recordingSeconds = args.getInt("flightRecordingSeconds", 0, 0, 3600); //$NON-NLS-1$
 		Path recordingFile = record(configuration, args.getString("flightRecording", "off"), //$NON-NLS-1$ //$NON-NLS-2$
 				recordingSeconds);

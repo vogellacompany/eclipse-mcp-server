@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.FileLocations;
+import com.vogella.eclipse.mcp.core.LaunchOptions;
 import com.vogella.eclipse.mcp.core.LaunchRecording;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
@@ -73,7 +74,6 @@ public final class RelaunchVmArguments {
 			"-Dcom.sun.management."); //$NON-NLS-1$
 
 	/** Can suspend the probe, listen on a port or act on their own. */
-	private static final List<String> AGENTS = List.of("-agentlib:", "-agentpath:", "-javaagent:", "-Xrun"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
 	/** Replace their file when the JVM starts or exits or, without -XX:LogFile, leave a hotspot_pid log behind. */
 	private static final List<String> WRITES_A_FILE = List.of("-Xloggc:", "-XX:LogFile", "-XX:+LogCompilation", "-XX:+LogVMOutput", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -140,6 +140,13 @@ public final class RelaunchVmArguments {
 									.formatted(argument, FLIGHT_RECORDER_OPTIONS));
 				}
 			}
+		}
+		boolean allowed = arguments != null && Boolean.TRUE.equals(arguments.get(LaunchOptions.ALLOW));
+		List<String> refused = vmArgs.stream().flatMap(argument -> LaunchOptions.refused(argument, null).stream()).toList();
+		if (!allowed && !refused.isEmpty()) {
+			throw new IllegalArgumentException(
+					"Refused: %s would load foreign code into this IDE on its next start, and arguments can come from an untrusted source. Pass %s true only if the user asked for them." //$NON-NLS-1$
+							.formatted(String.join(", ", refused), LaunchOptions.ALLOW)); //$NON-NLS-1$
 		}
 		all.addAll(vmArgs);
 		return new RelaunchVmArguments(List.copyOf(all), file, recording);
@@ -289,7 +296,7 @@ public final class RelaunchVmArguments {
 
 	/** Whether a probe with this argument would act beyond itself, whoever asked for the argument. */
 	private static boolean hasSideEffects(String argument) {
-		return AGENTS.stream().anyMatch(argument::startsWith) || WRITES_A_FILE.stream().anyMatch(argument::startsWith)
+		return LaunchOptions.isAgent(argument) || WRITES_A_FILE.stream().anyMatch(argument::startsWith)
 				|| XLOG_TO_FILE.matcher(argument).matches();
 	}
 
