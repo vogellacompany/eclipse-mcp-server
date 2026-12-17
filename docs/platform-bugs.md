@@ -94,6 +94,15 @@ Not filed. Arguably intended behaviour of a low level API, but the combination
 of "no way to ask what scale it will paint at" and "silent clipping" is what
 makes it a trap.
 
+### SWT GTK: captures lose pixels at a device scale
+
+On GTK the GDK scale factor separates the pixels on screen from the points SWT measures widgets in, and nothing about a capture says which it got: an image of the right size at zoom 100 is what a 200% display produced while three quarters of its pixels were thrown away.
+A screen read fills an `Image` whose surface carries the device scale it was created with; the plain width and height constructor makes a 1:1 surface, so the copy is downsampled on the way in, while an image built from `ImageData` is scaled up to the device zoom by SWT and takes the real pixels.
+A widget print goes through `gtk_widget_draw`, which paints in logical coordinates, so a 1:1 canvas of device size leaves the picture at 1x in a corner; painting into a surface that carries the device scale makes GTK rasterise at device resolution, glyphs included.
+A scale transform on a 1:1 canvas does not work: `GC.fillGradientRectangle` sets the target surface's device scale to the device zoom and never restores it, so everything painted after the first gradient, which the Light theme's tabs draw, lands at twice the scale.
+SWT scales its own drawing on Windows and macOS, where `Image` sizes are in points, so `DeviceScale` leaves those platforms alone and derives the reported zoom from the pixels that came back.
+Not filed.
+
 ### SWT: window capture silently returns a blank image
 
 `bundles/org.eclipse.swt/Eclipse SWT/gtk/.../GC.java`, around line 489
