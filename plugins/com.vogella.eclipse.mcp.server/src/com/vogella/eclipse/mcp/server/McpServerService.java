@@ -15,10 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.SynchronousQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.ILog;
@@ -40,6 +36,7 @@ import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.TracePages;
 import com.vogella.eclipse.mcp.server.internal.ActiveSessions;
 import com.vogella.eclipse.mcp.server.internal.BearerTokenFilter;
+import com.vogella.eclipse.mcp.server.internal.BoundedCallExecutor;
 import com.vogella.eclipse.mcp.server.internal.JsonRpcErrorFilter;
 import com.vogella.eclipse.mcp.server.internal.BundleJsonSchemaValidator;
 import com.vogella.eclipse.mcp.server.internal.EndpointFile;
@@ -141,7 +138,7 @@ public final class McpServerService {
 
 	private ReadyGate readyGate;
 
-	private ExecutorService toolExecutor;
+	private BoundedCallExecutor toolExecutor;
 
 	private McpEndpoint endpoint;
 
@@ -180,6 +177,11 @@ public final class McpServerService {
 	/** Whether the running server took a port from the operating system instead of the preference. */
 	public synchronized boolean isPortEphemeral() {
 		return portEphemeral;
+	}
+
+	/** How many tool calls the running server runs at once, or 0 when it is stopped. */
+	public synchronized int getMaxConcurrentCalls() {
+		return toolExecutor == null ? 0 : toolExecutor.limit();
 	}
 
 	/** The registered tools the enabled tool sets publish. */
@@ -350,12 +352,7 @@ public final class McpServerService {
 		String token = TokenStore.get();
 		McpJsonMapper jsonMapper = new JacksonMcpJsonMapperSupplier().get();
 		// bounded, since a call that outlives its timeout keeps its thread; past the bound a call is refused as busy
-		toolExecutor = new ThreadPoolExecutor(0, McpPreferences.getMaxConcurrentCalls(), 60, TimeUnit.SECONDS,
-				new SynchronousQueue<>(), runnable -> {
-					Thread thread = new Thread(runnable, "MCP tool call"); //$NON-NLS-1$
-					thread.setDaemon(true);
-					return thread;
-				});
+		toolExecutor = new BoundedCallExecutor(McpPreferences.getMaxConcurrentCalls());
 
 		this.jsonMapper = jsonMapper;
 		readyGate = new ReadyGate(READY_WAIT_MILLIS);

@@ -58,7 +58,8 @@ public final class McpServerLifecycle {
 				if (service.isRunning() && (service.isPortEphemeral() || service.getPort() == port)
 						&& service.getDefaultSelection().equals(new ViewSelection(
 								McpPreferences.getCompactLevel(), McpPreferences.getToolSets(),
-								McpPreferences.getExcludedTools()))) {
+								McpPreferences.getExcludedTools()))
+						&& service.getMaxConcurrentCalls() == McpPreferences.getMaxConcurrentCalls()) {
 					return Status.OK_STATUS;
 				}
 				service.stop();

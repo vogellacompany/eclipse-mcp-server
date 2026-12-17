@@ -7,9 +7,11 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -58,6 +60,9 @@ public final class McpToolAdapter {
 
 	/** Calls that outlived their timeout and whose tool body has not returned yet. */
 	private static final Map<String, Running> ABANDONED = new LinkedHashMap<>();
+
+	/** The tools that free the slots stuck calls hold, which therefore run even when every slot is taken. */
+	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit"); //$NON-NLS-1$ //$NON-NLS-2$
 
 	/** Tools a client that defers tool schemas should load up front, saving it a search round trip. */
 	private static final Set<String> ALWAYS_LOADED = Set.of("eclipse_find_references", "eclipse_get_problems", //$NON-NLS-1$ //$NON-NLS-2$
@@ -160,22 +165,34 @@ public final class McpToolAdapter {
 		Duration timeout = McpPreferences.getCallTimeout();
 		NullProgressMonitor monitor = new NullProgressMonitor();
 		Running running = new Running();
+		Callable<McpToolResult> work = () -> {
+			if (!running.state.compareAndSet(Running.QUEUED, Running.RUNNING)) {
+				return null;
+			}
+			CallBudget.enter(timeout.toSeconds());
+			try {
+				return tool.call(arguments == null ? Map.of() : arguments, monitor);
+			} finally {
+				CallBudget.leave();
+				running.state.set(Running.DONE);
+			}
+		};
 		Future<McpToolResult> pending;
 		try {
-			pending = executor.submit(() -> {
-				if (!running.state.compareAndSet(Running.QUEUED, Running.RUNNING)) {
-					return null;
-				}
-				CallBudget.enter(timeout.toSeconds());
-				try {
-					return tool.call(arguments == null ? Map.of() : arguments, monitor);
-				} finally {
-					CallBudget.leave();
-					running.state.set(Running.DONE);
-				}
-			});
+			pending = executor.submit(work);
 		} catch (RejectedExecutionException e) {
-			return McpToolResult.error(busy(tool.getName()));
+			if (executor.isShutdown()) {
+				return McpToolResult.error("The server is stopping, so '%s' was not started.".formatted(tool.getName())); //$NON-NLS-1$
+			}
+			if (!RECOVERY_TOOLS.contains(tool.getName())) {
+				return McpToolResult.error(busy(tool.getName(), executor));
+			}
+			// the calls that fill every slot must not keep out the restart that frees them
+			FutureTask<McpToolResult> task = new FutureTask<>(work);
+			Thread thread = new Thread(task, "MCP tool call"); //$NON-NLS-1$
+			thread.setDaemon(true);
+			thread.start();
+			pending = task;
 		}
 		try {
 			return pending.get(timeout.toSeconds(), TimeUnit.SECONDS);
@@ -253,12 +270,16 @@ public final class McpToolAdapter {
 		return text.toString();
 	}
 
-	/** Why a call was refused: every thread for tool calls is taken. */
-	private static synchronized String busy(String name) {
+	/** Why a call was refused: every slot for tool calls is taken. */
+	private static synchronized String busy(String name, ExecutorService executor) {
 		ABANDONED.entrySet().removeIf(entry -> entry.getValue().state.get() == Running.DONE);
 		int abandoned = ABANDONED.size();
-		return "The server is busy: %d tool calls are already running, the most it runs at once, so '%s' was not started. Call again once one has finished.%s" //$NON-NLS-1$
-				.formatted(Integer.valueOf(McpPreferences.getMaxConcurrentCalls()), name, abandoned == 0 ? "" //$NON-NLS-1$
+		// the executor's own limit, since the preference may have changed since the server started
+		String load = executor instanceof BoundedCallExecutor bounded
+				? "%d tool calls are already running, the most it runs at once".formatted(Integer.valueOf(bounded.running())) //$NON-NLS-1$
+				: "it runs as many tool calls as it can"; //$NON-NLS-1$
+		return "The server is busy: %s, so '%s' was not started. Call again once one has finished.%s" //$NON-NLS-1$
+				.formatted(load, name, abandoned == 0 ? "" //$NON-NLS-1$
 						: " %d of them outlived their timeout and still hold locks; a restart of the IDE frees them." //$NON-NLS-1$
 								.formatted(Integer.valueOf(abandoned)));
 	}

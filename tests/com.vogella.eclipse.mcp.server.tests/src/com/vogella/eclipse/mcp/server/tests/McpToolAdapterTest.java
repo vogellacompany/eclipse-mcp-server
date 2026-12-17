@@ -9,9 +9,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.SynchronousQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.preferences.InstanceScope;
@@ -23,6 +20,7 @@ import org.osgi.service.prefs.Preferences;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.server.McpPreferences;
+import com.vogella.eclipse.mcp.server.internal.BoundedCallExecutor;
 import com.vogella.eclipse.mcp.server.internal.McpToolAdapter;
 
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapperSupplier;
@@ -137,26 +135,44 @@ class McpToolAdapterTest {
 	@Test
 	void refusesACallAsBusyWhenEveryThreadIsTaken() throws Exception {
 		StuckTool tool = new StuckTool();
-		ExecutorService tools = new ThreadPoolExecutor(0, 1, 60, TimeUnit.SECONDS, new SynchronousQueue<>());
+		BoundedCallExecutor tools = new BoundedCallExecutor(1);
 		ExecutorService callers = Executors.newSingleThreadExecutor();
 		try {
 			var specification = McpToolAdapter.toSpecification(tool, new JacksonMcpJsonMapperSupplier().get(), tools);
 			var request = new CallToolRequest("stuck_tool", Map.of());
 			Future<CallToolResult> first = callers.submit(() -> specification.callHandler().apply(null, request));
-			while (((ThreadPoolExecutor) tools).getActiveCount() == 0) {
+			while (tools.running() == 0) {
 				Thread.sleep(10);
 			}
 			CallToolResult second = specification.callHandler().apply(null, request);
 			assertEquals(Boolean.TRUE, second.isError());
 			String text = ((TextContent) second.content().get(0)).text();
-			assertTrue(text.contains("The server is busy"), text);
+			assertTrue(text.contains("The server is busy: 1 tool calls are already running"), text);
 			tool.release.countDown();
 			assertEquals(Boolean.FALSE, first.get().isError());
+			while (tools.running() > 0) {
+				Thread.sleep(10);
+			}
+			CallToolResult third = specification.callHandler().apply(null, request);
+			assertEquals(Boolean.FALSE, third.isError(), "a finished call frees its slot");
 		} finally {
 			tool.release.countDown();
 			callers.shutdownNow();
 			tools.shutdownNow();
 		}
+	}
+
+	@Test
+	void readsTheCallLimitFromThePropertyAndKeepsAtLeastOne() {
+		try {
+			System.setProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY, "5");
+			assertEquals(5, McpPreferences.getMaxConcurrentCalls());
+			System.setProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY, "0");
+			assertEquals(1, McpPreferences.getMaxConcurrentCalls());
+		} finally {
+			System.clearProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY);
+		}
+		assertEquals(McpPreferences.DEFAULT_MAX_CONCURRENT_CALLS, McpPreferences.getMaxConcurrentCalls());
 	}
 
 	@Test
