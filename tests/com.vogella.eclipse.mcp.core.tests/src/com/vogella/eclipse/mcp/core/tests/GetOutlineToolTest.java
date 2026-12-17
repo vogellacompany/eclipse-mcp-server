@@ -98,12 +98,11 @@ class GetOutlineToolTest {
 		expected.put("Entry", "java.util.Map.Entry");
 		expected.put("Function", "java.util.function.Function");
 		expected.put("IOException", "java.io.IOException");
-		expected.put("List", List.of("java.util.List", "java.awt.List"));
+		expected.put("List", "java.awt.List");
 		expected.put("Number", "java.lang.Number");
-		expected.put("Pair", "example.Pair");
-		expected.put("Registry", "example.Registry");
 		expected.put("Runnable", "java.lang.Runnable");
-		assertEquals(expected, new TreeMap<>(names(registry)), "Type variables K and R are no types");
+		assertEquals(expected, new TreeMap<>(names(registry)),
+				"Type variables K and R are no types, and a supertype's type arguments are not written");
 		assertEquals(Map.of("Thread", "java.lang.Thread"), names(member(registry, "example.Registry.Nested")),
 				"A nested type lists the names of its own members");
 	}

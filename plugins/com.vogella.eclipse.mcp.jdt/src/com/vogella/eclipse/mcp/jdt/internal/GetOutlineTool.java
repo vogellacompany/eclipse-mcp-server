@@ -53,7 +53,7 @@ public final class GetOutlineTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns a type's members with signatures, modifiers and line ranges, without bodies; names maps the simple type names used to qualified ones. Give exactly one of typeName or path."; //$NON-NLS-1$
+		return "Returns a type's members with signatures, modifiers and line ranges, without bodies; names maps the simple type names used to qualified ones, to an array of them where a name is ambiguous. Give exactly one of typeName or path."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -151,7 +151,7 @@ public final class GetOutlineTool implements IMcpTool {
 		String superclass = type.getSuperclassName();
 		if (superclass != null && !type.isEnum() && !isRecord(type) && !"java.lang.Object".equals(superclass)) { //$NON-NLS-1$
 			result.put("superclass", JavaModelSupport.simpleTypeName(superclass)); //$NON-NLS-1$
-			names.add(type.getSuperclassTypeSignature(), Set.of());
+			names.addErasure(type.getSuperclassTypeSignature());
 		}
 		String[] interfaces = type.getSuperInterfaceNames();
 		if (interfaces.length > 0 && !type.isAnnotation()) {
@@ -161,7 +161,7 @@ public final class GetOutlineTool implements IMcpTool {
 			}
 			result.put(type.isInterface() ? "extends" : "implements", simpleNames); //$NON-NLS-1$ //$NON-NLS-2$
 			for (String signature : type.getSuperInterfaceTypeSignatures()) {
-				names.add(signature, Set.of());
+				names.addErasure(signature);
 			}
 		}
 		lines(result, type, text);
@@ -433,6 +433,13 @@ public final class GetOutlineTool implements IMcpTool {
 			}
 		}
 
+		/** Only the type itself, not its type arguments, which the outline does not write for a supertype. */
+		void addErasure(String signature) {
+			if (signature != null && Signature.getTypeSignatureKind(signature) == Signature.CLASS_TYPE_SIGNATURE) {
+				addClass(Signature.getTypeErasure(signature), Set.of());
+			}
+		}
+
 		void addBounds(ITypeParameter[] typeParameters, Set<String> methodVariables) throws JavaModelException {
 			for (ITypeParameter typeParameter : typeParameters) {
 				for (String bound : typeParameter.getBoundsSignatures()) {
@@ -476,13 +483,11 @@ public final class GetOutlineTool implements IMcpTool {
 					return;
 				}
 			}
-			String qualified = JavaModelSupport.qualifiedTypeNameOf(scope, erasure);
-			if (qualified == null) {
-				return;
-			}
 			String simple = JavaModelSupport.simpleTypeNameOf(erasure);
-			if (!simple.equals(qualified)) {
-				names.computeIfAbsent(simple, name -> new LinkedHashSet<>()).add(qualified);
+			for (String qualified : JavaModelSupport.qualifiedTypeNamesOf(scope, erasure)) {
+				if (!simple.equals(qualified)) {
+					names.computeIfAbsent(simple, name -> new LinkedHashSet<>()).add(qualified);
+				}
 			}
 		}
 

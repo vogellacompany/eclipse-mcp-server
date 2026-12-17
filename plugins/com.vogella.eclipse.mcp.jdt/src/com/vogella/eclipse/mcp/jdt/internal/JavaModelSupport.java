@@ -556,23 +556,40 @@ final class JavaModelSupport {
 	 * {@code java.util.Map.Entry[]}, or {@code null} for a type variable or a name that does not resolve.
 	 */
 	static String qualifiedTypeNameOf(IType scope, String erasedSignature) {
+		List<String> names = qualifiedTypeNamesOf(scope, erasedSignature);
+		return names.size() == 1 ? names.getFirst() : null;
+	}
+
+	/**
+	 * Every qualified name an erased type signature can stand for inside {@code scope}: one, or several when the
+	 * simple name resolves ambiguously, empty for a type variable or a name that does not resolve.
+	 */
+	static List<String> qualifiedTypeNamesOf(IType scope, String erasedSignature) {
 		String element = Signature.getElementType(erasedSignature);
 		if (element.charAt(0) == Signature.C_TYPE_VARIABLE) {
-			return null;
+			return List.of();
 		}
+		String array = "[]".repeat(Signature.getArrayCount(erasedSignature)); //$NON-NLS-1$
 		String name = Signature.toString(element.replace('$', DOLLAR_STAND_IN)).replace(DOLLAR_STAND_IN, '$');
-		if (element.charAt(0) == Signature.C_UNRESOLVED) {
-			try {
-				String[][] resolved = scope.resolveType(name);
-				if (resolved == null || resolved.length != 1) {
-					return null;
-				}
-				name = resolved[0][0].isEmpty() ? resolved[0][1] : resolved[0][0] + '.' + resolved[0][1];
-			} catch (JavaModelException e) {
-				return null;
-			}
+		if (element.charAt(0) != Signature.C_UNRESOLVED) {
+			return List.of(dotted(name) + array);
 		}
-		return dotted(name) + "[]".repeat(Signature.getArrayCount(erasedSignature)); //$NON-NLS-1$
+		try {
+			String[][] resolved = scope.resolveType(name);
+			if (resolved == null) {
+				return List.of();
+			}
+			List<String> names = new ArrayList<>();
+			for (String[] candidate : resolved) {
+				String qualified = dotted(candidate[0].isEmpty() ? candidate[1] : candidate[0] + '.' + candidate[1]) + array;
+				if (!names.contains(qualified)) {
+					names.add(qualified);
+				}
+			}
+			return names;
+		} catch (JavaModelException e) {
+			return List.of();
+		}
 	}
 
 	/**
