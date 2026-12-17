@@ -548,6 +548,14 @@ final class JavaModelSupport {
 	 * resolved against the declaring type when the source wrote it unqualified, or {@code null} when unknown.
 	 */
 	static String qualifiedTypeNameOf(IMethod method, String erasedSignature) {
+		return qualifiedTypeNameOf(method.getDeclaringType(), erasedSignature);
+	}
+
+	/**
+	 * The qualified name of an erased type signature as it reads inside {@code scope}, such as
+	 * {@code java.util.Map.Entry[]}, or {@code null} for a type variable or a name that does not resolve.
+	 */
+	static String qualifiedTypeNameOf(IType scope, String erasedSignature) {
 		String element = Signature.getElementType(erasedSignature);
 		if (element.charAt(0) == Signature.C_TYPE_VARIABLE) {
 			return null;
@@ -555,7 +563,7 @@ final class JavaModelSupport {
 		String name = Signature.toString(element.replace('$', DOLLAR_STAND_IN)).replace(DOLLAR_STAND_IN, '$');
 		if (element.charAt(0) == Signature.C_UNRESOLVED) {
 			try {
-				String[][] resolved = method.getDeclaringType().resolveType(name);
+				String[][] resolved = scope.resolveType(name);
 				if (resolved == null || resolved.length != 1) {
 					return null;
 				}

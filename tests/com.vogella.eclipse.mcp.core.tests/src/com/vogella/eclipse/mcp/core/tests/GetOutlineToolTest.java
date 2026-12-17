@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.jdt.core.IClasspathEntry;
@@ -63,6 +64,66 @@ class GetOutlineToolTest {
 		assertEquals(10, ((Number) area.get("startLine")).intValue(), "The declaration starts at its Javadoc");
 		assertEquals(15, ((Number) area.get("endLine")).intValue());
 		assertNull(area.get("javadoc"), "Javadoc is only added on request");
+	}
+
+	@Test
+	void mapsTheSimpleNamesOfASourceTypeToTheTypesItsImportsResolveThemTo() throws Exception {
+		createFixtureProject();
+		TestFixture.addType(JavaCore.create(ResourcesPlugin.getWorkspace().getRoot().getProject(PROJECT)), "example", "Registry", """
+				package example;
+
+				import java.util.List;
+				import java.util.Map;
+				import java.util.function.Function;
+
+				public abstract class Registry<K> extends java.util.AbstractMap<K, List<Pair>>
+						implements Comparable<Registry<K>> {
+					Map.Entry<K, ? extends Number> entry;
+					java.awt.List awtList;
+					public abstract <R extends Runnable> Function<R, K> lookup(K key, Box[] boxes) throws java.io.IOException;
+
+					static class Nested {
+						Thread thread;
+					}
+				}
+				""");
+
+		Map<String, Object> registry = onlyType(outline("example.Registry"));
+		assertEquals("<R extends Runnable> Function<R,K> lookup(K key, Box[] boxes) throws IOException",
+				named(registry, "lookup").get("signature"));
+		Map<String, Object> expected = new TreeMap<>();
+		expected.put("AbstractMap", "java.util.AbstractMap");
+		expected.put("Box", "example.Box");
+		expected.put("Comparable", "java.lang.Comparable");
+		expected.put("Entry", "java.util.Map.Entry");
+		expected.put("Function", "java.util.function.Function");
+		expected.put("IOException", "java.io.IOException");
+		expected.put("List", List.of("java.util.List", "java.awt.List"));
+		expected.put("Number", "java.lang.Number");
+		expected.put("Pair", "example.Pair");
+		expected.put("Registry", "example.Registry");
+		expected.put("Runnable", "java.lang.Runnable");
+		assertEquals(expected, new TreeMap<>(names(registry)), "Type variables K and R are no types");
+		assertEquals(Map.of("Thread", "java.lang.Thread"), names(member(registry, "example.Registry.Nested")),
+				"A nested type lists the names of its own members");
+	}
+
+	@Test
+	void mapsTheSimpleNamesOfABinaryType() throws Exception {
+		createFixtureProject();
+
+		Map<String, Object> names = names(onlyType(outline("java.util.Map$Entry")));
+		assertEquals("java.util.Comparator", names.get("Comparator"));
+		assertFalse(names.containsKey("K"), "A type variable is no type: " + names);
+		assertFalse(names.containsKey("V"), "A type variable is no type: " + names);
+	}
+
+	@Test
+	void leavesOutANamesMapForATypeThatNamesNone() throws Exception {
+		createFixtureProject();
+
+		Map<String, Object> box = onlyType(outline("example.Box"));
+		assertFalse(box.containsKey("names"), "Box only uses int: " + box);
 	}
 
 	@Test
@@ -350,6 +411,11 @@ class GetOutlineToolTest {
 		List<Map<String, Object>> types = types(result);
 		assertEquals(1, types.size(), "Expected one type, got " + types);
 		return types.get(0);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> names(Map<String, Object> type) {
+		return (Map<String, Object>) type.get("names");
 	}
 
 	@SuppressWarnings("unchecked")
