@@ -184,7 +184,7 @@ Copilot passes neither the server instructions nor skills to its model, so whate
 ## Gotchas
 
 Many decisions in this code look odd and are deliberate.
-Before changing code in an area, read its section in `docs/gotchas.md` (build and packaging, server, workspace tools, JDT, PDE, UI, debug, Git, Gradle, p2, portability), and do not undo anything listed there without understanding why it is there.
+Before changing code in an area, read its section in `docs/gotchas.md` (Build and packaging; Server; Workspace, build and log tools; JDT; PDE; UI; Debug; Git; Gradle; p2; Portability), and do not undo anything listed there without understanding why it is there.
 Eclipse bugs that the code works around are in `docs/platform-bugs.md`.
 
 ## Verifying UI work
