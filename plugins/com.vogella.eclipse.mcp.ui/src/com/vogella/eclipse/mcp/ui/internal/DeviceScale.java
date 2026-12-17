@@ -12,8 +12,8 @@ import org.eclipse.swt.widgets.Display;
 /**
  * Captures at the pixels a GTK screen really holds rather than at the points SWT measures widgets in, by reading
  * and printing into images whose surface carries the device scale. Why neither a 1:1 canvas nor a scale transform
- * works is in {@code docs/platform-bugs.md} ("SWT GTK: captures lose pixels at a device scale"); off GTK this does
- * nothing.
+ * replaces that surface is in {@code docs/platform-bugs.md} ("SWT GTK: captures lose pixels at a device scale"); the
+ * transform stays only for a zoom other than the screen's, which no surface here carries. Off GTK this does nothing.
  */
 public final class DeviceScale {
 
@@ -87,6 +87,7 @@ public final class DeviceScale {
 			}
 			return image;
 		}
+		// no surface carries a zoom other than the screen's; a gradient breaks this path, see docs/platform-bugs.md
 		Image image = new Image(display, pixels(widthInPoints, zoom), pixels(heightInPoints, zoom));
 		GC gc = new GC(image);
 		Transform transform = new Transform(display);
