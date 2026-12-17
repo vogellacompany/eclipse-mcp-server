@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.junit.jupiter.api.Test;
@@ -15,37 +16,55 @@ import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.json.Json;
+import com.vogella.eclipse.mcp.ui.internal.Workbenches;
 
 /**
- * Every argument a schema declares required is one the tool refuses to run without, so schema and code agree.
+ * A tool called without the arguments its schema declares required refuses, and says which one is missing, so schema
+ * and code agree. Only the first check a tool makes is reached this way.
  */
 class RequiredArgumentsTest {
 
-	/** Never called from these tests, whatever their arguments; see ShutdownGuardsTest and ProvisioningGuardsTest. */
+	/**
+	 * Never called from these tests, whatever their arguments, because a drifted check would let the call do what the
+	 * tool does; see ShutdownGuardsTest and ProvisioningGuardsTest.
+	 */
 	private static final Set<String> NEVER_CALLED = Set.of("eclipse_exit", "eclipse_restart", "eclipse_update",
-			"eclipse_install");
+			"eclipse_install", "eclipse_uninstall", "eclipse_remove_repository", "eclipse_install_bundle",
+			"eclipse_checkout", "eclipse_revert_files", "eclipse_delete_launch_configuration");
 
 	@Test
-	void aToolCalledWithoutItsRequiredArgumentsRefuses() {
-		List<String> ran = new ArrayList<>();
+	void aToolCalledWithoutItsRequiredArgumentsRefusesNamingOne() {
+		List<String> wrong = new ArrayList<>();
 		for (IMcpTool tool : McpToolRegistry.getInstance().getTools()) {
-			if (NEVER_CALLED.contains(tool.getName()) || required(tool).isEmpty()) {
+			List<?> required = required(tool);
+			if (NEVER_CALLED.contains(tool.getName()) || required.isEmpty()) {
 				continue;
 			}
-			McpToolResult result;
+			String answer;
 			try {
-				result = tool.call(Map.of(), new NullProgressMonitor());
+				McpToolResult result = tool.call(Map.of(), new NullProgressMonitor());
+				if (!result.isError()) {
+					wrong.add(tool.getName() + " answered " + result.text());
+					continue;
+				}
+				answer = result.text();
 			} catch (McpToolException e) {
-				continue;
+				answer = String.valueOf(e.getMessage());
 			} catch (RuntimeException e) {
-				ran.add(tool.getName() + " threw " + e);
+				wrong.add(tool.getName() + " threw " + e);
 				continue;
 			}
-			if (!result.isError()) {
-				ran.add(tool.getName() + " answered " + result.text());
+			// a tool that needs the workbench refuses before it looks at its arguments in this headless run
+			if (answer.equals(Workbenches.noIde())) {
+				continue;
+			}
+			String refusal = answer;
+			if (required.stream().noneMatch(name -> Pattern.compile("\\b" + Pattern.quote(String.valueOf(name)) + "\\b")
+					.matcher(refusal).find())) {
+				wrong.add(tool.getName() + " refused without naming any of " + required + ": " + refusal);
 			}
 		}
-		assertTrue(ran.isEmpty(), "These tools ran without their required arguments: " + ran);
+		assertTrue(wrong.isEmpty(), "These tools did not refuse for a missing required argument: " + wrong);
 	}
 
 	private static List<?> required(IMcpTool tool) {
