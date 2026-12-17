@@ -5,13 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.junit.jupiter.api.Test;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
+import com.vogella.eclipse.mcp.core.McpToolAnnotations;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolRegistry;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -20,24 +20,17 @@ import com.vogella.eclipse.mcp.ui.internal.Workbenches;
 
 /**
  * A tool called without the arguments its schema declares required refuses, and says which one is missing, so schema
- * and code agree. Only the first check a tool makes is reached this way.
+ * and code agree. Only read-only tools are called, and only the first check a tool makes is reached this way.
  */
 class RequiredArgumentsTest {
-
-	/**
-	 * Never called from these tests, whatever their arguments, because a drifted check would let the call do what the
-	 * tool does; see ShutdownGuardsTest and ProvisioningGuardsTest.
-	 */
-	private static final Set<String> NEVER_CALLED = Set.of("eclipse_exit", "eclipse_restart", "eclipse_update",
-			"eclipse_install", "eclipse_uninstall", "eclipse_remove_repository", "eclipse_install_bundle",
-			"eclipse_checkout", "eclipse_revert_files", "eclipse_delete_launch_configuration");
 
 	@Test
 	void aToolCalledWithoutItsRequiredArgumentsRefusesNamingOne() {
 		List<String> wrong = new ArrayList<>();
 		for (IMcpTool tool : McpToolRegistry.getInstance().getTools()) {
 			List<?> required = required(tool);
-			if (NEVER_CALLED.contains(tool.getName()) || required.isEmpty()) {
+			// only tools declared read-only: if a check had drifted, any other tool would do what it does
+			if (!readOnly(tool) || required.isEmpty()) {
 				continue;
 			}
 			String answer;
@@ -54,8 +47,8 @@ class RequiredArgumentsTest {
 				wrong.add(tool.getName() + " threw " + e);
 				continue;
 			}
-			// a tool that needs the workbench refuses before it looks at its arguments in this headless run
-			if (answer.equals(Workbenches.noIde())) {
+			// a tool that needs the workbench, or Buildship, refuses before it looks at its arguments when that is missing
+			if (answer.equals(Workbenches.noIde()) || answer.contains("the Gradle tools") && answer.contains("cannot work")) {
 				continue;
 			}
 			String refusal = answer;
@@ -65,6 +58,10 @@ class RequiredArgumentsTest {
 			}
 		}
 		assertTrue(wrong.isEmpty(), "These tools did not refuse for a missing required argument: " + wrong);
+	}
+
+	private static boolean readOnly(IMcpTool tool) {
+		return McpToolRegistry.getInstance().getAnnotations(tool.getName()).map(McpToolAnnotations::readOnly).orElse(false);
 	}
 
 	private static List<?> required(IMcpTool tool) {
