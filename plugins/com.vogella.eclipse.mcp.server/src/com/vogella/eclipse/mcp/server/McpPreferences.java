@@ -111,6 +111,10 @@ public final class McpPreferences {
 	 * server stops before it finds out at the next start.
 	 */
 	public static String checkBindAddress(String address) {
+		if (address.isBlank()) {
+			// InetAddress resolves an empty name to loopback, which is not what an empty field means
+			return "The listen address must not be empty; 127.0.0.1 keeps the server on this machine"; //$NON-NLS-1$
+		}
 		if (new BindAddress(address.strip()).isLocal()) {
 			return null;
 		}

@@ -20,6 +20,7 @@ class BindAddressTest {
 		assertNull(McpPreferences.checkBindAddress("127.0.0.1"));
 		assertNull(McpPreferences.checkBindAddress("0.0.0.0"));
 		assertNotNull(McpPreferences.checkBindAddress("http://127.0.0.1"));
+		assertNotNull(McpPreferences.checkBindAddress(" "));
 		assertNotNull(McpPreferences.checkBindAddress("127.0.0.1:8642"));
 		// TEST-NET-3, never assigned to an interface
 		assertNotNull(McpPreferences.checkBindAddress("203.0.113.7"));

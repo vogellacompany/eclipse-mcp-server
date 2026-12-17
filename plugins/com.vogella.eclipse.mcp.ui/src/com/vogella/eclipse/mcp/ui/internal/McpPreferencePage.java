@@ -60,6 +60,10 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 
 	private IntegerFieldEditor portField;
 
+	private StringFieldEditor addressField;
+
+	private boolean addressOverridden;
+
 	private final List<Button> toolSetButtons = new ArrayList<>();
 
 	private static IPreferenceStore serverPreferences;
@@ -110,21 +114,24 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		}
 		addField(portField);
 		portField.setEnabled(!ephemeral, getFieldEditorParent());
-		boolean addressOverridden = !System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank();
+		addressOverridden = !System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank();
 		// the stored value stays editable only when the property does not override it, so the label names the address in use
-		StringFieldEditor address = new StringFieldEditor(McpPreferences.KEY_BIND_ADDRESS,
+		addressField = new StringFieldEditor(McpPreferences.KEY_BIND_ADDRESS,
 				addressOverridden ? "&Listen address (ignored, -D%s sets %s):".formatted(McpPreferences.BIND_ADDRESS_PROPERTY,
 						McpPreferences.getBindAddress())
 						: "&Listen address:",
-				StringFieldEditor.UNLIMITED, StringFieldEditor.VALIDATE_ON_FOCUS_LOST, getFieldEditorParent()) {
+				StringFieldEditor.UNLIMITED, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()) {
 			@Override
 			protected boolean doCheckState() {
-				// a disabled field must not fail on a stored value nobody can correct here
-				String error = addressOverridden ? null : McpPreferences.checkBindAddress(getStringValue());
+				// a disabled field must not fail on a stored value nobody can correct here; a host name would need a
+				// DNS lookup on the UI thread at every key, so it is checked once, by performOk
+				String value = getStringValue().strip();
+				String error = addressOverridden || !isAddressLiteral(value) ? null : McpPreferences.checkBindAddress(value);
 				setErrorMessage(error);
 				return error == null;
 			}
 		};
+		StringFieldEditor address = addressField;
 		address.setEmptyStringAllowed(false);
 		address.getLabelControl(getFieldEditorParent()).setToolTipText(
 				"127.0.0.1 keeps the server on this machine. Another address, such as a container bridge, lets everything that reaches it call the tools with the token.");
@@ -308,10 +315,22 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 
 	@Override
 	public boolean performOk() {
+		// the field checks only IP literals while typing, and Enter or OK can store a value it never checked
+		String addressError = addressOverridden ? null : McpPreferences.checkBindAddress(addressField.getStringValue());
+		if (addressError != null) {
+			setErrorMessage(addressError);
+			setValid(false);
+			return false;
+		}
 		boolean result = super.performOk();
 		storeToolSets();
 		reconcile(McpPreferences.isEnabled());
 		return result;
+	}
+
+	/** Whether the value needs no name lookup to check: an IPv4 or IPv6 literal, or no value at all. */
+	private static boolean isAddressLiteral(String value) {
+		return value.isEmpty() || value.indexOf(':') >= 0 || value.matches("[0-9.]+"); //$NON-NLS-1$
 	}
 
 	private void reconcile(boolean reportFailure) {
