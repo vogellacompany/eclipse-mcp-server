@@ -79,10 +79,12 @@ public final class BuildRegistry {
 		private final String kind;
 		private final List<String> projects;
 		private final long startedAt = System.currentTimeMillis();
+		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile long endedAt;
+		private volatile long endedNanos;
 		private volatile long refreshMillis = -1;
 		private volatile long buildMillis = -1;
 		private volatile int[] refreshedFiles;
@@ -117,7 +119,7 @@ public final class BuildRegistry {
 		}
 
 		public long elapsedMillis() {
-			return (endedAt == 0 ? System.currentTimeMillis() : endedAt) - startedAt;
+			return TimeUnit.NANOSECONDS.toMillis((endedAt == 0 ? System.nanoTime() : endedNanos) - startedNanos);
 		}
 
 		/** Time spent refreshing from disk, {@code -1} when no refresh was asked for. */
@@ -179,6 +181,7 @@ public final class BuildRegistry {
 				return;
 			}
 			builderFailures = List.of(String.valueOf(failure));
+			endedNanos = System.nanoTime();
 			endedAt = System.currentTimeMillis();
 			state = "failed"; //$NON-NLS-1$
 			finished.countDown();
@@ -202,6 +205,7 @@ public final class BuildRegistry {
 				return false;
 			}
 			if (running.cancel()) {
+				endedNanos = System.nanoTime();
 				endedAt = System.currentTimeMillis();
 				state = "cancelled"; //$NON-NLS-1$
 				note = "Cancelled before it started, so nothing was built and no builder ran."; //$NON-NLS-1$
@@ -278,7 +282,7 @@ public final class BuildRegistry {
 		String state = "done"; //$NON-NLS-1$
 
 		if (request.refresh()) {
-			long startedRefresh = System.currentTimeMillis();
+			long startedRefresh = System.nanoTime();
 			ResourceCounter counter = ResourceCounter.forRefresh();
 			counter.start();
 			try {
@@ -294,11 +298,11 @@ public final class BuildRegistry {
 				counter.stop();
 			}
 			build.refreshedFiles = new int[] { counter.added(), counter.changed(), counter.removed() };
-			build.refreshMillis = System.currentTimeMillis() - startedRefresh;
+			build.refreshMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedRefresh);
 		}
 
 		if (!REFRESH.equals(kind) && "done".equals(state)) { //$NON-NLS-1$
-			long startedBuild = System.currentTimeMillis();
+			long startedBuild = System.nanoTime();
 			ResourceCounter counter = ResourceCounter.forBuild();
 			counter.start();
 			try {
@@ -316,7 +320,7 @@ public final class BuildRegistry {
 			}
 			build.builtFiles = new int[] { counter.added(), counter.changed(), counter.removed() };
 			build.builtProjects = List.copyOf(counter.projects());
-			build.buildMillis = System.currentTimeMillis() - startedBuild;
+			build.buildMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedBuild);
 		}
 
 		if (CLEAN.equals(kind) && !request.buildAfterClean()) {
@@ -329,6 +333,7 @@ public final class BuildRegistry {
 		if (request.countProblems()) {
 			countProblems(build, projectNames);
 		}
+		build.endedNanos = System.nanoTime();
 		build.endedAt = System.currentTimeMillis();
 		build.state = state;
 		build.finished.countDown();

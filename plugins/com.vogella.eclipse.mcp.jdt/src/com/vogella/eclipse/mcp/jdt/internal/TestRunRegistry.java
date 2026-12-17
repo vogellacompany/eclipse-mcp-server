@@ -75,11 +75,13 @@ public final class TestRunRegistry {
 		private final String launchName;
 		private final String scope;
 		private final long startedAt = System.currentTimeMillis();
+		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final List<Case> cases = new ArrayList<>();
 
 		private volatile boolean running = true;
 		private volatile long endedAt;
+		private volatile long endedNanos;
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile String message;
 		private volatile String launchedAs;
@@ -140,6 +142,7 @@ public final class TestRunRegistry {
 			}
 			state = terminalState;
 			message = reason;
+			endedNanos = System.nanoTime();
 			endedAt = System.currentTimeMillis();
 			running = false;
 			finished.countDown();
@@ -470,7 +473,7 @@ public final class TestRunRegistry {
 				.put("scope", run.scope) //$NON-NLS-1$
 				.put("launchedAs", run.launchedAs) //$NON-NLS-1$
 				.put("state", run.state) //$NON-NLS-1$
-				.put("elapsedMillis", (run.endedAt == 0 ? System.currentTimeMillis() : run.endedAt) - run.startedAt)
+				.put("elapsedMillis", TimeUnit.NANOSECONDS.toMillis((run.endedAt == 0 ? System.nanoTime() : run.endedNanos) - run.startedNanos))
 				.put("total", cases.size()) //$NON-NLS-1$
 				.put("passed", passed) //$NON-NLS-1$
 				.put("failed", failed) //$NON-NLS-1$

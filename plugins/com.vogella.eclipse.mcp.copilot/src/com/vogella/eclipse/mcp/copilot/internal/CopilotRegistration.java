@@ -38,9 +38,10 @@ public class CopilotRegistration implements IMcpRegistrationProvider {
 
 	private static McpEndpoint awaitEndpoint() {
 		McpServerService service = McpServerService.getInstance();
-		long deadline = System.currentTimeMillis() + START_WAIT_MILLIS;
+		long start = System.nanoTime();
 		McpEndpoint endpoint = service.getEndpoint();
-		while (endpoint == null && McpPreferences.isEnabled() && System.currentTimeMillis() < deadline) {
+		while (endpoint == null && McpPreferences.isEnabled()
+				&& System.nanoTime() - start < TimeUnit.MILLISECONDS.toNanos(START_WAIT_MILLIS)) {
 			try {
 				Thread.sleep(POLL_MILLIS);
 			} catch (InterruptedException e) {

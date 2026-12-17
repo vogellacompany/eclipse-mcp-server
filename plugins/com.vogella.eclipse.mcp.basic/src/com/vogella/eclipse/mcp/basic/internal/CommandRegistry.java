@@ -67,6 +67,7 @@ public final class CommandRegistry {
 		private final List<String> command;
 		private final String directory;
 		private final long startedAt = System.currentTimeMillis();
+		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final Deque<String> lines = new ArrayDeque<>();
 
@@ -75,6 +76,7 @@ public final class CommandRegistry {
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile int exitCode = -1;
 		private volatile long endedAt;
+		private volatile long endedNanos;
 		private volatile int droppedLines;
 		private volatile String environmentSource = ""; //$NON-NLS-1$
 
@@ -109,7 +111,7 @@ public final class CommandRegistry {
 		}
 
 		public long elapsedMillis() {
-			return (endedAt == 0 ? System.currentTimeMillis() : endedAt) - startedAt;
+			return TimeUnit.NANOSECONDS.toMillis((endedAt == 0 ? System.nanoTime() : endedNanos) - startedNanos);
 		}
 
 		public boolean isRunning() {
@@ -146,6 +148,7 @@ public final class CommandRegistry {
 
 		void finish(String outcome, int code) {
 			exitCode = code;
+			endedNanos = System.nanoTime();
 			endedAt = System.currentTimeMillis();
 			state = outcome;
 			finished.countDown();

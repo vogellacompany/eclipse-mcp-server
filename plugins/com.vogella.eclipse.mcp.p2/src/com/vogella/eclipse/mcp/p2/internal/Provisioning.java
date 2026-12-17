@@ -59,6 +59,7 @@ final class Provisioning {
 		private final String id;
 		private final String kind;
 		private final long startedAt = System.currentTimeMillis();
+		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 
 		private final List<Runnable> cleanup = new ArrayList<>();
@@ -67,6 +68,7 @@ final class Provisioning {
 
 		private volatile boolean running = true;
 		private volatile long endedAt;
+		private volatile long endedNanos;
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile String message;
 		private volatile JsonArray changes = new JsonArray();
@@ -94,7 +96,7 @@ final class Provisioning {
 			JsonObject json = new JsonObject().put("operationId", id) //$NON-NLS-1$
 					.put("kind", kind) //$NON-NLS-1$
 					.put("state", state) //$NON-NLS-1$
-					.put("elapsedMillis", (endedAt == 0 ? System.currentTimeMillis() : endedAt) - startedAt)
+					.put("elapsedMillis", TimeUnit.NANOSECONDS.toMillis((endedAt == 0 ? System.nanoTime() : endedNanos) - startedNanos))
 					.put("changes", changes) //$NON-NLS-1$
 					.put("message", message) //$NON-NLS-1$
 					.put("previousConfiguration", previousConfiguration) //$NON-NLS-1$
@@ -146,6 +148,7 @@ final class Provisioning {
 				if (status != null && status.getSeverity() != IStatus.OK) {
 					operation.message = ProvisioningStatus.describe(status);
 				}
+				operation.endedNanos = System.nanoTime();
 				operation.endedAt = System.currentTimeMillis();
 				operation.running = false;
 				operation.finished.countDown();
@@ -172,6 +175,7 @@ final class Provisioning {
 		operation.changesTotal = total;
 		operation.changesTruncated = truncated;
 		operation.running = false;
+		operation.endedNanos = System.nanoTime();
 		operation.endedAt = System.currentTimeMillis();
 		runCleanup(operation);
 		operation.finished.countDown();

@@ -426,9 +426,9 @@ public final class DebugSessionRegistry {
 	 * @return whether the process had really ended within the wait
 	 */
 	static boolean terminateAndWait(Session session, int seconds) {
-		terminateQuietly(session);
 		ILaunch launchValue = session.launch();
 		if (launchValue == null) {
+			terminateQuietly(session);
 			return true;
 		}
 		Deadline deadline = Deadline.inSeconds(seconds);
@@ -440,12 +440,14 @@ public final class DebugSessionRegistry {
 				}
 			}
 		};
+		// listening before asking, so a TERMINATE fired during terminate() is not missed
 		DebugPlugin.getDefault().addDebugEventListener(listener);
 		try {
+			terminateQuietly(session);
 			while (!allGone(launchValue)) {
 				long left = deadline.leftMillis();
 				if (left == 0) {
-					return false;
+					return allGone(launchValue);
 				}
 				// the poll interval covers a process that ends without its TERMINATE event reaching us
 				terminated.tryAcquire(Math.min(left, TERMINATE_POLL_MILLIS), TimeUnit.MILLISECONDS);
