@@ -126,13 +126,22 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 				// a disabled field must not fail on a stored value nobody can correct here; a host name would need a
 				// DNS lookup on the UI thread at every key, so it is checked once, by performOk
 				String value = getStringValue().strip();
-				String error = addressOverridden || !isAddressLiteral(value) ? null : McpPreferences.checkBindAddress(value);
+				String error;
+				if (addressOverridden) {
+					error = null;
+				} else if (value.matches("[0-9.]+") && !isIpv4Literal(value)) {
+					// InetAddress would look such a value up as a host name
+					error = "%s is not an IPv4 address".formatted(value);
+				} else {
+					error = isAddressLiteral(value) ? McpPreferences.checkBindAddress(value) : null;
+				}
 				setErrorMessage(error);
 				return error == null;
 			}
 		};
 		StringFieldEditor address = addressField;
-		address.setEmptyStringAllowed(false);
+		// doCheckState refuses an empty value with its own message, which the field's empty check would skip
+		address.setEmptyStringAllowed(true);
 		address.getLabelControl(getFieldEditorParent()).setToolTipText(
 				"127.0.0.1 keeps the server on this machine. Another address, such as a container bridge, lets everything that reaches it call the tools with the token.");
 		addField(address);
@@ -318,8 +327,8 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		// the field checks only IP literals while typing, and Enter or OK can store a value it never checked
 		String addressError = addressOverridden ? null : McpPreferences.checkBindAddress(addressField.getStringValue());
 		if (addressError != null) {
+			// the page stays valid: the field would not report its correction, and the page would stay blocked
 			setErrorMessage(addressError);
-			setValid(false);
 			return false;
 		}
 		boolean result = super.performOk();
@@ -330,7 +339,19 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 
 	/** Whether the value needs no name lookup to check: an IPv4 or IPv6 literal, or no value at all. */
 	private static boolean isAddressLiteral(String value) {
-		return value.isEmpty() || value.indexOf(':') >= 0 || value.matches("[0-9.]+"); //$NON-NLS-1$
+		return value.isEmpty() || value.indexOf(':') >= 0 || isIpv4Literal(value);
+	}
+
+	private static boolean isIpv4Literal(String value) {
+		if (!value.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+			return false;
+		}
+		for (String part : value.split("\\.")) {
+			if (Integer.parseInt(part) > 255) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void reconcile(boolean reportFailure) {
