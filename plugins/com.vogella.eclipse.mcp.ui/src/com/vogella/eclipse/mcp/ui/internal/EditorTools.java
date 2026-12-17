@@ -2,6 +2,7 @@ package com.vogella.eclipse.mcp.ui.internal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
@@ -137,7 +138,7 @@ public final class EditorTools {
 			for (IEditorReference reference : page.getEditorReferences()) {
 				if (all || (path != null && path.equals(path(reference)))
 						|| (title != null && reference.getTitle() != null
-								&& reference.getTitle().toLowerCase().contains(title.toLowerCase()))) {
+								&& reference.getTitle().toLowerCase(Locale.ROOT).contains(title.toLowerCase(Locale.ROOT)))) {
 					selected.add(reference);
 				}
 			}
