@@ -28,6 +28,7 @@ import org.eclipse.jdt.junit.model.ITestRunSession;
 
 import org.eclipse.pde.launching.IPDELauncherConstants;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
@@ -327,7 +328,7 @@ public final class TestRunRegistry {
 	static void watch(Run run, ILaunch launch, int staleAfterSeconds) {
 		run.launch = launch;
 		Thread watchdog = new Thread(() -> {
-			long deadline = System.currentTimeMillis() + staleAfterSeconds * 1000L;
+			Deadline deadline = Deadline.inSeconds(staleAfterSeconds);
 			while (run.running) {
 				try {
 					if (run.await(2)) {
@@ -346,7 +347,7 @@ public final class TestRunRegistry {
 							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise."); //$NON-NLS-1$
 					return;
 				}
-				if (System.currentTimeMillis() > deadline && !anyResult) {
+				if (deadline.passed() && !anyResult) {
 					// kill it: an abandoned plug-in launch is a second Eclipse holding memory and a port
 					boolean killed = terminate(run);
 					run.finish("abandoned", //$NON-NLS-1$

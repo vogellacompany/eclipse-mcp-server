@@ -13,6 +13,7 @@ import org.eclipse.core.runtime.jobs.JobChangeAdapter;
 import org.eclipse.pde.core.target.ITargetDefinition;
 import org.eclipse.pde.core.target.LoadTargetDefinitionJob;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -78,9 +79,9 @@ final class TargetLoad {
 
 	private IStatus run(IProgressMonitor monitor) {
 		try {
-			long resolveStartedAt = System.currentTimeMillis();
+			long resolveStartedAt = Deadline.now();
 			resolveStatus = definition.resolve(monitor);
-			resolveMillis = System.currentTimeMillis() - resolveStartedAt;
+			resolveMillis = Deadline.millisSince(resolveStartedAt);
 			if (monitor.isCanceled()) {
 				return end("cancelled", Status.CANCEL_STATUS); //$NON-NLS-1$
 			}

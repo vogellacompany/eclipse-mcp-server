@@ -6,6 +6,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.widgets.Display;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -52,11 +53,11 @@ public final class PauseTool implements IMcpTool {
 		}
 		int cap = CallBudget.maxWaitSeconds() * 1000;
 		int millis = Math.min(requested, cap);
-		long start = System.currentTimeMillis();
+		long start = Deadline.now();
+		Deadline deadline = Deadline.inMillis(millis);
 		String headless = HeadlessInput.applies() ? HeadlessInput.pauseFromWorker(millis) : "";
-		long deadline = headless == null ? start : start + millis;
-		while (true) {
-			long remaining = deadline - System.currentTimeMillis();
+		while (headless != null) {
+			long remaining = deadline.leftMillis();
 			if (remaining <= 0 || monitor.isCanceled()) {
 				break;
 			}
@@ -67,7 +68,7 @@ public final class PauseTool implements IMcpTool {
 				break;
 			}
 		}
-		long paused = System.currentTimeMillis() - start;
+		long paused = Deadline.millisSince(start);
 		JsonObject result = new JsonObject().put("requestedMillis", requested).put("pausedMillis", paused) //$NON-NLS-1$ //$NON-NLS-2$
 				.put("clamped", millis < requested); //$NON-NLS-1$
 		if (headless == null) {

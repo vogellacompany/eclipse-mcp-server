@@ -10,6 +10,8 @@ import org.eclipse.swt.SWTException;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
+import com.vogella.eclipse.mcp.core.Deadline;
+
 /**
  * Notices a dialog that work on the UI thread opened and is still running inside.
  * <p>
@@ -40,11 +42,11 @@ public final class DialogWatch {
 	 * on two probes in a row, or {@code null} when the work finished or the deadline passed first.
 	 * It probes only once {@link #mark} has run, so the baseline always predates a probe.
 	 */
-	public Seen await(CompletableFuture<?> pending, long deadline) throws InterruptedException {
+	public Seen await(CompletableFuture<?> pending, Deadline deadline) throws InterruptedException {
 		CompletableFuture<Seen> probe = null;
 		Object candidate = null;
 		while (!pending.isDone()) {
-			long left = deadline - System.currentTimeMillis();
+			long left = deadline.leftMillis();
 			if (left <= 0) {
 				return null;
 			}
@@ -80,7 +82,7 @@ public final class DialogWatch {
 	 */
 	public Seen lateDialog(long millis) throws InterruptedException {
 		Display on = display;
-		long deadline = System.currentTimeMillis() + millis;
+		Deadline deadline = Deadline.inMillis(millis);
 		Object candidate = null;
 		boolean confirming = false;
 		while (on != null && !on.isDisposed()) {
@@ -90,14 +92,14 @@ public final class DialogWatch {
 			}
 			Seen found;
 			try {
-				found = next.get(Math.max(PROBE_MILLIS, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS);
+				found = next.get(Math.max(PROBE_MILLIS, deadline.leftMillis()), TimeUnit.MILLISECONDS);
 			} catch (ExecutionException | TimeoutException e) {
 				return null;
 			}
 			if (found != null && found.key().equals(candidate)) {
 				return found;
 			}
-			if (System.currentTimeMillis() >= deadline) {
+			if (deadline.passed()) {
 				if (found == null || confirming) {
 					return null;
 				}

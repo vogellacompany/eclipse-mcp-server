@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -24,6 +25,7 @@ import org.eclipse.debug.core.model.IBreakpoint;
 import org.eclipse.debug.core.model.IDebugElement;
 import org.eclipse.debug.core.model.IThread;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchPrompts;
 
@@ -44,6 +46,8 @@ public final class DebugSessionRegistry {
 	 * happened, then are dropped.
 	 */
 	static final long KEEP_TERMINATED_MILLIS = 5 * 60_000L;
+
+	private static final long TERMINATE_POLL_MILLIS = 500;
 
 	/** How long a launch that has not registered blocks another launch of its configuration. */
 	static final long STARTING_MILLIS = 2 * 60_000L;
@@ -427,19 +431,32 @@ public final class DebugSessionRegistry {
 		if (launchValue == null) {
 			return true;
 		}
-		long deadline = System.currentTimeMillis() + seconds * 1000L;
-		while (System.currentTimeMillis() < deadline) {
-			if (allGone(launchValue)) {
-				return true;
+		Deadline deadline = Deadline.inSeconds(seconds);
+		Semaphore terminated = new Semaphore(0);
+		IDebugEventSetListener listener = events -> {
+			for (DebugEvent event : events) {
+				if (event.getKind() == DebugEvent.TERMINATE) {
+					terminated.release();
+				}
 			}
-			try {
-				Thread.sleep(100);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return allGone(launchValue);
+		};
+		DebugPlugin.getDefault().addDebugEventListener(listener);
+		try {
+			while (!allGone(launchValue)) {
+				long left = deadline.leftMillis();
+				if (left == 0) {
+					return false;
+				}
+				// the poll interval covers a process that ends without its TERMINATE event reaching us
+				terminated.tryAcquire(Math.min(left, TERMINATE_POLL_MILLIS), TimeUnit.MILLISECONDS);
 			}
+			return true;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return allGone(launchValue);
+		} finally {
+			DebugPlugin.getDefault().removeDebugEventListener(listener);
 		}
-		return allGone(launchValue);
 	}
 
 	/** The launch and every process of it, since the launch can outlive its processes and the reverse. */

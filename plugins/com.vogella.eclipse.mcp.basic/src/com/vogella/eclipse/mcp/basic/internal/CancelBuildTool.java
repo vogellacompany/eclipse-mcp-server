@@ -7,6 +7,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.jobs.IJobManager;
 import org.eclipse.core.runtime.jobs.Job;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -117,8 +118,8 @@ public final class CancelBuildTool implements IMcpTool {
 
 	/** Watches rather than joins: joining a build job waits for it to finish, which is the opposite of the point. */
 	private static void awaitEnd(IJobManager jobs, int waitSeconds) {
-		long deadline = System.currentTimeMillis() + waitSeconds * 1000L;
-		while (System.currentTimeMillis() < deadline) {
+		Deadline deadline = Deadline.inSeconds(waitSeconds);
+		while (!deadline.passed()) {
 			if (activeBuilds(jobs) == 0) {
 				return;
 			}

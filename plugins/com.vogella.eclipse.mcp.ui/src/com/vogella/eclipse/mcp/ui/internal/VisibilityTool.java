@@ -8,6 +8,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.FileLocations;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -88,8 +89,8 @@ public final class VisibilityTool implements IMcpTool {
 
 	/** Waits briefly for the window system to answer the raise, since activation arrives as a later event. */
 	private static boolean awaitActivation(IProgressMonitor monitor) {
-		long deadline = System.currentTimeMillis() + ACTIVATION_WAIT_MILLIS;
-		while (System.currentTimeMillis() < deadline && (monitor == null || !monitor.isCanceled())) {
+		Deadline deadline = Deadline.inMillis(ACTIVATION_WAIT_MILLIS);
+		while (!deadline.passed() && (monitor == null || !monitor.isCanceled())) {
 			try {
 				Thread.sleep(50);
 			} catch (InterruptedException e) {

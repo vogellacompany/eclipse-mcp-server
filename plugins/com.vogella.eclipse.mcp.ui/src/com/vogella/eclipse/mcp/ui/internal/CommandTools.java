@@ -26,6 +26,7 @@ import org.eclipse.ui.handlers.IHandlerService;
 import org.eclipse.ui.keys.IBindingService;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -254,19 +255,19 @@ public final class CommandTools {
 					pending.completeExceptionally(e);
 				}
 			});
-			long started = System.currentTimeMillis();
-			long deadline = started + timeoutSeconds * 1000L;
+			long started = Deadline.now();
+			Deadline deadline = Deadline.inSeconds(timeoutSeconds);
 			try {
 				if (returnOnDialog && !UiThread.onUiThread()) {
 					DialogWatch.Seen dialog = watch.await(pending, deadline);
 					if (dialog != null) {
 						pending.whenComplete((text, error) -> logLateCompletion(wanted, dialog.title(), text, error));
-						return McpToolResult.of(dialogOpen(wanted, dialog, System.currentTimeMillis() - started, recorder)
+						return McpToolResult.of(dialogOpen(wanted, dialog, Deadline.millisSince(started), recorder)
 								.toString());
 					}
 				}
 				// one deadline for both waits, or a handler that opens no dialog is waited for twice
-				JsonObject answer = pending.get(Math.max(0, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS);
+				JsonObject answer = pending.get(deadline.leftMillis(), TimeUnit.MILLISECONDS);
 				if (returnOnDialog && !UiThread.onUiThread() && Boolean.TRUE.equals(answer.get("executed"))) { //$NON-NLS-1$
 					DialogWatch.Seen late = watch.lateDialog(Math.min(LATE_DIALOG_MILLIS, CallBudget.leftMillis()));
 					if (late != null) {

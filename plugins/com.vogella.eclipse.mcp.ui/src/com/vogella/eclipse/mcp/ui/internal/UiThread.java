@@ -13,6 +13,7 @@ import org.eclipse.swt.SWTException;
 import org.eclipse.swt.widgets.Display;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.UiDispatch;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -188,7 +189,7 @@ public final class UiThread {
 	/** The wait of a timed request, separate so that it can be exercised without a workbench. */
 	public static TimedOutcome awaitTimed(CompletableFuture<JsonObject> pending, long timeoutSeconds, DialogWatch watch,
 			Function<DialogWatch.Seen, JsonObject> onDialog) {
-		long deadline = System.currentTimeMillis() + timeoutSeconds * 1000L;
+		Deadline deadline = Deadline.inSeconds(timeoutSeconds);
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
@@ -196,7 +197,7 @@ public final class UiThread {
 				return new TimedOutcome(onDialog.apply(dialog), false, null);
 			}
 			return new TimedOutcome(
-					pending.get(Math.max(0, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS), false, null);
+					pending.get(deadline.leftMillis(), TimeUnit.MILLISECONDS), false, null);
 		} catch (TimeoutException e) {
 			return new TimedOutcome(null, true, null);
 		} catch (InterruptedException | ExecutionException e) {
@@ -273,14 +274,14 @@ public final class UiThread {
 			return new Outcome(null, NO_WORKBENCH, null);
 		}
 		int wait = CallBudget.uiWaitSeconds(timeoutSeconds);
-		long deadline = System.currentTimeMillis() + wait * 1000L;
+		Deadline deadline = Deadline.inSeconds(wait);
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
 				logLateFailure(pending, dialog);
 				return new Outcome(onDialog.apply(dialog), null, null);
 			}
-			return new Outcome(pending.get(Math.max(0, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS),
+			return new Outcome(pending.get(deadline.leftMillis(), TimeUnit.MILLISECONDS),
 					null, null);
 		} catch (TimeoutException e) {
 			// cancelling is what makes the queued runnable skip the work, see completeFrom

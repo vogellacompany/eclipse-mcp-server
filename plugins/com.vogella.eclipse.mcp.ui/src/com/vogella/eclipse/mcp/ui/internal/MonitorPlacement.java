@@ -20,6 +20,7 @@ import org.eclipse.swt.widgets.Monitor;
 import org.eclipse.swt.widgets.Shell;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -55,7 +56,7 @@ public final class MonitorPlacement {
 	private boolean wayland;
 	private boolean scaleTellsMonitor;
 	private final IProgressMonitor monitor;
-	private final long budgetEnd = System.currentTimeMillis() + CallBudget.maxWaitSeconds() * 1000L;
+	private final Deadline budgetEnd = Deadline.inSeconds(CallBudget.maxWaitSeconds());
 
 	private MonitorPlacement(Ui ui, Shell shell, int index, IProgressMonitor monitor) {
 		this.monitor = monitor;
@@ -203,11 +204,11 @@ public final class MonitorPlacement {
 
 	/** Polls the condition on the UI thread, sleeping on this one in between. */
 	private boolean waitUntil(BooleanSupplier condition, long millis) {
-		long deadline = System.currentTimeMillis() + millis;
+		Deadline deadline = Deadline.inMillis(millis);
 		boolean[] met = new boolean[1];
 		while (true) {
 			ui.run(() -> met[0] = condition.getAsBoolean());
-			if (met[0] || System.currentTimeMillis() > deadline || System.currentTimeMillis() > budgetEnd
+			if (met[0] || deadline.passed() || budgetEnd.passed()
 					|| monitor != null && monitor.isCanceled()) {
 				return met[0];
 			}

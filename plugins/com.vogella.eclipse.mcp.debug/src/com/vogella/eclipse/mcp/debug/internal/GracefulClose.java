@@ -17,6 +17,7 @@ import org.eclipse.jdt.debug.eval.IEvaluationListener;
 import org.eclipse.jdt.debug.eval.IEvaluationResult;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -225,8 +226,8 @@ final class GracefulClose {
 	}
 
 	private static IJavaThread awaitBreakpoint(IDebugTarget target, int seconds) throws InterruptedException {
-		long deadline = System.currentTimeMillis() + seconds * 1000L;
-		while (System.currentTimeMillis() < deadline) {
+		Deadline deadline = Deadline.inSeconds(seconds);
+		while (!deadline.passed()) {
 			IJavaThread thread = breakpointSuspendedThread(target);
 			if (thread != null) {
 				return thread;
@@ -274,8 +275,8 @@ final class GracefulClose {
 		if (launchValue == null) {
 			return false;
 		}
-		long deadline = System.currentTimeMillis() + seconds * 1000L;
-		while (System.currentTimeMillis() < deadline) {
+		Deadline deadline = Deadline.inSeconds(seconds);
+		while (!deadline.passed()) {
 			if (launchValue.isTerminated()) {
 				return true;
 			}

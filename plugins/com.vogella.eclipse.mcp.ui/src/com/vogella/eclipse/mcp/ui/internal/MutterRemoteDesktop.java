@@ -22,6 +22,7 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Monitor;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -223,9 +224,9 @@ final class MutterRemoteDesktop {
 
 	/** Reads until the pointer moved away from {@code from}, or the wait ran out. */
 	private static Read readChange(Point from) {
-		long end = System.currentTimeMillis() + READ_WAIT_MILLIS;
+		Deadline end = Deadline.inMillis(READ_WAIT_MILLIS);
 		Read read = read();
-		while (read.failure() == null && read.pointer().equals(from) && System.currentTimeMillis() < end) {
+		while (read.failure() == null && read.pointer().equals(from) && !end.passed()) {
 			try {
 				Thread.sleep(10);
 			} catch (InterruptedException e) {
