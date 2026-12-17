@@ -47,6 +47,13 @@ public final class DebugSessionRegistry {
 	 */
 	static final long KEEP_TERMINATED_MILLIS = 5 * 60_000L;
 
+	private static final long ORIGIN_NANOS = System.nanoTime();
+
+	/** Milliseconds on a clock that the wall clock does not move, always above 0, which means "not terminated". */
+	static long monotonicMillis() {
+		return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - ORIGIN_NANOS) + 1;
+	}
+
 	private static final long TERMINATE_POLL_MILLIS = 500;
 
 	/** How long a launch that has not registered blocks another launch of its configuration. */
@@ -143,7 +150,7 @@ public final class DebugSessionRegistry {
 
 		void failed(String message) {
 			failure = message;
-			terminatedAt.compareAndSet(0, System.currentTimeMillis());
+			terminatedAt.compareAndSet(0, monotonicMillis());
 			cancelAutoTerminate();
 			releaseQuiet();
 			registered.countDown();
@@ -196,7 +203,7 @@ public final class DebugSessionRegistry {
 		public boolean terminated() {
 			ILaunch current = launch;
 			if (terminatedAt.get() == 0 && current != null && current.isTerminated()
-					&& terminatedAt.compareAndSet(0, System.currentTimeMillis())) {
+					&& terminatedAt.compareAndSet(0, monotonicMillis())) {
 				cancelAutoTerminate();
 				// the one transition point, so the settings go back exactly once
 				releaseQuiet();
@@ -679,7 +686,7 @@ public final class DebugSessionRegistry {
 	}
 
 	private synchronized void prune() {
-		long now = System.currentTimeMillis();
+		long now = monotonicMillis();
 		Iterator<Map.Entry<String, Session>> iterator = sessions.entrySet().iterator();
 		while (iterator.hasNext()) {
 			Session session = iterator.next().getValue();
