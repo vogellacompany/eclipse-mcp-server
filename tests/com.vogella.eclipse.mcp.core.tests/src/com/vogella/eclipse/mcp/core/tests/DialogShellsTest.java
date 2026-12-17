@@ -48,6 +48,7 @@ import com.vogella.eclipse.mcp.ui.internal.CloseWatch;
 import com.vogella.eclipse.mcp.ui.internal.DismissDialogTool;
 import com.vogella.eclipse.mcp.ui.internal.NativeDialogs;
 import com.vogella.eclipse.mcp.ui.internal.NativeForeground;
+import com.vogella.eclipse.mcp.ui.internal.SelectTabTool;
 import com.vogella.eclipse.mcp.ui.internal.Shells;
 import com.vogella.eclipse.mcp.ui.internal.WidgetStyle;
 import com.vogella.eclipse.mcp.ui.internal.WidgetTools;
@@ -392,7 +393,7 @@ class DialogShellsTest {
 		CTabItem diagram = new CTabItem(folder, SWT.NONE);
 		diagram.setText("Diagram");
 		folder.addListener(SWT.Selection, event -> diagram.dispose());
-		String answer = WidgetTools.SelectTab.apply(folder, diagram, true).toString();
+		String answer = SelectTabTool.apply(folder, diagram, true).toString();
 		assertTrue(answer.contains("Diagram"), answer);
 		assertTrue(answer.contains("\"selected\""), answer);
 		assertFalse(answer.contains("folderDisposed"), answer);
@@ -404,7 +405,7 @@ class DialogShellsTest {
 		CTabItem tab = new CTabItem(folder, SWT.NONE);
 		tab.setText("Diagram");
 		folder.addListener(SWT.Selection, event -> folder.dispose());
-		String answer = WidgetTools.SelectTab.apply(folder, tab, true).toString();
+		String answer = SelectTabTool.apply(folder, tab, true).toString();
 		assertTrue(answer.contains("Diagram"), answer);
 		assertTrue(answer.contains("folderDisposed"), answer);
 		assertFalse(answer.contains("The page is rendered"), answer);
@@ -419,7 +420,7 @@ class DialogShellsTest {
 		folder.addListener(SWT.Selection, event -> {
 			throw new IllegalStateException("stale viewer");
 		});
-		String answer = WidgetTools.SelectTab.apply(folder, second, true).toString();
+		String answer = SelectTabTool.apply(folder, second, true).toString();
 		assertEquals(second, folder.getSelection());
 		assertTrue(answer.contains("stale viewer"), answer);
 	}
@@ -429,7 +430,7 @@ class DialogShellsTest {
 		CTabFolder folder = new CTabFolder(shell, SWT.NONE);
 		CTabItem only = new CTabItem(folder, SWT.NONE);
 		only.setText("Only");
-		String answer = WidgetTools.SelectTab.apply(folder, only, true).toString();
+		String answer = SelectTabTool.apply(folder, only, true).toString();
 		assertFalse(answer.contains("listenerFailure"), answer);
 	}
 

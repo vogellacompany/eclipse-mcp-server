@@ -6,10 +6,10 @@
       <tool class="com.vogella.eclipse.mcp.ui.internal.GetEditorContextTool" toolSet="ui" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.LayoutTools$SetShellBounds" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.LayoutTools$SetPartState" toolSet="ui" effect="write" idempotent="true"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$GetWidgetTree" toolSet="ui" effect="read"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$InspectWidget" toolSet="ui" effect="read"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$SelectTab" toolSet="ui" effect="write" idempotent="true"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$ExpandRow" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.GetWidgetTreeTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.InspectWidgetTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.SelectTabTool" toolSet="ui" effect="write" idempotent="true"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ExpandRowTool" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.WidgetTools$Click" toolSet="ui" effect="destructive"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ComboListTool" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.SetWidgetTextTool" toolSet="ui" effect="write" idempotent="true"/>
@@ -22,7 +22,7 @@
       <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$SetTheme" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeTools$RegisterTheme" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ThemeDefinitionTool" toolSet="ui" effect="read"/>
-      <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$ListTargets" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.ListUiTargetsTool" toolSet="ui" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ScreenshotTools$Capture" toolSet="ui" effect="destructive"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$TypeText" toolSet="ui" effect="destructive"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.KeyboardTools$PressKey" toolSet="ui" effect="destructive"/>
