@@ -141,18 +141,14 @@ class McpToolAdapterTest {
 			var specification = McpToolAdapter.toSpecification(tool, new JacksonMcpJsonMapperSupplier().get(), tools);
 			var request = new CallToolRequest("stuck_tool", Map.of());
 			Future<CallToolResult> first = callers.submit(() -> specification.callHandler().apply(null, request));
-			while (tools.running() == 0) {
-				Thread.sleep(10);
-			}
+			awaitRunning(tools, 1);
 			CallToolResult second = specification.callHandler().apply(null, request);
 			assertEquals(Boolean.TRUE, second.isError());
 			String text = ((TextContent) second.content().get(0)).text();
-			assertTrue(text.contains("The server is busy: 1 tool calls are already running"), text);
+			assertTrue(text.contains("The server is busy: a tool call is already running"), text);
 			tool.release.countDown();
 			assertEquals(Boolean.FALSE, first.get().isError());
-			while (tools.running() > 0) {
-				Thread.sleep(10);
-			}
+			awaitRunning(tools, 0);
 			CallToolResult third = specification.callHandler().apply(null, request);
 			assertEquals(Boolean.FALSE, third.isError(), "a finished call frees its slot");
 		} finally {
@@ -163,16 +159,44 @@ class McpToolAdapterTest {
 	}
 
 	@Test
+	void aStoppedServerSaysSoInsteadOfBusy() {
+		BoundedCallExecutor tools = new BoundedCallExecutor(1);
+		tools.shutdownNow();
+		var specification = McpToolAdapter.toSpecification(new StuckTool(), new JacksonMcpJsonMapperSupplier().get(), tools);
+		CallToolResult result = specification.callHandler().apply(null, new CallToolRequest("stuck_tool", Map.of()));
+		assertEquals(Boolean.TRUE, result.isError());
+		String text = ((TextContent) result.content().get(0)).text();
+		assertTrue(text.contains("The server is stopping"), text);
+	}
+
+	/** Waits a few seconds at most, so a slot that is never taken or freed fails the test instead of hanging it. */
+	private static void awaitRunning(BoundedCallExecutor tools, int running) throws InterruptedException {
+		long deadline = System.nanoTime() + 5_000_000_000L;
+		while (tools.running() != running && System.nanoTime() < deadline) {
+			Thread.sleep(10);
+		}
+		assertEquals(running, tools.running());
+	}
+
+	@Test
 	void readsTheCallLimitFromThePropertyAndKeepsAtLeastOne() {
+		String previous = System.getProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY);
 		try {
 			System.setProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY, "5");
 			assertEquals(5, McpPreferences.getMaxConcurrentCalls());
 			System.setProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY, "0");
 			assertEquals(1, McpPreferences.getMaxConcurrentCalls());
-		} finally {
 			System.clearProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY);
+			int fromPreference = McpPreferences.getMaxConcurrentCalls();
+			System.setProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY, "32x");
+			assertEquals(fromPreference, McpPreferences.getMaxConcurrentCalls(), "a malformed value falls back");
+		} finally {
+			if (previous == null) {
+				System.clearProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY);
+			} else {
+				System.setProperty(McpPreferences.MAX_CONCURRENT_CALLS_PROPERTY, previous);
+			}
 		}
-		assertEquals(McpPreferences.DEFAULT_MAX_CONCURRENT_CALLS, McpPreferences.getMaxConcurrentCalls());
 	}
 
 	@Test

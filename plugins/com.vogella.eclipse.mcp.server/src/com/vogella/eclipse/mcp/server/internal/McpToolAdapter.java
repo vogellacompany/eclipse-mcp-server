@@ -13,6 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -63,6 +64,9 @@ public final class McpToolAdapter {
 
 	/** The tools that free the slots stuck calls hold, which therefore run even when every slot is taken. */
 	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit"); //$NON-NLS-1$ //$NON-NLS-2$
+
+	/** The one recovery call that may run beside full slots, so retrying it cannot add threads without bound. */
+	private static final Semaphore RECOVERY_SLOT = new Semaphore(1);
 
 	/** Tools a client that defers tool schemas should load up front, saving it a search round trip. */
 	private static final Set<String> ALWAYS_LOADED = Set.of("eclipse_find_references", "eclipse_get_problems", //$NON-NLS-1$ //$NON-NLS-2$
@@ -184,12 +188,18 @@ public final class McpToolAdapter {
 			if (executor.isShutdown()) {
 				return McpToolResult.error("The server is stopping, so '%s' was not started.".formatted(tool.getName())); //$NON-NLS-1$
 			}
-			if (!RECOVERY_TOOLS.contains(tool.getName())) {
+			// the calls that fill every slot must not keep out the restart that frees them, but only one such call runs
+			if (!RECOVERY_TOOLS.contains(tool.getName()) || !RECOVERY_SLOT.tryAcquire()) {
 				return McpToolResult.error(busy(tool.getName(), executor));
 			}
-			// the calls that fill every slot must not keep out the restart that frees them
 			FutureTask<McpToolResult> task = new FutureTask<>(work);
-			Thread thread = new Thread(task, "MCP tool call"); //$NON-NLS-1$
+			Thread thread = new Thread(() -> {
+				try {
+					task.run();
+				} finally {
+					RECOVERY_SLOT.release();
+				}
+			}, "MCP recovery call"); //$NON-NLS-1$
 			thread.setDaemon(true);
 			thread.start();
 			pending = task;
@@ -275,8 +285,10 @@ public final class McpToolAdapter {
 		ABANDONED.entrySet().removeIf(entry -> entry.getValue().state.get() == Running.DONE);
 		int abandoned = ABANDONED.size();
 		// the executor's own limit, since the preference may have changed since the server started
+		// the limit, not a count read again after the refusal, which a call ending meanwhile would make look below it
 		String load = executor instanceof BoundedCallExecutor bounded
-				? "%d tool calls are already running, the most it runs at once".formatted(Integer.valueOf(bounded.running())) //$NON-NLS-1$
+				? (bounded.limit() == 1 ? "a tool call is already running, the most it runs at once" //$NON-NLS-1$
+						: "%d tool calls are already running, the most it runs at once".formatted(Integer.valueOf(bounded.limit()))) //$NON-NLS-1$
 				: "it runs as many tool calls as it can"; //$NON-NLS-1$
 		return "The server is busy: %s, so '%s' was not started. Call again once one has finished.%s" //$NON-NLS-1$
 				.formatted(load, name, abandoned == 0 ? "" //$NON-NLS-1$

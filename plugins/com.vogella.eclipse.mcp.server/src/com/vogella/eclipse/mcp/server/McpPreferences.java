@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.Platform;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
@@ -129,11 +130,16 @@ public final class McpPreferences {
 
 	/** How many tool calls may run at once, read when the server starts; at least one. */
 	public static int getMaxConcurrentCalls() {
-		Integer property = Integer.getInteger(MAX_CONCURRENT_CALLS_PROPERTY);
-		int value = property != null ? property.intValue()
-				: Platform.getPreferencesService().getInt(QUALIFIER, KEY_MAX_CONCURRENT_CALLS,
-						DEFAULT_MAX_CONCURRENT_CALLS, null);
-		return Math.max(1, value);
+		String property = System.getProperty(MAX_CONCURRENT_CALLS_PROPERTY);
+		if (property != null && !property.isBlank()) {
+			try {
+				return Math.max(1, Integer.parseInt(property.strip()));
+			} catch (NumberFormatException e) {
+				ILog.get().warn("Ignoring -D%s=%s, which is not a number".formatted(MAX_CONCURRENT_CALLS_PROPERTY, property)); //$NON-NLS-1$
+			}
+		}
+		return Math.max(1, Platform.getPreferencesService().getInt(QUALIFIER, KEY_MAX_CONCURRENT_CALLS,
+				DEFAULT_MAX_CONCURRENT_CALLS, null));
 	}
 
 	/** How long a single tool call may run before the server abandons it. */
