@@ -27,6 +27,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -79,14 +80,14 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 		if (path != null) {
 			IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(IPath.fromPortableString(path));
 			if (!file.exists()) {
-				return McpToolResult.error("No file at the workspace path '%s'.".formatted(path)); //$NON-NLS-1$
+				return ToolErrors.noFile(path);
 			}
 			scope = file;
 			project = file.getProject();
 		} else {
 			project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 			if (!project.isAccessible()) {
-				return McpToolResult.error("No open project named '%s' in this workspace.".formatted(projectName)); //$NON-NLS-1$
+				return ToolErrors.noOpenProject(projectName);
 			}
 			scope = project;
 		}

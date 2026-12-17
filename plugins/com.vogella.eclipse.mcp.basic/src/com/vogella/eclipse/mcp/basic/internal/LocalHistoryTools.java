@@ -20,6 +20,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -166,8 +167,7 @@ public final class LocalHistoryTools {
 				return McpToolResult.error("The argument 'path' is required and has to name a file, /project/folder/file."); //$NON-NLS-1$
 			}
 			if (!file.getProject().isAccessible()) {
-				return McpToolResult
-						.error("No open project named '%s' in this workspace.".formatted(file.getProject().getName())); //$NON-NLS-1$
+				return ToolErrors.noOpenProject(file.getProject().getName());
 			}
 			refresh(file, monitor);
 			IFileState[] states;

@@ -29,6 +29,7 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -211,7 +212,7 @@ public final class CommandTools {
 			ToolArguments args = ToolArguments.of(arguments);
 			String wanted = args.getString("command"); //$NON-NLS-1$
 			if (wanted == null) {
-				return McpToolResult.error("The argument 'command' is required."); //$NON-NLS-1$
+				return ToolErrors.missingArgument("command"); //$NON-NLS-1$
 			}
 			boolean allowExit = args.getBoolean("allowExit", false); //$NON-NLS-1$
 			boolean ide = PlatformUI.isWorkbenchRunning();

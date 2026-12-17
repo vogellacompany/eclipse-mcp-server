@@ -19,6 +19,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -61,7 +62,7 @@ public final class WriteFileTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
 		}
 		Object content = arguments == null ? null : arguments.get("content"); //$NON-NLS-1$
 		if (content == null) {
@@ -77,8 +78,7 @@ public final class WriteFileTool implements IMcpTool {
 		IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
 		IProject project = file.getProject();
 		if (!project.isAccessible()) {
-			return McpToolResult
-					.error("No open project named '%s' in this workspace.".formatted(project.getName())); //$NON-NLS-1$
+			return ToolErrors.noOpenProject(project.getName());
 		}
 		boolean overwrite = args.getBoolean("overwrite", false); //$NON-NLS-1$
 		boolean append = args.getBoolean("append", false); //$NON-NLS-1$

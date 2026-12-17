@@ -13,6 +13,7 @@ import org.eclipse.ui.PlatformUI;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -126,7 +127,7 @@ public final class PerspectiveTools {
 			ToolArguments args = ToolArguments.of(arguments);
 			String wanted = args.getString("perspective"); //$NON-NLS-1$
 			if (wanted == null) {
-				return McpToolResult.error("The argument 'perspective' is required."); //$NON-NLS-1$
+				return ToolErrors.missingArgument("perspective"); //$NON-NLS-1$
 			}
 			boolean reset = args.getBoolean("reset", false); //$NON-NLS-1$
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> apply(wanted, reset));

@@ -24,6 +24,7 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.UiDispatch;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -66,7 +67,7 @@ public final class EditWorkingCopyTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
 		}
 		// not getString: it trims, and surrounding whitespace is what makes an edit unique
 		Object oldRaw = arguments == null ? null : arguments.get("oldText"); //$NON-NLS-1$
@@ -87,7 +88,7 @@ public final class EditWorkingCopyTool implements IMcpTool {
 		IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
 		IProject project = file.getProject();
 		if (!project.isAccessible()) {
-			return McpToolResult.error("No open project named '%s' in this workspace.".formatted(project.getName())); //$NON-NLS-1$
+			return ToolErrors.noOpenProject(project.getName());
 		}
 		try {
 			// a working copy without unsaved changes reloads what a shell wrote; one with
@@ -98,7 +99,7 @@ public final class EditWorkingCopyTool implements IMcpTool {
 		}
 		if (WorkingCopies.find(file) == null) {
 			if (!file.exists()) {
-				return McpToolResult.error("No file at the workspace path '%s'.".formatted(path)); //$NON-NLS-1$
+				return ToolErrors.noFile(path);
 			}
 			return noWorkingCopy(file);
 		}

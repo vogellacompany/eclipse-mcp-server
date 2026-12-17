@@ -19,6 +19,7 @@ import com.vogella.eclipse.mcp.core.LogClearedHandlers;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.PlatformLogFile;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -252,7 +253,7 @@ public final class LogStateTools {
 			ToolArguments args = ToolArguments.of(arguments);
 			String message = args.getString("message"); //$NON-NLS-1$
 			if (message == null) {
-				return McpToolResult.error("The argument 'message' is required."); //$NON-NLS-1$
+				return ToolErrors.missingArgument("message"); //$NON-NLS-1$
 			}
 			String severityName = args.getString("severity", "info"); //$NON-NLS-1$ //$NON-NLS-2$
 			if (!SEVERITIES.contains(severityName)) {

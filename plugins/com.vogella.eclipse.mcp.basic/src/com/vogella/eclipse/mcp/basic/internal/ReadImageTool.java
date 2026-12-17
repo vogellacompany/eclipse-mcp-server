@@ -13,6 +13,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -53,7 +54,7 @@ public final class ReadImageTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
 		}
 		IPath workspacePath = IPath.fromPortableString(path);
 		IFile file = workspacePath.segmentCount() < 2 ? null
@@ -66,7 +67,7 @@ public final class ReadImageTool implements IMcpTool {
 			}
 		}
 		if (file == null || !file.exists()) {
-			return McpToolResult.error("No file at the workspace path '%s'.".formatted(path)); //$NON-NLS-1$
+			return ToolErrors.noFile(path);
 		}
 		int maxBytes = args.getInt("maxBytes", DEFAULT_MAX_BYTES, 1, 20_000_000); //$NON-NLS-1$
 		byte[] bytes;

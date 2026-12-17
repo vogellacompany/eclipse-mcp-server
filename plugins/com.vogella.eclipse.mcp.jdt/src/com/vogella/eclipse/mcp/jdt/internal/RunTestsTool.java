@@ -1,5 +1,6 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonRaw;
 import java.util.concurrent.TimeUnit;
 import java.util.HashMap;
@@ -214,7 +215,7 @@ public final class RunTestsTool implements IMcpTool {
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.isAccessible()) {
-			return McpToolResult.error("No open project named '%s' in this workspace.".formatted(projectName)); //$NON-NLS-1$
+			return ToolErrors.noOpenProject(projectName);
 		}
 		IJavaProject javaProject = JavaCore.create(project);
 		if (javaProject == null || !javaProject.exists()) {

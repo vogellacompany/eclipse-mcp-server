@@ -17,6 +17,7 @@ import org.eclipse.ui.views.IViewDescriptor;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -65,7 +66,7 @@ public final class ViewTools {
 			ToolArguments args = ToolArguments.of(arguments);
 			String wanted = args.getString("view"); //$NON-NLS-1$
 			if (wanted == null) {
-				return McpToolResult.error("The argument 'view' is required."); //$NON-NLS-1$
+				return ToolErrors.missingArgument("view"); //$NON-NLS-1$
 			}
 			String secondaryId = args.getString("secondaryId"); //$NON-NLS-1$
 			boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
@@ -141,7 +142,7 @@ public final class ViewTools {
 			ToolArguments args = ToolArguments.of(arguments);
 			String wanted = args.getString("view"); //$NON-NLS-1$
 			if (wanted == null) {
-				return McpToolResult.error("The argument 'view' is required."); //$NON-NLS-1$
+				return ToolErrors.missingArgument("view"); //$NON-NLS-1$
 			}
 			String secondaryId = args.getString("secondaryId"); //$NON-NLS-1$
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> hide(wanted, secondaryId));

@@ -24,6 +24,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -87,7 +88,7 @@ public final class OrganizeImportsTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
 		}
 		boolean resolveAmbiguous = args.getBoolean("resolveAmbiguous", false); //$NON-NLS-1$
 

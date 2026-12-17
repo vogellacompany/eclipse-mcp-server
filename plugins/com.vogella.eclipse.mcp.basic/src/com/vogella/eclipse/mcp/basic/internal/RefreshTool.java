@@ -13,6 +13,7 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -55,7 +56,7 @@ public final class RefreshTool implements IMcpTool {
 		for (String name : projects) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
 			if (!project.isAccessible()) {
-				return McpToolResult.error("No open project named '%s' in this workspace.".formatted(name)); //$NON-NLS-1$
+				return ToolErrors.noOpenProject(name);
 			}
 		}
 		boolean wait = args.getBoolean("wait", true); //$NON-NLS-1$

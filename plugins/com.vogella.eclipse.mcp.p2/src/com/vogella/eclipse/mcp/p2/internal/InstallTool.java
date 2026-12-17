@@ -23,6 +23,7 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -67,7 +68,7 @@ public final class InstallTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String unitId = args.getString("unit"); //$NON-NLS-1$
 		if (unitId == null) {
-			return McpToolResult.error("The argument 'unit' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("unit"); //$NON-NLS-1$
 		}
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {

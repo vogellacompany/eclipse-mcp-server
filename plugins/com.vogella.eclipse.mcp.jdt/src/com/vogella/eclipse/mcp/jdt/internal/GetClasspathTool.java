@@ -21,6 +21,7 @@ import com.vogella.eclipse.mcp.core.JreUsability;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -59,11 +60,11 @@ public final class GetClasspathTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String projectName = args.getString("project"); //$NON-NLS-1$
 		if (projectName == null) {
-			return McpToolResult.error("The argument 'project' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("project"); //$NON-NLS-1$
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.isAccessible()) {
-			return McpToolResult.error("No open project named '%s' in this workspace.".formatted(projectName)); //$NON-NLS-1$
+			return ToolErrors.noOpenProject(projectName);
 		}
 		IJavaProject javaProject = JavaCore.create(project);
 		if (javaProject == null || !javaProject.exists()) {

@@ -34,6 +34,7 @@ import org.eclipse.ui.texteditor.IDocumentProvider;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 import com.vogella.eclipse.mcp.ui.internal.UiThread;
@@ -87,7 +88,7 @@ public final class CompareTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String leftPath = args.getString("left"); //$NON-NLS-1$
 		if (leftPath == null) {
-			return McpToolResult.error("The argument 'left' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("left"); //$NON-NLS-1$
 		}
 		String rightPath = args.getString("right"); //$NON-NLS-1$
 		String content = args.getText("content"); //$NON-NLS-1$
@@ -103,7 +104,7 @@ public final class CompareTool implements IMcpTool {
 
 		IFile left = file(leftPath);
 		if (left == null) {
-			return McpToolResult.error("No file at the workspace path '%s'.".formatted(leftPath)); //$NON-NLS-1$
+			return ToolErrors.noFile(leftPath);
 		}
 		refresh(left, monitor);
 		byte[] leftBytes;
@@ -120,7 +121,7 @@ public final class CompareTool implements IMcpTool {
 		if (rightPath != null) {
 			IFile right = file(rightPath);
 			if (right == null) {
-				return McpToolResult.error("No file at the workspace path '%s'.".formatted(rightPath)); //$NON-NLS-1$
+				return ToolErrors.noFile(rightPath);
 			}
 			refresh(right, monitor);
 			try {
