@@ -10,6 +10,7 @@ import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.Platform;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.server.internal.BindAddress;
 import com.vogella.eclipse.mcp.server.internal.ViewSelection;
 
 /**
@@ -102,6 +103,18 @@ public final class McpPreferences {
 			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_BIND_ADDRESS, "", null); //$NON-NLS-1$
 		}
 		return value.isBlank() ? DEFAULT_BIND_ADDRESS : value.strip();
+	}
+
+	/**
+	 * Why the server could not listen on {@code address}, or {@code null} when it is a loopback,
+	 * wildcard or interface address of this machine; checked before a value is stored, since the
+	 * server stops before it finds out at the next start.
+	 */
+	public static String checkBindAddress(String address) {
+		if (new BindAddress(address.strip()).isLocal()) {
+			return null;
+		}
+		return "%s is not an address of this machine: give an IP address or host name without scheme or port".formatted(address.strip()); //$NON-NLS-1$
 	}
 
 	/** The enabled tool sets, empty when every tool is published. */

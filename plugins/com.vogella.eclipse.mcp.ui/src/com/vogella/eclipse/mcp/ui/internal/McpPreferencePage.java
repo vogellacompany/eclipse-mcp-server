@@ -111,11 +111,20 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		addField(portField);
 		portField.setEnabled(!ephemeral, getFieldEditorParent());
 		boolean addressOverridden = !System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank();
+		// the stored value stays editable only when the property does not override it, so the label names the address in use
 		StringFieldEditor address = new StringFieldEditor(McpPreferences.KEY_BIND_ADDRESS,
-				addressOverridden ? "&Listen address (%s from -D%s):".formatted(McpPreferences.getBindAddress(),
-						McpPreferences.BIND_ADDRESS_PROPERTY)
+				addressOverridden ? "&Listen address (ignored, -D%s sets %s):".formatted(McpPreferences.BIND_ADDRESS_PROPERTY,
+						McpPreferences.getBindAddress())
 						: "&Listen address:",
-				getFieldEditorParent());
+				StringFieldEditor.UNLIMITED, StringFieldEditor.VALIDATE_ON_FOCUS_LOST, getFieldEditorParent()) {
+			@Override
+			protected boolean doCheckState() {
+				// a disabled field must not fail on a stored value nobody can correct here
+				String error = addressOverridden ? null : McpPreferences.checkBindAddress(getStringValue());
+				setErrorMessage(error);
+				return error == null;
+			}
+		};
 		address.setEmptyStringAllowed(false);
 		address.getLabelControl(getFieldEditorParent()).setToolTipText(
 				"127.0.0.1 keeps the server on this machine. Another address, such as a container bridge, lets everything that reaches it call the tools with the token.");

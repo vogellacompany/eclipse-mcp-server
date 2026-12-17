@@ -2,15 +2,28 @@ package com.vogella.eclipse.mcp.server.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.vogella.eclipse.mcp.server.McpPreferences;
 import com.vogella.eclipse.mcp.server.internal.BindAddress;
 
 class BindAddressTest {
+
+	@Test
+	void thePreferencePageRefusesWhatTheServerCouldNotListenOn() {
+		assertNull(McpPreferences.checkBindAddress("127.0.0.1"));
+		assertNull(McpPreferences.checkBindAddress("0.0.0.0"));
+		assertNotNull(McpPreferences.checkBindAddress("http://127.0.0.1"));
+		assertNotNull(McpPreferences.checkBindAddress("127.0.0.1:8642"));
+		// TEST-NET-3, never assigned to an interface
+		assertNotNull(McpPreferences.checkBindAddress("203.0.113.7"));
+	}
 
 	@Test
 	void loopbackAcceptsOnlyLocalHostNames() {

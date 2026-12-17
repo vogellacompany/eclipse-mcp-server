@@ -132,7 +132,9 @@ After `eclipse_restart`, compare `startedAt` to know the new server is up; some 
 A client in a container, such as one started by [Eclipse Enclave](https://enclave.eclipse.dev) with `--bridge-port 8642`, cannot reach `127.0.0.1` of the host.
 Set *Listen address* on the preference page, the preference `com.vogella.eclipse.mcp.server/bindAddress`, or pass `-Dcom.vogella.eclipse.mcp.server.bindAddress=<address>` after `-vmargs` in `eclipse.ini`, to the address the container reaches the host on, on Linux usually the Docker bridge `172.17.0.1`; it applies at the next server start.
 Every machine that can reach that address can then call the tools with the token, so prefer an interface address over the wildcard `0.0.0.0`, and give the client the token from the host's token file.
-The server logs a warning whenever it listens on anything but loopback, and the discovery file names the configured address, or `127.0.0.1` for the wildcard.
+The server logs a warning whenever it listens on anything but loopback, and the discovery file names the configured address, or loopback for the wildcard: `127.0.0.1` for `0.0.0.0`, `[::1]` for `::`.
+A client in a container therefore uses the address it reaches the host on, not the URL in the host's discovery file.
+The preference page refuses an address that is not one of this machine's, so a typo cannot take a running server down.
 
 Several clients can share one server.
 While more than one is connected, `eclipse_get_build_status`, `eclipse_get_test_results`, `eclipse_get_provisioning_status` and `eclipse_get_command_output` refuse to guess "the most recent" entry, so pass the id explicitly.
