@@ -54,7 +54,8 @@ public final class BoundedCallExecutor extends AbstractExecutorService {
 					slots.release();
 				}
 			});
-		} catch (RejectedExecutionException e) {
+		} catch (RuntimeException | Error e) {
+			// a thread that could not be started, for whatever reason, must not shrink the bound
 			slots.release();
 			throw e;
 		}

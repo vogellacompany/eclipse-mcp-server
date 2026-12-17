@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.preferences.InstanceScope;
@@ -38,9 +39,21 @@ class McpToolAdapterTest {
 
 		final CountDownLatch release = new CountDownLatch(1);
 
+		final CountDownLatch started = new CountDownLatch(1);
+
+		private final String name;
+
+		StuckTool() {
+			this("stuck_tool");
+		}
+
+		StuckTool(String name) {
+			this.name = name;
+		}
+
 		@Override
 		public String getName() {
-			return "stuck_tool";
+			return name;
 		}
 
 		@Override
@@ -55,6 +68,7 @@ class McpToolAdapterTest {
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
+			started.countDown();
 			while (true) {
 				try {
 					release.await();
@@ -153,6 +167,45 @@ class McpToolAdapterTest {
 			assertEquals(Boolean.FALSE, third.isError(), "a finished call frees its slot");
 		} finally {
 			tool.release.countDown();
+			callers.shutdownNow();
+			tools.shutdownNow();
+		}
+	}
+
+	@Test
+	void oneRecoveryCallGetsThroughAFullPoolAndGivesWayOnceAbandoned() throws Exception {
+		Preferences node = InstanceScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
+		String previous = node.get(McpPreferences.KEY_CALL_TIMEOUT_SECONDS, null);
+		StuckTool stuck = new StuckTool();
+		StuckTool exit = new StuckTool("eclipse_exit");
+		StuckTool laterExit = new StuckTool("eclipse_exit");
+		BoundedCallExecutor tools = new BoundedCallExecutor(1);
+		ExecutorService callers = Executors.newCachedThreadPool();
+		try {
+			node.putInt(McpPreferences.KEY_CALL_TIMEOUT_SECONDS, McpPreferences.MIN_CALL_TIMEOUT_SECONDS);
+			var mapper = new JacksonMcpJsonMapperSupplier().get();
+			var fill = McpToolAdapter.toSpecification(stuck, mapper, tools);
+			callers.submit(() -> fill.callHandler().apply(null, new CallToolRequest("stuck_tool", Map.of())));
+			awaitRunning(tools, 1);
+
+			var exitRequest = new CallToolRequest("eclipse_exit", Map.of());
+			var recovery = McpToolAdapter.toSpecification(exit, mapper, tools);
+			Future<CallToolResult> first = callers.submit(() -> recovery.callHandler().apply(null, exitRequest));
+			assertTrue(exit.started.await(5, TimeUnit.SECONDS), "a recovery call runs although every slot is taken");
+			CallToolResult second = recovery.callHandler().apply(null, exitRequest);
+			assertTrue(((TextContent) second.content().get(0)).text().contains("The server is busy"),
+					"only one recovery call runs beside full slots");
+
+			assertTrue(((TextContent) first.get().content().get(0)).text().contains("did not finish"));
+			var later = McpToolAdapter.toSpecification(laterExit, mapper, tools);
+			callers.submit(() -> later.callHandler().apply(null, exitRequest));
+			assertTrue(laterExit.started.await(5, TimeUnit.SECONDS),
+					"a recovery call that outlived its timeout does not keep out the next one");
+		} finally {
+			stuck.release.countDown();
+			exit.release.countDown();
+			laterExit.release.countDown();
+			restore(node, previous);
 			callers.shutdownNow();
 			tools.shutdownNow();
 		}

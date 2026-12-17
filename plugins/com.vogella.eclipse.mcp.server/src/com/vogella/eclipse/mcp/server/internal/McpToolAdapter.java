@@ -16,6 +16,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.core.runtime.ILog;
@@ -65,7 +66,11 @@ public final class McpToolAdapter {
 	/** The tools that free the slots stuck calls hold, which therefore run even when every slot is taken. */
 	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit"); //$NON-NLS-1$ //$NON-NLS-2$
 
-	/** The one recovery call that may run beside full slots, so retrying it cannot add threads without bound. */
+	/**
+	 * The one recovery call that may run beside full slots, so retrying it cannot add threads without bound. A
+	 * recovery call that outlives its timeout gives it back, or a hung restart would keep out every later restart and
+	 * exit.
+	 */
 	private static final Semaphore RECOVERY_SLOT = new Semaphore(1);
 
 	/** Tools a client that defers tool schemas should load up front, saving it a search round trip. */
@@ -182,6 +187,9 @@ public final class McpToolAdapter {
 			}
 		};
 		Future<McpToolResult> pending;
+		Runnable freeRecoverySlot = () -> {
+			// not a recovery call
+		};
 		try {
 			pending = executor.submit(work);
 		} catch (RejectedExecutionException e) {
@@ -192,12 +200,19 @@ public final class McpToolAdapter {
 			if (!RECOVERY_TOOLS.contains(tool.getName()) || !RECOVERY_SLOT.tryAcquire()) {
 				return McpToolResult.error(busy(tool.getName(), executor));
 			}
+			AtomicBoolean held = new AtomicBoolean(true);
+			Runnable free = () -> {
+				if (held.compareAndSet(true, false)) {
+					RECOVERY_SLOT.release();
+				}
+			};
+			freeRecoverySlot = free;
 			FutureTask<McpToolResult> task = new FutureTask<>(work);
 			Thread thread = new Thread(() -> {
 				try {
 					task.run();
 				} finally {
-					RECOVERY_SLOT.release();
+					free.run();
 				}
 			}, "MCP recovery call"); //$NON-NLS-1$
 			thread.setDaemon(true);
@@ -211,6 +226,7 @@ public final class McpToolAdapter {
 			// tool keeps its thread and must be reported through abandon
 			monitor.setCanceled(true);
 			pending.cancel(true);
+			freeRecoverySlot.run();
 			int abandoned = abandon(tool.getName(), running);
 			return McpToolResult.error(
 					"The tool '%s' did not finish within %d seconds. Raise the timeout in Preferences > General > MCP Server if the operation is expected to take longer.%s" //$NON-NLS-1$
