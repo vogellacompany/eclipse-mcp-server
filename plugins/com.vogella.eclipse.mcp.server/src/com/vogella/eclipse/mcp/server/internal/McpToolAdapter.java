@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -159,18 +160,23 @@ public final class McpToolAdapter {
 		Duration timeout = McpPreferences.getCallTimeout();
 		NullProgressMonitor monitor = new NullProgressMonitor();
 		Running running = new Running();
-		Future<McpToolResult> pending = executor.submit(() -> {
-			if (!running.state.compareAndSet(Running.QUEUED, Running.RUNNING)) {
-				return null;
-			}
-			CallBudget.enter(timeout.toSeconds());
-			try {
-				return tool.call(arguments == null ? Map.of() : arguments, monitor);
-			} finally {
-				CallBudget.leave();
-				running.state.set(Running.DONE);
-			}
-		});
+		Future<McpToolResult> pending;
+		try {
+			pending = executor.submit(() -> {
+				if (!running.state.compareAndSet(Running.QUEUED, Running.RUNNING)) {
+					return null;
+				}
+				CallBudget.enter(timeout.toSeconds());
+				try {
+					return tool.call(arguments == null ? Map.of() : arguments, monitor);
+				} finally {
+					CallBudget.leave();
+					running.state.set(Running.DONE);
+				}
+			});
+		} catch (RejectedExecutionException e) {
+			return McpToolResult.error(busy(tool.getName()));
+		}
 		try {
 			return pending.get(timeout.toSeconds(), TimeUnit.SECONDS);
 		} catch (TimeoutException e) {
@@ -245,6 +251,16 @@ public final class McpToolAdapter {
 			}
 		}
 		return text.toString();
+	}
+
+	/** Why a call was refused: every thread for tool calls is taken. */
+	private static synchronized String busy(String name) {
+		ABANDONED.entrySet().removeIf(entry -> entry.getValue().state.get() == Running.DONE);
+		int abandoned = ABANDONED.size();
+		return "The server is busy: %d tool calls are already running, the most it runs at once, so '%s' was not started. Call again once one has finished.%s" //$NON-NLS-1$
+				.formatted(Integer.valueOf(McpPreferences.getMaxConcurrentCalls()), name, abandoned == 0 ? "" //$NON-NLS-1$
+						: " %d of them outlived their timeout and still hold locks; a restart of the IDE frees them." //$NON-NLS-1$
+								.formatted(Integer.valueOf(abandoned)));
 	}
 
 	/**

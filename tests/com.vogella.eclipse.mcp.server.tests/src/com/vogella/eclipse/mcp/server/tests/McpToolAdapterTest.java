@@ -9,6 +9,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.preferences.InstanceScope;
@@ -127,6 +130,31 @@ class McpToolAdapterTest {
 			assertEquals(Boolean.TRUE, result.isError());
 			return ((TextContent) result.content().get(0)).text();
 		} finally {
+			tools.shutdownNow();
+		}
+	}
+
+	@Test
+	void refusesACallAsBusyWhenEveryThreadIsTaken() throws Exception {
+		StuckTool tool = new StuckTool();
+		ExecutorService tools = new ThreadPoolExecutor(0, 1, 60, TimeUnit.SECONDS, new SynchronousQueue<>());
+		ExecutorService callers = Executors.newSingleThreadExecutor();
+		try {
+			var specification = McpToolAdapter.toSpecification(tool, new JacksonMcpJsonMapperSupplier().get(), tools);
+			var request = new CallToolRequest("stuck_tool", Map.of());
+			Future<CallToolResult> first = callers.submit(() -> specification.callHandler().apply(null, request));
+			while (((ThreadPoolExecutor) tools).getActiveCount() == 0) {
+				Thread.sleep(10);
+			}
+			CallToolResult second = specification.callHandler().apply(null, request);
+			assertEquals(Boolean.TRUE, second.isError());
+			String text = ((TextContent) second.content().get(0)).text();
+			assertTrue(text.contains("The server is busy"), text);
+			tool.release.countDown();
+			assertEquals(Boolean.FALSE, first.get().isError());
+		} finally {
+			tool.release.countDown();
+			callers.shutdownNow();
 			tools.shutdownNow();
 		}
 	}

@@ -46,6 +46,14 @@ public final class McpPreferences {
 	/** The system property that overrides {@link #KEY_COMPACT_TOOLS}. */
 	public static final String COMPACT_TOOLS_PROPERTY = "com.vogella.eclipse.mcp.server.compactTools"; //$NON-NLS-1$
 
+	/** How many tool calls may run at once, abandoned ones included; a call beyond it is refused as busy. */
+	public static final String KEY_MAX_CONCURRENT_CALLS = "maxConcurrentCalls"; //$NON-NLS-1$
+
+	/** The system property that overrides {@link #KEY_MAX_CONCURRENT_CALLS}. */
+	public static final String MAX_CONCURRENT_CALLS_PROPERTY = "com.vogella.eclipse.mcp.server.maxConcurrentCalls"; //$NON-NLS-1$
+
+	public static final int DEFAULT_MAX_CONCURRENT_CALLS = 32;
+
 	public static final String ALL_TOOL_SETS = "all"; //$NON-NLS-1$
 
 	/** Names no set of its own: selecting only this publishes just the tools that are in no set. */
@@ -117,6 +125,15 @@ public final class McpPreferences {
 	private static SortedSet<String> names(String commaSeparated) {
 		return new TreeSet<>(Arrays.stream(commaSeparated.split(",")) //$NON-NLS-1$
 				.map(McpPreferences::normalize).filter(name -> !name.isEmpty()).toList());
+	}
+
+	/** How many tool calls may run at once, read when the server starts; at least one. */
+	public static int getMaxConcurrentCalls() {
+		Integer property = Integer.getInteger(MAX_CONCURRENT_CALLS_PROPERTY);
+		int value = property != null ? property.intValue()
+				: Platform.getPreferencesService().getInt(QUALIFIER, KEY_MAX_CONCURRENT_CALLS,
+						DEFAULT_MAX_CONCURRENT_CALLS, null);
+		return Math.max(1, value);
 	}
 
 	/** How long a single tool call may run before the server abandons it. */

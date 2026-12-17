@@ -16,7 +16,9 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.ILog;
@@ -347,11 +349,13 @@ public final class McpServerService {
 		int port = ephemeralPort ? 0 : McpPreferences.getPort();
 		String token = TokenStore.get();
 		McpJsonMapper jsonMapper = new JacksonMcpJsonMapperSupplier().get();
-		toolExecutor = Executors.newCachedThreadPool(runnable -> {
-			Thread thread = new Thread(runnable, "MCP tool call"); //$NON-NLS-1$
-			thread.setDaemon(true);
-			return thread;
-		});
+		// bounded, since a call that outlives its timeout keeps its thread; past the bound a call is refused as busy
+		toolExecutor = new ThreadPoolExecutor(0, McpPreferences.getMaxConcurrentCalls(), 60, TimeUnit.SECONDS,
+				new SynchronousQueue<>(), runnable -> {
+					Thread thread = new Thread(runnable, "MCP tool call"); //$NON-NLS-1$
+					thread.setDaemon(true);
+					return thread;
+				});
 
 		this.jsonMapper = jsonMapper;
 		readyGate = new ReadyGate(READY_WAIT_MILLIS);
