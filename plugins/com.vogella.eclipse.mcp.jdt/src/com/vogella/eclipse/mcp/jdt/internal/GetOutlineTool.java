@@ -468,12 +468,35 @@ public final class GetOutlineTool implements IMcpTool {
 				for (String argument : Signature.getTypeArguments(signature)) {
 					add(argument, methodVariables);
 				}
+				String enclosing = parameterizedEnclosingType(signature);
+				if (enclosing != null) {
+					// Outer<String>.Inner is written with Outer and its arguments, which getTypeArguments leaves out
+					add(enclosing, methodVariables);
+				}
 				addClass(Signature.getTypeErasure(signature), methodVariables);
 			}
 			default -> {
 				// primitive types and type variables of a class file
 			}
 			}
+		}
+
+		/** The signature of {@code Outer<String>} in one of {@code Outer<String>.Inner}, or {@code null}. */
+		private static String parameterizedEnclosingType(String signature) {
+			int depth = 0;
+			int boundary = -1;
+			for (int i = 0; i < signature.length(); i++) {
+				char c = signature.charAt(i);
+				if (c == Signature.C_GENERIC_START) {
+					depth++;
+				} else if (c == Signature.C_GENERIC_END) {
+					depth--;
+				} else if (c == Signature.C_DOT && depth == 0 && i > 0
+						&& signature.charAt(i - 1) == Signature.C_GENERIC_END) {
+					boundary = i;
+				}
+			}
+			return boundary < 0 ? null : signature.substring(0, boundary) + Signature.C_NAME_END;
 		}
 
 		private void addClass(String erasure, Set<String> methodVariables) {

@@ -108,6 +108,28 @@ class GetOutlineToolTest {
 	}
 
 	@Test
+	void mapsTheEnclosingTypeOfAMemberType() throws Exception {
+		createFixtureProject();
+		IJavaProject project = JavaCore.create(ResourcesPlugin.getWorkspace().getRoot().getProject(PROJECT));
+		TestFixture.addType(project, "example", "Outer", """
+				package example;
+
+				public class Outer<T> {
+					class Inner<U> {
+					}
+
+					Outer<String>.Inner<Integer> member;
+				}
+				""");
+
+		Map<String, Object> outer = onlyType(outline("example.Outer"));
+		Map<String, Object> names = names(outer);
+		assertEquals("example.Outer", names.get("Outer"), "got " + names);
+		assertEquals("java.lang.String", names.get("String"), "got " + names);
+		assertEquals("java.lang.Integer", names.get("Integer"), "got " + names);
+	}
+
+	@Test
 	void mapsTheSimpleNamesOfABinaryType() throws Exception {
 		createFixtureProject();
 
