@@ -58,7 +58,6 @@ final class Provisioning {
 
 		private final String id;
 		private final String kind;
-		private final long startedAt = System.currentTimeMillis();
 		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 

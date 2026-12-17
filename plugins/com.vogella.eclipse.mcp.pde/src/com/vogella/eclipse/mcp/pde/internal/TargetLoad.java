@@ -29,7 +29,6 @@ final class TargetLoad {
 	private final ITargetDefinition definition;
 	private final boolean resolveOnly;
 	private final JsonObject previous;
-	private final long startedAt = System.currentTimeMillis();
 	private final long startedNanos = System.nanoTime();
 	private final CountDownLatch finished = new CountDownLatch(1);
 

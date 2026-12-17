@@ -74,7 +74,6 @@ public final class TestRunRegistry {
 		private final String id;
 		private final String launchName;
 		private final String scope;
-		private final long startedAt = System.currentTimeMillis();
 		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final List<Case> cases = new ArrayList<>();

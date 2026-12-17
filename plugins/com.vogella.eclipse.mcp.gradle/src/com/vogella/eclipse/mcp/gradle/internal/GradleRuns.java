@@ -65,7 +65,6 @@ public final class GradleRuns {
 		private final String kind;
 		private final String project;
 		private final List<String> tasks;
-		private final long startedAt = System.currentTimeMillis();
 		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final Deque<String> lines = new ArrayDeque<>();

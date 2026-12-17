@@ -66,7 +66,6 @@ public final class CommandRegistry {
 		private final String id;
 		private final List<String> command;
 		private final String directory;
-		private final long startedAt = System.currentTimeMillis();
 		private final long startedNanos = System.nanoTime();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final Deque<String> lines = new ArrayDeque<>();

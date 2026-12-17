@@ -436,7 +436,11 @@ public final class DebugSessionRegistry {
 		ILaunch launchValue = session.launch();
 		if (launchValue == null) {
 			terminateQuietly(session);
-			return true;
+			// a launch that attached meanwhile was terminated too and is waited for below
+			launchValue = session.launch();
+			if (launchValue == null) {
+				return true;
+			}
 		}
 		Deadline deadline = Deadline.inSeconds(seconds);
 		Semaphore terminated = new Semaphore(0);
