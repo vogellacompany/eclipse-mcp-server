@@ -47,8 +47,8 @@ class RequiredArgumentsTest {
 				wrong.add(tool.getName() + " threw " + e);
 				continue;
 			}
-			// a tool that needs the workbench, or Buildship, refuses before it looks at its arguments when that is missing
-			if (answer.equals(Workbenches.noIde()) || answer.contains("the Gradle tools") && answer.contains("cannot work")) {
+			// a tool that needs the workbench refuses before it looks at its arguments when there is none
+			if (answer.equals(Workbenches.noIde())) {
 				continue;
 			}
 			String refusal = answer;
