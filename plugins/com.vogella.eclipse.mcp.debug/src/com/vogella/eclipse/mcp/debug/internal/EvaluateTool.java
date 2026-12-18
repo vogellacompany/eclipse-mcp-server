@@ -22,6 +22,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -64,7 +65,7 @@ public final class EvaluateTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String expression = args.getString("expression"); //$NON-NLS-1$
 		if (expression == null) {
-			return McpToolResult.error("The argument 'expression' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("expression"); //$NON-NLS-1$
 		}
 		int maxValueLength = args.getInt("maxValueLength", 500, 10, 100_000); //$NON-NLS-1$
 		int timeout = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 10, 1, 20)); //$NON-NLS-1$

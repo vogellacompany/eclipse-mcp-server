@@ -32,6 +32,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -117,7 +118,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 		for (String name : names) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
 			if (!project.isAccessible()) {
-				return McpToolResult.error("No open project named '%s' in this workspace.".formatted(name)); //$NON-NLS-1$
+				return ToolErrors.noOpenProject(name);
 			}
 			IJavaProject javaProject = JavaCore.create(project);
 			if (javaProject == null || !javaProject.exists()) {

@@ -26,6 +26,7 @@ import com.vogella.eclipse.mcp.core.Globs;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -74,7 +75,7 @@ public final class SearchTextTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String text = args.getString("pattern"); //$NON-NLS-1$
 		if (text == null) {
-			return McpToolResult.error("The argument 'pattern' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("pattern"); //$NON-NLS-1$
 		}
 		boolean isRegex = args.getBoolean("isRegex", false); //$NON-NLS-1$
 		boolean caseSensitive = args.getBoolean("isCaseSensitive", false); //$NON-NLS-1$
@@ -113,7 +114,7 @@ public final class SearchTextTool implements IMcpTool {
 		for (String name : ProjectSelection.names(arguments)) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
 			if (!project.isAccessible()) {
-				return McpToolResult.error("No open project named '%s' in this workspace.".formatted(name)); //$NON-NLS-1$
+				return ToolErrors.noOpenProject(name);
 			}
 			roots.add(project);
 		}

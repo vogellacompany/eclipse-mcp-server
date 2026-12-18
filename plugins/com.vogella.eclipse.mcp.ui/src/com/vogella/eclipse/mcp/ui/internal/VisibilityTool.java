@@ -12,6 +12,7 @@ import com.vogella.eclipse.mcp.core.FileLocations;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -64,7 +65,7 @@ public final class VisibilityTool implements IMcpTool {
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
 		if (arguments == null || !arguments.containsKey("visible")) { //$NON-NLS-1$
-			return McpToolResult.error("The argument 'visible' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("visible"); //$NON-NLS-1$
 		}
 		boolean visible = args.getBoolean("visible", true); //$NON-NLS-1$
 		String mode = args.getString("mode", "hidden"); //$NON-NLS-1$ //$NON-NLS-2$

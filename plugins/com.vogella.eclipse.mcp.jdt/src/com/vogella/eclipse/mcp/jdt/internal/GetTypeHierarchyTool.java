@@ -15,6 +15,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -63,7 +64,7 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String typeName = args.getString("typeName"); //$NON-NLS-1$
 		if (typeName == null) {
-			return McpToolResult.error("The argument 'typeName' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("typeName"); //$NON-NLS-1$
 		}
 		String direction = args.getString("direction", "both"); //$NON-NLS-1$ //$NON-NLS-2$
 		if (!DIRECTIONS.contains(direction)) {

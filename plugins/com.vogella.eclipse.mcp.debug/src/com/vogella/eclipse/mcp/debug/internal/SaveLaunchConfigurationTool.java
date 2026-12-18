@@ -24,6 +24,7 @@ import com.vogella.eclipse.mcp.core.LaunchOptions;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -74,7 +75,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String name = args.getString("name"); //$NON-NLS-1$
 		if (name == null || name.isBlank()) {
-			throw new McpToolException("'name' is required."); //$NON-NLS-1$
+			throw new McpToolException(ToolErrors.missingArgumentMessage("name")); //$NON-NLS-1$
 		}
 		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
 		String storage = args.getString("storage"); //$NON-NLS-1$
@@ -88,7 +89,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 		if (projectName != null) {
 			project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 			if (!project.isAccessible()) {
-				throw new McpToolException("No open project named '%s'.".formatted(projectName)); //$NON-NLS-1$
+				throw new McpToolException(ToolErrors.noOpenProjectMessage(projectName));
 			}
 		}
 		if (inProject && project == null) {

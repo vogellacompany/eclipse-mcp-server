@@ -26,6 +26,7 @@ import org.eclipse.ui.texteditor.ITextEditor;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 import com.vogella.eclipse.mcp.ui.internal.TextEditors;
 import com.vogella.eclipse.mcp.ui.internal.UiThread;
@@ -70,7 +71,7 @@ public final class OpenInEditorTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
 		}
 		if (!PlatformUI.isWorkbenchRunning()) {
 			return McpToolResult.error(Workbenches.noIde());

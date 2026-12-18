@@ -20,6 +20,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -66,7 +67,7 @@ public final class GetPreferencesTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String qualifier = args.getString("qualifier"); //$NON-NLS-1$
 		if (qualifier == null) {
-			return McpToolResult.error("The argument 'qualifier' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("qualifier"); //$NON-NLS-1$
 		}
 		String scope = args.getString("scope", "instance"); //$NON-NLS-1$ //$NON-NLS-2$
 		if (!SCOPES.contains(scope)) {
@@ -81,7 +82,7 @@ public final class GetPreferencesTool implements IMcpTool {
 		if (projectName != null) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 			if (!project.isAccessible()) {
-				return McpToolResult.error("No open project named '%s' in this workspace.".formatted(projectName)); //$NON-NLS-1$
+				return ToolErrors.noOpenProject(projectName);
 			}
 		}
 		String key = args.getString("key"); //$NON-NLS-1$

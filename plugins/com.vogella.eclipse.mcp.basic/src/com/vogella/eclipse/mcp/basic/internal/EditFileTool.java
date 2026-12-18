@@ -18,6 +18,7 @@ import org.eclipse.core.runtime.Path;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
@@ -66,7 +67,7 @@ public final class EditFileTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String path = args.getString("path"); //$NON-NLS-1$
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required."); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
 		}
 		// not getString: it trims, and leading or trailing whitespace is exactly what
 		// makes an edit unique
@@ -88,7 +89,7 @@ public final class EditFileTool implements IMcpTool {
 		IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
 		IProject project = file.getProject();
 		if (!project.isAccessible()) {
-			return McpToolResult.error("No open project named '%s' in this workspace.".formatted(project.getName())); //$NON-NLS-1$
+			return ToolErrors.noOpenProject(project.getName());
 		}
 		try {
 			// the file may have been changed through the caller's own shell
@@ -97,7 +98,7 @@ public final class EditFileTool implements IMcpTool {
 			// a file that cannot be refreshed can still be read
 		}
 		if (!file.exists()) {
-			return McpToolResult.error("No file at the workspace path '%s'.".formatted(path)); //$NON-NLS-1$
+			return ToolErrors.noFile(path);
 		}
 
 		Charset charset;
