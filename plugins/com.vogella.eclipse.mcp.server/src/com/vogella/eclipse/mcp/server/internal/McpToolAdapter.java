@@ -67,9 +67,9 @@ public final class McpToolAdapter {
 	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit"); //$NON-NLS-1$ //$NON-NLS-2$
 
 	/**
-	 * The one recovery call that may run beside full slots, so retrying it cannot add threads without bound. A
-	 * recovery call that outlives its timeout gives it back, or a hung restart would keep out every later restart and
-	 * exit.
+	 * The one recovery call that may run beside full slots at a time. A recovery call that outlives its timeout gives
+	 * it back, or a hung restart would keep out every later restart and exit, so each retry after a timeout may leave
+	 * one more abandoned thread behind.
 	 */
 	private static final Semaphore RECOVERY_SLOT = new Semaphore(1);
 
@@ -216,7 +216,13 @@ public final class McpToolAdapter {
 				}
 			}, "MCP recovery call"); //$NON-NLS-1$
 			thread.setDaemon(true);
-			thread.start();
+			try {
+				thread.start();
+			} catch (RuntimeException | Error failure) {
+				// out of native threads, the state this path exists for, must not keep the slot forever
+				free.run();
+				return McpToolResult.error("'%s' could not be started: %s".formatted(tool.getName(), describe(failure))); //$NON-NLS-1$
+			}
 			pending = task;
 		}
 		try {
@@ -237,6 +243,7 @@ public final class McpToolAdapter {
 			// a cancelled task interrupts its call, which has to stop a cooperative tool as a timeout does
 			monitor.setCanceled(true);
 			pending.cancel(true);
+			freeRecoverySlot.run();
 			Thread.currentThread().interrupt();
 			return McpToolResult.error("The call to '%s' was interrupted.".formatted(tool.getName())); //$NON-NLS-1$
 		} catch (ExecutionException e) {
