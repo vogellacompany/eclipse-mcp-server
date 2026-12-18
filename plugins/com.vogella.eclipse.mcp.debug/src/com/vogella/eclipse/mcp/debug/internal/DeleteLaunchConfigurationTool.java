@@ -16,6 +16,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.ToolErrors;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /** Deletes a saved launch configuration through the launch manager. */
@@ -52,7 +53,7 @@ public final class DeleteLaunchConfigurationTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String name = args.getString("name"); //$NON-NLS-1$
 		if (name == null) {
-			throw new McpToolException("'name' is required."); //$NON-NLS-1$
+			throw new McpToolException(ToolErrors.missingArgumentMessage("name")); //$NON-NLS-1$
 		}
 		String storage = args.getString("storage"); //$NON-NLS-1$
 		String project = args.getString("project"); //$NON-NLS-1$

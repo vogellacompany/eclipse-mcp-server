@@ -10,7 +10,12 @@ public final class ToolErrors {
 
 	/** A required argument the client left out or sent blank. */
 	public static McpToolResult missingArgument(String name) {
-		return McpToolResult.error("The argument '%s' is required.".formatted(name)); //$NON-NLS-1$
+		return McpToolResult.error(missingArgumentMessage(name));
+	}
+
+	/** The text of {@link #missingArgument}, for a tool that throws it. */
+	public static String missingArgumentMessage(String name) {
+		return "The argument '%s' is required.".formatted(name); //$NON-NLS-1$
 	}
 
 	/** A project that does not exist or is closed. */

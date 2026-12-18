@@ -75,7 +75,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		String name = args.getString("name"); //$NON-NLS-1$
 		if (name == null || name.isBlank()) {
-			throw new McpToolException("'name' is required."); //$NON-NLS-1$
+			throw new McpToolException(ToolErrors.missingArgumentMessage("name")); //$NON-NLS-1$
 		}
 		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
 		String storage = args.getString("storage"); //$NON-NLS-1$
