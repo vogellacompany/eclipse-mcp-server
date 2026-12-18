@@ -444,9 +444,11 @@ public final class DebugSessionRegistry {
 		}
 		Deadline deadline = Deadline.inSeconds(seconds);
 		Semaphore terminated = new Semaphore(0);
+		ILaunch waitedFor = launchValue;
 		IDebugEventSetListener listener = events -> {
 			for (DebugEvent event : events) {
-				if (event.getKind() == DebugEvent.TERMINATE) {
+				// another session ending must not wake this wait
+				if (event.getKind() == DebugEvent.TERMINATE && launchOf(event.getSource()) == waitedFor) {
 					terminated.release();
 				}
 			}
@@ -470,6 +472,15 @@ public final class DebugSessionRegistry {
 		} finally {
 			DebugPlugin.getDefault().removeDebugEventListener(listener);
 		}
+	}
+
+	private static ILaunch launchOf(Object source) {
+		return switch (source) {
+		case org.eclipse.debug.core.model.IProcess process -> process.getLaunch();
+		case IDebugElement element -> element.getLaunch();
+		case ILaunch launch -> launch;
+		case null, default -> null;
+		};
 	}
 
 	/** The launch and every process of it, since the launch can outlive its processes and the reverse. */

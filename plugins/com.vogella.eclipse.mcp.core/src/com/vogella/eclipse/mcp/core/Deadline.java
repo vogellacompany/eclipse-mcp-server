@@ -8,6 +8,9 @@ import java.util.concurrent.TimeUnit;
  */
 public final class Deadline {
 
+	/** About 73 years: far enough for any wait, and near enough that adding it to {@code nanoTime} cannot overflow. */
+	private static final long MAX_NANOS = Long.MAX_VALUE / 4;
+
 	private final long end;
 
 	private Deadline(long end) {
@@ -16,7 +19,7 @@ public final class Deadline {
 
 	/** The deadline {@code millis} from now. */
 	public static Deadline inMillis(long millis) {
-		return new Deadline(System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0, millis)));
+		return new Deadline(System.nanoTime() + Math.min(MAX_NANOS, TimeUnit.MILLISECONDS.toNanos(Math.max(0, millis))));
 	}
 
 	/** The deadline {@code seconds} from now. */
