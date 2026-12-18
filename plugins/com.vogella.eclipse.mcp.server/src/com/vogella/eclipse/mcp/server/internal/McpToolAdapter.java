@@ -7,9 +7,11 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,6 +59,9 @@ public final class McpToolAdapter {
 
 	/** Calls that outlived their timeout and whose tool body has not returned yet. */
 	private static final Map<String, Running> ABANDONED = new LinkedHashMap<>();
+
+	/** The tools that free the slots stuck calls hold, which therefore run even when every slot is taken. */
+	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit"); //$NON-NLS-1$ //$NON-NLS-2$
 
 	/** Tools a client that defers tool schemas should load up front, saving it a search round trip. */
 	private static final Set<String> ALWAYS_LOADED = Set.of("eclipse_find_references", "eclipse_get_problems", //$NON-NLS-1$ //$NON-NLS-2$
@@ -159,7 +164,7 @@ public final class McpToolAdapter {
 		Duration timeout = McpPreferences.getCallTimeout();
 		NullProgressMonitor monitor = new NullProgressMonitor();
 		Running running = new Running();
-		Future<McpToolResult> pending = executor.submit(() -> {
+		Callable<McpToolResult> work = () -> {
 			if (!running.state.compareAndSet(Running.QUEUED, Running.RUNNING)) {
 				return null;
 			}
@@ -170,7 +175,29 @@ public final class McpToolAdapter {
 				CallBudget.leave();
 				running.state.set(Running.DONE);
 			}
-		});
+		};
+		Future<McpToolResult> pending;
+		try {
+			pending = executor.submit(work);
+		} catch (RejectedExecutionException e) {
+			if (executor.isShutdown()) {
+				return McpToolResult.error("The server is stopping, so '%s' was not started.".formatted(tool.getName())); //$NON-NLS-1$
+			}
+			// the calls that fill every slot must not keep out the restart that frees them
+			Future<McpToolResult> beside = null;
+			if (RECOVERY_TOOLS.contains(tool.getName()) && executor instanceof BoundedCallExecutor bounded) {
+				try {
+					beside = bounded.submitBeside(work);
+				} catch (RuntimeException | Error failure) {
+					// out of native threads, the state this path exists for
+					return McpToolResult.error("'%s' could not be started: %s".formatted(tool.getName(), describe(failure))); //$NON-NLS-1$
+				}
+			}
+			if (beside == null) {
+				return McpToolResult.error(busy(tool.getName(), executor));
+			}
+			pending = beside;
+		}
 		try {
 			return pending.get(timeout.toSeconds(), TimeUnit.SECONDS);
 		} catch (TimeoutException e) {
@@ -245,6 +272,22 @@ public final class McpToolAdapter {
 			}
 		}
 		return text.toString();
+	}
+
+	/** Why a call was refused: every slot for tool calls is taken. */
+	private static synchronized String busy(String name, ExecutorService executor) {
+		ABANDONED.entrySet().removeIf(entry -> entry.getValue().state.get() == Running.DONE);
+		int abandoned = ABANDONED.size();
+		// the executor's own limit, since the preference may have changed since the server started
+		// the limit, not a count read again after the refusal, which a call ending meanwhile would make look below it
+		String load = executor instanceof BoundedCallExecutor bounded
+				? (bounded.limit() == 1 ? "a tool call is already running, the most it runs at once" //$NON-NLS-1$
+						: "%d tool calls are already running, the most it runs at once".formatted(Integer.valueOf(bounded.limit()))) //$NON-NLS-1$
+				: "it runs as many tool calls as it can"; //$NON-NLS-1$
+		return "The server is busy: %s, so '%s' was not started. Call again once one has finished.%s" //$NON-NLS-1$
+				.formatted(load, name, abandoned == 0 ? "" //$NON-NLS-1$
+						: " %d calls outlived their timeout and still hold locks; a restart of the IDE frees them." //$NON-NLS-1$
+								.formatted(Integer.valueOf(abandoned)));
 	}
 
 	/**
