@@ -135,11 +135,21 @@ public final class McpPreferences {
 			try {
 				return Math.max(1, Integer.parseInt(property.strip()));
 			} catch (NumberFormatException e) {
-				ILog.get().warn("Ignoring -D%s=%s, which is not a number".formatted(MAX_CONCURRENT_CALLS_PROPERTY, property)); //$NON-NLS-1$
+				warnOnce(property);
 			}
 		}
 		return Math.max(1, Platform.getPreferencesService().getInt(QUALIFIER, KEY_MAX_CONCURRENT_CALLS,
 				DEFAULT_MAX_CONCURRENT_CALLS, null));
+	}
+
+	private static String warnedMaxConcurrentCalls;
+
+	/** Reconciliation reads the limit on every preference change, so the same bad value is logged only once. */
+	private static synchronized void warnOnce(String property) {
+		if (!property.equals(warnedMaxConcurrentCalls)) {
+			warnedMaxConcurrentCalls = property;
+			ILog.get().warn("Ignoring -D%s=%s, which is not a number".formatted(MAX_CONCURRENT_CALLS_PROPERTY, property)); //$NON-NLS-1$
+		}
 	}
 
 	/** How long a single tool call may run before the server abandons it. */

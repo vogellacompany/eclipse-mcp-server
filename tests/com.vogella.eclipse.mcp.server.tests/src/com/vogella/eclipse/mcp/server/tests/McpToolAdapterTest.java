@@ -212,6 +212,27 @@ class McpToolAdapterTest {
 	}
 
 	@Test
+	void aFinishedRecoveryCallLetsTheNextOneInAtOnceAndAStopCancelsIt() throws Exception {
+		BoundedCallExecutor tools = new BoundedCallExecutor(1);
+		try {
+			for (int i = 0; i < 200; i++) {
+				Future<String> quick = tools.submitBeside(() -> "done");
+				assertTrue(quick != null, "the place is free once the result is visible");
+				assertEquals("done", quick.get(5, TimeUnit.SECONDS));
+			}
+		} finally {
+			tools.shutdownNow();
+		}
+		BoundedCallExecutor stopping = new BoundedCallExecutor(1);
+		CountDownLatch release = new CountDownLatch(1);
+		Future<Boolean> stuck = stopping.submitBeside(() -> release.await(5, TimeUnit.SECONDS));
+		assertEquals(null, stopping.submitBeside(() -> Boolean.TRUE), "only one call runs beside the slots");
+		stopping.shutdownNow();
+		assertTrue(stuck.isCancelled(), "stopping the executor cancels the call beside the slots");
+		assertEquals(null, stopping.submitBeside(() -> Boolean.TRUE), "a stopped executor starts nothing");
+	}
+
+	@Test
 	void aStoppedServerSaysSoInsteadOfBusy() {
 		BoundedCallExecutor tools = new BoundedCallExecutor(1);
 		tools.shutdownNow();
