@@ -19,8 +19,8 @@ import org.eclipse.core.runtime.preferences.InstanceScope;
 public final class PreferenceScopes {
 
 	/** Scope names in lookup order, which is also the order a value overrides the one below it. */
-	public static final List<String> LOOKUP_ORDER = List.of("project", "instance", //$NON-NLS-1$ //$NON-NLS-2$
-			"configuration", "default"); //$NON-NLS-1$ //$NON-NLS-2$
+	public static final List<String> LOOKUP_ORDER = List.of("project", "instance",
+			"configuration", "default");
 
 	private PreferenceScopes() {
 	}
@@ -35,24 +35,24 @@ public final class PreferenceScopes {
 		if (projectName != null) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 			if (project.isAccessible()) {
-				nodes.put("project", new ProjectScope(project).getNode(qualifier)); //$NON-NLS-1$
+				nodes.put("project", new ProjectScope(project).getNode(qualifier));
 			}
 		}
-		nodes.put("instance", InstanceScope.INSTANCE.getNode(qualifier)); //$NON-NLS-1$
-		nodes.put("configuration", ConfigurationScope.INSTANCE.getNode(qualifier)); //$NON-NLS-1$
-		nodes.put("default", DefaultScope.INSTANCE.getNode(qualifier)); //$NON-NLS-1$
+		nodes.put("instance", InstanceScope.INSTANCE.getNode(qualifier));
+		nodes.put("configuration", ConfigurationScope.INSTANCE.getNode(qualifier));
+		nodes.put("default", DefaultScope.INSTANCE.getNode(qualifier));
 		return nodes;
 	}
 
 	/** Returns the writable scope context for {@code scope}, or {@code null} when it is not writable. */
 	public static IScopeContext writableContext(String scope, String projectName) {
-		if ("project".equals(scope)) { //$NON-NLS-1$
+		if ("project".equals(scope)) {
 			if (projectName == null) {
 				return null;
 			}
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 			return project.isAccessible() ? new ProjectScope(project) : null;
 		}
-		return "instance".equals(scope) ? InstanceScope.INSTANCE : null; //$NON-NLS-1$
+		return "instance".equals(scope) ? InstanceScope.INSTANCE : null;
 	}
 }

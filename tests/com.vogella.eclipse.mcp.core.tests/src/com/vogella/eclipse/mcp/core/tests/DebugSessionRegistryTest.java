@@ -204,7 +204,7 @@ class DebugSessionRegistryTest {
 
 		@Override
 		public String getLabel() {
-			return "fake"; //$NON-NLS-1$
+			return "fake";
 		}
 
 		@Override

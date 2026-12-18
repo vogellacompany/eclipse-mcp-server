@@ -26,12 +26,12 @@ public final class SetSashTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_sash"; //$NON-NLS-1$
+		return "eclipse_set_sash";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Sets a SashForm split so the visible control before the sash gets 'position' pixels. CHANGES WHAT IS ON SCREEN. 'clamped' means a minimum size applied. Workbench part stacks are not SashForms."; //$NON-NLS-1$
+		return "Sets a SashForm split so the visible control before the sash gets 'position' pixels. CHANGES WHAT IS ON SCREEN. 'clamped' means a minimum size applied. Workbench part stacks are not SashForms.";
 	}
 
 	@Override
@@ -49,31 +49,31 @@ public final class SetSashTool implements IMcpTool {
 				  },
 				  "required": ["path","position"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
-		if (path == null || !args.has("position")) { //$NON-NLS-1$
-			return McpToolResult.error("The arguments 'path' and 'position' are required; eclipse_get_widget_tree reports the paths."); //$NON-NLS-1$
+		String path = args.getString("path");
+		if (path == null || !args.has("position")) {
+			return McpToolResult.error("The arguments 'path' and 'position' are required; eclipse_get_widget_tree reports the paths.");
 		}
-		int position = args.getInt("position", 0, 0, 100_000); //$NON-NLS-1$
-		Integer sashIndex = args.has("sashIndex") ? Integer.valueOf(args.getInt("sashIndex", 0, 0, 1000)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-		String part = args.getString("part"); //$NON-NLS-1$
+		int position = args.getInt("position", 0, 0, 100_000);
+		Integer sashIndex = args.has("sashIndex") ? Integer.valueOf(args.getInt("sashIndex", 0, 0, 1000)) : null;
+		String part = args.getString("part");
 		String shell = Shells.spec(args);
 		return UiThread.call(15, () -> {
 			Control root = WidgetTools.rootOf(part, shell, false);
 			if (root == null) {
-				return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$
+				return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 			}
 			Widget target = WidgetTools.resolve(root, path);
 			if (target == null) {
-				return refusal("The path '%s' does not resolve under this part or shell.".formatted(path)); //$NON-NLS-1$
+				return refusal("The path '%s' does not resolve under this part or shell.".formatted(path));
 			}
 			int slash = path.lastIndexOf('/');
-			String formPath = target instanceof SashForm ? path : slash >= 0 ? path.substring(0, slash) : ""; //$NON-NLS-1$
+			String formPath = target instanceof SashForm ? path : slash >= 0 ? path.substring(0, slash) : "";
 			return set(target, sashIndex, position, formPath);
 		});
 	}
@@ -89,22 +89,22 @@ public final class SetSashTool implements IMcpTool {
 			form = parent;
 			index = sashesOf(form).indexOf(sash);
 			if (sashIndex != null && sashIndex.intValue() != index) {
-				return refusal("The path names sash %d, and sashIndex says %d; give one of them." //$NON-NLS-1$
+				return refusal("The path names sash %d, and sashIndex says %d; give one of them."
 						.formatted(Integer.valueOf(index), sashIndex));
 			}
 		} else if (target instanceof SashForm sashForm) {
 			form = sashForm;
 			index = sashIndex == null ? 0 : sashIndex.intValue();
 		} else {
-			return refusal("The widget is a %s, not a SashForm or one of its sashes.".formatted(target.getClass().getSimpleName())); //$NON-NLS-1$
+			return refusal("The widget is a %s, not a SashForm or one of its sashes.".formatted(target.getClass().getSimpleName()));
 		}
 		if (form.getMaximizedControl() != null) {
-			return refusal("The SashForm shows one control maximized and has no visible sash."); //$NON-NLS-1$
+			return refusal("The SashForm shows one control maximized and has no visible sash.");
 		}
 		boolean sideBySide = form.getOrientation() == SWT.HORIZONTAL;
 		Rectangle area = form.getClientArea();
 		if (!form.isVisible() || (sideBySide ? area.width : area.height) <= 0) {
-			return refusal("The SashForm is not visible, so it has no size to split."); //$NON-NLS-1$
+			return refusal("The SashForm is not visible, so it has no size to split.");
 		}
 		List<Sash> sashes = sashesOf(form);
 		List<Control> controls = visibleControls(form);
@@ -115,18 +115,18 @@ public final class SetSashTool implements IMcpTool {
 			controls = visibleControls(form);
 		}
 		if (index < 0 || index >= sashes.size() || index + 1 >= controls.size()) {
-			return refusal("The SashForm has %d sashes between %d visible controls, so there is no sash %d." //$NON-NLS-1$
+			return refusal("The SashForm has %d sashes between %d visible controls, so there is no sash %d."
 					.formatted(Integer.valueOf(sashes.size()), Integer.valueOf(controls.size()), Integer.valueOf(index)));
 		}
 		Sash sash = sashes.get(index);
 		if (!sash.isEnabled()) {
-			return refusal("Sash %d is disabled, so a user could not drag it either.".formatted(Integer.valueOf(index))); //$NON-NLS-1$
+			return refusal("Sash %d is disabled, so a user could not drag it either.".formatted(Integer.valueOf(index)));
 		}
 		Control before = controls.get(index);
-		JsonObject result = new JsonObject().put("orientation", sideBySide ? "horizontal" : "vertical") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("sashIndex", Integer.valueOf(index)).put("requestedPosition", Integer.valueOf(position)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("previousPosition", Integer.valueOf(size(before, sideBySide))) //$NON-NLS-1$
-				.put("weightsBefore", weights(form)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("orientation", sideBySide ? "horizontal" : "vertical")
+				.put("sashIndex", Integer.valueOf(index)).put("requestedPosition", Integer.valueOf(position))
+				.put("previousPosition", Integer.valueOf(size(before, sideBySide)))
+				.put("weightsBefore", weights(form));
 		Rectangle bounds = sash.getBounds();
 		int shift = position - size(before, sideBySide);
 		int x = sideBySide ? bounds.x + shift : bounds.x;
@@ -140,22 +140,22 @@ public final class SetSashTool implements IMcpTool {
 			sash.notifyListeners(SWT.Selection, drag(bounds, moving.x, moving.y));
 		}
 		if (form.isDisposed()) {
-			return result.put("changed", Boolean.TRUE).put("sashFormDisposed", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("changed", Boolean.TRUE).put("sashFormDisposed", Boolean.TRUE);
 		}
 		int effective = before.isDisposed() ? -1 : size(before, sideBySide);
-		result.put("position", Integer.valueOf(effective)) //$NON-NLS-1$
-				.put("clamped", Boolean.valueOf(clamped)) //$NON-NLS-1$
-				.put("weightsAfter", weights(form)) //$NON-NLS-1$
-				.put("children", children(form, formPath)); //$NON-NLS-1$
+		result.put("position", Integer.valueOf(effective))
+				.put("clamped", Boolean.valueOf(clamped))
+				.put("weightsAfter", weights(form))
+				.put("children", children(form, formPath));
 		if (formPath != null) {
-			result.put("sashFormPath", formPath); //$NON-NLS-1$
+			result.put("sashFormPath", formPath);
 		}
 		if (effective != position) {
-			result.put("note", clamped //$NON-NLS-1$
-					? "SashForm keeps each side of a sash at a minimum size, and 'position' is where the sash stopped." //$NON-NLS-1$
-					: "The control ended up at a different size than requested; a listener on the sash or the layout moved it."); //$NON-NLS-1$
+			result.put("note", clamped
+					? "SashForm keeps each side of a sash at a minimum size, and 'position' is where the sash stopped."
+					: "The control ended up at a different size than requested; a listener on the sash or the layout moved it.");
 		}
-		return result.put("changed", Boolean.TRUE); //$NON-NLS-1$
+		return result.put("changed", Boolean.TRUE);
 	}
 
 	/** A Selection event of a drag of the sash at {@code x}, {@code y}, released unless its detail says otherwise. */
@@ -211,25 +211,25 @@ public final class SetSashTool implements IMcpTool {
 			Rectangle bounds = child.getBounds();
 			Rectangle inShell = form.getDisplay().map(form, form.getShell(), bounds);
 			Rectangle inDisplay = form.getDisplay().map(form, null, bounds);
-			JsonObject entry = new JsonObject().put("index", Integer.valueOf(i)); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("index", Integer.valueOf(i));
 			if (formPath != null) {
-				entry.put("path", formPath.isEmpty() ? String.valueOf(i) : formPath + "/" + i); //$NON-NLS-1$
+				entry.put("path", formPath.isEmpty() ? String.valueOf(i) : formPath + "/" + i);
 			}
-			children.add(entry.put("type", child.getClass().getSimpleName()) //$NON-NLS-1$
-					.put("visible", Boolean.valueOf(child.getVisible())) //$NON-NLS-1$
-					.put("bounds", rectangle(bounds)) //$NON-NLS-1$
-					.put("boundsInShell", rectangle(inShell)) //$NON-NLS-1$
-					.put("boundsInDisplay", rectangle(inDisplay))); //$NON-NLS-1$
+			children.add(entry.put("type", child.getClass().getSimpleName())
+					.put("visible", Boolean.valueOf(child.getVisible()))
+					.put("bounds", rectangle(bounds))
+					.put("boundsInShell", rectangle(inShell))
+					.put("boundsInDisplay", rectangle(inDisplay)));
 		}
 		return children;
 	}
 
 	private static JsonObject rectangle(Rectangle bounds) {
-		return new JsonObject().put("x", Integer.valueOf(bounds.x)).put("y", Integer.valueOf(bounds.y)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("width", Integer.valueOf(bounds.width)).put("height", Integer.valueOf(bounds.height)); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("x", Integer.valueOf(bounds.x)).put("y", Integer.valueOf(bounds.y))
+				.put("width", Integer.valueOf(bounds.width)).put("height", Integer.valueOf(bounds.height));
 	}
 
 	private static JsonObject refusal(String reason) {
-		return new JsonObject().put("changed", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("changed", Boolean.FALSE).put("reason", reason);
 	}
 }

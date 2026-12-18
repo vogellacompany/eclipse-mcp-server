@@ -41,12 +41,12 @@ public final class OpenInEditorTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_open"; //$NON-NLS-1$
+		return "eclipse_open";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Opens a file in an editor, optionally at a line, to show it to the person at the IDE. CHANGES WHAT THE IDE SHOWS but writes nothing. With useSystemEditor true it LAUNCHES AN EXTERNAL PROGRAM where that is the default editor."; //$NON-NLS-1$
+		return "Opens a file in an editor, optionally at a line, to show it to the person at the IDE. CHANGES WHAT THE IDE SHOWS but writes nothing. With useSystemEditor true it LAUNCHES AN EXTERNAL PROGRAM where that is the default editor.";
 	}
 
 	@Override
@@ -63,15 +63,15 @@ public final class OpenInEditorTool implements IMcpTool {
 				    "editorId": {"type":"string","description":"Editor to open it with instead of the default, for example org.eclipse.ui.DefaultTextEditor for a text view of a file a form editor owns. An editor that launches an external program needs useSystemEditor."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
 		if (!PlatformUI.isWorkbenchRunning()) {
 			return McpToolResult.error(Workbenches.noIde());
@@ -91,17 +91,17 @@ public final class OpenInEditorTool implements IMcpTool {
 				external = EFS.getLocalFileSystem().getStore(IPath.fromOSString(path));
 			} else if (disk == null) {
 				return McpToolResult.error(
-						"No file at the workspace path '%s', and it is not a valid file system path either.".formatted(path)); //$NON-NLS-1$
+						"No file at the workspace path '%s', and it is not a valid file system path either.".formatted(path));
 			} else {
 				return McpToolResult.error(
-						"No file at the workspace path '%s', and no file at that path on disk either.".formatted(path)); //$NON-NLS-1$
+						"No file at the workspace path '%s', and no file at that path on disk either.".formatted(path));
 			}
 		}
-		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE); //$NON-NLS-1$
-		boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
+		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE);
+		boolean activate = args.getBoolean("activate", true);
 
-		boolean useSystemEditor = args.getBoolean("useSystemEditor", false); //$NON-NLS-1$
-		String requestedEditor = args.getString("editorId"); //$NON-NLS-1$
+		boolean useSystemEditor = args.getBoolean("useSystemEditor", false);
+		String requestedEditor = args.getString("editorId");
 
 		IFile workspaceFile = file;
 		IFileStore store = external;
@@ -137,18 +137,18 @@ public final class OpenInEditorTool implements IMcpTool {
 		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 		IWorkbenchPage page = window == null ? null : window.getActivePage();
 		if (page == null) {
-			return new JsonObject().put("opened", false) //$NON-NLS-1$
-					.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("opened", false)
+					.put("reason", "The workbench has no active page.");
 		}
 		IEditorDescriptor requested = requestedEditor == null ? null
 				: PlatformUI.getWorkbench().getEditorRegistry().findEditor(requestedEditor);
 		if (requestedEditor != null && requested == null) {
-			return new JsonObject().put("opened", false) //$NON-NLS-1$
-					.put("reason", "No editor has the id '%s'.".formatted(requestedEditor)); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("opened", false)
+					.put("reason", "No editor has the id '%s'.".formatted(requestedEditor));
 		}
 		if (requested != null && requested.isOpenExternal() && !useSystemEditor) {
-			return new JsonObject().put("opened", false) //$NON-NLS-1$
-					.put("reason", "The editor '%s' launches an external program; pass useSystemEditor to allow that." //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("opened", false)
+					.put("reason", "The editor '%s' launches an external program; pass useSystemEditor to allow that."
 							.formatted(requestedEditor));
 		}
 		try {
@@ -168,39 +168,39 @@ public final class OpenInEditorTool implements IMcpTool {
 				editor = store == null ? IDE.openEditor(page, file, editorId, activate)
 						: page.openEditor(new FileStoreEditorInput(store), editorId, activate);
 			}
-			JsonObject result = new JsonObject().put("opened", true) //$NON-NLS-1$
-					.put("path", store == null ? file.getFullPath().toString() : store.toString()) //$NON-NLS-1$
-					.put("external", store != null) //$NON-NLS-1$
-					.put("editorId", editorId); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("opened", true)
+					.put("path", store == null ? file.getFullPath().toString() : store.toString())
+					.put("external", store != null)
+					.put("editorId", editorId);
 			if (editor == null) {
 				// the system editor leaves no part in the workbench
-				return result.put("editor", null) //$NON-NLS-1$
-						.put("launchedExternally", true) //$NON-NLS-1$
-						.put("note", "Handed to the external program '%s', so no editor opened in Eclipse." //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("editor", null)
+						.put("launchedExternally", true)
+						.put("note", "Handed to the external program '%s', so no editor opened in Eclipse."
 								.formatted(label(requested != null ? requested : descriptor)));
 			}
-			result.put("editor", editor.getTitle()).put("editorId", editor.getSite().getId()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			result.put("editor", editor.getTitle()).put("editorId", editor.getSite().getId());
 			if (requestedEditor == null && external && !useSystemEditor) {
-				result.put("note", "The default editor for this name is the external program '%s', so the file was opened in a text editor of Eclipse instead; pass useSystemEditor to launch the program." //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("note", "The default editor for this name is the external program '%s', so the file was opened in a text editor of Eclipse instead; pass useSystemEditor to launch the program."
 						.formatted(label(descriptor)));
 			}
-			result.put("revealedLine", line > 0 ? Integer.valueOf(reveal(editor, line)) : null); //$NON-NLS-1$
+			result.put("revealedLine", line > 0 ? Integer.valueOf(reveal(editor, line)) : null);
 			return result;
 		} catch (PartInitException | OperationCanceledException e) {
-			return new JsonObject().put("opened", false) //$NON-NLS-1$
-					.put("reason", e.getMessage()); //$NON-NLS-1$
+			return new JsonObject().put("opened", false)
+					.put("reason", e.getMessage());
 		}
 	}
 
 	private static String label(IEditorDescriptor descriptor) {
-		return descriptor.getLabel().replace("&", ""); //$NON-NLS-1$ //$NON-NLS-2$
+		return descriptor.getLabel().replace("&", "");
 	}
 
 	/** The Generic Editor, or the plain text editor where it is not installed. */
 	private static String textEditorId() {
-		String generic = "org.eclipse.ui.genericeditor.GenericEditor"; //$NON-NLS-1$
+		String generic = "org.eclipse.ui.genericeditor.GenericEditor";
 		return PlatformUI.getWorkbench().getEditorRegistry().findEditor(generic) != null ? generic
-				: "org.eclipse.ui.DefaultTextEditor"; //$NON-NLS-1$
+				: "org.eclipse.ui.DefaultTextEditor";
 	}
 
 	/** Returns the line actually revealed, which is clamped to the end of the file. */

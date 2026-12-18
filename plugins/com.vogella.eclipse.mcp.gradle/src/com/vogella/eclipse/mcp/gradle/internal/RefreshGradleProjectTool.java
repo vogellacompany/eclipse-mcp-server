@@ -16,12 +16,12 @@ public final class RefreshGradleProjectTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_refresh_gradle_project"; //$NON-NLS-1$
+		return "eclipse_refresh_gradle_project";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Synchronizes a Gradle project with its build scripts (Refresh Gradle Project). CHANGES THE WORKSPACE and RUNS GRADLE, executing build scripts and possibly downloading. Returns a runId. Poll it with eclipse_get_gradle_run if it outlasts the wait."; //$NON-NLS-1$
+		return "Synchronizes a Gradle project with its build scripts (Refresh Gradle Project). CHANGES THE WORKSPACE and RUNS GRADLE, executing build scripts and possibly downloading. Returns a runId. Poll it with eclipse_get_gradle_run if it outlasts the wait.";
 	}
 
 	@Override
@@ -35,7 +35,7 @@ public final class RefreshGradleProjectTool implements IMcpTool {
 				  },
 				  "required": ["project"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -44,13 +44,13 @@ public final class RefreshGradleProjectTool implements IMcpTool {
 			return McpToolResult.error(Buildship.unavailable());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		Buildship.Lookup found = Buildship.find(args.getString("project")); //$NON-NLS-1$
+		Buildship.Lookup found = Buildship.find(args.getString("project"));
 		if (found.failed()) {
 			return McpToolResult.error(found.error());
 		}
 		var project = found.project();
-		GradleRuns.Run run = GradleRuns.getInstance().start("synchronize", project.getName(), List.of(), //$NON-NLS-1$
+		GradleRuns.Run run = GradleRuns.getInstance().start("synchronize", project.getName(), List.of(),
 				(handle, jobMonitor) -> GradleOperations.synchronize(project, handle, jobMonitor));
-		return RunAnswers.waitAndDescribe(run, args.getInt("timeoutSeconds", 25, 1, 3600), 100); //$NON-NLS-1$
+		return RunAnswers.waitAndDescribe(run, args.getInt("timeoutSeconds", 25, 1, 3600), 100);
 	}
 }

@@ -50,9 +50,9 @@ public final class CommandTools {
 
 	private static final int RETURN_VALUE_LIMIT = 500;
 
-	static final String EXIT = "org.eclipse.ui.file.exit"; //$NON-NLS-1$
+	static final String EXIT = "org.eclipse.ui.file.exit";
 
-	private static final String RESTART_WORKBENCH = "org.eclipse.ui.file.restartWorkbench"; //$NON-NLS-1$
+	private static final String RESTART_WORKBENCH = "org.eclipse.ui.file.restartWorkbench";
 
 	private CommandTools() {
 	}
@@ -62,12 +62,12 @@ public final class CommandTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_list_commands"; //$NON-NLS-1$
+			return "eclipse_list_commands";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Lists workbench commands with name, category, handled, enabled and keybinding; the source of command ids. Read-only. There are about two thousand, so pass a filter."; //$NON-NLS-1$
+			return "Lists workbench commands with name, category, handled, enabled and keybinding; the source of command ids. Read-only. There are about two thousand, so pass a filter.";
 		}
 
 		@Override
@@ -82,16 +82,16 @@ public final class CommandTools {
 					    "maxResults":        {"type":"integer","default":100,"minimum":1,"maximum":500}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String filter = args.getString("filter"); //$NON-NLS-1$
-			boolean handledOnly = args.getBoolean("handledOnly", false); //$NON-NLS-1$
-			boolean includeParameters = args.getBoolean("includeParameters", false); //$NON-NLS-1$
-			int maxResults = args.getInt("maxResults", 100, 1, 500); //$NON-NLS-1$
+			String filter = args.getString("filter");
+			boolean handledOnly = args.getBoolean("handledOnly", false);
+			boolean includeParameters = args.getBoolean("includeParameters", false);
+			int maxResults = args.getInt("maxResults", 100, 1, 500);
 			UiThread.TimedOutcome outcome = UiThread.timed(UI_TIMEOUT_SECONDS,
 					() -> collect(filter, handledOnly, includeParameters, maxResults));
 			if (outcome.error() != null) {
@@ -100,10 +100,10 @@ public final class CommandTools {
 			if (outcome.timedOut()) {
 				// enablement is evaluated against the workbench's evaluation context, so a
 				// half read listing would mix states from different moments
-				return McpToolResult.of(new JsonObject().put("commands", new JsonArray()) //$NON-NLS-1$
-						.put("total", Integer.valueOf(0)).put("truncated", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("timedOut", Boolean.TRUE) //$NON-NLS-1$
-						.put("note", "The Eclipse UI did not answer within %d seconds, so nothing was reported." //$NON-NLS-1$
+				return McpToolResult.of(new JsonObject().put("commands", new JsonArray())
+						.put("total", Integer.valueOf(0)).put("truncated", Boolean.FALSE)
+						.put("timedOut", Boolean.TRUE)
+						.put("note", "The Eclipse UI did not answer within %d seconds, so nothing was reported."
 								.formatted(Long.valueOf(UI_TIMEOUT_SECONDS)))
 						.toString());
 			}
@@ -150,17 +150,17 @@ public final class CommandTools {
 						bindings.getBestActiveBindingFormattedFor(command.getId()),
 						includeParameters ? parametersOf(command) : null)));
 			}
-			return new JsonObject().put("commands", reported).put("total", Integer.valueOf(total)) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("truncated", Boolean.valueOf(total > reported.size())); //$NON-NLS-1$
+			return new JsonObject().put("commands", reported).put("total", Integer.valueOf(total))
+					.put("truncated", Boolean.valueOf(total > reported.size()));
 		}
 
 		private static JsonObject describe(Row row) {
-			JsonObject json = new JsonObject().put("id", row.id()).put("name", row.name()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("category", row.category()).put("description", row.description()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("handled", Boolean.valueOf(row.handled())).put("enabled", Boolean.valueOf(row.enabled())) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("keybinding", row.keybinding()); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("id", row.id()).put("name", row.name())
+					.put("category", row.category()).put("description", row.description())
+					.put("handled", Boolean.valueOf(row.handled())).put("enabled", Boolean.valueOf(row.enabled()))
+					.put("keybinding", row.keybinding());
 			if (row.parameters() != null) {
-				json.put("parameters", row.parameters()); //$NON-NLS-1$
+				json.put("parameters", row.parameters());
 			}
 			return json;
 		}
@@ -181,12 +181,12 @@ public final class CommandTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_run_workbench_command"; //$NON-NLS-1$
+			return "eclipse_run_workbench_command";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog, or one opening shortly after it returned, answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Runs in a pure E4 application too. Refuses the restart command, and the exit command except in an application with allowExit; for the IDE use eclipse_exit."; //$NON-NLS-1$
+			return "Runs a workbench command like its menu entry or keybinding. DOES WHATEVER THAT COMMAND DOES: it can change files, preferences or anything else in the IDE. Reports handlerFinished and outcome (success, failure, notHandled). handled false usually means the needed part or selection is not active. A handler that opens a dialog, or one opening shortly after it returned, answers with dialogOpen and its title, or timedOut; a late result goes to the Error Log. Runs in a pure E4 application too. Refuses the restart command, and the exit command except in an application with allowExit; for the IDE use eclipse_exit.";
 		}
 
 		@Override
@@ -205,41 +205,41 @@ public final class CommandTools {
 					    "allowExit":      {"type":"boolean","default":false,"description":"Outside the IDE: run org.eclipse.ui.file.exit, which ends the application and this server. The answer reports the request, sent before the handler runs."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String wanted = args.getString("command"); //$NON-NLS-1$
+			String wanted = args.getString("command");
 			if (wanted == null) {
-				return ToolErrors.missingArgument("command"); //$NON-NLS-1$
+				return ToolErrors.missingArgument("command");
 			}
-			boolean allowExit = args.getBoolean("allowExit", false); //$NON-NLS-1$
+			boolean allowExit = args.getBoolean("allowExit", false);
 			boolean ide = PlatformUI.isWorkbenchRunning();
 			String refusal = refusalFor(wanted, allowExit, ide);
 			if (refusal != null) {
 				return McpToolResult.error(refusal);
 			}
-			boolean dryRun = args.getBoolean("dryRun", false); //$NON-NLS-1$
+			boolean dryRun = args.getBoolean("dryRun", false);
 			List<String> selection = new ArrayList<>();
-			if (arguments.get("selection") instanceof List<?> given) { //$NON-NLS-1$
+			if (arguments.get("selection") instanceof List<?> given) {
 				given.forEach(value -> selection.add(String.valueOf(value)));
 			}
 			if (!selection.isEmpty() && !dryRun) {
 				return McpToolResult.error(
-						"'selection' only applies to a dryRun: it answers what the enablement would be, and executing a command against a selection the IDE does not have would run it on the wrong thing."); //$NON-NLS-1$
+						"'selection' only applies to a dryRun: it answers what the enablement would be, and executing a command against a selection the IDE does not have would run it on the wrong thing.");
 			}
-			long timeoutSeconds = args.getInt("timeoutSeconds", 10, 1, 25); //$NON-NLS-1$
-			Map<String, String> parameters = parameterMap(arguments.get("parameters")); //$NON-NLS-1$
+			long timeoutSeconds = args.getInt("timeoutSeconds", 10, 1, 25);
+			Map<String, String> parameters = parameterMap(arguments.get("parameters"));
 			if (!ide && !Workbenches.running()) {
 				return McpToolResult.error(Workbenches.noIde());
 			}
 			if (!ide && !selection.isEmpty()) {
-				return McpToolResult.error("'selection' needs the IDE workbench; a pure E4 application evaluates against its own selection."); //$NON-NLS-1$
+				return McpToolResult.error("'selection' needs the IDE workbench; a pure E4 application evaluates against its own selection.");
 			}
 
-			boolean returnOnDialog = args.getBoolean("returnOnDialog", true) && !dryRun; //$NON-NLS-1$
+			boolean returnOnDialog = args.getBoolean("returnOnDialog", true) && !dryRun;
 			ExecutionRecorder recorder = new ExecutionRecorder();
 			CompletableFuture<JsonObject> pending = new CompletableFuture<>();
 			DialogWatch watch = new DialogWatch();
@@ -268,7 +268,7 @@ public final class CommandTools {
 				}
 				// one deadline for both waits, or a handler that opens no dialog is waited for twice
 				JsonObject answer = pending.get(deadline.leftMillis(), TimeUnit.MILLISECONDS);
-				if (returnOnDialog && !UiThread.onUiThread() && Boolean.TRUE.equals(answer.get("executed"))) { //$NON-NLS-1$
+				if (returnOnDialog && !UiThread.onUiThread() && Boolean.TRUE.equals(answer.get("executed"))) {
 					DialogWatch.Seen late = watch.lateDialog(Math.min(LATE_DIALOG_MILLIS, CallBudget.leftMillis()));
 					if (late != null) {
 						withLateDialog(answer, late);
@@ -281,10 +281,10 @@ public final class CommandTools {
 				return McpToolResult.of(timedOut(wanted, timeoutSeconds, recorder).toString());
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
-				return McpToolResult.error("The request was interrupted."); //$NON-NLS-1$
+				return McpToolResult.error("The request was interrupted.");
 			} catch (ExecutionException e) {
 				Throwable cause = e.getCause() == null ? e : e.getCause();
-				return McpToolResult.error("The command could not be run: " + cause); //$NON-NLS-1$
+				return McpToolResult.error("The command could not be run: " + cause);
 			}
 		}
 
@@ -304,14 +304,14 @@ public final class CommandTools {
 			ICommandService service = PlatformUI.getWorkbench().getService(ICommandService.class);
 			List<Command> matches = match(service, wanted);
 			if (matches.isEmpty()) {
-				return recorder.reportInto(new JsonObject().put("executed", Boolean.FALSE).put("id", wanted) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "No command matches '%s'. Use eclipse_list_commands.".formatted(wanted))); //$NON-NLS-1$ //$NON-NLS-2$
+				return recorder.reportInto(new JsonObject().put("executed", Boolean.FALSE).put("id", wanted)
+						.put("reason", "No command matches '%s'. Use eclipse_list_commands.".formatted(wanted)));
 			}
 			if (matches.size() > 1) {
-				return recorder.reportInto(new JsonObject().put("executed", Boolean.FALSE).put("id", wanted) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "'%s' matches %d commands; name one of them exactly." //$NON-NLS-1$
+				return recorder.reportInto(new JsonObject().put("executed", Boolean.FALSE).put("id", wanted)
+						.put("reason", "'%s' matches %d commands; name one of them exactly."
 								.formatted(wanted, Integer.valueOf(matches.size())))
-						.put("candidates", candidates(matches))); //$NON-NLS-1$
+						.put("candidates", candidates(matches)));
 			}
 			Command command = matches.get(0);
 
@@ -319,56 +319,56 @@ public final class CommandTools {
 			if (refusal != null) {
 				// a label can resolve to a refused command even though the raw argument got
 				// past the guard before resolution
-				return recorder.reportInto(base(command, started)).put("reason", refusal); //$NON-NLS-1$
+				return recorder.reportInto(base(command, started)).put("reason", refusal);
 			}
 
 			command.addExecutionListener(recorder);
 			try {
 				JsonObject answer = base(command, started);
-				answer.put("parameters", parametersOf(command)); //$NON-NLS-1$
+				answer.put("parameters", parametersOf(command));
 				ParameterizedCommand parameterized = ParameterizedCommand.generateCommand(command, parameters);
 				if (parameterized == null) {
-					return recorder.reportInto(answer.put("reason", //$NON-NLS-1$
-							"This command requires a value for %s; pass them under parameters." //$NON-NLS-1$
+					return recorder.reportInto(answer.put("reason",
+							"This command requires a value for %s; pass them under parameters."
 									.formatted(requiredParameters(command))));
 				}
 				if (dryRun) {
 					if (!selection.isEmpty()) {
-						answer.put("forSelection", enablementFor(command, selection)); //$NON-NLS-1$
+						answer.put("forSelection", enablementFor(command, selection));
 					}
-					return recorder.reportInto(answer.put("dryRun", Boolean.TRUE).put("note", "Nothing was executed.") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							.put("elapsedMillis", elapsed(started))); //$NON-NLS-1$
+					return recorder.reportInto(answer.put("dryRun", Boolean.TRUE).put("note", "Nothing was executed.")
+							.put("elapsedMillis", elapsed(started)));
 				}
 				IHandlerService handlers = PlatformUI.getWorkbench().getService(IHandlerService.class);
 				Object returnValue;
 				try {
 					returnValue = handlers.executeCommand(parameterized, null);
 				} catch (NotHandledException e) {
-					return recorder.reportInto(answer.put("handled", Boolean.FALSE) //$NON-NLS-1$
-							.put("elapsedMillis", elapsed(started)) //$NON-NLS-1$
-							.put("reason", //$NON-NLS-1$
-									"No handler is active for this command right now. Most commands are handled only while a particular part is active or a particular selection exists; activate the part with eclipse_set_part_state and try again.")); //$NON-NLS-1$
+					return recorder.reportInto(answer.put("handled", Boolean.FALSE)
+							.put("elapsedMillis", elapsed(started))
+							.put("reason",
+									"No handler is active for this command right now. Most commands are handled only while a particular part is active or a particular selection exists; activate the part with eclipse_set_part_state and try again."));
 				} catch (NotEnabledException e) {
-					return recorder.reportInto(answer.put("enabled", Boolean.FALSE) //$NON-NLS-1$
-							.put("elapsedMillis", elapsed(started)) //$NON-NLS-1$
-							.put("reason", //$NON-NLS-1$
-									"The command's handler is active but not enabled right now, which usually depends on the active part or selection; activate the part with eclipse_set_part_state and try again.")); //$NON-NLS-1$
+					return recorder.reportInto(answer.put("enabled", Boolean.FALSE)
+							.put("elapsedMillis", elapsed(started))
+							.put("reason",
+									"The command's handler is active but not enabled right now, which usually depends on the active part or selection; activate the part with eclipse_set_part_state and try again."));
 				} catch (org.eclipse.core.commands.ExecutionException e) {
 					Throwable cause = e.getCause() == null ? e : e.getCause();
 					String message = cause.getMessage() == null ? cause.toString() : cause.getMessage();
-					return recorder.reportInto(answer.put("executed", Boolean.FALSE) //$NON-NLS-1$
-							.put("elapsedMillis", elapsed(started)) //$NON-NLS-1$
-							.put("reason", "The command threw: " + message)); //$NON-NLS-1$ //$NON-NLS-2$
+					return recorder.reportInto(answer.put("executed", Boolean.FALSE)
+							.put("elapsedMillis", elapsed(started))
+							.put("reason", "The command threw: " + message));
 				} catch (NotDefinedException e) {
-					return recorder.reportInto(answer.put("executed", Boolean.FALSE) //$NON-NLS-1$
-							.put("elapsedMillis", elapsed(started)) //$NON-NLS-1$
-							.put("reason", String.valueOf(e.getMessage()))); //$NON-NLS-1$
+					return recorder.reportInto(answer.put("executed", Boolean.FALSE)
+							.put("elapsedMillis", elapsed(started))
+							.put("reason", String.valueOf(e.getMessage())));
 				}
-				answer.put("executed", Boolean.TRUE); //$NON-NLS-1$
+				answer.put("executed", Boolean.TRUE);
 				if (returnValue != null) {
-					answer.put("returnValue", cap(String.valueOf(returnValue))); //$NON-NLS-1$
+					answer.put("returnValue", cap(String.valueOf(returnValue)));
 				}
-				return recorder.reportInto(answer.put("elapsedMillis", elapsed(started))); //$NON-NLS-1$
+				return recorder.reportInto(answer.put("elapsedMillis", elapsed(started)));
 			} finally {
 				command.removeExecutionListener(recorder);
 			}
@@ -397,25 +397,25 @@ public final class CommandTools {
 					described.add(SelectionTools.describe(resolved));
 				}
 			}
-			JsonObject result = new JsonObject().put("requested", Integer.valueOf(specs.size())) //$NON-NLS-1$
-					.put("resolved", Integer.valueOf(elements.size())) //$NON-NLS-1$
-					.put("unresolved", unresolved) //$NON-NLS-1$
-					.put("elements", described); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("requested", Integer.valueOf(specs.size()))
+					.put("resolved", Integer.valueOf(elements.size()))
+					.put("unresolved", unresolved)
+					.put("elements", described);
 			if (elements.isEmpty()) {
-				return result.put("enabledForSelection", null) //$NON-NLS-1$
-						.put("reason", "Nothing resolved, so no selection could be built."); //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("enabledForSelection", null)
+						.put("reason", "Nothing resolved, so no selection could be built.");
 			}
 			IHandlerService handlers = PlatformUI.getWorkbench().getService(IHandlerService.class);
 			org.eclipse.jface.viewers.IStructuredSelection structured = new org.eclipse.jface.viewers.StructuredSelection(
 					elements);
 			org.eclipse.core.commands.IHandler handler = command.getHandler();
-			result.put("handlerClass", handler == null ? null : handler.getClass().getName()); //$NON-NLS-1$
+			result.put("handlerClass", handler == null ? null : handler.getClass().getName());
 			// the platform's handler wrapper ignores the IEvaluationContext and reads the LIVE context,
 			// so the selection is swapped in there and restored within the same UI turn
 			org.eclipse.e4.core.contexts.IEclipseContext eclipseContext = eclipseContext();
 			if (eclipseContext == null) {
-				return result.put("enabledForSelection", null) //$NON-NLS-1$
-						.put("reason", "No e4 context to evaluate against."); //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("enabledForSelection", null)
+						.put("reason", "No e4 context to evaluate against.");
 			}
 			String currentName = org.eclipse.ui.ISources.ACTIVE_CURRENT_SELECTION_NAME;
 			String menuName = org.eclipse.ui.ISources.ACTIVE_MENU_SELECTION_NAME;
@@ -425,10 +425,10 @@ public final class CommandTools {
 				eclipseContext.set(currentName, structured);
 				eclipseContext.set(menuName, structured);
 				command.setEnabled(handlers.createContextSnapshot(true));
-				result.put("enabledForSelection", Boolean.valueOf(command.isEnabled())) //$NON-NLS-1$
-						.put("handled", Boolean.valueOf(command.isHandled())); //$NON-NLS-1$
+				result.put("enabledForSelection", Boolean.valueOf(command.isEnabled()))
+						.put("handled", Boolean.valueOf(command.isHandled()));
 			} catch (RuntimeException e) {
-				result.put("enabledForSelection", null).put("reason", "The handler threw while being asked: " + e); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				result.put("enabledForSelection", null).put("reason", "The handler threw while being asked: " + e);
 			} finally {
 				restoreVariable(eclipseContext, currentName, previousCurrent);
 				restoreVariable(eclipseContext, menuName, previousMenu);
@@ -437,11 +437,11 @@ public final class CommandTools {
 				try {
 					command.setEnabled(handlers.createContextSnapshot(true));
 				} catch (RuntimeException e) {
-					result.put("restoreFailed", String.valueOf(e)); //$NON-NLS-1$
+					result.put("restoreFailed", String.valueOf(e));
 				}
 			}
-			return result.put("note", //$NON-NLS-1$
-					"This is the enablement for the selection above, evaluated without touching what the IDE has selected. 'enabled' elsewhere in this answer is the ambient one."); //$NON-NLS-1$
+			return result.put("note",
+					"This is the enablement for the selection above, evaluated without touching what the IDE has selected. 'enabled' elsewhere in this answer is the ambient one.");
 		}
 
 		/** The context the handlers actually read, which is the active window's. */
@@ -467,17 +467,17 @@ public final class CommandTools {
 		}
 
 		private static JsonObject base(Command command, long started) {
-			return new JsonObject().put("executed", Boolean.FALSE) //$NON-NLS-1$
-					.put("id", command.getId()).put("name", nameOf(command)) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("handled", Boolean.valueOf(command.isHandled())) //$NON-NLS-1$
-					.put("enabled", Boolean.valueOf(command.isEnabled())) //$NON-NLS-1$
-					.put("elapsedMillis", elapsed(started)); //$NON-NLS-1$
+			return new JsonObject().put("executed", Boolean.FALSE)
+					.put("id", command.getId()).put("name", nameOf(command))
+					.put("handled", Boolean.valueOf(command.isHandled()))
+					.put("enabled", Boolean.valueOf(command.isEnabled()))
+					.put("elapsedMillis", elapsed(started));
 		}
 
 		private static JsonArray candidates(List<Command> matches) {
 			JsonArray candidates = new JsonArray();
 			for (Command command : matches.subList(0, Math.min(MAX_CANDIDATES, matches.size()))) {
-				candidates.add(new JsonObject().put("id", command.getId()).put("name", nameOf(command))); //$NON-NLS-1$ //$NON-NLS-2$
+				candidates.add(new JsonObject().put("id", command.getId()).put("name", nameOf(command)));
 			}
 			return candidates;
 		}
@@ -491,45 +491,45 @@ public final class CommandTools {
 					}
 				}
 			} catch (NotDefinedException e) {
-				return "its required parameters"; //$NON-NLS-1$
+				return "its required parameters";
 			}
-			return required.isEmpty() ? "its required parameters" : String.join(", ", required); //$NON-NLS-1$
+			return required.isEmpty() ? "its required parameters" : String.join(", ", required);
 		}
 
 		private static JsonObject dialogOpen(String wanted, DialogWatch.Seen dialog, long waitedMillis, ExecutionRecorder recorder) {
 			String title = dialog.title();
-			return recorder.reportInto(new JsonObject().put("executed", Boolean.TRUE).put("timedOut", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("id", wanted) //$NON-NLS-1$
-					.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-					.put("dialog", title) //$NON-NLS-1$
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
-					.put("waitedMillis", Long.valueOf(waitedMillis)) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"The dialog '%s' opened while the handler was running and the handler has not returned, so it is most likely waiting inside that dialog for an answer. %s; what the command does after that is written to the Error Log." //$NON-NLS-1$
+			return recorder.reportInto(new JsonObject().put("executed", Boolean.TRUE).put("timedOut", Boolean.FALSE)
+					.put("id", wanted)
+					.put("dialogOpen", Boolean.TRUE)
+					.put("dialog", title)
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+					.put("waitedMillis", Long.valueOf(waitedMillis))
+					.put("note",
+							"The dialog '%s' opened while the handler was running and the handler has not returned, so it is most likely waiting inside that dialog for an answer. %s; what the command does after that is written to the Error Log."
 									.formatted(title, howToAnswer(dialog))));
 		}
 
 		/** Adds the dialog that was open after the handler returned to its answer. */
 		public static void withLateDialog(JsonObject answer, DialogWatch.Seen dialog) {
-			String note = "The dialog '%s' is open although the handler returned: most likely the handler left it open, or work it started waits for an answer in it. %s." //$NON-NLS-1$
+			String note = "The dialog '%s' is open although the handler returned: most likely the handler left it open, or work it started waits for an answer in it. %s."
 					.formatted(dialog.title(), howToAnswer(dialog));
-			Object earlier = answer.get("note"); //$NON-NLS-1$
-			answer.put("dialogOpen", Boolean.TRUE).put("dialog", dialog.title()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
-					.put("note", earlier == null ? note : earlier + " " + note); //$NON-NLS-1$ //$NON-NLS-2$
+			Object earlier = answer.get("note");
+			answer.put("dialogOpen", Boolean.TRUE).put("dialog", dialog.title())
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+					.put("note", earlier == null ? note : earlier + " " + note);
 		}
 
 		private static String howToAnswer(DialogWatch.Seen dialog) {
 			return dialog.nativeDialog()
-					? "It is a native dialog, so the widget tools cannot see inside it: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one" //$NON-NLS-1$
-					: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons"; //$NON-NLS-1$
+					? "It is a native dialog, so the widget tools cannot see inside it: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one"
+					: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons";
 		}
 
 		private static JsonObject timedOut(String wanted, long timeoutSeconds, ExecutionRecorder recorder) {
-			return recorder.reportInto(new JsonObject().put("executed", Boolean.FALSE).put("timedOut", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("id", wanted) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"The handler had not returned within %d seconds. With handlerFinished false this most likely means it opened a modal dialog and is holding the UI thread waiting for an answer; use eclipse_list_ui_targets to see the dialog and eclipse_dismiss_dialog to answer it. With handlerFinished true the handler already reached its verdict and was merely slow. If the command finishes after this answer, what it did is written to the Error Log rather than lost." //$NON-NLS-1$
+			return recorder.reportInto(new JsonObject().put("executed", Boolean.FALSE).put("timedOut", Boolean.TRUE)
+					.put("id", wanted)
+					.put("note",
+							"The handler had not returned within %d seconds. With handlerFinished false this most likely means it opened a modal dialog and is holding the UI thread waiting for an answer; use eclipse_list_ui_targets to see the dialog and eclipse_dismiss_dialog to answer it. With handlerFinished true the handler already reached its verdict and was merely slow. If the command finishes after this answer, what it did is written to the Error Log rather than lost."
 									.formatted(Long.valueOf(timeoutSeconds))));
 		}
 
@@ -540,13 +540,13 @@ public final class CommandTools {
 
 		/** The Error Log text for a command that finished after its call answered; {@code dialog} is the title it answered with. */
 		public static String lateCompletionMessage(String wanted, String dialog, String answer, Throwable error) {
-			String outcome = error != null ? "it failed with: " + error //$NON-NLS-1$
-					: answer == null ? "no result" : "its answer was: " + cap(answer); //$NON-NLS-1$ //$NON-NLS-2$
+			String outcome = error != null ? "it failed with: " + error
+					: answer == null ? "no result" : "its answer was: " + cap(answer);
 			if (dialog != null) {
-				return "eclipse_run_workbench_command: '%s' ended after the call had answered dialogOpen for '%s'. %s" //$NON-NLS-1$
+				return "eclipse_run_workbench_command: '%s' ended after the call had answered dialogOpen for '%s'. %s"
 						.formatted(wanted, dialog, outcome);
 			}
-			return "eclipse_run_workbench_command: '%s' finished after its call had already answered; the caller never saw this result. %s" //$NON-NLS-1$
+			return "eclipse_run_workbench_command: '%s' finished after its call had already answered; the caller never saw this result. %s"
 					.formatted(wanted, outcome);
 		}
 	}
@@ -623,8 +623,8 @@ public final class CommandTools {
 		JsonArray parameters = new JsonArray();
 		try {
 			for (IParameter parameter : parametersFor(command)) {
-				parameters.add(new JsonObject().put("id", parameter.getId()).put("name", parameter.getName()) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("optional", Boolean.valueOf(parameter.isOptional()))); //$NON-NLS-1$
+				parameters.add(new JsonObject().put("id", parameter.getId()).put("name", parameter.getName())
+						.put("optional", Boolean.valueOf(parameter.isOptional())));
 			}
 		} catch (NotDefinedException e) {
 			// an undefined command has no parameters to report
@@ -650,22 +650,22 @@ public final class CommandTools {
 
 	static String refusalFor(String commandId, boolean allowExit, boolean ide) {
 		if (EXIT.equals(commandId) && ide) {
-			return "Refused: %s ends the IDE, and this server with it. Use eclipse_exit, which deals with unsaved editors and the exit confirmation.".formatted(EXIT); //$NON-NLS-1$
+			return "Refused: %s ends the IDE, and this server with it. Use eclipse_exit, which deals with unsaved editors and the exit confirmation.".formatted(EXIT);
 		}
 		if (EXIT.equals(commandId) && !allowExit) {
-			return "Refused: %s ends this application, and this server with it. Pass allowExit true for an application that is meant to end, such as one a client launched.".formatted(EXIT); //$NON-NLS-1$
+			return "Refused: %s ends this application, and this server with it. Pass allowExit true for an application that is meant to end, such as one a client launched.".formatted(EXIT);
 		}
 		if (RESTART_WORKBENCH.equals(commandId) && !ide) {
-			return "Refused: %s restarts the application, which this server cannot bring back. Exit it with allowExit and launch it again.".formatted(RESTART_WORKBENCH); //$NON-NLS-1$
+			return "Refused: %s restarts the application, which this server cannot bring back. Exit it with allowExit and launch it again.".formatted(RESTART_WORKBENCH);
 		}
 		if (RESTART_WORKBENCH.equals(commandId)) {
-			return "Refused: %s restarts the IDE. Use eclipse_restart instead, which shuts the server down in an orderly way and relaunches into the same workspace.".formatted(RESTART_WORKBENCH); //$NON-NLS-1$
+			return "Refused: %s restarts the IDE. Use eclipse_restart instead, which shuts the server down in an orderly way and relaunches into the same workspace.".formatted(RESTART_WORKBENCH);
 		}
 		return null;
 	}
 
 	static String cap(String value) {
-		return value.length() <= RETURN_VALUE_LIMIT ? value : value.substring(0, RETURN_VALUE_LIMIT) + "..."; //$NON-NLS-1$
+		return value.length() <= RETURN_VALUE_LIMIT ? value : value.substring(0, RETURN_VALUE_LIMIT) + "...";
 	}
 
 	static Long elapsed(long started) {

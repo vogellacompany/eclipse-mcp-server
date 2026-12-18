@@ -31,17 +31,17 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class FindAffectedTestsTool implements IMcpTool {
 
-	private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"TestFactory", "TestTemplate", "Theory"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest",
+			"TestFactory", "TestTemplate", "Theory");
 
 	@Override
 	public String getName() {
-		return "eclipse_find_affected_tests"; //$NON-NLS-1$
+		return "eclipse_find_affected_tests";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Finds the JUnit tests that reach changed Java code through callers, overridden methods and references, using the IDE's search index; pass the files of git diff --name-only. Answers testClasses ready for eclipse_run_tests. Static reachability: reflection, dependency injection and extension registries are not followed."; //$NON-NLS-1$
+		return "Finds the JUnit tests that reach changed Java code through callers, overridden methods and references, using the IDE's search index; pass the files of git diff --name-only. Answers testClasses ready for eclipse_run_tests. Static reachability: reflection, dependency injection and extension registries are not followed.";
 	}
 
 	@Override
@@ -57,21 +57,21 @@ public final class FindAffectedTestsTool implements IMcpTool {
 				""" + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		int depth = args.getInt("depth", 4, 1, 10); //$NON-NLS-1$
-		int maxNodes = args.getInt("maxNodes", 2000, 10, 20000); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		int depth = args.getInt("depth", 4, 1, 10);
+		int maxNodes = args.getInt("maxNodes", 2000, 10, 20000);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 		JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
 		List<IMember> changed;
 		IJavaSearchScope scope;
 		try {
-			changed = ChangedElements.resolve(strings(arguments.get("files")), strings(arguments.get("symbols")), //$NON-NLS-1$ //$NON-NLS-2$
+			changed = ChangedElements.resolve(strings(arguments.get("files")), strings(arguments.get("symbols")),
 					projectName, monitor);
 			scope = ChangedElements.scope(projectName);
 		} catch (ToolInputException e) {
@@ -119,7 +119,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 				}
 			}
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the type hierarchy", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the type hierarchy", e);
 		}
 
 		boolean cancelled = monitor.isCanceled() && !queue.isEmpty();
@@ -134,24 +134,24 @@ public final class FindAffectedTestsTool implements IMcpTool {
 				}
 				JsonArray names = new JsonArray();
 				methods.forEach(names::add);
-				details.add(new JsonObject().put("testClass", type).put("project", projects.get(key)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("methods", names).put("reachedFrom", reachedFrom.get(key))); //$NON-NLS-1$ //$NON-NLS-2$
+				details.add(new JsonObject().put("testClass", type).put("project", projects.get(key))
+						.put("methods", names).put("reachedFrom", reachedFrom.get(key)));
 			}
 		});
 		JsonArray changedNames = new JsonArray();
 		changed.forEach(member -> changedNames.add(JavaModelSupport.describe(member)));
-		JsonObject result = new JsonObject().put("changed", changedNames) //$NON-NLS-1$
-				.put("testClasses", testClasses) //$NON-NLS-1$
-				.put("tests", details) //$NON-NLS-1$
-				.put("total", Integer.valueOf(tests.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(truncated || cancelled || tests.size() > maxResults)) //$NON-NLS-1$
-				.put("callersVisited", Integer.valueOf(Math.min(visited, maxNodes))) //$NON-NLS-1$
-				.put("depthReached", Integer.valueOf(deepest)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("changed", changedNames)
+				.put("testClasses", testClasses)
+				.put("tests", details)
+				.put("total", Integer.valueOf(tests.size()))
+				.put("truncated", Boolean.valueOf(truncated || cancelled || tests.size() > maxResults))
+				.put("callersVisited", Integer.valueOf(Math.min(visited, maxNodes)))
+				.put("depthReached", Integer.valueOf(deepest));
 		if (truncated) {
-			result.put("note", "Stopped after maxNodes callers, so tests further out may be missing; raise maxNodes or lower depth."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "Stopped after maxNodes callers, so tests further out may be missing; raise maxNodes or lower depth.");
 		}
 		if (cancelled) {
-			result.put("note", "Cancelled before every caller was visited, so tests may be missing."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "Cancelled before every caller was visited, so tests may be missing.");
 		}
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
@@ -171,7 +171,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 			return;
 		}
 		String name = type.getFullyQualifiedName();
-		String key = type.getJavaProject().getElementName() + "/" + name; //$NON-NLS-1$
+		String key = type.getJavaProject().getElementName() + "/" + name;
 		Set<String> methods = tests.computeIfAbsent(key, k -> new LinkedHashSet<>());
 		reachedFrom.putIfAbsent(key, origin);
 		projects.putIfAbsent(key, type.getJavaProject().getElementName());
@@ -188,7 +188,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 			}
 		}
 		// JUnit 3
-		return method.getElementName().startsWith("test") && "TestCase".equals(simple(method.getDeclaringType().getSuperclassName())); //$NON-NLS-1$ //$NON-NLS-2$
+		return method.getElementName().startsWith("test") && "TestCase".equals(simple(method.getDeclaringType().getSuperclassName()));
 	}
 
 	private static boolean isTestClass(IType type) throws JavaModelException {
@@ -209,7 +209,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 			return List.of();
 		}
 		if (!(value instanceof List<?> list) || list.stream().anyMatch(item -> !(item instanceof String))) {
-			throw new McpToolException("Expected a list of strings."); //$NON-NLS-1$
+			throw new McpToolException("Expected a list of strings.");
 		}
 		return list.stream().map(String.class::cast).toList();
 	}

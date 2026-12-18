@@ -42,12 +42,12 @@ public final class ResetTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_reset"; //$NON-NLS-1$
+		return "eclipse_reset";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Resets the current branch to a ref ('git reset') through EGit. CHANGES THE REPOSITORY, AND MODE hard DESTROYS UNCOMMITTED CHANGES TO TRACKED FILES; DRY RUN unless dryRun is false, listing what would be lost. Untracked and ignored files are kept; a hard reset that would overwrite one is refused."; //$NON-NLS-1$
+		return "Resets the current branch to a ref ('git reset') through EGit. CHANGES THE REPOSITORY, AND MODE hard DESTROYS UNCOMMITTED CHANGES TO TRACKED FILES; DRY RUN unless dryRun is false, listing what would be lost. Untracked and ignored files are kept; a hard reset that would overwrite one is refused.";
 	}
 
 	@Override
@@ -64,7 +64,7 @@ public final class ResetTool implements IMcpTool {
 				    "dryRun":     {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -80,43 +80,43 @@ public final class ResetTool implements IMcpTool {
 
 		static McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 			ToolArguments args = ToolArguments.of(arguments);
-			String ref = args.getString("ref", Constants.HEAD).strip(); //$NON-NLS-1$
-			String mode = args.getString("mode", "mixed"); //$NON-NLS-1$ //$NON-NLS-2$
+			String ref = args.getString("ref", Constants.HEAD).strip();
+			String mode = args.getString("mode", "mixed");
 			ResetType type = switch (mode) {
-			case "soft" -> ResetType.SOFT; //$NON-NLS-1$
-			case "mixed" -> ResetType.MIXED; //$NON-NLS-1$
-			case "hard" -> ResetType.HARD; //$NON-NLS-1$
+			case "soft" -> ResetType.SOFT;
+			case "mixed" -> ResetType.MIXED;
+			case "hard" -> ResetType.HARD;
 			default -> null;
 			};
 			if (type == null) {
-				return McpToolResult.error("'mode' has to be soft, mixed or hard, not '%s'.".formatted(mode)); //$NON-NLS-1$
+				return McpToolResult.error("'mode' has to be soft, mixed or hard, not '%s'.".formatted(mode));
 			}
-			int max = args.getInt("maxResults", 50, 1, 1000); //$NON-NLS-1$
-			boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-			RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory")); //$NON-NLS-1$ //$NON-NLS-2$
+			int max = args.getInt("maxResults", 50, 1, 1000);
+			boolean dryRun = args.getBoolean("dryRun", true);
+			RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory"));
 			if (found.failed()) {
 				return found.error();
 			}
 			Repository repository = found.repository();
 			if (repository.isBare()) {
-				return McpToolResult.error("The repository is bare, so it has no branch checked out to reset."); //$NON-NLS-1$
+				return McpToolResult.error("The repository is bare, so it has no branch checked out to reset.");
 			}
-			JsonObject result = new JsonObject().put("directory", repository.getWorkTree().getAbsolutePath()) //$NON-NLS-1$
-					.put("mode", mode).put("ref", ref).put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			JsonObject result = new JsonObject().put("directory", repository.getWorkTree().getAbsolutePath())
+					.put("mode", mode).put("ref", ref).put("dryRun", Boolean.valueOf(dryRun));
 			ObjectId target;
 			Set<String> overwritten = new TreeSet<>();
 			try (RevWalk walk = new RevWalk(repository); Git git = new Git(repository)) {
-				ObjectId resolved = repository.resolve(ref + "^{commit}"); //$NON-NLS-1$
+				ObjectId resolved = repository.resolve(ref + "^{commit}");
 				if (resolved == null) {
-					return McpToolResult.error("'%s' does not resolve to a commit in this repository.".formatted(ref)); //$NON-NLS-1$
+					return McpToolResult.error("'%s' does not resolve to a commit in this repository.".formatted(ref));
 				}
 				target = resolved;
 				ObjectId head = repository.resolve(Constants.HEAD);
-				result.put("branch", repository.getBranch()) //$NON-NLS-1$
-						.put("repositoryState", repository.getRepositoryState().name()) //$NON-NLS-1$
-						.put("fromHead", head == null ? null : head.name()) //$NON-NLS-1$
-						.put("toHead", target.name()); //$NON-NLS-1$
-				result.put("commitsLeavingBranch", head == null ? listed(List.of(), max) //$NON-NLS-1$
+				result.put("branch", repository.getBranch())
+						.put("repositoryState", repository.getRepositoryState().name())
+						.put("fromHead", head == null ? null : head.name())
+						.put("toHead", target.name());
+				result.put("commitsLeavingBranch", head == null ? listed(List.of(), max)
 						: listed(dropped(walk, head, target), max));
 				Status status = git.status().call();
 				if (type == ResetType.MIXED) {
@@ -124,35 +124,35 @@ public final class ResetTool implements IMcpTool {
 					staged.addAll(status.getChanged());
 					staged.addAll(status.getRemoved());
 					staged.addAll(status.getConflicting());
-					result.put("stagedStateLost", listed(staged, max)); //$NON-NLS-1$
+					result.put("stagedStateLost", listed(staged, max));
 				} else if (type == ResetType.HARD) {
 					Set<String> lost = new TreeSet<>(status.getUncommittedChanges());
 					lost.addAll(status.getConflicting());
-					result.put("uncommittedChangesLost", listed(lost, max)); //$NON-NLS-1$
+					result.put("uncommittedChangesLost", listed(lost, max));
 					overwritten = overwritten(repository, walk.parseCommit(target));
-					result.put("untrackedInTheWay", listed(overwritten, max)); //$NON-NLS-1$
+					result.put("untrackedInTheWay", listed(overwritten, max));
 				}
 			} catch (IOException | GitAPIException e) {
-				throw new McpToolException("Could not read the repository", e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the repository", e);
 			}
 			if (dryRun) {
-				return McpToolResult.of(result.put("reset", Boolean.FALSE) //$NON-NLS-1$
-						.put("note", overwritten.isEmpty() ? "Nothing was changed. Call again with dryRun false to reset." //$NON-NLS-1$ //$NON-NLS-2$
-								: "Nothing was changed, and the reset would be refused: move the files under untrackedInTheWay out of the way first.") //$NON-NLS-1$
+				return McpToolResult.of(result.put("reset", Boolean.FALSE)
+						.put("note", overwritten.isEmpty() ? "Nothing was changed. Call again with dryRun false to reset."
+								: "Nothing was changed, and the reset would be refused: move the files under untrackedInTheWay out of the way first.")
 						.toString());
 			}
 			if (!overwritten.isEmpty()) {
 				return McpToolResult.error(
-						"Refused: a hard reset to '%s' would overwrite %d untracked or ignored paths, for example %s. Nothing was changed." //$NON-NLS-1$
+						"Refused: a hard reset to '%s' would overwrite %d untracked or ignored paths, for example %s. Nothing was changed."
 								.formatted(ref, Integer.valueOf(overwritten.size()),
 										overwritten.stream().limit(10).toList()));
 			}
 			try {
 				new ResetOperation(repository, target.name(), type).execute(monitor);
 			} catch (CoreException e) {
-				return McpToolResult.error("The reset to '%s' failed: %s".formatted(ref, e.getMessage())); //$NON-NLS-1$
+				return McpToolResult.error("The reset to '%s' failed: %s".formatted(ref, e.getMessage()));
 			}
-			return McpToolResult.of(result.put("reset", Boolean.TRUE).toString()); //$NON-NLS-1$
+			return McpToolResult.of(result.put("reset", Boolean.TRUE).toString());
 		}
 
 		private static List<String> dropped(RevWalk walk, ObjectId head, ObjectId target) throws IOException {
@@ -160,7 +160,7 @@ public final class ResetTool implements IMcpTool {
 			walk.markUninteresting(walk.parseCommit(target));
 			List<String> commits = new ArrayList<>();
 			for (RevCommit commit : walk) {
-				commits.add(commit.abbreviate(10).name() + " " + commit.getShortMessage()); //$NON-NLS-1$
+				commits.add(commit.abbreviate(10).name() + " " + commit.getShortMessage());
 			}
 			walk.reset();
 			return commits;
@@ -210,9 +210,9 @@ public final class ResetTool implements IMcpTool {
 		private static JsonObject listed(Collection<String> values, int max) {
 			JsonArray items = new JsonArray();
 			values.stream().limit(max).forEach(items::add);
-			return new JsonObject().put("total", Integer.valueOf(values.size())) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(values.size() > items.size())) //$NON-NLS-1$
-					.put("items", items); //$NON-NLS-1$
+			return new JsonObject().put("total", Integer.valueOf(values.size()))
+					.put("truncated", Boolean.valueOf(values.size() > items.size()))
+					.put("items", items);
 		}
 	}
 }

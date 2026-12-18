@@ -52,7 +52,7 @@ public final class ToolArguments {
 			return fallback;
 		}
 		String text = String.valueOf(value).trim();
-		return "true".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text) ? Boolean.parseBoolean(text) : fallback; //$NON-NLS-1$ //$NON-NLS-2$
+		return "true".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text) ? Boolean.parseBoolean(text) : fallback;
 	}
 
 	/** Returns the value clamped into {@code [min, max]}, or {@code fallback} when absent or unparsable. */

@@ -32,12 +32,12 @@ public final class PerspectiveTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_list_perspectives"; //$NON-NLS-1$
+			return "eclipse_list_perspectives";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Lists registered perspectives and which are open and active. Read-only."; //$NON-NLS-1$
+			return "Lists registered perspectives and which are open and active. Read-only.";
 		}
 
 		@Override
@@ -50,14 +50,14 @@ public final class PerspectiveTools {
 					    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":500}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String filter = args.getString("filter"); //$NON-NLS-1$
-			int maxResults = args.getInt("maxResults", 100, 1, 500); //$NON-NLS-1$
+			String filter = args.getString("filter");
+			int maxResults = args.getInt("maxResults", 100, 1, 500);
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> collect(filter, maxResults));
 		}
 
@@ -80,18 +80,18 @@ public final class PerspectiveTools {
 
 			JsonArray perspectives = new JsonArray();
 			for (IPerspectiveDescriptor descriptor : matching.subList(0, Math.min(maxResults, matching.size()))) {
-				perspectives.add(describe(descriptor).put("open", Boolean.valueOf(open.contains(descriptor))) //$NON-NLS-1$
-						.put("active", Boolean.valueOf(descriptor.equals(active)))); //$NON-NLS-1$
+				perspectives.add(describe(descriptor).put("open", Boolean.valueOf(open.contains(descriptor)))
+						.put("active", Boolean.valueOf(descriptor.equals(active))));
 			}
 			JsonArray openIds = new JsonArray();
 			for (IPerspectiveDescriptor descriptor : open) {
 				openIds.add(descriptor.getId());
 			}
-			return new JsonObject().put("active", active == null ? null : describe(active)) //$NON-NLS-1$
-					.put("open", openIds) //$NON-NLS-1$
-					.put("perspectives", perspectives) //$NON-NLS-1$
-					.put("total", Integer.valueOf(matching.size())) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(matching.size() > maxResults)); //$NON-NLS-1$
+			return new JsonObject().put("active", active == null ? null : describe(active))
+					.put("open", openIds)
+					.put("perspectives", perspectives)
+					.put("total", Integer.valueOf(matching.size()))
+					.put("truncated", Boolean.valueOf(matching.size() > maxResults));
 		}
 	}
 
@@ -100,12 +100,12 @@ public final class PerspectiveTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_switch_perspective"; //$NON-NLS-1$
+			return "eclipse_switch_perspective";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Switches the active window to a perspective by id or label. CHANGES WHAT THE USER SEES. Reports previousPerspective; an ambiguous name is refused with candidates."; //$NON-NLS-1$
+			return "Switches the active window to a perspective by id or label. CHANGES WHAT THE USER SEES. Reports previousPerspective; an ambiguous name is refused with candidates.";
 		}
 
 		@Override
@@ -119,41 +119,41 @@ public final class PerspectiveTools {
 					    "reset":       {"type":"boolean","default":false,"description":"Also reset its layout, DISCARDING the user's changes to it."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String wanted = args.getString("perspective"); //$NON-NLS-1$
+			String wanted = args.getString("perspective");
 			if (wanted == null) {
-				return ToolErrors.missingArgument("perspective"); //$NON-NLS-1$
+				return ToolErrors.missingArgument("perspective");
 			}
-			boolean reset = args.getBoolean("reset", false); //$NON-NLS-1$
+			boolean reset = args.getBoolean("reset", false);
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> apply(wanted, reset));
 		}
 
 		private static JsonObject apply(String wanted, boolean reset) {
 			IWorkbenchPage page = ViewTools.activePage();
 			if (page == null) {
-				return new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("switched", Boolean.FALSE)
+						.put("reason", "The workbench has no active page.");
 			}
 			List<IPerspectiveDescriptor> matches = match(wanted);
 			if (matches.isEmpty()) {
-				return new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No registered perspective matches '%s'.".formatted(wanted)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("note", "Use eclipse_list_perspectives to see the ids."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("switched", Boolean.FALSE)
+						.put("reason", "No registered perspective matches '%s'.".formatted(wanted))
+						.put("note", "Use eclipse_list_perspectives to see the ids.");
 			}
 			if (matches.size() > 1) {
 				JsonArray candidates = new JsonArray();
 				for (IPerspectiveDescriptor descriptor : matches) {
 					candidates.add(describe(descriptor));
 				}
-				return new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "'%s' matches %d perspectives; name one of them exactly." //$NON-NLS-1$
+				return new JsonObject().put("switched", Boolean.FALSE)
+						.put("reason", "'%s' matches %d perspectives; name one of them exactly."
 								.formatted(wanted, Integer.valueOf(matches.size())))
-						.put("candidates", candidates); //$NON-NLS-1$
+						.put("candidates", candidates);
 			}
 			IPerspectiveDescriptor target = matches.get(0);
 			IPerspectiveDescriptor previous = page.getPerspective();
@@ -161,13 +161,13 @@ public final class PerspectiveTools {
 			if (reset) {
 				page.resetPerspective();
 			}
-			return new JsonObject().put("switched", Boolean.TRUE) //$NON-NLS-1$
-					.put("id", target.getId()) //$NON-NLS-1$
-					.put("label", target.getLabel()) //$NON-NLS-1$
-					.put("wasAlreadyActive", Boolean.valueOf(target.equals(previous))) //$NON-NLS-1$
-					.put("reset", Boolean.valueOf(reset)) //$NON-NLS-1$
-					.put("previousPerspective", previous == null ? null : describe(previous)) //$NON-NLS-1$
-					.put("note", "Pass previousPerspective.id back to return to it."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("switched", Boolean.TRUE)
+					.put("id", target.getId())
+					.put("label", target.getLabel())
+					.put("wasAlreadyActive", Boolean.valueOf(target.equals(previous)))
+					.put("reset", Boolean.valueOf(reset))
+					.put("previousPerspective", previous == null ? null : describe(previous))
+					.put("note", "Pass previousPerspective.id back to return to it.");
 		}
 	}
 
@@ -176,12 +176,12 @@ public final class PerspectiveTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_reset_perspective"; //$NON-NLS-1$
+			return "eclipse_reset_perspective";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Resets the active perspective to its registered layout without a dialog. CHANGES WHAT THE USER SEES and DISCARDS the current layout; cannot be undone."; //$NON-NLS-1$
+			return "Resets the active perspective to its registered layout without a dialog. CHANGES WHAT THE USER SEES and DISCARDS the current layout; cannot be undone.";
 		}
 
 		@Override
@@ -193,15 +193,15 @@ public final class PerspectiveTools {
 					    "confirm": {"type":"boolean","default":false,"description":"Must be true."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			if (!args.getBoolean("confirm", false)) { //$NON-NLS-1$
+			if (!args.getBoolean("confirm", false)) {
 				return McpToolResult
-						.error("Resetting discards the current layout of the active perspective and cannot be undone. Pass confirm true."); //$NON-NLS-1$
+						.error("Resetting discards the current layout of the active perspective and cannot be undone. Pass confirm true.");
 			}
 			return UiThread.call(UI_TIMEOUT_SECONDS, PerspectiveTools::reset);
 		}
@@ -210,20 +210,20 @@ public final class PerspectiveTools {
 	private static JsonObject reset() {
 		IWorkbenchPage page = ViewTools.activePage();
 		if (page == null) {
-			return new JsonObject().put("reset", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("reset", Boolean.FALSE)
+					.put("reason", "The workbench has no active page.");
 		}
 		IPerspectiveDescriptor active = page.getPerspective();
 		if (active == null) {
-			return new JsonObject().put("reset", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The active page has no perspective."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("reset", Boolean.FALSE)
+					.put("reason", "The active page has no perspective.");
 		}
 		page.resetPerspective();
-		return new JsonObject().put("reset", Boolean.TRUE).put("perspective", describe(active)); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("reset", Boolean.TRUE).put("perspective", describe(active));
 	}
 
 	static JsonObject describe(IPerspectiveDescriptor descriptor) {
-		return new JsonObject().put("id", descriptor.getId()).put("label", descriptor.getLabel()); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("id", descriptor.getId()).put("label", descriptor.getLabel());
 	}
 
 	/**

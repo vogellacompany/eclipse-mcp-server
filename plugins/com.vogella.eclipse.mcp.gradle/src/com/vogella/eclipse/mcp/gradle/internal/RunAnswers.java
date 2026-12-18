@@ -20,9 +20,9 @@ final class RunAnswers {
 	static McpToolResult describe(GradleRuns.Run run, int timeoutSeconds, int bounded, int tailLines) {
 		JsonObject json = run.describe(tailLines);
 		if (run.isRunning()) {
-			String clamped = CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_gradle_run with this runId"); //$NON-NLS-1$
-			json.put("note", clamped == null //$NON-NLS-1$
-					? "Still running. Poll eclipse_get_gradle_run with this runId, and pass cancel to stop it." //$NON-NLS-1$
+			String clamped = CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_gradle_run with this runId");
+			json.put("note", clamped == null
+					? "Still running. Poll eclipse_get_gradle_run with this runId, and pass cancel to stop it."
 					: clamped);
 		}
 		return McpToolResult.of(json.toString());

@@ -28,11 +28,11 @@ public final class PreferenceRules {
 			String media) {
 	}
 
-	private static final Pattern SELECTOR = Pattern.compile("(?i)IEclipsePreferences\\s*#\\s*([\\w\\-]+)[^{]*\\{"); //$NON-NLS-1$
+	private static final Pattern SELECTOR = Pattern.compile("(?i)IEclipsePreferences\\s*#\\s*([\\w\\-]+)[^{]*\\{");
 
-	private static final Pattern MEDIA = Pattern.compile("(?i)@media\\s*([^{]*)\\{"); //$NON-NLS-1$
+	private static final Pattern MEDIA = Pattern.compile("(?i)@media\\s*([^{]*)\\{");
 
-	private static final Pattern PAIR = Pattern.compile("'([^'=]+)=([^']*)'"); //$NON-NLS-1$
+	private static final Pattern PAIR = Pattern.compile("'([^'=]+)=([^']*)'");
 
 	private PreferenceRules() {
 	}
@@ -54,7 +54,7 @@ public final class PreferenceRules {
 			while (pair.find()) {
 				values.put(pair.group(1).strip(), pair.group(2));
 			}
-			found.add(new Rule("IEclipsePreferences#" + escapedId, escapedId, escapedId.replace('-', '.'), values, //$NON-NLS-1$
+			found.add(new Rule("IEclipsePreferences#" + escapedId, escapedId, escapedId.replace('-', '.'), values,
 					media(css, selector.start())));
 		}
 		return found;

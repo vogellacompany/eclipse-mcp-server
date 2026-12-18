@@ -37,12 +37,12 @@ public final class EditFileTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_edit_file"; //$NON-NLS-1$
+		return "eclipse_edit_file";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Replaces one passage of a workspace file. MODIFIES THE WORKSPACE (previous content goes to local history). Refused if oldText matches nothing, or more than once without replaceAll. LF text matches CRLF files."; //$NON-NLS-1$
+		return "Replaces one passage of a workspace file. MODIFIES THE WORKSPACE (previous content goes to local history). Refused if oldText matches nothing, or more than once without replaceAll. LF text matches CRLF files.";
 	}
 
 	@Override
@@ -59,32 +59,32 @@ public final class EditFileTool implements IMcpTool {
 				    "dryRun":     {"type":"boolean","default":false,"description":"Report the match count and context, write nothing."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
 		// not getString: it trims, and leading or trailing whitespace is exactly what
 		// makes an edit unique
-		Object oldRaw = arguments == null ? null : arguments.get("oldText"); //$NON-NLS-1$
-		Object newRaw = arguments == null ? null : arguments.get("newText"); //$NON-NLS-1$
+		Object oldRaw = arguments == null ? null : arguments.get("oldText");
+		Object newRaw = arguments == null ? null : arguments.get("newText");
 		if (!(oldRaw instanceof String oldText) || oldText.isEmpty()) {
-			return McpToolResult.error("The argument 'oldText' is required and must not be empty."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'oldText' is required and must not be empty.");
 		}
 		if (!(newRaw instanceof String newText)) {
-			return McpToolResult.error("The argument 'newText' is required. Pass an empty string to delete the passage."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'newText' is required. Pass an empty string to delete the passage.");
 		}
-		boolean replaceAll = args.getBoolean("replaceAll", false); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", false); //$NON-NLS-1$
+		boolean replaceAll = args.getBoolean("replaceAll", false);
+		boolean dryRun = args.getBoolean("dryRun", false);
 
 		IPath workspacePath = new Path(path);
 		if (workspacePath.segmentCount() < 2) {
-			return McpToolResult.error("'%s' is not a workspace file path; it needs a project and a file.".formatted(path)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a workspace file path; it needs a project and a file.".formatted(path));
 		}
 		IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
 		IProject project = file.getProject();
@@ -108,7 +108,7 @@ public final class EditFileTool implements IMcpTool {
 			charset = Charset.forName(file.getCharset());
 			content = new String(in.readAllBytes(), charset);
 		} catch (CoreException | IOException | RuntimeException e) {
-			return McpToolResult.error("Could not read '%s': %s".formatted(path, e)); //$NON-NLS-1$
+			return McpToolResult.error("Could not read '%s': %s".formatted(path, e));
 		}
 
 		// a file checked out on Windows has CRLF line endings while a client composing
@@ -119,44 +119,44 @@ public final class EditFileTool implements IMcpTool {
 		String wanted = crlf ? toCrlf(oldText) : oldText;
 		String replacement = crlf ? toCrlf(newText) : newText;
 		int matches = count(content, wanted);
-		JsonObject result = new JsonObject().put("path", file.getFullPath().toString()) //$NON-NLS-1$
-				.put("matches", Integer.valueOf(matches)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("path", file.getFullPath().toString())
+				.put("matches", Integer.valueOf(matches));
 		if (matches == 0) {
 			return McpToolResult.error(
-					"'oldText' does not occur in %s, so nothing was changed. The file may have moved on since you read it, or the passage may differ in whitespace or line endings." //$NON-NLS-1$
+					"'oldText' does not occur in %s, so nothing was changed. The file may have moved on since you read it, or the passage may differ in whitespace or line endings."
 							.formatted(path));
 		}
 		if (crlf) {
-			result.put("lineDelimiter", "\\r\\n") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("matchedAfterConvertingLineEndings", Boolean.TRUE); //$NON-NLS-1$
+			result.put("lineDelimiter", "\\r\\n")
+					.put("matchedAfterConvertingLineEndings", Boolean.TRUE);
 		}
 		if (matches > 1 && !replaceAll) {
 			return McpToolResult.error(
-					"'oldText' occurs %d times in %s, so which one was meant is not decidable. Give more surrounding text, or pass replaceAll true to change all of them." //$NON-NLS-1$
+					"'oldText' occurs %d times in %s, so which one was meant is not decidable. Give more surrounding text, or pass replaceAll true to change all of them."
 							.formatted(Integer.valueOf(matches), path));
 		}
 
 		String edited = replaceAll ? content.replace(wanted, replacement)
 				: replaceFirst(content, wanted, replacement);
 		int line = lineOf(content, content.indexOf(wanted));
-		result.put("replacements", Integer.valueOf(replaceAll ? matches : 1)) //$NON-NLS-1$
-				.put("changedLines", changedLines(content, wanted)) //$NON-NLS-1$
-				.put("changedLinesTruncated", Boolean.valueOf(replaceAll && matches > MAX_CHANGED_LINES)) //$NON-NLS-1$
-				.put("firstChangedLine", Integer.valueOf(line)) //$NON-NLS-1$
-				.put("charset", charset.name()) //$NON-NLS-1$
-				.put("context", context(edited, line)); //$NON-NLS-1$
+		result.put("replacements", Integer.valueOf(replaceAll ? matches : 1))
+				.put("changedLines", changedLines(content, wanted))
+				.put("changedLinesTruncated", Boolean.valueOf(replaceAll && matches > MAX_CHANGED_LINES))
+				.put("firstChangedLine", Integer.valueOf(line))
+				.put("charset", charset.name())
+				.put("context", context(edited, line));
 		if (dryRun) {
-			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("edited", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", "Nothing was written. The context shows what the file would look like.") //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("edited", Boolean.FALSE)
+					.put("note", "Nothing was written. The context shows what the file would look like.")
 					.toString());
 		}
 		try {
 			file.setContents(new ByteArrayInputStream(edited.getBytes(charset)), IResource.KEEP_HISTORY, monitor);
 		} catch (CoreException e) {
-			return McpToolResult.error("Could not write '%s': %s".formatted(path, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("Could not write '%s': %s".formatted(path, e.getMessage()));
 		}
-		return McpToolResult.of(result.put("edited", Boolean.TRUE) //$NON-NLS-1$
-				.put("note", buildNote()) //$NON-NLS-1$
+		return McpToolResult.of(result.put("edited", Boolean.TRUE)
+				.put("note", buildNote())
 				.toString());
 	}
 
@@ -180,9 +180,9 @@ public final class EditFileTool implements IMcpTool {
 	/** Auto-build decides whether the caller still has to ask for one. */
 	private static String buildNote() {
 		if (ResourcesPlugin.getWorkspace().isAutoBuilding()) {
-			return "The previous content is in the local history. Auto-build is on, so the change is being compiled already; eclipse_get_problems reports what it found, and eclipse_format tidies Java."; //$NON-NLS-1$
+			return "The previous content is in the local history. Auto-build is on, so the change is being compiled already; eclipse_get_problems reports what it found, and eclipse_format tidies Java.";
 		}
-		return "The previous content is in the local history. Auto-build is OFF in this workspace, so nothing has compiled the change yet: run eclipse_build before believing any problem report. eclipse_format tidies Java."; //$NON-NLS-1$
+		return "The previous content is in the local history. Auto-build is OFF in this workspace, so nothing has compiled the change yet: run eclipse_build before believing any problem report. eclipse_format tidies Java.";
 	}
 
 	/**
@@ -197,7 +197,7 @@ public final class EditFileTool implements IMcpTool {
 
 	/** The text with every bare LF turned into CRLF, leaving CRLF that is already there. */
 	static String toCrlf(String text) {
-		return text.replace("\r\n", "\n").replace("\n", "\r\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		return text.replace("\r\n", "\n").replace("\n", "\r\n");
 	}
 
 	static int count(String content, String text) {
@@ -230,12 +230,12 @@ public final class EditFileTool implements IMcpTool {
 	 * which would otherwise reach the caller as a stray carriage return per line.
 	 */
 	static String context(String content, int line) {
-		String[] lines = content.split("\r?\n", -1); //$NON-NLS-1$
+		String[] lines = content.split("\r?\n", -1);
 		int from = Math.max(0, line - 1 - CONTEXT_LINES);
 		int to = Math.min(lines.length, line + CONTEXT_LINES);
 		StringBuilder text = new StringBuilder();
 		for (int i = from; i < to; i++) {
-			text.append(i + 1).append(": ").append(lines[i]).append('\n'); //$NON-NLS-1$
+			text.append(i + 1).append(": ").append(lines[i]).append('\n');
 		}
 		return text.toString();
 	}

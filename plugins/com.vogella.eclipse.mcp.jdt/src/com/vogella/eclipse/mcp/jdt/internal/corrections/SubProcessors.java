@@ -468,7 +468,7 @@ final class SubProcessors {
 				return null;
 			}
 			// JDT's label also promises a JRE change, which needs the build path dialog
-			String name = "Change project compliance to " + version; //$NON-NLS-1$
+			String name = "Change project compliance to " + version;
 			return new ChangeCorrectionProposalCore(name, ProjectOptionsChange.compliance(name, project, version,
 					false), relevance);
 		}
@@ -479,8 +479,8 @@ final class SubProcessors {
 			if (workspace) {
 				return null;
 			}
-			String name = "Change project compliance to " + version //$NON-NLS-1$
-					+ (enablePreviews ? " and enable preview features" : ""); //$NON-NLS-1$ //$NON-NLS-2$
+			String name = "Change project compliance to " + version
+					+ (enablePreviews ? " and enable preview features" : "");
 			return new ChangeCorrectionProposalCore(name, ProjectOptionsChange.compliance(name, project, version,
 					enablePreviews), relevance);
 		}

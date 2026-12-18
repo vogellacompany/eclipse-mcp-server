@@ -44,11 +44,11 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class Reconcilers {
 
-	private static final String ABSTRACT_RECONCILER = "org.eclipse.jface.text.reconciler.AbstractReconciler"; //$NON-NLS-1$
+	private static final String ABSTRACT_RECONCILER = "org.eclipse.jface.text.reconciler.AbstractReconciler";
 
-	private static final String SOURCE_VIEWER = "org.eclipse.jface.text.source.SourceViewer"; //$NON-NLS-1$
+	private static final String SOURCE_VIEWER = "org.eclipse.jface.text.source.SourceViewer";
 
-	private static final String JAVA_RECONCILER = "org.eclipse.jdt.internal.ui.javaeditor.JavaReconciler"; //$NON-NLS-1$
+	private static final String JAVA_RECONCILER = "org.eclipse.jdt.internal.ui.javaeditor.JavaReconciler";
 
 	/** The longest one probe may hold the UI thread before it stops looking. */
 	static final long BUDGET_MILLIS = 100;
@@ -88,18 +88,18 @@ public final class Reconcilers {
 		}
 
 		JsonObject describe() {
-			JsonObject json = new JsonObject().put("editorsChecked", Integer.valueOf(editorsChecked)) //$NON-NLS-1$
-					.put("busy", Integer.valueOf(busy)) //$NON-NLS-1$
-					.put("unreadable", Integer.valueOf(unreadable)) //$NON-NLS-1$
-					.put("probeMillis", Long.valueOf(probeMillis)); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("editorsChecked", Integer.valueOf(editorsChecked))
+					.put("busy", Integer.valueOf(busy))
+					.put("unreadable", Integer.valueOf(unreadable))
+					.put("probeMillis", Long.valueOf(probeMillis));
 			if (unreadable > 0) {
-				json.put("note", //$NON-NLS-1$
-						"Some editors' reconcilers could not be read, which happens when the internal fields this reaches by name have changed. Those are counted as busy rather than idle, so settling stays conservative; it can mean a settle that never succeeds rather than one that succeeds too early."); //$NON-NLS-1$
+				json.put("note",
+						"Some editors' reconcilers could not be read, which happens when the internal fields this reaches by name have changed. Those are counted as busy rather than idle, so settling stays conservative; it can mean a settle that never succeeds rather than one that succeeds too early.");
 			}
 			if (skipped > 0) {
-				json.put("skipped", Integer.valueOf(skipped)); //$NON-NLS-1$
-				json.put("skippedNote", //$NON-NLS-1$
-						"The probe runs on the UI thread and stopped after %d ms without reaching every editor. The editors it did not reach count as busy. A probe this slow is itself a sign the UI thread is under load." //$NON-NLS-1$
+				json.put("skipped", Integer.valueOf(skipped));
+				json.put("skippedNote",
+						"The probe runs on the UI thread and stopped after %d ms without reaching every editor. The editors it did not reach count as busy. A probe this slow is itself a sign the UI thread is under load."
 								.formatted(Long.valueOf(BUDGET_MILLIS)));
 			}
 			return json;
@@ -150,22 +150,22 @@ public final class Reconcilers {
 	/** What one editor's reconciler is doing, {@code UNREADABLE} when an internal this reads has moved. */
 	public static Verdict verdict(Object editor) {
 		try {
-			Method getViewer = method(editor, "getSourceViewer"); //$NON-NLS-1$
+			Method getViewer = method(editor, "getSourceViewer");
 			Object viewer = getViewer == null ? null : getViewer.invoke(editor);
 			if (viewer == null || !isAssignable(viewer, SOURCE_VIEWER)) {
 				return Verdict.NONE;
 			}
 			// past this point a missing member means the internals moved, not "no reconciler"
-			Object reconciler = field(viewer, "fReconciler"); //$NON-NLS-1$
+			Object reconciler = field(viewer, "fReconciler");
 			if (reconciler == null || !isAssignable(reconciler, ABSTRACT_RECONCILER)) {
 				return Verdict.NONE;
 			}
-			Object worker = field(reconciler, "fWorker"); //$NON-NLS-1$
+			Object worker = field(reconciler, "fWorker");
 			if (worker == null) {
 				return Verdict.NONE;
 			}
-			Object dirty = invoke(worker, "isDirty"); //$NON-NLS-1$
-			Object active = invoke(worker, "isActive"); //$NON-NLS-1$
+			Object dirty = invoke(worker, "isDirty");
+			Object active = invoke(worker, "isActive");
 			if (!(dirty instanceof Boolean) || !(active instanceof Boolean)) {
 				// the worker no longer answers the two questions this is built on
 				return Verdict.UNREADABLE;
@@ -174,7 +174,7 @@ public final class Reconcilers {
 				return Verdict.BUSY;
 			}
 			if (isAssignable(reconciler, JAVA_RECONCILER)) {
-				Object done = field(reconciler, "fIninitalProcessDone"); //$NON-NLS-1$
+				Object done = field(reconciler, "fIninitalProcessDone");
 				// the typo is JDT's; matching it is the point
 				if (!(done instanceof Boolean flag)) {
 					return Verdict.UNREADABLE;

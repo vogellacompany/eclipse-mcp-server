@@ -15,12 +15,12 @@ public final class WebCloseTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_web_close"; //$NON-NLS-1$
+		return "eclipse_web_close";
 	}
 
 	@Override
 	public String getDescription() {
-		return "CLOSES the web page; a browser this IDE started is shut down and its temporary profile deleted, a connected browser keeps running."; //$NON-NLS-1$
+		return "CLOSES the web page; a browser this IDE started is shut down and its temporary profile deleted, a connected browser keeps running.";
 	}
 
 	@Override
@@ -30,7 +30,7 @@ public final class WebCloseTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {},
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -44,7 +44,7 @@ public final class WebCloseTool implements IMcpTool {
 		if (open != null) {
 			WebPage.addDialogs(open, answer);
 		}
-		answer.put("closed", Boolean.valueOf(WebBrowser.shutdown())); //$NON-NLS-1$
+		answer.put("closed", Boolean.valueOf(WebBrowser.shutdown()));
 		return McpToolResult.of(answer.toString());
 	}
 }

@@ -32,12 +32,12 @@ public final class GetInstallationTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_installation"; //$NON-NLS-1$
+		return "eclipse_get_installation";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports the product, installed feature groups with versions and the current configuration timestamp; runtime.mismatches lists bundles where what p2 records differs from what is actually running, e.g. an update not yet in effect. Read-only."; //$NON-NLS-1$
+		return "Reports the product, installed feature groups with versions and the current configuration timestamp; runtime.mismatches lists bundles where what p2 records differs from what is actually running, e.g. an update not yet in effect. Read-only.";
 	}
 
 	@Override
@@ -51,26 +51,26 @@ public final class GetInstallationTool implements IMcpTool {
 				    "timestamps": {"type":"boolean","default":false,"description":"Also list the revertible configuration timestamps."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String filter = args.getString("filter"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
+		String filter = args.getString("filter");
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
-			return McpToolResult.error("This IDE has no provisioning agent, so it cannot report its installation."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no provisioning agent, so it cannot report its installation.");
 		}
 		IProfileRegistry registry = agent.getService(IProfileRegistry.class);
 		if (registry == null) {
-			return McpToolResult.error("This IDE has no profile registry, so it cannot report its installation."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no profile registry, so it cannot report its installation.");
 		}
 		IProfile profile = registry.getProfile(IProfileRegistry.SELF);
 		if (profile == null) {
 			return McpToolResult.error(
-					"This IDE has no self profile, which is normal for one started from a development launch rather than installed."); //$NON-NLS-1$
+					"This IDE has no self profile, which is normal for one started from a development launch rather than installed.");
 		}
 
 		String needle = filter == null ? null : filter.toLowerCase(Locale.ROOT);
@@ -89,29 +89,29 @@ public final class GetInstallationTool implements IMcpTool {
 			if (features.size() >= maxResults) {
 				break;
 			}
-			features.add(new JsonObject().put("id", unit.getId()) //$NON-NLS-1$
-					.put("version", unit.getVersion().toString()) //$NON-NLS-1$
-					.put("name", unit.getProperty(IInstallableUnit.PROP_NAME, null))); //$NON-NLS-1$
+			features.add(new JsonObject().put("id", unit.getId())
+					.put("version", unit.getVersion().toString())
+					.put("name", unit.getProperty(IInstallableUnit.PROP_NAME, null)));
 		}
 
-		JsonObject result = new JsonObject().put("product", product()) //$NON-NLS-1$
-				.put("profile", profile.getProfileId()) //$NON-NLS-1$
-				.put("currentTimestamp", Long.valueOf(profile.getTimestamp())) //$NON-NLS-1$
-				.put("total", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("matched", Integer.valueOf(matched.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(matched.size() > features.size())) //$NON-NLS-1$
-				.put("features", features); //$NON-NLS-1$
-		result.put("runtime", runtimeCheck(profile, monitor, maxResults)); //$NON-NLS-1$
-		if (args.getBoolean("timestamps", false)) { //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("product", product())
+				.put("profile", profile.getProfileId())
+				.put("currentTimestamp", Long.valueOf(profile.getTimestamp()))
+				.put("total", Integer.valueOf(total))
+				.put("matched", Integer.valueOf(matched.size()))
+				.put("truncated", Boolean.valueOf(matched.size() > features.size()))
+				.put("features", features);
+		result.put("runtime", runtimeCheck(profile, monitor, maxResults));
+		if (args.getBoolean("timestamps", false)) {
 			JsonArray stamps = new JsonArray();
 			long[] values = registry.listProfileTimestamps(IProfileRegistry.SELF);
 			if (values != null) {
 				for (int i = values.length - 1; i >= 0; i--) {
-					stamps.add(new JsonObject().put("timestamp", Long.valueOf(values[i])) //$NON-NLS-1$
-							.put("when", new Date(values[i]).toString())); //$NON-NLS-1$
+					stamps.add(new JsonObject().put("timestamp", Long.valueOf(values[i]))
+							.put("when", new Date(values[i]).toString()));
 				}
 			}
-			result.put("revertPoints", stamps); //$NON-NLS-1$
+			result.put("revertPoints", stamps);
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -128,9 +128,9 @@ public final class GetInstallationTool implements IMcpTool {
 		Bundle self = org.osgi.framework.FrameworkUtil.getBundle(GetInstallationTool.class);
 		org.osgi.framework.BundleContext context = self == null ? null : self.getBundleContext();
 		if (context == null) {
-			return new JsonObject().put("checked", Integer.valueOf(0)) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"The running bundles could not be read, so everything above is the p2 profile's view alone and nothing here confirms the IDE is running it."); //$NON-NLS-1$
+			return new JsonObject().put("checked", Integer.valueOf(0))
+					.put("note",
+							"The running bundles could not be read, so everything above is the p2 profile's view alone and nothing here confirms the IDE is running it.");
 		}
 		// EVERY version: an installation legitimately carries several versions of a bundle
 		// (junit-jupiter-api 5 and 6), and one version per id reports false mismatches
@@ -158,9 +158,9 @@ public final class GetInstallationTool implements IMcpTool {
 			if ((bundle.getState() & (Bundle.INSTALLED | Bundle.UNINSTALLED)) != 0) {
 				unresolved++;
 				if (notResolved.size() < maxResults) {
-					notResolved.add(new JsonObject().put("bundle", name) //$NON-NLS-1$
-							.put("version", bundle.getVersion().toString()) //$NON-NLS-1$
-							.put("location", bundle.getLocation())); //$NON-NLS-1$
+					notResolved.add(new JsonObject().put("bundle", name)
+							.put("version", bundle.getVersion().toString())
+							.put("location", bundle.getLocation()));
 				}
 				continue;
 			}
@@ -175,26 +175,26 @@ public final class GetInstallationTool implements IMcpTool {
 			if (mismatches.size() < maxResults) {
 				List<String> versions = new ArrayList<>(expected);
 				versions.sort(null);
-				mismatches.add(new JsonObject().put("bundle", name) //$NON-NLS-1$
-						.put("profileSays", String.join(", ", versions)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("actuallyRunning", running)); //$NON-NLS-1$
+				mismatches.add(new JsonObject().put("bundle", name)
+						.put("profileSays", String.join(", ", versions))
+						.put("actuallyRunning", running));
 			}
 		}
-		JsonObject runtime = new JsonObject().put("checked", Integer.valueOf(checked)) //$NON-NLS-1$
-				.put("diverged", Integer.valueOf(diverged)) //$NON-NLS-1$
-				.put("agrees", Boolean.valueOf(diverged == 0)) //$NON-NLS-1$
-				.put("mismatches", mismatches) //$NON-NLS-1$
-				.put("mismatchesTruncated", Boolean.valueOf(diverged > mismatches.size())); //$NON-NLS-1$
+		JsonObject runtime = new JsonObject().put("checked", Integer.valueOf(checked))
+				.put("diverged", Integer.valueOf(diverged))
+				.put("agrees", Boolean.valueOf(diverged == 0))
+				.put("mismatches", mismatches)
+				.put("mismatchesTruncated", Boolean.valueOf(diverged > mismatches.size()));
 		if (unresolved > 0) {
-			runtime.put("installedNotResolved", notResolved) //$NON-NLS-1$
-					.put("installedNotResolvedTotal", Integer.valueOf(unresolved)) //$NON-NLS-1$
-					.put("installedNotResolvedTruncated", Boolean.valueOf(unresolved > notResolved.size())) //$NON-NLS-1$
-					.put("installedNotResolvedNote", //$NON-NLS-1$
-							"These copies are installed in the framework but NOT resolved, so none of them is running and none was compared above. Usually a second copy of a singleton that lost to a higher version; a line left in bundles.info by an earlier bundle substitution is the common cause, and restarting with -clean does not remove it."); //$NON-NLS-1$
+			runtime.put("installedNotResolved", notResolved)
+					.put("installedNotResolvedTotal", Integer.valueOf(unresolved))
+					.put("installedNotResolvedTruncated", Boolean.valueOf(unresolved > notResolved.size()))
+					.put("installedNotResolvedNote",
+							"These copies are installed in the framework but NOT resolved, so none of them is running and none was compared above. Usually a second copy of a singleton that lost to a higher version; a line left in bundles.info by an earlier bundle substitution is the common cause, and restarting with -clean does not remove it.");
 		}
 		if (diverged > 0) {
-			runtime.put("warning", //$NON-NLS-1$
-					"THE VERSIONS ABOVE ARE NOT ALL RUNNING. %d of the %d bundles p2 knows about are running a different version than the profile records, so a feature version listed above may describe an install that never took effect. actuallyRunning is the truth; profileSays is what p2 believes. Causes: an update whose bundles were written somewhere the framework does not load from, a hot eclipse_install_bundle, a dropin, or a bundle the reconciler refused. Compare against configuration/org.eclipse.equinox.simpleconfigurator/bundles.info, and restart with -clean if bundles.info is already correct." //$NON-NLS-1$
+			runtime.put("warning",
+					"THE VERSIONS ABOVE ARE NOT ALL RUNNING. %d of the %d bundles p2 knows about are running a different version than the profile records, so a feature version listed above may describe an install that never took effect. actuallyRunning is the truth; profileSays is what p2 believes. Causes: an update whose bundles were written somewhere the framework does not load from, a hot eclipse_install_bundle, a dropin, or a bundle the reconciler refused. Compare against configuration/org.eclipse.equinox.simpleconfigurator/bundles.info, and restart with -clean if bundles.info is already correct."
 							.formatted(Integer.valueOf(diverged), Integer.valueOf(checked)));
 		}
 		return runtime;
@@ -215,9 +215,9 @@ public final class GetInstallationTool implements IMcpTool {
 			return null;
 		}
 		Bundle defining = product.getDefiningBundle();
-		return new JsonObject().put("id", product.getId()) //$NON-NLS-1$
-				.put("name", product.getName()) //$NON-NLS-1$
-				.put("definingBundle", defining == null ? null : defining.getSymbolicName()) //$NON-NLS-1$
-				.put("version", defining == null ? null : defining.getVersion().toString()); //$NON-NLS-1$
+		return new JsonObject().put("id", product.getId())
+				.put("name", product.getName())
+				.put("definingBundle", defining == null ? null : defining.getSymbolicName())
+				.put("version", defining == null ? null : defining.getVersion().toString());
 	}
 }

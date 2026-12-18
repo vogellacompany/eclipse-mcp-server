@@ -33,7 +33,7 @@ final class TargetLoad {
 	private final Stopwatch clock = new Stopwatch();
 	private final CountDownLatch finished = new CountDownLatch(1);
 
-	private volatile String state = "running"; //$NON-NLS-1$
+	private volatile String state = "running";
 	private volatile long resolveMillis;
 	private volatile IStatus resolveStatus;
 	private volatile IStatus loadStatus;
@@ -53,7 +53,7 @@ final class TargetLoad {
 			current.job.cancel();
 		}
 		TargetLoad load = new TargetLoad(target, definition, resolveOnly, previous);
-		Job job = new Job("Resolving target platform " + (definition.getName() == null ? target : definition.getName())) { //$NON-NLS-1$
+		Job job = new Job("Resolving target platform " + (definition.getName() == null ? target : definition.getName())) {
 			@Override
 			protected IStatus run(IProgressMonitor monitor) {
 				return load.run(monitor);
@@ -83,24 +83,24 @@ final class TargetLoad {
 			resolveStatus = definition.resolve(monitor);
 			resolveMillis = Deadline.millisSince(resolveStartedAt);
 			if (monitor.isCanceled()) {
-				return end("cancelled", Status.CANCEL_STATUS); //$NON-NLS-1$
+				return end("cancelled", Status.CANCEL_STATUS);
 			}
 			if (resolveStatus != null && resolveStatus.getSeverity() == IStatus.ERROR) {
-				return end("failed", Status.OK_STATUS); //$NON-NLS-1$
+				return end("failed", Status.OK_STATUS);
 			}
 			if (resolveOnly) {
-				return end("resolved", Status.OK_STATUS); //$NON-NLS-1$
+				return end("resolved", Status.OK_STATUS);
 			}
 			loadStatus = load(monitor);
 			if (loadStatus == null || loadStatus.getSeverity() == IStatus.CANCEL) {
-				return end("cancelled", Status.CANCEL_STATUS); //$NON-NLS-1$
+				return end("cancelled", Status.CANCEL_STATUS);
 			}
-			return end(loadStatus.getSeverity() == IStatus.ERROR ? "failed" : "done", Status.OK_STATUS); //$NON-NLS-1$ //$NON-NLS-2$
+			return end(loadStatus.getSeverity() == IStatus.ERROR ? "failed" : "done", Status.OK_STATUS);
 		} catch (OperationCanceledException e) {
-			return end("cancelled", Status.CANCEL_STATUS); //$NON-NLS-1$
+			return end("cancelled", Status.CANCEL_STATUS);
 		} catch (RuntimeException e) {
 			loadStatus = Status.error(String.valueOf(e.getMessage()), e);
-			return end("failed", Status.OK_STATUS); //$NON-NLS-1$
+			return end("failed", Status.OK_STATUS);
 		}
 	}
 
@@ -159,25 +159,25 @@ final class TargetLoad {
 	/** {@code activeJson} is the already computed description of {@code active}, reused when it is this run's target. */
 	JsonObject toJson(boolean includeLocations, int maxProblems, int maxResults, ITargetDefinition active,
 			JsonObject activeJson) {
-		JsonObject json = new JsonObject().put("target", target) //$NON-NLS-1$
-				.put("state", state) //$NON-NLS-1$
-				.put("resolveOnly", resolveOnly) //$NON-NLS-1$
-				.put("elapsedMillis", clock.millis()) //$NON-NLS-1$
-				.put("resolveMillis", resolveMillis == 0 ? null : Long.valueOf(resolveMillis)) //$NON-NLS-1$
-				.put("resolveStatus", TargetPlatforms.status(resolveStatus)) //$NON-NLS-1$
-				.put("loadStatus", TargetPlatforms.status(loadStatus)) //$NON-NLS-1$
-				.put("previous", previous); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("target", target)
+				.put("state", state)
+				.put("resolveOnly", resolveOnly)
+				.put("elapsedMillis", clock.millis())
+				.put("resolveMillis", resolveMillis == 0 ? null : Long.valueOf(resolveMillis))
+				.put("resolveStatus", TargetPlatforms.status(resolveStatus))
+				.put("loadStatus", TargetPlatforms.status(loadStatus))
+				.put("previous", previous);
 		if (isRunning()) {
-			json.put("note", //$NON-NLS-1$
-					"Still resolving. Resolving a target that is not cached downloads from its p2 repositories and can take many minutes. Poll it with eclipse_get_target_platform."); //$NON-NLS-1$
+			json.put("note",
+					"Still resolving. Resolving a target that is not cached downloads from its p2 repositories and can take many minutes. Poll it with eclipse_get_target_platform.");
 			return json;
 		}
-		json.put("definition", //$NON-NLS-1$
+		json.put("definition",
 				activeJson != null && isFor(active) ? activeJson
 						: TargetPlatforms.describe(definition, includeLocations, maxProblems, maxResults));
-		if ("done".equals(state)) { //$NON-NLS-1$
-			json.put("note", //$NON-NLS-1$
-					"This is now the active target platform, and PDE recomputed the plug-in classpaths against it. THE JRE BINDING IS NOT UNDONE BY ACTIVATING SOMETHING ELSE: a target that names a JRE overwrites the WORKSPACE DEFAULT VM, measured, not assumed, and every project whose JRE container names no execution environment follows that one setting. It outlives the target that set it, so going back to another target leaves the new VM in place, and a project compiling for a newer release than that VM can serve then fails with a message about the release rather than about the target. The jre field says which install this one names. Problem markers across the workspace change with it: eclipse_get_problems builds first and reports the new state, and eclipse_get_bundle_info with unresolvedOnly names the bundles that still do not resolve. BUILD FULLY BEFORE BELIEVING ANY ERROR COUNT: a target switch changes what every plug-in project compiles against without changing a single file, so an incremental build, which starts from a resource delta, can leave thousands of stale errors standing. Use eclipse_build with kind 'full', and read builderFailures in its answer, since an exception inside JavaBuilder never becomes a problem marker."); //$NON-NLS-1$
+		if ("done".equals(state)) {
+			json.put("note",
+					"This is now the active target platform, and PDE recomputed the plug-in classpaths against it. THE JRE BINDING IS NOT UNDONE BY ACTIVATING SOMETHING ELSE: a target that names a JRE overwrites the WORKSPACE DEFAULT VM, measured, not assumed, and every project whose JRE container names no execution environment follows that one setting. It outlives the target that set it, so going back to another target leaves the new VM in place, and a project compiling for a newer release than that VM can serve then fails with a message about the release rather than about the target. The jre field says which install this one names. Problem markers across the workspace change with it: eclipse_get_problems builds first and reports the new state, and eclipse_get_bundle_info with unresolvedOnly names the bundles that still do not resolve. BUILD FULLY BEFORE BELIEVING ANY ERROR COUNT: a target switch changes what every plug-in project compiles against without changing a single file, so an incremental build, which starts from a resource delta, can leave thousands of stale errors standing. Use eclipse_build with kind 'full', and read builderFailures in its answer, since an exception inside JavaBuilder never becomes a problem marker.");
 		}
 		return json;
 	}

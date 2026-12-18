@@ -40,12 +40,12 @@ public final class SearchTextTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_search_text"; //$NON-NLS-1$
+		return "eclipse_search_text";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Text search over workspace files, including non-Java files such as plugin.xml and manifests. Read-only. Derived resources are skipped; Maven and Gradle output is not marked derived."; //$NON-NLS-1$
+		return "Text search over workspace files, including non-Java files such as plugin.xml and manifests. Read-only. Derived resources are skipped; Maven and Gradle output is not marked derived.";
 	}
 
 	@Override
@@ -67,47 +67,47 @@ public final class SearchTextTool implements IMcpTool {
 				    "maxResults":      {"type":"integer","default":200,"minimum":1,"maximum":5000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String text = args.getString("pattern"); //$NON-NLS-1$
+		String text = args.getString("pattern");
 		if (text == null) {
-			return ToolErrors.missingArgument("pattern"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("pattern");
 		}
-		boolean isRegex = args.getBoolean("isRegex", false); //$NON-NLS-1$
-		boolean caseSensitive = args.getBoolean("isCaseSensitive", false); //$NON-NLS-1$
-		boolean includeDerived = args.getBoolean("includeDerived", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 5000); //$NON-NLS-1$
+		boolean isRegex = args.getBoolean("isRegex", false);
+		boolean caseSensitive = args.getBoolean("isCaseSensitive", false);
+		boolean includeDerived = args.getBoolean("includeDerived", false);
+		int maxResults = args.getInt("maxResults", 200, 1, 5000);
 
 		Pattern pattern;
 		try {
 			pattern = TextSearchEngine.createPattern(text, caseSensitive, isRegex);
 		} catch (PatternSyntaxException e) {
-			return McpToolResult.error("Could not read 'pattern' as a regular expression: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read 'pattern' as a regular expression: " + e.getMessage());
 		}
 		Pattern excluded;
 		try {
-			excluded = Globs.compile(args.getString("excludePathPattern")); //$NON-NLS-1$
+			excluded = Globs.compile(args.getString("excludePathPattern"));
 		} catch (PatternSyntaxException e) {
-			return McpToolResult.error("Could not read 'excludePathPattern' as a glob: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read 'excludePathPattern' as a glob: " + e.getMessage());
 		}
 		Pattern fileNames;
 		try {
-			fileNames = Globs.compile(args.getString("fileNamePattern")); //$NON-NLS-1$
+			fileNames = Globs.compile(args.getString("fileNamePattern"));
 		} catch (PatternSyntaxException e) {
-			return McpToolResult.error("Could not read 'fileNamePattern' as a glob: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read 'fileNamePattern' as a glob: " + e.getMessage());
 		}
 
 		List<IResource> roots = new ArrayList<>();
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path != null) {
 			IResource resource = ResourcesPlugin.getWorkspace().getRoot()
 					.findMember(IPath.fromPortableString(path));
 			if (resource == null) {
-				return McpToolResult.error("No workspace resource at '%s'.".formatted(path)); //$NON-NLS-1$
+				return McpToolResult.error("No workspace resource at '%s'.".formatted(path));
 			}
 			roots.add(resource);
 		}
@@ -126,7 +126,7 @@ public final class SearchTextTool implements IMcpTool {
 		// the IDE is invisible to the search and a deleted one is searched as a ghost.
 		// The scope is what has to be refreshed, not the files it finds
 		String notRefreshed = null;
-		if (args.getBoolean("refresh", true)) { //$NON-NLS-1$
+		if (args.getBoolean("refresh", true)) {
 			for (IResource root : roots) {
 				try {
 					notRefreshed = WorkspaceSync.refreshWithinBudget(root, monitor);
@@ -143,25 +143,25 @@ public final class SearchTextTool implements IMcpTool {
 		// the scope matches every file name against this, so "no filter" has to be a
 		// pattern that matches rather than null, which it dereferences
 		TextSearchScope scope = TextSearchScope.newSearchScope(roots.toArray(IResource[]::new),
-				fileNames == null ? Pattern.compile(".*") : fileNames, includeDerived); //$NON-NLS-1$
+				fileNames == null ? Pattern.compile(".*") : fileNames, includeDerived);
 		TextSearchEngine.createDefault().search(scope, collector, pattern, monitor);
 
-		JsonObject result = new JsonObject().put("pattern", text) //$NON-NLS-1$
-				.put("isRegex", Boolean.valueOf(isRegex)) //$NON-NLS-1$
-				.put("isCaseSensitive", Boolean.valueOf(caseSensitive)) //$NON-NLS-1$
-				.put("includeDerived", Boolean.valueOf(includeDerived)) //$NON-NLS-1$
-				.put("total", Integer.valueOf(collector.distinct.size())) //$NON-NLS-1$
-				.put("files", Integer.valueOf(collector.locations.size())) //$NON-NLS-1$
-				.put("duplicatePathsCollapsed", Integer.valueOf(collector.collapsed)) //$NON-NLS-1$
-				.put("excludedByPath", Integer.valueOf(collector.excludedMatches)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(collector.distinct.size() > maxResults)) //$NON-NLS-1$
-				.put("matches", collector.matches(maxResults)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("pattern", text)
+				.put("isRegex", Boolean.valueOf(isRegex))
+				.put("isCaseSensitive", Boolean.valueOf(caseSensitive))
+				.put("includeDerived", Boolean.valueOf(includeDerived))
+				.put("total", Integer.valueOf(collector.distinct.size()))
+				.put("files", Integer.valueOf(collector.locations.size()))
+				.put("duplicatePathsCollapsed", Integer.valueOf(collector.collapsed))
+				.put("excludedByPath", Integer.valueOf(collector.excludedMatches))
+				.put("truncated", Boolean.valueOf(collector.distinct.size() > maxResults))
+				.put("matches", collector.matches(maxResults));
 		if (notRefreshed != null) {
-			result.put("refreshNote", notRefreshed); //$NON-NLS-1$
+			result.put("refreshNote", notRefreshed);
 		}
 		if (collector.collapsed > 0) {
-			result.put("note", //$NON-NLS-1$
-					"%d further workspace path(s) reach the same file on disk and were collapsed. Nested projects make one file reachable through several paths, and counting those separately inflates a result in a way a client cannot detect without a filesystem. alsoVisibleAs lists the other paths." //$NON-NLS-1$
+			result.put("note",
+					"%d further workspace path(s) reach the same file on disk and were collapsed. Nested projects make one file reachable through several paths, and counting those separately inflates a result in a way a client cannot detect without a filesystem. alsoVisibleAs lists the other paths."
 							.formatted(Integer.valueOf(collector.collapsed)));
 		}
 		return McpToolResult.of(result.toString());
@@ -233,7 +233,7 @@ public final class SearchTextTool implements IMcpTool {
 			// exists to do without
 			String location = file.getLocationURI() == null ? path : file.getLocationURI().toString();
 			locations.add(location);
-			String key = location + "@" + offset; //$NON-NLS-1$
+			String key = location + "@" + offset;
 			if (distinct.containsKey(key)) {
 				collapsed++;
 				if (distinct.get(key) != null) {
@@ -256,10 +256,10 @@ public final class SearchTextTool implements IMcpTool {
 				end++;
 			}
 			String line = match.getFileContent(start, Math.min(end, length) - start).stripTrailing();
-			distinct.put(key, new JsonObject().put("file", path) //$NON-NLS-1$
-					.put("line", Integer.valueOf(lineOf(match, offset))) //$NON-NLS-1$
-					.put("offset", Integer.valueOf(offset)) //$NON-NLS-1$
-					.put("text", line.length() > MAX_LINE_LENGTH ? line.substring(0, MAX_LINE_LENGTH) : line)); //$NON-NLS-1$
+			distinct.put(key, new JsonObject().put("file", path)
+					.put("line", Integer.valueOf(lineOf(match, offset)))
+					.put("offset", Integer.valueOf(offset))
+					.put("text", line.length() > MAX_LINE_LENGTH ? line.substring(0, MAX_LINE_LENGTH) : line));
 			return true;
 		}
 
@@ -271,7 +271,7 @@ public final class SearchTextTool implements IMcpTool {
 				}
 				JsonArray others = alsoVisibleAs.get(entry.getKey());
 				if (others != null) {
-					entry.getValue().put("alsoVisibleAs", others); //$NON-NLS-1$
+					entry.getValue().put("alsoVisibleAs", others);
 				}
 				array.add(entry.getValue());
 			}

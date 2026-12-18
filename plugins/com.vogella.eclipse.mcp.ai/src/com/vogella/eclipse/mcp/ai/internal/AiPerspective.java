@@ -8,7 +8,7 @@ import org.eclipse.ui.IPerspectiveFactory;
  */
 public class AiPerspective implements IPerspectiveFactory {
 
-	public static final String ID = "com.vogella.eclipse.mcp.ai.perspective"; //$NON-NLS-1$
+	public static final String ID = "com.vogella.eclipse.mcp.ai.perspective";
 
 	@Override
 	public void createInitialLayout(IPageLayout layout) {

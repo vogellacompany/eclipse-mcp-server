@@ -11,10 +11,10 @@ final class ClaudeHome {
 	}
 
 	static Path directory() {
-		String configured = System.getenv("CLAUDE_CONFIG_DIR"); //$NON-NLS-1$
+		String configured = System.getenv("CLAUDE_CONFIG_DIR");
 		if (configured != null && !configured.isBlank()) {
 			return Path.of(configured);
 		}
-		return Path.of(System.getProperty("user.home"), ".claude"); //$NON-NLS-1$ //$NON-NLS-2$
+		return Path.of(System.getProperty("user.home"), ".claude");
 	}
 }

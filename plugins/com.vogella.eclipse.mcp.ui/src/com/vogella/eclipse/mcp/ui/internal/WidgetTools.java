@@ -79,17 +79,17 @@ public final class WidgetTools {
 	 * dump is what a caller reads them from.
 	 */
 	static Widget resolve(Control root, String path) {
-		if (path == null || path.isBlank() || "/".equals(path)) { //$NON-NLS-1$
+		if (path == null || path.isBlank() || "/".equals(path)) {
 			return root;
 		}
 		Widget current = root;
-		for (String segment : path.split("/")) { //$NON-NLS-1$
+		for (String segment : path.split("/")) {
 			String step = segment.strip();
 			if (step.isEmpty()) {
 				continue;
 			}
-			boolean item = step.startsWith("i"); //$NON-NLS-1$
-			boolean row = step.startsWith("r"); //$NON-NLS-1$
+			boolean item = step.startsWith("i");
+			boolean row = step.startsWith("r");
 			int index;
 			try {
 				index = Integer.parseInt(item || row ? step.substring(1) : step);
@@ -118,9 +118,9 @@ public final class WidgetTools {
 			if (index < 0) {
 				return null;
 			}
-			path.insert(0, path.isEmpty() ? String.valueOf(index) : index + "/"); //$NON-NLS-1$
+			path.insert(0, path.isEmpty() ? String.valueOf(index) : index + "/");
 		}
-		return path.isEmpty() ? "/" : path.toString(); //$NON-NLS-1$
+		return path.isEmpty() ? "/" : path.toString();
 	}
 
 	/** The text of each column of a row, or {@code null} for a widget without columns, where 'text' says it all. */
@@ -294,13 +294,13 @@ public final class WidgetTools {
 		if (inShell == null) {
 			return;
 		}
-		json.put("boundsInShell", Bounds.describe(inShell)) //$NON-NLS-1$
-				.put("boundsInDisplay", Bounds.describe(widget == shell ? own : display.map(parent, null, own))); //$NON-NLS-1$
+		json.put("boundsInShell", Bounds.describe(inShell))
+				.put("boundsInDisplay", Bounds.describe(widget == shell ? own : display.map(parent, null, own)));
 	}
 
 	/** Whether a widget is a control or an item, because the two are not interchangeable. */
 	private static String kindOf(Widget widget) {
-		return widget instanceof Control ? "control" : "item"; //$NON-NLS-1$ //$NON-NLS-2$
+		return widget instanceof Control ? "control" : "item";
 	}
 
 	/** Lists the widgets of a part, so their paths can be read off rather than guessed. */
@@ -308,12 +308,12 @@ public final class WidgetTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_get_widget_tree"; //$NON-NLS-1$
+			return "eclipse_get_widget_tree";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Lists the SWT widget tree of a part or shell: class, bounds, CSS id and class, and the path other UI tools take. Use boundsInShell for shell screenshots and boundsInDisplay for clicks; bounds is parent relative. Read only."; //$NON-NLS-1$
+			return "Lists the SWT widget tree of a part or shell: class, bounds, CSS id and class, and the path other UI tools take. Use boundsInShell for shell screenshots and boundsInDisplay for clicks; bounds is parent relative. Read only.";
 		}
 
 		@Override
@@ -335,46 +335,46 @@ public final class WidgetTools {
 					    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":2000}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellTitle = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			String filter = args.getString("filter"); //$NON-NLS-1$
-			int maxDepth = args.getInt("maxDepth", DEFAULT_DEPTH, 1, 30); //$NON-NLS-1$
-			int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+			String path = args.getString("path");
+			String filter = args.getString("filter");
+			int maxDepth = args.getInt("maxDepth", DEFAULT_DEPTH, 1, 30);
+			int maxResults = args.getInt("maxResults", 200, 1, 2000);
 			return UiThread.call(15, () -> collect(partId, shellTitle, path, filter, maxDepth, maxResults,
-					args.getBoolean("includeToolbar", false), args.getBoolean("includeItems", false), //$NON-NLS-1$ //$NON-NLS-2$
-					args.getBoolean("includeRows", false), args.getBoolean("includeMetrics", false))); //$NON-NLS-1$ //$NON-NLS-2$
+					args.getBoolean("includeToolbar", false), args.getBoolean("includeItems", false),
+					args.getBoolean("includeRows", false), args.getBoolean("includeMetrics", false)));
 		}
 
 		private static JsonObject collect(String partId, String shellTitle, String path, String filter, int maxDepth,
 				int maxResults, boolean includeToolbar, boolean includeItems, boolean includeRows, boolean includeMetrics) {
 			Control root = rootOf(partId, shellTitle, includeToolbar);
 			if (root == null) {
-				return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", //$NON-NLS-1$
+				return new JsonObject().put("found", Boolean.FALSE)
+						.put("reason",
 								"No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 			}
 			Widget start = resolve(root, path);
 			if (start == null) {
-				return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "The path '%s' does not resolve under this part.".formatted(path)); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("found", Boolean.FALSE)
+						.put("reason", "The path '%s' does not resolve under this part.".formatted(path));
 			}
 			String needle = filter == null ? null : filter.toLowerCase(Locale.ROOT);
 			JsonArray widgets = new JsonArray();
 			int[] total = { 0 };
-			walk(start, path == null ? "" : path.strip(), 0, maxDepth, needle, maxResults, includeItems, includeRows, //$NON-NLS-1$
+			walk(start, path == null ? "" : path.strip(), 0, maxDepth, needle, maxResults, includeItems, includeRows,
 					includeMetrics, widgets, total);
-			return new JsonObject().put("found", Boolean.TRUE) //$NON-NLS-1$
-					.put("root", start.getClass().getName()) //$NON-NLS-1$
-					.put("total", Integer.valueOf(total[0])) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(total[0] > widgets.size())) //$NON-NLS-1$
-					.put("widgets", widgets); //$NON-NLS-1$
+			return new JsonObject().put("found", Boolean.TRUE)
+					.put("root", start.getClass().getName())
+					.put("total", Integer.valueOf(total[0]))
+					.put("truncated", Boolean.valueOf(total[0] > widgets.size()))
+					.put("widgets", widgets);
 		}
 
 		private static final int MAX_TEXT = 200;
@@ -386,20 +386,20 @@ public final class WidgetTools {
 			if (wanted) {
 				total[0]++;
 				if (into.size() < maxResults) {
-					JsonObject node = CssStyling.describe(widget).put("path", path.isEmpty() ? "/" : path) //$NON-NLS-1$ //$NON-NLS-2$
-							.put("kind", kindOf(widget)) //$NON-NLS-1$
-							.put("class", widget.getClass().getName()) //$NON-NLS-1$
-							.put("text", textOf(widget)) //$NON-NLS-1$
-							.put("toolTip", toolTipOf(widget)) //$NON-NLS-1$
-							.put("bounds", bounds(widget)) //$NON-NLS-1$
-							.put("visible", widget instanceof Control control ? Boolean.valueOf(control.isVisible()) //$NON-NLS-1$
+					JsonObject node = CssStyling.describe(widget).put("path", path.isEmpty() ? "/" : path)
+							.put("kind", kindOf(widget))
+							.put("class", widget.getClass().getName())
+							.put("text", textOf(widget))
+							.put("toolTip", toolTipOf(widget))
+							.put("bounds", bounds(widget))
+							.put("visible", widget instanceof Control control ? Boolean.valueOf(control.isVisible())
 									: null);
 					if (textOf(widget) == null) {
-						node.put("accessibleName", AccessibleNames.of(widget)); //$NON-NLS-1$
+						node.put("accessibleName", AccessibleNames.of(widget));
 					}
 					addPlacement(node, widget);
 					if (includeMetrics && widget instanceof Control control) {
-						node.put("metrics", ControlMetrics.of(control)); //$NON-NLS-1$
+						node.put("metrics", ControlMetrics.of(control));
 					}
 					into.add(node);
 				}
@@ -410,7 +410,7 @@ public final class WidgetTools {
 			if (includeItems) {
 				Widget[] items = itemsOf(widget);
 				for (int i = 0; i < items.length; i++) {
-					walk(items[i], path.isEmpty() ? "i" + i : path + "/i" + i, depth + 1, maxDepth, needle, //$NON-NLS-1$ //$NON-NLS-2$
+					walk(items[i], path.isEmpty() ? "i" + i : path + "/i" + i, depth + 1, maxDepth, needle,
 							maxResults, includeItems, includeRows, includeMetrics, into, total);
 				}
 			}
@@ -422,7 +422,7 @@ public final class WidgetTools {
 			}
 			Control[] children = composite.getChildren();
 			for (int i = 0; i < children.length; i++) {
-				walk(children[i], path.isEmpty() ? String.valueOf(i) : path + "/" + i, depth + 1, maxDepth, needle, //$NON-NLS-1$
+				walk(children[i], path.isEmpty() ? String.valueOf(i) : path + "/" + i, depth + 1, maxDepth, needle,
 						maxResults, includeItems, includeRows, includeMetrics, into, total);
 			}
 		}
@@ -453,7 +453,7 @@ public final class WidgetTools {
 			}
 			// a row is reported even under a class filter that a Table did not match, so
 			// the caller that asked for rows gets them; the filter still gates controls
-			boolean wanted = needle == null || "tableitem".contains(needle) || "treeitem".contains(needle); //$NON-NLS-1$ //$NON-NLS-2$
+			boolean wanted = needle == null || "tableitem".contains(needle) || "treeitem".contains(needle);
 			if (!wanted) {
 				return;
 			}
@@ -465,7 +465,7 @@ public final class WidgetTools {
 				String path, Set<Widget> selected, int maxResults, JsonArray into, int[] total) {
 			Shell shell = table.getShell();
 			for (int i = 0; i < rows.length; i++) {
-				String rowPath = path + "/r" + i; //$NON-NLS-1$ //$NON-NLS-2$
+				String rowPath = path + "/r" + i;
 				boolean node = rows[i] instanceof org.eclipse.swt.widgets.TreeItem;
 				int children = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getItemCount() : 0;
 				boolean expanded = node && ((org.eclipse.swt.widgets.TreeItem) rows[i]).getExpanded();
@@ -474,32 +474,32 @@ public final class WidgetTools {
 				if (into.size() < maxResults) {
 					org.eclipse.swt.graphics.Rectangle rowBounds = rowBounds(rows[i]);
 					org.eclipse.swt.graphics.Rectangle inShell = mapToCapture(table.getDisplay(), table, shell, rowBounds);
-					JsonObject row = new JsonObject().put("path", rowPath) //$NON-NLS-1$
-							.put("kind", "row") //$NON-NLS-1$ //$NON-NLS-2$
-							.put("class", rows[i].getClass().getName()) //$NON-NLS-1$
-							.put("text", rows[i].getText()) //$NON-NLS-1$
-							.put("selected", Boolean.valueOf(selected.contains(rows[i]))) //$NON-NLS-1$
-							.put("bounds", //$NON-NLS-1$
-									Bounds.describe(rowBounds)) //$NON-NLS-1$
-							.put("boundsInShell", Bounds.describe(inShell)) //$NON-NLS-1$
-							.put("boundsInDisplay", Bounds.describe(table.getDisplay().map(table, null, rowBounds))); //$NON-NLS-1$
+					JsonObject row = new JsonObject().put("path", rowPath)
+							.put("kind", "row")
+							.put("class", rows[i].getClass().getName())
+							.put("text", rows[i].getText())
+							.put("selected", Boolean.valueOf(selected.contains(rows[i])))
+							.put("bounds",
+									Bounds.describe(rowBounds))
+							.put("boundsInShell", Bounds.describe(inShell))
+							.put("boundsInDisplay", Bounds.describe(table.getDisplay().map(table, null, rowBounds)));
 					if ((table.getStyle() & SWT.CHECK) != 0) {
 						boolean checked = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getChecked()
 								: ((org.eclipse.swt.widgets.TableItem) rows[i]).getChecked();
 						boolean grayed = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getGrayed()
 								: ((org.eclipse.swt.widgets.TableItem) rows[i]).getGrayed();
-						row.put("checked", Boolean.valueOf(checked)).put("grayed", Boolean.valueOf(grayed)); //$NON-NLS-1$ //$NON-NLS-2$
+						row.put("checked", Boolean.valueOf(checked)).put("grayed", Boolean.valueOf(grayed));
 					}
 					JsonArray cells = cellsOf(rows[i]);
 					if (cells != null) {
-						row.put("cells", cells); //$NON-NLS-1$
+						row.put("cells", cells);
 					}
 					if (node) {
-						row.put("childCount", Integer.valueOf(children)) //$NON-NLS-1$
-								.put("expanded", Boolean.valueOf(expanded)); //$NON-NLS-1$
+						row.put("childCount", Integer.valueOf(children))
+								.put("expanded", Boolean.valueOf(expanded));
 						if (children > 0 && !expanded) {
-							row.put("collapsedNote", //$NON-NLS-1$
-									"This node has children that are NOT rows yet, so no path here addresses them. Open it with eclipse_expand_row and ask again."); //$NON-NLS-1$
+							row.put("collapsedNote",
+									"This node has children that are NOT rows yet, so no path here addresses them. Open it with eclipse_expand_row and ask again.");
 						}
 					}
 					into.add(row);
@@ -540,7 +540,7 @@ public final class WidgetTools {
 				return null;
 			}
 			// an editor's whole document would drown the tree it is one node of
-			return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) + "..." : text; //$NON-NLS-1$
+			return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) + "..." : text;
 		}
 
 		/** The tooltip, which is the only thing that tells icon-only tool items apart. */
@@ -559,12 +559,12 @@ public final class WidgetTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_expand_row"; //$NON-NLS-1$
+			return "eclipse_expand_row";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Expands or collapses a Tree row, firing the Expand event so child rows are created. CHANGES WHAT IS ON SCREEN. Name the row by path or find label path. Reread the widget tree for the new row paths."; //$NON-NLS-1$
+			return "Expands or collapses a Tree row, firing the Expand event so child rows are created. CHANGES WHAT IS ON SCREEN. Name the row by path or find label path. Reread the widget tree for the new row paths.";
 		}
 
 		@Override
@@ -582,22 +582,22 @@ public final class WidgetTools {
 					    "depth":{"type":"integer","default":1,"minimum":1,"maximum":10,"description":"Levels to open."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellTitle = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			String find = args.getString("find"); //$NON-NLS-1$
+			String path = args.getString("path");
+			String find = args.getString("find");
 			if (find == null && (path == null || path.isBlank())) {
 				return McpToolResult.error(
-						"The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeRows reports the row paths."); //$NON-NLS-1$
+						"The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeRows reports the row paths.");
 			}
-			boolean expand = args.getBoolean("expand", true); //$NON-NLS-1$
-			int depth = args.getInt("depth", 1, 1, 10); //$NON-NLS-1$
+			boolean expand = args.getBoolean("expand", true);
+			int depth = args.getInt("depth", 1, 1, 10);
 			return UiThread.call(15, () -> apply(partId, shellTitle, path, find, expand, depth));
 		}
 
@@ -605,30 +605,30 @@ public final class WidgetTools {
 				int depth) {
 			Control root = rootOf(partId, shellTitle, false);
 			if (root == null) {
-				return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("expanded", Boolean.FALSE)
+						.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 			}
 			if (find == null) {
 				return apply(resolve(root, path), path, expand, depth);
 			}
 			WidgetLocator.Located found = WidgetLocator.locate(root, path, find, WidgetLocator.Target.TREE_ROW);
 			if (found.widget() == null) {
-				return found.describe(new JsonObject().put("expanded", Boolean.FALSE)); //$NON-NLS-1$
+				return found.describe(new JsonObject().put("expanded", Boolean.FALSE));
 			}
 			return found.describe(apply(found.widget(), found.path(), expand, depth));
 		}
 
 		private static JsonObject apply(Widget target, String path, boolean expand, int depth) {
 			if (target == null) {
-				return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", //$NON-NLS-1$
-								"The path '%s' does not resolve under this part. Only rows a tree has created have a path, so a row under a collapsed node cannot be named until its parent is opened." //$NON-NLS-1$
+				return new JsonObject().put("expanded", Boolean.FALSE)
+						.put("reason",
+								"The path '%s' does not resolve under this part. Only rows a tree has created have a path, so a row under a collapsed node cannot be named until its parent is opened."
 										.formatted(path));
 			}
 			if (!(target instanceof org.eclipse.swt.widgets.TreeItem row)) {
-				return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", //$NON-NLS-1$
-								"'%s' is a %s, not a tree row. Row paths carry an r prefix and come from eclipse_get_widget_tree with includeRows." //$NON-NLS-1$
+				return new JsonObject().put("expanded", Boolean.FALSE)
+						.put("reason",
+								"'%s' is a %s, not a tree row. Row paths carry an r prefix and come from eclipse_get_widget_tree with includeRows."
 										.formatted(path, target.getClass().getSimpleName()));
 			}
 			int before = row.getItemCount();
@@ -636,14 +636,14 @@ public final class WidgetTools {
 			if (!expand) {
 				collapse(row);
 			}
-			return new JsonObject().put("expanded", Boolean.valueOf(row.getExpanded())) //$NON-NLS-1$
-					.put("path", path) //$NON-NLS-1$
-					.put("text", row.getText()) //$NON-NLS-1$
-					.put("childCountBefore", Integer.valueOf(before)) //$NON-NLS-1$
-					.put("childCount", Integer.valueOf(row.getItemCount())) //$NON-NLS-1$
-					.put("rowsOpened", Integer.valueOf(opened)) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"The child rows exist now and did not before, so their paths are new: ask eclipse_get_widget_tree with includeRows again to read them, then eclipse_set_selection to select one."); //$NON-NLS-1$
+			return new JsonObject().put("expanded", Boolean.valueOf(row.getExpanded()))
+					.put("path", path)
+					.put("text", row.getText())
+					.put("childCountBefore", Integer.valueOf(before))
+					.put("childCount", Integer.valueOf(row.getItemCount()))
+					.put("rowsOpened", Integer.valueOf(opened))
+					.put("note",
+							"The child rows exist now and did not before, so their paths are new: ask eclipse_get_widget_tree with includeRows again to read them, then eclipse_set_selection to select one.");
 		}
 
 		/** Collapses a row, telling the viewer as a click on the handle does. */
@@ -687,12 +687,12 @@ public final class WidgetTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_select_tab"; //$NON-NLS-1$
+			return "eclipse_select_tab";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Selects a CTabFolder or TabFolder tab, e.g. a page of a multi page editor, so it gets rendered. Name it by path or find text. CHANGES WHAT IS ON SCREEN."; //$NON-NLS-1$
+			return "Selects a CTabFolder or TabFolder tab, e.g. a page of a multi page editor, so it gets rendered. Name it by path or find text. CHANGES WHAT IS ON SCREEN.";
 		}
 
 		@Override
@@ -710,51 +710,51 @@ public final class WidgetTools {
 					    "notify":{"type":"boolean","default":true,"description":"Fire the selection event; without it the page may not be built."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellTitle = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			String find = args.getString("find"); //$NON-NLS-1$
+			String path = args.getString("path");
+			String find = args.getString("find");
 			if (path == null && find == null) {
-				return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeItems reports the paths."); //$NON-NLS-1$
+				return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeItems reports the paths.");
 			}
-			if (find != null && args.has("index")) { //$NON-NLS-1$
-				return McpToolResult.error("'index' goes with the path of a folder, not with 'find'."); //$NON-NLS-1$
+			if (find != null && args.has("index")) {
+				return McpToolResult.error("'index' goes with the path of a folder, not with 'find'.");
 			}
-			Integer index = args.has("index") ? Integer.valueOf(args.getInt("index", 0, 0, 200)) : null; //$NON-NLS-1$ //$NON-NLS-2$
+			Integer index = args.has("index") ? Integer.valueOf(args.getInt("index", 0, 0, 200)) : null;
 			return UiThread.call(15,
-					() -> select(partId, shellTitle, path, find, index, args.getBoolean("notify", true))); //$NON-NLS-1$
+					() -> select(partId, shellTitle, path, find, index, args.getBoolean("notify", true)));
 		}
 
 		private static JsonObject select(String partId, String shellTitle, String path, String find, Integer index,
 				boolean notify) {
 			Control root = rootOf(partId, shellTitle, false);
 			if (root == null) {
-				return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("selected", Boolean.FALSE)
+						.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 			}
 			if (find != null) {
 				WidgetLocator.Located found = WidgetLocator.locate(root, path, find, WidgetLocator.Target.TAB);
 				if (found.widget() == null) {
-					return found.describe(new JsonObject().put("selected", Boolean.FALSE)); //$NON-NLS-1$
+					return found.describe(new JsonObject().put("selected", Boolean.FALSE));
 				}
 				return found.describe(select(found.widget(), found.path(), notify));
 			}
 			Widget target = resolve(root, path);
 			if (target == null) {
-				return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "The path '%s' does not resolve under this part.".formatted(path)); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("selected", Boolean.FALSE)
+						.put("reason", "The path '%s' does not resolve under this part.".formatted(path));
 			}
 			if (index != null) {
 				Widget[] items = itemsOf(target);
 				if (index.intValue() >= items.length) {
-					return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-							.put("reason", "That folder has %d items, so index %d is out of range." //$NON-NLS-1$
+					return new JsonObject().put("selected", Boolean.FALSE)
+							.put("reason", "That folder has %d items, so index %d is out of range."
 									.formatted(Integer.valueOf(items.length), index));
 				}
 				target = items[index.intValue()];
@@ -766,9 +766,9 @@ public final class WidgetTools {
 			return switch (target) {
 			case org.eclipse.swt.custom.CTabItem item -> apply(item.getParent(), item, notify);
 			case org.eclipse.swt.widgets.TabItem item -> apply(item.getParent(), item, notify);
-			default -> new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
-							"'%s' is a %s, not a tab item. Ask eclipse_get_widget_tree with includeItems for the item paths, which carry an i prefix." //$NON-NLS-1$
+			default -> new JsonObject().put("selected", Boolean.FALSE)
+					.put("reason",
+							"'%s' is a %s, not a tab item. Ask eclipse_get_widget_tree with includeItems for the item paths, which carry an i prefix."
 									.formatted(path, target.getClass().getSimpleName()));
 			};
 		}
@@ -824,20 +824,20 @@ public final class WidgetTools {
 
 		private static JsonObject report(int before, int after, String text, boolean notified, String failure,
 				boolean folderDisposed) {
-			JsonObject answer = new JsonObject().put("selected", Boolean.TRUE) //$NON-NLS-1$
-					.put("previousIndex", Integer.valueOf(before)) //$NON-NLS-1$
-					.put("index", Integer.valueOf(after)) //$NON-NLS-1$
-					.put("text", text) //$NON-NLS-1$
-					.put("listenersNotified", Boolean.valueOf(notified)); //$NON-NLS-1$
+			JsonObject answer = new JsonObject().put("selected", Boolean.TRUE)
+					.put("previousIndex", Integer.valueOf(before))
+					.put("index", Integer.valueOf(after))
+					.put("text", text)
+					.put("listenersNotified", Boolean.valueOf(notified));
 			if (failure != null) {
-				answer.put("listenerFailure", failure); //$NON-NLS-1$
+				answer.put("listenerFailure", failure);
 			}
 			if (folderDisposed) {
-				return answer.put("folderDisposed", Boolean.TRUE).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-						"A listener disposed the tab folder, so its paths are gone: ask eclipse_get_widget_tree again."); //$NON-NLS-1$
+				return answer.put("folderDisposed", Boolean.TRUE).put("note",
+						"A listener disposed the tab folder, so its paths are gone: ask eclipse_get_widget_tree again.");
 			}
-			return answer.put("note", //$NON-NLS-1$
-					"The page is rendered now, so eclipse_screenshot and eclipse_get_widget_tree report it with real bounds. Selecting another tab hides it again the same way."); //$NON-NLS-1$
+			return answer.put("note",
+					"The page is rendered now, so eclipse_screenshot and eclipse_get_widget_tree report it with real bounds. Selecting another tab hides it again the same way.");
 		}
 	}
 
@@ -849,12 +849,12 @@ public final class WidgetTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_click"; //$NON-NLS-1$
+			return "eclipse_click";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect; where it is delivered inside the call (synthetic, or a headless backend refusing posted buttons) a listener that opens a dialog answers dialogOpen. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work."; //$NON-NLS-1$
+			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect; where it is delivered inside the call (synthetic, or a headless backend refusing posted buttons) a listener that opens a dialog answers dialogOpen. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work.";
 		}
 
 		@Override
@@ -876,56 +876,56 @@ public final class WidgetTools {
 					    %s
 					  },
 					  "additionalProperties": false
-					}""".formatted(SyntheticInput.SCHEMA); //$NON-NLS-1$
+					}""".formatted(SyntheticInput.SCHEMA);
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			int button = switch (args.getString("button", "left").toLowerCase(Locale.ROOT)) { //$NON-NLS-1$ //$NON-NLS-2$
-			case "left" -> 1; //$NON-NLS-1$
-			case "middle" -> 2; //$NON-NLS-1$
-			case "right" -> 3; //$NON-NLS-1$
-			case "none" -> 0; //$NON-NLS-1$
+			int button = switch (args.getString("button", "left").toLowerCase(Locale.ROOT)) {
+			case "left" -> 1;
+			case "middle" -> 2;
+			case "right" -> 3;
+			case "none" -> 0;
 			default -> -1;
 			};
 			if (button < 0) {
-				return McpToolResult.error("Unknown button '%s'; use left, middle, right or none.".formatted(args.getString("button"))); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.error("Unknown button '%s'; use left, middle, right or none.".formatted(args.getString("button")));
 			}
 			SyntheticInput.Delivery delivery;
 			try {
-				delivery = SyntheticInput.Delivery.of(args.getString("delivery")); //$NON-NLS-1$
+				delivery = SyntheticInput.Delivery.of(args.getString("delivery"));
 			} catch (IllegalArgumentException e) {
 				return McpToolResult.error(e.getMessage());
 			}
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellSpec = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			boolean absolute = args.has("displayX") || args.has("displayY"); //$NON-NLS-1$ //$NON-NLS-2$
+			String path = args.getString("path");
+			boolean absolute = args.has("displayX") || args.has("displayY");
 			if (absolute && delivery == SyntheticInput.Delivery.SYNTHETIC) {
-				return McpToolResult.error("Synthetic delivery needs a widget to deliver to; give part or shell and path instead of displayX and displayY."); //$NON-NLS-1$
+				return McpToolResult.error("Synthetic delivery needs a widget to deliver to; give part or shell and path instead of displayX and displayY.");
 			}
 			if (absolute) {
-				if (!args.has("displayX") || !args.has("displayY")) { //$NON-NLS-1$ //$NON-NLS-2$
-					return McpToolResult.error("Give both 'displayX' and 'displayY'."); //$NON-NLS-1$
+				if (!args.has("displayX") || !args.has("displayY")) {
+					return McpToolResult.error("Give both 'displayX' and 'displayY'.");
 				}
-				if (partId != null || shellSpec != null || path != null || args.has("x") || args.has("y")) { //$NON-NLS-1$ //$NON-NLS-2$
+				if (partId != null || shellSpec != null || path != null || args.has("x") || args.has("y")) {
 					return McpToolResult.error(
-							"Give either a widget (part, shell, path, x, y) or displayX and displayY, not both."); //$NON-NLS-1$
+							"Give either a widget (part, shell, path, x, y) or displayX and displayY, not both.");
 				}
 			}
-			Integer offsetX = args.has("x") ? Integer.valueOf(args.getInt("x", 0, 0, 100_000)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-			Integer offsetY = args.has("y") ? Integer.valueOf(args.getInt("y", 0, 0, 100_000)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-			int displayX = args.getInt("displayX", 0, -100_000, 100_000); //$NON-NLS-1$
-			int displayY = args.getInt("displayY", 0, -100_000, 100_000); //$NON-NLS-1$
-			boolean includeToolbar = args.getBoolean("includeToolbar", false); //$NON-NLS-1$
+			Integer offsetX = args.has("x") ? Integer.valueOf(args.getInt("x", 0, 0, 100_000)) : null;
+			Integer offsetY = args.has("y") ? Integer.valueOf(args.getInt("y", 0, 0, 100_000)) : null;
+			int displayX = args.getInt("displayX", 0, -100_000, 100_000);
+			int displayY = args.getInt("displayY", 0, -100_000, 100_000);
+			boolean includeToolbar = args.getBoolean("includeToolbar", false);
 			if (MutterRemoteDesktop.applies() && delivery != SyntheticInput.Delivery.SYNTHETIC && !UiThread.onUiThread()) {
 				return mutterClick(absolute, displayX, displayY, partId, shellSpec, path, offsetX, offsetY, includeToolbar,
 						button, delivery);
 			}
 			DialogWatch watch = new DialogWatch();
 			// a snapshot taken right before the press, since the dialog answer is written while the press still runs
-			AtomicReference<String> clicking = new AtomicReference<>("{}"); //$NON-NLS-1$
+			AtomicReference<String> clicking = new AtomicReference<>("{}");
 			UiThread.Outcome outcome = UiThread.run(10, () -> {
 				Display display = Workbenches.display();
 				watch.mark(display);
@@ -939,34 +939,34 @@ public final class WidgetTools {
 				JsonObject result = aim.result();
 				org.eclipse.swt.graphics.Point point = aim.point();
 				boolean fallback = delivery == SyntheticInput.Delivery.AUTO && owner != null;
-				Warp warp = warp(display, point, result, "nothing was pressed", "clicking"); //$NON-NLS-1$ //$NON-NLS-2$
+				Warp warp = warp(display, point, result, "nothing was pressed", "clicking");
 				if (warp.failure() != null) {
 					return fallback ? synthetic(owner, local, button, result, warp.failure())
-							: result.put("clicked", Boolean.FALSE).put("reason", warp.failure()); //$NON-NLS-1$ //$NON-NLS-2$
+							: result.put("clicked", Boolean.FALSE).put("reason", warp.failure());
 				}
 				Control under = warp.under();
 				if (button == 0) {
-					result.put("clicked", Boolean.FALSE); //$NON-NLS-1$
+					result.put("clicked", Boolean.FALSE);
 					if (owner != null) {
 						boolean onTarget = under != null && isInside(under, owner);
-						result.put("onTarget", Boolean.valueOf(onTarget)); //$NON-NLS-1$
+						result.put("onTarget", Boolean.valueOf(onTarget));
 						if (!onTarget) {
-							result.put("note", OFF_TARGET_NOTE); //$NON-NLS-1$
+							result.put("note", OFF_TARGET_NOTE);
 						}
 					}
 					return result;
 				}
 				if (under == null && fallback) {
-					return synthetic(owner, local, button, result, "The point is not over an SWT control of this IDE."); //$NON-NLS-1$
+					return synthetic(owner, local, button, result, "The point is not over an SWT control of this IDE.");
 				}
 				if (under == null) {
-					return result.put("clicked", Boolean.FALSE) //$NON-NLS-1$
-							.put("reason", NOT_OVER_A_CONTROL //$NON-NLS-1$
+					return result.put("clicked", Boolean.FALSE)
+							.put("reason", NOT_OVER_A_CONTROL
 									.formatted(whatIsThere(display, point, NativeForeground.otherWindowAtPointer(), result)));
 				}
 				if (owner != null && !isInside(under, owner)) {
-					return result.put("clicked", Boolean.FALSE) //$NON-NLS-1$
-							.put("reason", "A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead." //$NON-NLS-1$
+					return result.put("clicked", Boolean.FALSE)
+							.put("reason", "A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead."
 									.formatted(under.getClass().getSimpleName()));
 				}
 				clicking.set(result.toString());
@@ -974,46 +974,46 @@ public final class WidgetTools {
 				boolean halfPosted = false;
 				if (HeadlessInput.applies() && post(display, SWT.MouseDown, button)) {
 					// queued, so a listener that opens a modal dialog runs after this call has answered
-					result.put("method", HeadlessInput.METHOD + "Post"); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", HeadlessInput.METHOD + "Post");
 					halfPosted = !post(display, SWT.MouseUp, button);
-					failure = halfPosted ? "Display.post took the press but refused the release, so the button may still be down." : null; //$NON-NLS-1$
+					failure = halfPosted ? "Display.post took the press but refused the release, so the button may still be down." : null;
 				} else if (HeadlessInput.applies()) {
 					// this backend refuses posted buttons, so the click runs inside the call and a dialog it opens holds it
-					result.put("method", HeadlessInput.METHOD).put("postRefused", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", HeadlessInput.METHOD).put("postRefused", Boolean.TRUE);
 					failure = HeadlessInput.mouseButton(button, true);
 					if (failure == null) {
 						failure = HeadlessInput.mouseButton(button, false);
 					}
 				} else if (XTestInput.unavailableReason() == null) {
-					result.put("method", "xtest"); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", "xtest");
 					if (!MonitorPlacement.isWayland() && !NativeForeground.isForeground(display)
 							&& XTestInput.noWindowManager()) {
 						// nothing else focuses the clicked window, and keys follow the focus
 						under.getShell().forceActive();
-						result.put("focusClaimed", Boolean.TRUE); //$NON-NLS-1$
+						result.put("focusClaimed", Boolean.TRUE);
 					}
 					failure = XTestInput.click(button);
 				} else {
-					result.put("method", "displayPost"); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", "displayPost");
 					failure = post(display, SWT.MouseDown, button) && post(display, SWT.MouseUp, button) ? null
-							: "Display.post refused the button event."; //$NON-NLS-1$
+							: "Display.post refused the button event.";
 				}
 				if (failure != null && fallback && !halfPosted) {
 					return synthetic(owner, local, button, result, failure);
 				}
-				result.put("delivery", "os").put("synthetic", Boolean.FALSE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				result.put("clicked", Boolean.valueOf(failure == null)) //$NON-NLS-1$
-						.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				result.put("delivery", "os").put("synthetic", Boolean.FALSE);
+				result.put("clicked", Boolean.valueOf(failure == null))
+						.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right");
 				if (failure != null) {
-					result.put("reason", failure); //$NON-NLS-1$
+					result.put("reason", failure);
 				} else {
 					org.eclipse.swt.graphics.Point after = display.getCursorLocation();
 					boolean disturbed = disturbed(point, after);
-					result.put("pointerDisturbed", Boolean.valueOf(disturbed)); //$NON-NLS-1$
+					result.put("pointerDisturbed", Boolean.valueOf(disturbed));
 					if (disturbed) {
-						result.put("pointerAfterPress", after.x + "," + after.y); //$NON-NLS-1$ //$NON-NLS-2$
+						result.put("pointerAfterPress", after.x + "," + after.y);
 					}
-					result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets.");
 				}
 				return result;
 			}, watch, dialog -> dialogOpen(clicking.get(), dialog, button));
@@ -1026,11 +1026,11 @@ public final class WidgetTools {
 			if (Json.parse(snapshot) instanceof Map<?, ?> fields) {
 				fields.forEach((key, value) -> result.put(String.valueOf(key), value));
 			}
-			return result.put("clicked", Boolean.valueOf(button != 0)) //$NON-NLS-1$
-					.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-					.put("dialog", dialog.title()) //$NON-NLS-1$
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
-					.put("note", "This dialog opened while the click was delivered, most likely by a listener that now waits in it; the rest of the click follows once it closes. Answer it with eclipse_dismiss_dialog or eclipse_press_widget."); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("clicked", Boolean.valueOf(button != 0))
+					.put("dialogOpen", Boolean.TRUE)
+					.put("dialog", dialog.title())
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+					.put("note", "This dialog opened while the click was delivered, most likely by a listener that now waits in it; the rest of the click follows once it closes. Answer it with eclipse_dismiss_dialog or eclipse_press_widget.");
 		}
 
 		/** Whether the pointer is off where it was put, by more than the rounding of a scaled display. */
@@ -1038,9 +1038,9 @@ public final class WidgetTools {
 			return Math.abs(pointer.x - expected.x) > 2 || Math.abs(pointer.y - expected.y) > 2;
 		}
 
-		private static final String OFF_TARGET_NOTE = "The pointer is over something other than the addressed widget, such as a menu, a popup or another window, so whatever opens at the pointer opens there."; //$NON-NLS-1$
+		private static final String OFF_TARGET_NOTE = "The pointer is over something other than the addressed widget, such as a menu, a popup or another window, so whatever opens at the pointer opens there.";
 
-		private static final String NOT_OVER_A_CONTROL = "The point is not over an SWT control of this IDE, so nothing was pressed: %s. For a menu entry use eclipse_select_menu_item, which picks it by its labels without the pointer."; //$NON-NLS-1$
+		private static final String NOT_OVER_A_CONTROL = "The point is not over an SWT control of this IDE, so nothing was pressed: %s. For a menu entry use eclipse_select_menu_item, which picks it by its labels without the pointer.";
 
 		/** Where a click goes, or the answer that ends it before the pointer moves. */
 		private record Aim(org.eclipse.swt.graphics.Point point, Control owner, org.eclipse.swt.graphics.Point local,
@@ -1064,11 +1064,11 @@ public final class WidgetTools {
 			} else {
 				Control root = rootOf(partId, shellSpec, includeToolbar);
 				if (root == null) {
-					return Aim.answer(refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets.")); //$NON-NLS-1$
+					return Aim.answer(refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."));
 				}
 				Widget target = resolve(root, path);
 				if (target == null) {
-					return Aim.answer(refusal("The path '%s' does not resolve under this root.".formatted(path))); //$NON-NLS-1$
+					return Aim.answer(refusal("The path '%s' does not resolve under this root.".formatted(path)));
 				}
 				owner = target instanceof Control control ? control : parentOf(target);
 				Rectangle own = target instanceof Control control
@@ -1077,27 +1077,27 @@ public final class WidgetTools {
 				// a shell's offsets count from its outer bounds, which the widget tree reports, not from its client area
 				Shell targetShell = target instanceof Shell shell ? shell : null;
 				if (owner == null || own == null) {
-					return Aim.answer(refusal("A %s has no bounds to click.".formatted(target.getClass().getSimpleName()))); //$NON-NLS-1$
+					return Aim.answer(refusal("A %s has no bounds to click.".formatted(target.getClass().getSimpleName())));
 				}
 				if (!owner.isVisible() || own.width <= 0 || own.height <= 0) {
-					return Aim.answer(refusal("The %s is not showing, so there is nothing on screen to click." //$NON-NLS-1$
+					return Aim.answer(refusal("The %s is not showing, so there is nothing on screen to click."
 							.formatted(target.getClass().getSimpleName())));
 				}
 				Rectangle onScreen = targetShell != null ? targetShell.getBounds() : display.map(owner, null, own);
 				int dx = offsetX == null ? own.width / 2 : offsetX.intValue();
 				int dy = offsetY == null ? own.height / 2 : offsetY.intValue();
 				if (dx >= own.width || dy >= own.height) {
-					return Aim.answer(refusal("The offset %d,%d lies outside the widget, which is %dx%d." //$NON-NLS-1$
+					return Aim.answer(refusal("The offset %d,%d lies outside the widget, which is %dx%d."
 							.formatted(Integer.valueOf(dx), Integer.valueOf(dy), Integer.valueOf(own.width),
 									Integer.valueOf(own.height))));
 				}
 				point = new org.eclipse.swt.graphics.Point(onScreen.x + dx, onScreen.y + dy);
 				local = targetShell != null ? display.map(null, targetShell, point)
 						: new org.eclipse.swt.graphics.Point(own.x + dx, own.y + dy);
-				result.put("target", target.getClass().getSimpleName()) //$NON-NLS-1$
-						.put("boundsInDisplay", Bounds.describe(onScreen)); //$NON-NLS-1$
+				result.put("target", target.getClass().getSimpleName())
+						.put("boundsInDisplay", Bounds.describe(onScreen));
 				if (delivery == SyntheticInput.Delivery.SYNTHETIC) {
-					snapshot.set(result.put("delivery", "synthetic").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+					snapshot.set(result.put("delivery", "synthetic").toString());
 					return Aim.answer(synthetic(owner, local, button, result, null));
 				}
 			}
@@ -1120,12 +1120,12 @@ public final class WidgetTools {
 				if (offScreen == null) {
 					aimed.set(aim);
 				} else {
-					String reason = "%s, so the pointer stayed where it was and nothing was pressed.".formatted(offScreen); //$NON-NLS-1$
-					JsonObject result = aim.result().put("point", aim.point().x + "," + aim.point().y) //$NON-NLS-1$ //$NON-NLS-2$
-							.put("moved", Boolean.FALSE); //$NON-NLS-1$
+					String reason = "%s, so the pointer stayed where it was and nothing was pressed.".formatted(offScreen);
+					JsonObject result = aim.result().put("point", aim.point().x + "," + aim.point().y)
+							.put("moved", Boolean.FALSE);
 					aimed.set(Aim.answer(delivery == SyntheticInput.Delivery.AUTO && aim.owner() != null
 							? synthetic(aim.owner(), aim.local(), button, result, reason)
-							: result.put("clicked", Boolean.FALSE).put("reason", reason))); //$NON-NLS-1$ //$NON-NLS-2$
+							: result.put("clicked", Boolean.FALSE).put("reason", reason)));
 				}
 				return new JsonObject();
 			});
@@ -1138,29 +1138,29 @@ public final class WidgetTools {
 			}
 			org.eclipse.swt.graphics.Point point = aim.point();
 			Control owner = aim.owner();
-			JsonObject result = aim.result().put("point", point.x + "," + point.y).put("method", MutterRemoteDesktop.METHOD); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			JsonObject result = aim.result().put("point", point.x + "," + point.y).put("method", MutterRemoteDesktop.METHOD);
 			boolean fallback = delivery == SyntheticInput.Delivery.AUTO && owner != null;
 			MutterRemoteDesktop.Arrival arrival = MutterRemoteDesktop.moveTo(point, result);
 			if (arrival.pointer() != null) {
-				result.put("pointer", arrival.pointer().x + "," + arrival.pointer().y); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("pointer", arrival.pointer().x + "," + arrival.pointer().y);
 			}
 			AtomicReference<String> refusal = new AtomicReference<>();
 			AtomicBoolean synthetic = new AtomicBoolean();
 			AtomicBoolean covered = new AtomicBoolean();
 			UiThread.Outcome checked = UiThread.run(10, () -> {
 				if (arrival.failure() != null) {
-					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-					refusal.set("The pointer did not arrive, so nothing was pressed: %s.".formatted(arrival.failure())); //$NON-NLS-1$
+					result.put("moved", Boolean.FALSE);
+					refusal.set("The pointer did not arrive, so nothing was pressed: %s.".formatted(arrival.failure()));
 				} else {
-					result.put("moved", Boolean.TRUE); //$NON-NLS-1$
+					result.put("moved", Boolean.TRUE);
 					Control under = arrival.under() == null || arrival.under().isDisposed() ? null : arrival.under();
-					result.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName()); //$NON-NLS-1$
+					result.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName());
 					if (button == 0) {
 						if (owner != null) {
 							boolean onTarget = under != null && isInside(under, owner);
-							result.put("onTarget", Boolean.valueOf(onTarget)); //$NON-NLS-1$
+							result.put("onTarget", Boolean.valueOf(onTarget));
 							if (!onTarget) {
-								result.put("note", OFF_TARGET_NOTE); //$NON-NLS-1$
+								result.put("note", OFF_TARGET_NOTE);
 							}
 						}
 					} else if (under == null) {
@@ -1169,7 +1169,7 @@ public final class WidgetTools {
 					} else if (owner != null && !isInside(under, owner)) {
 						// as on X11, a covered widget is never clicked synthetically through what covers it
 						covered.set(true);
-						refusal.set("A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead." //$NON-NLS-1$
+						refusal.set("A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead."
 								.formatted(under.getClass().getSimpleName()));
 					}
 				}
@@ -1185,28 +1185,28 @@ public final class WidgetTools {
 			}
 			if (synthetic.get() || (button == 0 && refusal.get() == null)) {
 				if (button == 0) {
-					result.put("clicked", Boolean.FALSE); //$NON-NLS-1$
+					result.put("clicked", Boolean.FALSE);
 				}
 				return McpToolResult.of(result.toString());
 			}
 			if (refusal.get() != null) {
-				return McpToolResult.of(result.put("clicked", Boolean.FALSE).put("reason", refusal.get()).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.of(result.put("clicked", Boolean.FALSE).put("reason", refusal.get()).toString());
 			}
 			String failure = MutterRemoteDesktop.click(button);
 			if (failure != null && fallback) {
 				UiThread.Outcome fellBack = UiThread.run(10, () -> owner.isDisposed()
-						? result.put("clicked", Boolean.FALSE).put("delivery", "os").put("synthetic", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-								.put("reason", failure) //$NON-NLS-1$
+						? result.put("clicked", Boolean.FALSE).put("delivery", "os").put("synthetic", Boolean.FALSE)
+								.put("reason", failure)
 						: synthetic(owner, aim.local(), button, result, failure));
 				return fellBack.error() != null ? fellBack.errorResult() : McpToolResult.of(result.toString());
 			}
-			result.put("delivery", "os").put("synthetic", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("clicked", Boolean.valueOf(failure == null)) //$NON-NLS-1$
-					.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			result.put("delivery", "os").put("synthetic", Boolean.FALSE)
+					.put("clicked", Boolean.valueOf(failure == null))
+					.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right");
 			if (failure != null) {
-				result.put("reason", failure); //$NON-NLS-1$
+				result.put("reason", failure);
 			} else {
-				result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets.");
 			}
 			return McpToolResult.of(result.toString());
 		}
@@ -1218,26 +1218,26 @@ public final class WidgetTools {
 		public static String whatIsThere(Display display, org.eclipse.swt.graphics.Point point, String otherWindow,
 				JsonObject result) {
 			if (otherWindow != null) {
-				result.put("coveredBy", otherWindow); //$NON-NLS-1$
-				return "another application's window, '%s', is in front at that point".formatted(otherWindow); //$NON-NLS-1$
+				result.put("coveredBy", otherWindow);
+				return "another application's window, '%s', is in front at that point".formatted(otherWindow);
 			}
 			for (Shell shell : display.getShells()) {
 				if (shell.isVisible() && !shell.getMinimized() && shell.getBounds().contains(point)) {
-					return "something in front of this IDE's window covers that point: another application's window, an open native menu, which is no control, or on a compositing desktop running the IDE under XWayland, the compositor keeping the pointer from reaching it"; //$NON-NLS-1$
+					return "something in front of this IDE's window covers that point: another application's window, an open native menu, which is no control, or on a compositing desktop running the IDE under XWayland, the compositor keeping the pointer from reaching it";
 				}
 			}
-			return "no window of this IDE is at that point, so check the coordinates and that the IDE is on screen"; //$NON-NLS-1$
+			return "no window of this IDE is at that point, so check the coordinates and that the IDE is on screen";
 		}
 
 		/** Delivers the click at SWT level and reports it as such. */
 		private static JsonObject synthetic(Control owner, org.eclipse.swt.graphics.Point local, int button,
 				JsonObject result, String osFailure) {
 			SyntheticInput.click(owner, local, button, result);
-			return result.put("clicked", Boolean.valueOf(button != 0 && !owner.isDisposed())) //$NON-NLS-1$
-					.put("delivery", "synthetic") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("synthetic", Boolean.TRUE) //$NON-NLS-1$
-					.put("osFailure", osFailure) //$NON-NLS-1$
-					.put("note", SyntheticInput.NOTE); //$NON-NLS-1$
+			return result.put("clicked", Boolean.valueOf(button != 0 && !owner.isDisposed()))
+					.put("delivery", "synthetic")
+					.put("synthetic", Boolean.TRUE)
+					.put("osFailure", osFailure)
+					.put("note", SyntheticInput.NOTE);
 		}
 
 		/** Where the pointer landed: the control under it, or why it did not arrive. */
@@ -1252,10 +1252,10 @@ public final class WidgetTools {
 				if (bounds.contains(point)) {
 					return null;
 				}
-				monitors.append(monitors.isEmpty() ? "" : ", ").append(Bounds.describe(bounds)); //$NON-NLS-1$ //$NON-NLS-2$
+				monitors.append(monitors.isEmpty() ? "" : ", ").append(Bounds.describe(bounds));
 			}
 			return monitors.isEmpty() ? null
-					: "%d,%d is on no monitor; the monitors are %s".formatted(Integer.valueOf(point.x), //$NON-NLS-1$
+					: "%d,%d is on no monitor; the monitors are %s".formatted(Integer.valueOf(point.x),
 							Integer.valueOf(point.y), monitors);
 		}
 
@@ -1266,18 +1266,18 @@ public final class WidgetTools {
 		public static Warp warp(Display display, org.eclipse.swt.graphics.Point point, JsonObject result, String nothing,
 				String action) {
 			org.eclipse.swt.graphics.Point previous = display.getCursorLocation();
-			result.put("point", point.x + "," + point.y) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("previousPointer", previous.x + "," + previous.y); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("point", point.x + "," + point.y)
+					.put("previousPointer", previous.x + "," + previous.y);
 			String offScreen = offScreen(display, point);
 			if (offScreen != null) {
-				result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-				return new Warp(null, "%s, so the pointer stayed where it was and %s.".formatted(offScreen, nothing)); //$NON-NLS-1$
+				result.put("moved", Boolean.FALSE);
+				return new Warp(null, "%s, so the pointer stayed where it was and %s.".formatted(offScreen, nothing));
 			}
 			if (HeadlessInput.applies()) {
 				String failure = HeadlessInput.mouseMove(point.x, point.y);
 				if (failure != null) {
-					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-					return new Warp(null, "The pointer was not moved, so %s: %s.".formatted(nothing, failure)); //$NON-NLS-1$
+					result.put("moved", Boolean.FALSE);
+					return new Warp(null, "The pointer was not moved, so %s: %s.".formatted(nothing, failure));
 				}
 			} else {
 				Event move = new Event();
@@ -1285,35 +1285,35 @@ public final class WidgetTools {
 				move.x = point.x;
 				move.y = point.y;
 				if (!display.post(move)) {
-					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
+					result.put("moved", Boolean.FALSE);
 					return new Warp(null, switch (SWT.getPlatform()) {
-					case "win32" -> "Display.post refused to move the pointer, so %s. Windows refuses posted input on a locked screen or the secure desktop and while an elevated window has the input; retry, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+					case "win32" -> "Display.post refused to move the pointer, so %s. Windows refuses posted input on a locked screen or the secure desktop and while an elevated window has the input; retry, or pass delivery synthetic."
 							.formatted(nothing);
-					case "cocoa" -> "Display.post refused to move the pointer, so %s. macOS refuses posted events unless the IDE's process has the Accessibility permission; grant it, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+					case "cocoa" -> "Display.post refused to move the pointer, so %s. macOS refuses posted events unless the IDE's process has the Accessibility permission; grant it, or pass delivery synthetic."
 							.formatted(nothing);
-					default -> "Display.post refused to move the pointer, so %s. GTK4 refuses every posted event." //$NON-NLS-1$
+					default -> "Display.post refused to move the pointer, so %s. GTK4 refuses every posted event."
 							.formatted(nothing);
 					});
 				}
 			}
 			org.eclipse.swt.graphics.Point arrived = arrival(display, previous, point, result);
 			Control under = display.getCursorControl();
-			result.put("pointer", arrived.x + "," + arrived.y) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName()); //$NON-NLS-1$
+			result.put("pointer", arrived.x + "," + arrived.y)
+					.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName());
 			if (!PointerWait.isAt(arrived, point)) {
-				result.put("moved", Boolean.FALSE); //$NON-NLS-1$
+				result.put("moved", Boolean.FALSE);
 				return new Warp(under, switch (SWT.getPlatform()) {
-				case "cocoa" -> "The pointer did not arrive, so %s. macOS drops posted pointer events unless the IDE's process has the Accessibility permission (System Settings, Privacy & Security, Accessibility); grant it, drive the pointer from outside the IDE, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+				case "cocoa" -> "The pointer did not arrive, so %s. macOS drops posted pointer events unless the IDE's process has the Accessibility permission (System Settings, Privacy & Security, Accessibility); grant it, drive the pointer from outside the IDE, or pass delivery synthetic."
 						.formatted(nothing);
-				case HeadlessInput.METHOD -> "The pointer did not arrive, so %s. The headless backend took the move but reports the pointer elsewhere." //$NON-NLS-1$
+				case HeadlessInput.METHOD -> "The pointer did not arrive, so %s. The headless backend took the move but reports the pointer elsewhere."
 						.formatted(nothing);
-				case "win32" -> "The pointer did not arrive, so %s. Windows ignores a posted move on a locked screen or while an elevated window has the input, and a physical mouse can move it at the same moment; retry, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+				case "win32" -> "The pointer did not arrive, so %s. Windows ignores a posted move on a locked screen or while an elevated window has the input, and a physical mouse can move it at the same moment; retry, or pass delivery synthetic."
 						.formatted(nothing);
-				default -> "The pointer did not arrive, so %s. Native Wayland ignores pointer warps; %s needs the IDE on an X11 display without a compositor, such as Xvfb, or on GNOME's native Wayland outside a batch run in one UI turn, where mutter's RemoteDesktop moves the pointer. Other Wayland compositors offer xdg-desktop-portal's RemoteDesktop, which asks for consent in a dialog and is not supported." //$NON-NLS-1$
+				default -> "The pointer did not arrive, so %s. Native Wayland ignores pointer warps; %s needs the IDE on an X11 display without a compositor, such as Xvfb, or on GNOME's native Wayland outside a batch run in one UI turn, where mutter's RemoteDesktop moves the pointer. Other Wayland compositors offer xdg-desktop-portal's RemoteDesktop, which asks for consent in a dialog and is not supported."
 						.formatted(nothing, action);
 				});
 			}
-			result.put("moved", Boolean.TRUE); //$NON-NLS-1$
+			result.put("moved", Boolean.TRUE);
 			return new Warp(under, null);
 		}
 
@@ -1326,9 +1326,9 @@ public final class WidgetTools {
 			}
 			PointerWait.Arrival arrival = COCOA_WAIT.await(previous, point, display::getCursorLocation);
 			if (!arrival.arrived()) {
-				result.put("pointerWaitMillis", Long.valueOf(arrival.waitedMillis())); //$NON-NLS-1$
+				result.put("pointerWaitMillis", Long.valueOf(arrival.waitedMillis()));
 				if (arrival.skipped()) {
-					result.put("pointerWaitSkipped", Boolean.TRUE); //$NON-NLS-1$
+					result.put("pointerWaitSkipped", Boolean.TRUE);
 				}
 			}
 			return arrival.point();
@@ -1351,23 +1351,23 @@ public final class WidgetTools {
 		}
 
 		private static JsonObject refusal(String reason) {
-			return new JsonObject().put("clicked", Boolean.FALSE).put("moved", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return new JsonObject().put("clicked", Boolean.FALSE).put("moved", Boolean.FALSE).put("reason", reason);
 		}
 	}
 
 	public static final class InspectWidget implements IMcpTool {
 
-		private static final List<String> DEFAULT_PROPERTIES = List.of("background-color", "color", //$NON-NLS-1$ //$NON-NLS-2$
-				"font-family", "font-size", "font-weight", "border-color", "swt-selected-tab-fill"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+		private static final List<String> DEFAULT_PROPERTIES = List.of("background-color", "color",
+				"font-family", "font-size", "font-weight", "border-color", "swt-selected-tab-fill");
 
 		@Override
 		public String getName() {
-			return "eclipse_inspect_widget"; //$NON-NLS-1$
+			return "eclipse_inspect_widget";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Reports one widget: class, style bits, CSS element, id, classes, bounds, ancestors and CSS properties. 'computed' is the live value; only 'declared' and 'origin' show a rule set it. With backgroundImage set, the reported colors are not what is on screen. Read only."; //$NON-NLS-1$
+			return "Reports one widget: class, style bits, CSS element, id, classes, bounds, ancestors and CSS properties. 'computed' is the live value; only 'declared' and 'origin' show a rule set it. With backgroundImage set, the reported colors are not what is on screen. Read only.";
 		}
 
 		@Override
@@ -1385,25 +1385,25 @@ public final class WidgetTools {
 					    "includeToolbar":{"type":"boolean","default":false,"description":"Start at the part stack."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellTitle = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			String pseudo = args.getString("pseudo"); //$NON-NLS-1$
+			String path = args.getString("path");
+			String pseudo = args.getString("pseudo");
 			List<String> properties = new ArrayList<>();
-			if (arguments != null && arguments.get("properties") instanceof List<?> list) { //$NON-NLS-1$
+			if (arguments != null && arguments.get("properties") instanceof List<?> list) {
 				list.forEach(value -> properties.add(String.valueOf(value)));
 			}
 			if (properties.isEmpty()) {
 				properties.addAll(DEFAULT_PROPERTIES);
 			}
 			return UiThread.call(15, () -> inspect(partId, shellTitle, path, properties, pseudo,
-					args.getBoolean("includeToolbar", false))); //$NON-NLS-1$
+					args.getBoolean("includeToolbar", false)));
 		}
 
 		private static JsonArray styleNames(Widget widget) {
@@ -1416,41 +1416,41 @@ public final class WidgetTools {
 				String pseudo, boolean includeToolbar) {
 			Control root = rootOf(partId, shellTitle, includeToolbar);
 			if (root == null) {
-				return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", //$NON-NLS-1$
+				return new JsonObject().put("found", Boolean.FALSE)
+						.put("reason",
 								"No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 			}
 			Widget control = resolve(root, path);
 			if (control == null) {
-				return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", //$NON-NLS-1$
+				return new JsonObject().put("found", Boolean.FALSE)
+						.put("reason",
 								"The path '%s' does not resolve. Read a current one from eclipse_get_widget_tree."
 										.formatted(path));
 			}
 			JsonArray ancestors = new JsonArray();
 			for (Control parent = parentOf(control); parent != null; parent = parent.getParent()) {
-				ancestors.add(CssStyling.describe(parent).put("class", parent.getClass().getName())); //$NON-NLS-1$
+				ancestors.add(CssStyling.describe(parent).put("class", parent.getClass().getName()));
 			}
-			JsonObject result = CssStyling.describe(control).put("found", Boolean.TRUE) //$NON-NLS-1$
-					.put("path", path == null || path.isBlank() ? "/" : path.strip()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("kind", kindOf(control)) //$NON-NLS-1$
-					.put("class", control.getClass().getName()) //$NON-NLS-1$
-					.put("style", styleNames(control)) //$NON-NLS-1$
-					.put("styleBits", "0x" + Integer.toHexString(control.getStyle())) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("accessibleName", AccessibleNames.of(control)) //$NON-NLS-1$
-					.put("bounds", bounds(control)) //$NON-NLS-1$
-					.put("visible", control instanceof Control visible ? Boolean.valueOf(visible.isVisible()) : null) //$NON-NLS-1$
-					.put("pseudo", pseudo); //$NON-NLS-1$
+			JsonObject result = CssStyling.describe(control).put("found", Boolean.TRUE)
+					.put("path", path == null || path.isBlank() ? "/" : path.strip())
+					.put("kind", kindOf(control))
+					.put("class", control.getClass().getName())
+					.put("style", styleNames(control))
+					.put("styleBits", "0x" + Integer.toHexString(control.getStyle()))
+					.put("accessibleName", AccessibleNames.of(control))
+					.put("bounds", bounds(control))
+					.put("visible", control instanceof Control visible ? Boolean.valueOf(visible.isVisible()) : null)
+					.put("pseudo", pseudo);
 			CssStyling.styles(control, properties, pseudo, result);
 			if (control instanceof Control painted && painted.getBackgroundImage() != null) {
 				// the image is on screen and the reported colour is not, and it is not the
 				// colour under the image either: CTabFolder.updateBkImages clears it
-				result.put("backgroundImage", Boolean.TRUE) //$NON-NLS-1$
-						.put("backgroundImageNote", //$NON-NLS-1$
+				result.put("backgroundImage", Boolean.TRUE)
+						.put("backgroundImageNote",
 								"This control paints a background image, so nothing reported here is what is on screen. Do not read the computed background-color as the colour under the image either: a CTabFolder handing its children a gradient calls setBackground(null) on each of them first, so the value read back is the window system's default for that widget and has no relationship to the theme. Three different colours are then in play for one widget, and the computed one is the least relevant.");
 			}
-			return result.put("ancestors", ancestors) //$NON-NLS-1$
-					.put("matchedRulesNote", //$NON-NLS-1$
+			return result.put("ancestors", ancestors)
+					.put("matchedRulesNote",
 							"Which rules matched, and from which stylesheet, is not reported: the engine keeps the merged declaration and not the rules it came from. 'declared' is that declaration, so it says whether a rule decided the property; finding the rule itself still means reading the stylesheets.");
 		}
 	}

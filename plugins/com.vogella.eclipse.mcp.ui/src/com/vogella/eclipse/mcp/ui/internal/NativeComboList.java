@@ -17,7 +17,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class NativeComboList {
 
-	private static final String PACKAGE = "org.eclipse.swt.internal.win32."; //$NON-NLS-1$
+	private static final String PACKAGE = "org.eclipse.swt.internal.win32.";
 
 	private final Class<?> os;
 	private final Class<?> rectClass;
@@ -27,41 +27,41 @@ final class NativeComboList {
 	private NativeComboList(Class<?> os, long list) throws ReflectiveOperationException {
 		this.os = os;
 		this.list = list;
-		rectClass = Class.forName(PACKAGE + "RECT", true, os.getClassLoader()); //$NON-NLS-1$
-		sendRect = os.getMethod("SendMessage", long.class, int.class, long.class, rectClass); //$NON-NLS-1$
+		rectClass = Class.forName(PACKAGE + "RECT", true, os.getClassLoader());
+		sendRect = os.getMethod("SendMessage", long.class, int.class, long.class, rectClass);
 	}
 
 	/** Reports the list window and its rows and, with {@code capture} and an open list, leaves its picture in {@code picture}. */
 	static JsonObject describe(Combo combo, boolean capture, int maxRows, ComboListTool.Capture picture) throws ReflectiveOperationException {
 		ClassLoader loader = Combo.class.getClassLoader();
-		Class<?> os = Class.forName(PACKAGE + "OS", true, loader); //$NON-NLS-1$
-		Class<?> infoClass = Class.forName(PACKAGE + "COMBOBOXINFO", true, loader); //$NON-NLS-1$
+		Class<?> os = Class.forName(PACKAGE + "OS", true, loader);
+		Class<?> infoClass = Class.forName(PACKAGE + "COMBOBOXINFO", true, loader);
 		Object info = infoClass.getConstructor().newInstance();
-		infoClass.getField("cbSize").setInt(info, infoClass.getField("sizeof").getInt(null)); //$NON-NLS-1$ //$NON-NLS-2$
-		long handle = combo.getClass().getField("handle").getLong(combo); //$NON-NLS-1$
-		if (!Boolean.TRUE.equals(os.getMethod("GetComboBoxInfo", long.class, infoClass).invoke(null, Long.valueOf(handle), info))) { //$NON-NLS-1$
-			return new JsonObject().put("failure", "GetComboBoxInfo failed for this Combo, so its list window is unknown."); //$NON-NLS-1$ //$NON-NLS-2$
+		infoClass.getField("cbSize").setInt(info, infoClass.getField("sizeof").getInt(null));
+		long handle = combo.getClass().getField("handle").getLong(combo);
+		if (!Boolean.TRUE.equals(os.getMethod("GetComboBoxInfo", long.class, infoClass).invoke(null, Long.valueOf(handle), info))) {
+			return new JsonObject().put("failure", "GetComboBoxInfo failed for this Combo, so its list window is unknown.");
 		}
-		long list = infoClass.getField("hwndList").getLong(info); //$NON-NLS-1$
+		long list = infoClass.getField("hwndList").getLong(info);
 		if (list == 0) {
-			return new JsonObject().put("failure", "GetComboBoxInfo reports no list window for this Combo."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("failure", "GetComboBoxInfo reports no list window for this Combo.");
 		}
 		return new NativeComboList(os, list).report(combo, capture, maxRows, picture);
 	}
 
 	private JsonObject report(Combo combo, boolean capture, int maxRows, ComboListTool.Capture picture) throws ReflectiveOperationException {
-		int[] window = rectangle("GetWindowRect", list); //$NON-NLS-1$
-		int[] client = rectangle("GetClientRect", list); //$NON-NLS-1$
-		int count = Math.max(send("LB_GETCOUNT", 0), 0); //$NON-NLS-1$
-		int highlighted = send("LB_GETCURSEL", 0); //$NON-NLS-1$
-		int top = send("LB_GETTOPINDEX", 0); //$NON-NLS-1$
+		int[] window = rectangle("GetWindowRect", list);
+		int[] client = rectangle("GetClientRect", list);
+		int count = Math.max(send("LB_GETCOUNT", 0), 0);
+		int highlighted = send("LB_GETCURSEL", 0);
+		int top = send("LB_GETTOPINDEX", 0);
 		int zoom = DeviceScale.zoomOf(combo);
-		boolean shown = combo.getListVisible() && Boolean.TRUE.equals(os.getMethod("IsWindowVisible", long.class).invoke(null, Long.valueOf(list))); //$NON-NLS-1$
-		JsonObject answer = new JsonObject().put("hwndList", "0x" + Long.toHexString(list)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("bounds", area(window)) //$NON-NLS-1$
-				.put("zoom", Integer.valueOf(zoom)) //$NON-NLS-1$
-				.put("highlightedRow", highlighted < 0 ? null : Integer.valueOf(highlighted)) //$NON-NLS-1$
-				.put("topRow", Integer.valueOf(top)); //$NON-NLS-1$
+		boolean shown = combo.getListVisible() && Boolean.TRUE.equals(os.getMethod("IsWindowVisible", long.class).invoke(null, Long.valueOf(list)));
+		JsonObject answer = new JsonObject().put("hwndList", "0x" + Long.toHexString(list))
+				.put("bounds", area(window))
+				.put("zoom", Integer.valueOf(zoom))
+				.put("highlightedRow", highlighted < 0 ? null : Integer.valueOf(highlighted))
+				.put("topRow", Integer.valueOf(top));
 		ImageData data = null;
 		int offsetX = 0;
 		int offsetY = 0;
@@ -72,7 +72,7 @@ final class NativeComboList {
 			WindowCapture.Read read = WindowCapture.printWindow(combo.getDisplay(), list, (width * 100 + zoom - 1) / zoom,
 					((window[3] - window[1]) * 100 + zoom - 1) / zoom, zoom);
 			if (read.data() == null) {
-				answer.put("captureFailure", read.failure()); //$NON-NLS-1$
+				answer.put("captureFailure", read.failure());
 			} else {
 				int[] origin = clientOrigin();
 				data = read.data();
@@ -83,18 +83,18 @@ final class NativeComboList {
 				offsetY = origin[1] - window[1];
 			}
 		} else if (capture) {
-			answer.put("captureNote", "The list is not open, so nothing was captured; visible true opens it."); //$NON-NLS-1$ //$NON-NLS-2$
+			answer.put("captureNote", "The list is not open, so nothing was captured; visible true opens it.");
 		}
 		JsonArray rows = new JsonArray();
 		for (int row = 0; row < Math.min(count, maxRows); row++) {
 			int[] item = item(row);
-			JsonObject described = new JsonObject().put("index", Integer.valueOf(row)) //$NON-NLS-1$
-					.put("text", row < combo.getItemCount() ? combo.getItem(row) : null) //$NON-NLS-1$
-					.put("highlighted", Boolean.valueOf(row == highlighted)); //$NON-NLS-1$
+			JsonObject described = new JsonObject().put("index", Integer.valueOf(row))
+					.put("text", row < combo.getItemCount() ? combo.getItem(row) : null)
+					.put("highlighted", Boolean.valueOf(row == highlighted));
 			boolean onScreen = shown && item != null && item[3] > 0 && item[1] < client[3];
-			described.put("onScreen", Boolean.valueOf(onScreen)); //$NON-NLS-1$
+			described.put("onScreen", Boolean.valueOf(onScreen));
 			if (item != null) {
-				described.put("bounds", area(item)); //$NON-NLS-1$
+				described.put("bounds", area(item));
 			}
 			if (data != null && onScreen) {
 				ImageData pixels = data;
@@ -106,8 +106,8 @@ final class NativeComboList {
 			}
 			rows.add(described);
 		}
-		return answer.put("rows", rows).put("total", Integer.valueOf(count)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("truncated", Boolean.valueOf(count > maxRows)); //$NON-NLS-1$
+		return answer.put("rows", rows).put("total", Integer.valueOf(count))
+				.put("truncated", Boolean.valueOf(count > maxRows));
 	}
 
 	/** The commonest colour of a row is its fill; whatever else is there is text, or nothing when the row has no text on screen. */
@@ -129,18 +129,18 @@ final class NativeComboList {
 			return;
 		}
 		Map.Entry<Integer, Integer> commonest = counts.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
-		row.put("fill", "#%06X".formatted(commonest.getKey())) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("otherPixels", Integer.valueOf(pixels - commonest.getValue().intValue())); //$NON-NLS-1$
+		row.put("fill", "#%06X".formatted(commonest.getKey()))
+				.put("otherPixels", Integer.valueOf(pixels - commonest.getValue().intValue()));
 	}
 
 	private static JsonObject area(int[] rectangle) {
-		return new JsonObject().put("x", Integer.valueOf(rectangle[0])).put("y", Integer.valueOf(rectangle[1])) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("width", Integer.valueOf(rectangle[2] - rectangle[0])) //$NON-NLS-1$
-				.put("height", Integer.valueOf(rectangle[3] - rectangle[1])); //$NON-NLS-1$
+		return new JsonObject().put("x", Integer.valueOf(rectangle[0])).put("y", Integer.valueOf(rectangle[1]))
+				.put("width", Integer.valueOf(rectangle[2] - rectangle[0]))
+				.put("height", Integer.valueOf(rectangle[3] - rectangle[1]));
 	}
 
 	private int send(String message, long wParam) throws ReflectiveOperationException {
-		long answer = (Long) os.getMethod("SendMessage", long.class, int.class, long.class, long.class).invoke(null, //$NON-NLS-1$
+		long answer = (Long) os.getMethod("SendMessage", long.class, int.class, long.class, long.class).invoke(null,
 				Long.valueOf(list), Integer.valueOf(os.getField(message).getInt(null)), Long.valueOf(wParam), Long.valueOf(0));
 		return (int) answer;
 	}
@@ -148,7 +148,7 @@ final class NativeComboList {
 	/** Left, top, right and bottom of a row in the list's client area, outside it for a row scrolled away, or null when Windows refuses. */
 	private int[] item(int row) throws ReflectiveOperationException {
 		Object rect = rectClass.getConstructor().newInstance();
-		long answer = (Long) sendRect.invoke(null, Long.valueOf(list), Integer.valueOf(os.getField("LB_GETITEMRECT").getInt(null)), //$NON-NLS-1$
+		long answer = (Long) sendRect.invoke(null, Long.valueOf(list), Integer.valueOf(os.getField("LB_GETITEMRECT").getInt(null)),
 				Long.valueOf(row), rect);
 		return answer < 0 ? null : sides(rect);
 	}
@@ -160,14 +160,14 @@ final class NativeComboList {
 	}
 
 	private int[] sides(Object rect) throws ReflectiveOperationException {
-		return new int[] { rectClass.getField("left").getInt(rect), rectClass.getField("top").getInt(rect), //$NON-NLS-1$ //$NON-NLS-2$
-				rectClass.getField("right").getInt(rect), rectClass.getField("bottom").getInt(rect) }; //$NON-NLS-1$ //$NON-NLS-2$
+		return new int[] { rectClass.getField("left").getInt(rect), rectClass.getField("top").getInt(rect),
+				rectClass.getField("right").getInt(rect), rectClass.getField("bottom").getInt(rect) };
 	}
 
 	private int[] clientOrigin() throws ReflectiveOperationException {
-		Class<?> pointClass = Class.forName(PACKAGE + "POINT", true, os.getClassLoader()); //$NON-NLS-1$
+		Class<?> pointClass = Class.forName(PACKAGE + "POINT", true, os.getClassLoader());
 		Object point = pointClass.getConstructor().newInstance();
-		os.getMethod("ClientToScreen", long.class, pointClass).invoke(null, Long.valueOf(list), point); //$NON-NLS-1$
-		return new int[] { pointClass.getField("x").getInt(point), pointClass.getField("y").getInt(point) }; //$NON-NLS-1$ //$NON-NLS-2$
+		os.getMethod("ClientToScreen", long.class, pointClass).invoke(null, Long.valueOf(list), point);
+		return new int[] { pointClass.getField("x").getInt(point), pointClass.getField("y").getInt(point) };
 	}
 }

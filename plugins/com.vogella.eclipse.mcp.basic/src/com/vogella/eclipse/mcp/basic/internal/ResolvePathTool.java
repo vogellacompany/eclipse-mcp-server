@@ -25,12 +25,12 @@ public final class ResolvePathTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_resolve_path"; //$NON-NLS-1$
+		return "eclipse_resolve_path";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Maps project names, workspace paths or absolute paths to project, workspace path, disk location, git repository root and path in the repository. Changes nothing."; //$NON-NLS-1$
+		return "Maps project names, workspace paths or absolute paths to project, workspace path, disk location, git repository root and path in the repository. Changes nothing.";
 	}
 
 	@Override
@@ -43,14 +43,14 @@ public final class ResolvePathTool implements IMcpTool {
 				    "of": {"type":"array","minItems":1,"maxItems":200,"items":{"type":"string"},"description":"Project names, workspace paths or absolute paths, mixed."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-		Object raw = arguments == null ? null : arguments.get("of"); //$NON-NLS-1$
+		Object raw = arguments == null ? null : arguments.get("of");
 		if (!(raw instanceof List<?> requested) || requested.isEmpty()) {
-			return McpToolResult.error("The argument 'of' is required and must be a non-empty array of names or paths."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'of' is required and must be a non-empty array of names or paths.");
 		}
 		JsonArray resolved = new JsonArray();
 		for (Object entry : requested) {
@@ -58,15 +58,15 @@ public final class ResolvePathTool implements IMcpTool {
 				resolved.add(resolve(String.valueOf(entry).strip()));
 			}
 		}
-		return McpToolResult.of(new JsonObject().put("resolved", resolved) //$NON-NLS-1$
-				.put("note", "pathInRepository is relative to repositoryRoot, so 'git -C <repositoryRoot> log --follow -- <pathInRepository>' runs as given.") //$NON-NLS-1$ //$NON-NLS-2$
+		return McpToolResult.of(new JsonObject().put("resolved", resolved)
+				.put("note", "pathInRepository is relative to repositoryRoot, so 'git -C <repositoryRoot> log --follow -- <pathInRepository>' runs as given.")
 				.toString());
 	}
 
 	private static JsonObject resolve(String query) {
-		JsonObject json = new JsonObject().put("query", query); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("query", query);
 		if (query.isEmpty()) {
-			return json.put("resolved", Boolean.FALSE).put("reason", "Empty entry."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return json.put("resolved", Boolean.FALSE).put("reason", "Empty entry.");
 		}
 		IResource resource = asWorkspacePath(query);
 		if (resource == null) {
@@ -76,36 +76,36 @@ public final class ResolvePathTool implements IMcpTool {
 		if (resource == null) {
 			onDisk = new File(query);
 			if (!onDisk.isAbsolute()) {
-				return json.put("resolved", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No project, workspace path or absolute path named '%s'.".formatted(query)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("nearby", nearbyProjects(query)); //$NON-NLS-1$
+				return json.put("resolved", Boolean.FALSE)
+						.put("reason", "No project, workspace path or absolute path named '%s'.".formatted(query))
+						.put("nearby", nearbyProjects(query));
 			}
 			resource = forLocation(onDisk);
 		}
 		if (resource != null) {
 			IPath location = resource.getLocation();
 			IProject project = resource.getProject();
-			json.put("resolved", Boolean.TRUE) //$NON-NLS-1$
-					.put("project", project == null ? null : project.getName()) //$NON-NLS-1$
-					.put("workspacePath", resource.getFullPath().toString()) //$NON-NLS-1$
-					.put("location", location == null ? null : location.toOSString()) //$NON-NLS-1$
-					.put("exists", Boolean.valueOf(resource.exists())) //$NON-NLS-1$
-					.put("open", project == null ? null : Boolean.valueOf(project.isOpen())); //$NON-NLS-1$
+			json.put("resolved", Boolean.TRUE)
+					.put("project", project == null ? null : project.getName())
+					.put("workspacePath", resource.getFullPath().toString())
+					.put("location", location == null ? null : location.toOSString())
+					.put("exists", Boolean.valueOf(resource.exists()))
+					.put("open", project == null ? null : Boolean.valueOf(project.isOpen()));
 			onDisk = location == null ? onDisk : location.toFile();
 		} else {
-			json.put("resolved", Boolean.TRUE) //$NON-NLS-1$
-					.put("project", null) //$NON-NLS-1$
-					.put("workspacePath", null) //$NON-NLS-1$
-					.put("location", onDisk.getAbsolutePath()) //$NON-NLS-1$
-					.put("exists", Boolean.valueOf(onDisk.exists())) //$NON-NLS-1$
-					.put("note", "Outside the workspace, so only the repository mapping is available."); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("resolved", Boolean.TRUE)
+					.put("project", null)
+					.put("workspacePath", null)
+					.put("location", onDisk.getAbsolutePath())
+					.put("exists", Boolean.valueOf(onDisk.exists()))
+					.put("note", "Outside the workspace, so only the repository mapping is available.");
 		}
 		return withRepository(json, onDisk);
 	}
 
 	/** A path of the form /project/... when its first segment names a project. */
 	private static IResource asWorkspacePath(String query) {
-		if (!query.startsWith("/")) { //$NON-NLS-1$
+		if (!query.startsWith("/")) {
 			return null;
 		}
 		IPath path = new Path(query);
@@ -175,16 +175,16 @@ public final class ResolvePathTool implements IMcpTool {
 			return json;
 		}
 		for (File candidate = location; candidate != null; candidate = candidate.getParentFile()) {
-			if (new File(candidate, ".git").exists()) { //$NON-NLS-1$
+			if (new File(candidate, ".git").exists()) {
 				IPath root = new Path(candidate.getAbsolutePath());
 				IPath full = new Path(location.getAbsolutePath());
-				return json.put("repositoryRoot", candidate.getAbsolutePath()) //$NON-NLS-1$
+				return json.put("repositoryRoot", candidate.getAbsolutePath())
 						// without the device a Windows path came back as C:Example.java
-						.put("pathInRepository", //$NON-NLS-1$
+						.put("pathInRepository",
 								full.removeFirstSegments(root.segmentCount()).setDevice(null).toString());
 			}
 		}
-		return json.put("repositoryRoot", null) //$NON-NLS-1$
-				.put("pathInRepository", null); //$NON-NLS-1$
+		return json.put("repositoryRoot", null)
+				.put("pathInRepository", null);
 	}
 }

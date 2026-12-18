@@ -51,8 +51,8 @@ final class DebugSupport {
 		if (sessionId != null) {
 			Session session = registry.find(sessionId);
 			if (session == null) {
-				throw new Refusal("No debug session '%s'. Known ids, oldest first: %s".formatted(sessionId, //$NON-NLS-1$
-						String.join(", ", registry.ids()))); //$NON-NLS-1$
+				throw new Refusal("No debug session '%s'. Known ids, oldest first: %s".formatted(sessionId,
+						String.join(", ", registry.ids())));
 			}
 			return session;
 		}
@@ -63,26 +63,26 @@ final class DebugSupport {
 			// so that an implicit default never terminates or steps a program under them
 			if (!single.startedByMcp()) {
 				throw new Refusal(
-						"The only live session, %s, was started in the IDE, not by MCP. Pass 'sessionId' \"%s\" to act on it anyway." //$NON-NLS-1$
+						"The only live session, %s, was started in the IDE, not by MCP. Pass 'sessionId' \"%s\" to act on it anyway."
 								.formatted(single.id(), single.id()));
 			}
 			return single;
 		}
 		if (all.isEmpty()) {
 			throw new Refusal(
-					"No debug session exists. Start one through eclipse_debug_launch, or through eclipse_run_tests with debug true."); //$NON-NLS-1$
+					"No debug session exists. Start one through eclipse_debug_launch, or through eclipse_run_tests with debug true.");
 		}
 		if (registry.liveCount() > 1) {
-			throw new Refusal("Several sessions are live: %s. Pass 'sessionId' to name one." //$NON-NLS-1$
+			throw new Refusal("Several sessions are live: %s. Pass 'sessionId' to name one."
 					.formatted(describeSessions(all)));
 		}
-		throw new Refusal("No live debug session; these have ended recently: %s".formatted(describeSessions(all))); //$NON-NLS-1$
+		throw new Refusal("No live debug session; these have ended recently: %s".formatted(describeSessions(all)));
 	}
 
 	static IDebugTarget target(Session session) {
 		ILaunch launchValue = session.launch();
 		if (launchValue == null) {
-			throw new Refusal("Session %s has not come up yet.".formatted(session.id())); //$NON-NLS-1$
+			throw new Refusal("Session %s has not come up yet.".formatted(session.id()));
 		}
 		IDebugTarget live = liveTarget(session);
 		if (live != null) {
@@ -126,10 +126,10 @@ final class DebugSupport {
 	static Refusal noTarget(Session session) {
 		if (running(session)) {
 			return new Refusal(
-					"Session %s was launched in run mode, so it has no debug target: it can only be terminated, not suspended, stepped or evaluated in. Launch it again with mode 'debug' for those." //$NON-NLS-1$
+					"Session %s was launched in run mode, so it has no debug target: it can only be terminated, not suspended, stepped or evaluated in. Launch it again with mode 'debug' for those."
 							.formatted(session.id()));
 		}
-		return new Refusal("The program of session %s has ended; start a new one to continue." //$NON-NLS-1$
+		return new Refusal("The program of session %s has ended; start a new one to continue."
 				.formatted(session.id()));
 	}
 
@@ -148,7 +148,7 @@ final class DebugSupport {
 	static IThread requireThread(IDebugTarget targetValue, String threadArg) {
 		List<IThread> list = threads(targetValue);
 		if (list.isEmpty()) {
-			throw new Refusal("This session exposes no threads."); //$NON-NLS-1$
+			throw new Refusal("This session exposes no threads.");
 		}
 		if (threadArg != null) {
 			for (IThread thread : list) {
@@ -156,15 +156,15 @@ final class DebugSupport {
 					return thread;
 				}
 			}
-			throw new Refusal("No thread '%s'. Threads: %s".formatted(threadArg, describeThreads(list))); //$NON-NLS-1$
+			throw new Refusal("No thread '%s'. Threads: %s".formatted(threadArg, describeThreads(list)));
 		}
 		List<IThread> suspended = list.stream().filter(IThread::isSuspended).toList();
 		if (suspended.isEmpty()) {
-			throw new Refusal("Nothing is suspended here. Pass 'thread' to name one of: %s" //$NON-NLS-1$
+			throw new Refusal("Nothing is suspended here. Pass 'thread' to name one of: %s"
 					.formatted(describeThreads(list)));
 		}
 		if (suspended.size() > 1) {
-			throw new Refusal("Several threads are suspended: %s. Pass 'thread' to name one." //$NON-NLS-1$
+			throw new Refusal("Several threads are suspended: %s. Pass 'thread' to name one."
 					.formatted(describeThreads(suspended)));
 		}
 		return suspended.get(0);
@@ -174,7 +174,7 @@ final class DebugSupport {
 		try {
 			return thread.getName();
 		} catch (DebugException e) {
-			return "thread-" + System.identityHashCode(thread); //$NON-NLS-1$
+			return "thread-" + System.identityHashCode(thread);
 		}
 	}
 
@@ -191,10 +191,10 @@ final class DebugSupport {
 			String source = frame.getSourceName();
 			int line = frame.getLineNumber();
 			if (source == null) {
-				return "%s.%s(Unknown Source)".formatted(type, method); //$NON-NLS-1$
+				return "%s.%s(Unknown Source)".formatted(type, method);
 			}
-			return line >= 0 ? "%s.%s(%s:%d)".formatted(type, method, source, Integer.valueOf(line)) //$NON-NLS-1$
-					: "%s.%s(%s)".formatted(type, method, source); //$NON-NLS-1$
+			return line >= 0 ? "%s.%s(%s:%d)".formatted(type, method, source, Integer.valueOf(line))
+					: "%s.%s(%s)".formatted(type, method, source);
 		} catch (DebugException e) {
 			return null;
 		}
@@ -226,18 +226,18 @@ final class DebugSupport {
 
 	static String describe(IBreakpoint breakpoint) {
 		try {
-			String kind = breakpoint instanceof IJavaLineBreakpoint ? "line" //$NON-NLS-1$
-					: breakpoint instanceof IJavaExceptionBreakpoint ? "exception" : "breakpoint"; //$NON-NLS-1$ //$NON-NLS-2$
+			String kind = breakpoint instanceof IJavaLineBreakpoint ? "line"
+					: breakpoint instanceof IJavaExceptionBreakpoint ? "exception" : "breakpoint";
 			StringBuilder text = new StringBuilder(kind);
 			if (breakpoint instanceof IJavaBreakpoint java && java.getTypeName() != null) {
-				text.append(" at ").append(java.getTypeName()); //$NON-NLS-1$
+				text.append(" at ").append(java.getTypeName());
 			}
 			if (breakpoint instanceof ILineBreakpoint line) {
 				text.append(':').append(line.getLineNumber());
 			}
 			return text.toString();
 		} catch (CoreException e) {
-			return "breakpoint"; //$NON-NLS-1$
+			return "breakpoint";
 		}
 	}
 
@@ -278,12 +278,12 @@ final class DebugSupport {
 		JsonArray processes = new JsonArray();
 		boolean anyLive = false;
 		for (org.eclipse.debug.core.model.IProcess process : launchValue.getProcesses()) {
-			JsonObject entry = new JsonObject().put("label", process.getLabel()) //$NON-NLS-1$
-					.put("pid", process.getAttribute(org.eclipse.debug.core.model.IProcess.ATTR_PROCESS_ID)) //$NON-NLS-1$
-					.put("terminated", Boolean.valueOf(process.isTerminated())); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("label", process.getLabel())
+					.put("pid", process.getAttribute(org.eclipse.debug.core.model.IProcess.ATTR_PROCESS_ID))
+					.put("terminated", Boolean.valueOf(process.isTerminated()));
 			if (process.isTerminated()) {
 				try {
-					entry.put("exitValue", Integer.valueOf(process.getExitValue())); //$NON-NLS-1$
+					entry.put("exitValue", Integer.valueOf(process.getExitValue()));
 				} catch (org.eclipse.debug.core.DebugException e) {
 					// a process that cannot say how it ended still ended
 				}
@@ -296,17 +296,17 @@ final class DebugSupport {
 			// a launch registers its process a moment after it starts, so an empty list
 			// right after launching means "not yet", not "never". Saying the opposite
 			// sent a caller looking for a failure that had not happened
-			json.put("processes", processes).put("processNote", //$NON-NLS-1$ //$NON-NLS-2$
-					"No process is registered for this launch yet. Immediately after eclipse_debug_launch that is normal and it appears within seconds; ask eclipse_debug_status again. If it is still empty after that, nothing was started."); //$NON-NLS-1$
+			json.put("processes", processes).put("processNote",
+					"No process is registered for this launch yet. Immediately after eclipse_debug_launch that is normal and it appears within seconds; ask eclipse_debug_status again. If it is still empty after that, nothing was started.");
 			return;
 		}
-		json.put("processes", processes); //$NON-NLS-1$
+		json.put("processes", processes);
 		// output is worth quoting exactly when the picture is otherwise empty: no
 		// threads to report, or everything already dead
 		if (!anyLive || launchValue.getDebugTargets().length == 0) {
 			String output = output(launchValue);
 			if (output != null && !output.isBlank()) {
-				json.put("processOutputTail", output); //$NON-NLS-1$
+				json.put("processOutputTail", output);
 			}
 		}
 	}
@@ -323,7 +323,7 @@ final class DebugSupport {
 			append(text, streams.getErrorStreamMonitor());
 		}
 		String all = text.toString();
-		return all.length() <= OUTPUT_TAIL ? all : "..." + all.substring(all.length() - OUTPUT_TAIL); //$NON-NLS-1$
+		return all.length() <= OUTPUT_TAIL ? all : "..." + all.substring(all.length() - OUTPUT_TAIL);
 	}
 
 	private static void append(StringBuilder text, org.eclipse.debug.core.model.IStreamMonitor monitor) {
@@ -334,16 +334,16 @@ final class DebugSupport {
 
 	/** One entry per session, the shape status, launch and control answers carry. */
 	static JsonObject sessionJson(Session session, int maxThreads) {
-		JsonObject json = new JsonObject().put("sessionId", session.id()) //$NON-NLS-1$
-				.put("startedByMcp", Boolean.valueOf(session.startedByMcp())) //$NON-NLS-1$
-				.put("terminated", Boolean.valueOf(session.terminated())) //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("sessionId", session.id())
+				.put("startedByMcp", Boolean.valueOf(session.startedByMcp()))
+				.put("terminated", Boolean.valueOf(session.terminated()))
 				.put("suspended", Boolean.valueOf(session.suspended()));
 		ILaunch launchValue = session.launch();
-		json.put("configuration", launchValue == null ? session.expectedConfigName() : configurationName(launchValue)); //$NON-NLS-1$
-		json.put("registered", Boolean.valueOf(session.registered())); //$NON-NLS-1$
-		json.put("pid", pid(launchValue)); //$NON-NLS-1$
+		json.put("configuration", launchValue == null ? session.expectedConfigName() : configurationName(launchValue));
+		json.put("registered", Boolean.valueOf(session.registered()));
+		json.put("pid", pid(launchValue));
 		if (session.failure() != null) {
-			json.put("failure", session.failure()); //$NON-NLS-1$
+			json.put("failure", session.failure());
 		}
 		JsonArray reported = new JsonArray();
 		int total = 0;
@@ -360,17 +360,17 @@ final class DebugSupport {
 				}
 			}
 		}
-		json.put("threads", reported).put("threadTotal", Integer.valueOf(total)).put("truncated", //$NON-NLS-1$ //$NON-NLS-2$
+		json.put("threads", reported).put("threadTotal", Integer.valueOf(total)).put("truncated",
 				Boolean.valueOf(truncated));
 		return json;
 	}
 
 	private static JsonObject threadJson(IThread thread, Session session) {
 		boolean suspended = thread.isSuspended();
-		JsonObject json = new JsonObject().put("name", name(thread)).put("suspended", Boolean.valueOf(suspended)); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject json = new JsonObject().put("name", name(thread)).put("suspended", Boolean.valueOf(suspended));
 		if (suspended) {
-			json.put("location", location(thread)); //$NON-NLS-1$
-			json.put("breakpoint", suspendReason(thread, session)); //$NON-NLS-1$
+			json.put("location", location(thread));
+			json.put("breakpoint", suspendReason(thread, session));
 		}
 		return json;
 	}
@@ -384,11 +384,11 @@ final class DebugSupport {
 		StringBuilder text = new StringBuilder();
 		for (Session session : sessions) {
 			if (text.length() > 0) {
-				text.append(", "); //$NON-NLS-1$
+				text.append(", ");
 			}
-			text.append(session.id()).append(session.startedByMcp() ? " (ours)" : ""); //$NON-NLS-1$ //$NON-NLS-2$
+			text.append(session.id()).append(session.startedByMcp() ? " (ours)" : "");
 			if (session.terminated()) {
-				text.append(" (terminated)"); //$NON-NLS-1$
+				text.append(" (terminated)");
 			}
 		}
 		return text.toString();
@@ -398,11 +398,11 @@ final class DebugSupport {
 		StringBuilder text = new StringBuilder();
 		for (IThread thread : list) {
 			if (text.length() > 0) {
-				text.append(", "); //$NON-NLS-1$
+				text.append(", ");
 			}
 			text.append(name(thread));
 			if (thread.isSuspended()) {
-				text.append(" (suspended)"); //$NON-NLS-1$
+				text.append(" (suspended)");
 			}
 		}
 		return text.toString();
@@ -417,7 +417,7 @@ final class DebugSupport {
 		try {
 			return truncate(value.getValueString(), max);
 		} catch (DebugException | RuntimeException e) {
-			return "<unreadable>"; //$NON-NLS-1$
+			return "<unreadable>";
 		}
 	}
 

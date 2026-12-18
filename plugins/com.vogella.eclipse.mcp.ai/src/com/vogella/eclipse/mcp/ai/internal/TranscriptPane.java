@@ -99,7 +99,7 @@ final class TranscriptPane {
 		StringBuilder content = new StringBuilder();
 		List<StyleRange> styles = new ArrayList<>();
 		if (contents.omitted() > 0) {
-			content.append(Messages.olderMessagesOmitted(contents.omitted())).append("\n\n"); //$NON-NLS-1$
+			content.append(Messages.olderMessagesOmitted(contents.omitted())).append("\n\n");
 		}
 		for (Transcript.Message message : contents.messages()) {
 			String speaker = message.fromUser() ? Messages.speakerUser : Messages.speakerClaude;
@@ -111,7 +111,7 @@ final class TranscriptPane {
 				style.foreground = JFaceResources.getColorRegistry().get(JFacePreferences.ACTIVE_HYPERLINK_COLOR);
 			}
 			styles.add(style);
-			content.append(speaker).append('\n').append(message.text()).append("\n\n"); //$NON-NLS-1$
+			content.append(speaker).append('\n').append(message.text()).append("\n\n");
 		}
 		if (contents.messages().isEmpty()) {
 			content.append(Messages.transcriptEmpty);

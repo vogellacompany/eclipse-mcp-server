@@ -39,12 +39,12 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_remove_unused_imports"; //$NON-NLS-1$
+		return "eclipse_remove_unused_imports";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Removes only the imports the compiler reports as unused, without reordering. MODIFIES SOURCE FILES; a dry run unless dryRun is false."; //$NON-NLS-1$
+		return "Removes only the imports the compiler reports as unused, without reordering. MODIFIES SOURCE FILES; a dry run unless dryRun is false.";
 	}
 
 	@Override
@@ -60,20 +60,20 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String projectName = args.getString("project");
 		if (path == null && projectName == null) {
-			return McpToolResult.error("Give 'path' for one file or 'project' for all of them."); //$NON-NLS-1$
+			return McpToolResult.error("Give 'path' for one file or 'project' for all of them.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean build = args.getBoolean("build", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 500, 1, 5000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean build = args.getBoolean("build", true);
+		int maxResults = args.getInt("maxResults", 500, 1, 5000);
 
 		IResource scope;
 		IProject project;
@@ -99,7 +99,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 				WorkspaceSync.build(project, monitor);
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh and build before reading the markers", e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh and build before reading the markers", e);
 		}
 
 		Map<ICompilationUnit, Set<String>> unused = new LinkedHashMap<>();
@@ -119,7 +119,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 				}
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the problem markers", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the problem markers", e);
 		}
 
 		JsonArray files = new JsonArray();
@@ -130,9 +130,9 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 			JsonArray imports = new JsonArray();
 			entry.getValue().forEach(imports::add);
 			JsonObject file = new JsonObject()
-					.put("file", entry.getKey().getResource() == null ? entry.getKey().getElementName() //$NON-NLS-1$
+					.put("file", entry.getKey().getResource() == null ? entry.getKey().getElementName()
 							: entry.getKey().getResource().getFullPath().toString())
-					.put("unusedImports", imports); //$NON-NLS-1$
+					.put("unusedImports", imports);
 			if (!dryRun) {
 				try {
 					for (String name : entry.getValue()) {
@@ -145,7 +145,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 					}
 					entry.getKey().save(monitor, false);
 				} catch (JavaModelException e) {
-					file.put("error", String.valueOf(e.getMessage())); //$NON-NLS-1$
+					file.put("error", String.valueOf(e.getMessage()));
 				}
 			}
 			if (files.size() < maxResults) {
@@ -153,15 +153,15 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 			}
 		}
 
-		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("built", Boolean.valueOf(build)) //$NON-NLS-1$
-				.put("files", Integer.valueOf(unused.size())) //$NON-NLS-1$
-				.put("unusedImports", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("removed", Integer.valueOf(removed)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(unused.size() > files.size())) //$NON-NLS-1$
-				.put("details", files); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+				.put("built", Boolean.valueOf(build))
+				.put("files", Integer.valueOf(unused.size()))
+				.put("unusedImports", Integer.valueOf(total))
+				.put("removed", Integer.valueOf(removed))
+				.put("truncated", Boolean.valueOf(unused.size() > files.size()))
+				.put("details", files);
 		if (dryRun) {
-			result.put("note", "Nothing was changed. Pass dryRun false to remove them."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "Nothing was changed. Pass dryRun false to remove them.");
 		}
 		return McpToolResult.of(result.toString());
 	}

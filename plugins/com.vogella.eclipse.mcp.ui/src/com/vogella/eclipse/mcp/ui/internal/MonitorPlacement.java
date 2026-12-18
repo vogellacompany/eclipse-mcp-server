@@ -45,9 +45,9 @@ public final class MonitorPlacement {
 		void run(Runnable step);
 	}
 
-	private static final String GTK = "org.eclipse.swt.internal.gtk.GTK"; //$NON-NLS-1$
+	private static final String GTK = "org.eclipse.swt.internal.gtk.GTK";
 
-	private static final String OS = "org.eclipse.swt.internal.gtk.OS"; //$NON-NLS-1$
+	private static final String OS = "org.eclipse.swt.internal.gtk.OS";
 
 	private final Ui ui;
 	private final Shell shell;
@@ -85,14 +85,14 @@ public final class MonitorPlacement {
 		int[] previousMonitor = new int[1];
 		ui.run(() -> {
 			if (shell.isDisposed()) {
-				refusal[0] = new JsonObject().put("changed", Boolean.FALSE).put("shellClosed", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+				refusal[0] = new JsonObject().put("changed", Boolean.FALSE).put("shellClosed", Boolean.TRUE);
 				return;
 			}
 			Display display = shell.getDisplay();
 			Monitor[] monitors = display.getMonitors();
 			if (index < 0 || index >= monitors.length) {
-				refusal[0] = new JsonObject().put("changed", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No monitor %d; this display has %d. Use eclipse_get_display_info." //$NON-NLS-1$ //$NON-NLS-2$
+				refusal[0] = new JsonObject().put("changed", Boolean.FALSE)
+						.put("reason", "No monitor %d; this display has %d. Use eclipse_get_display_info."
 								.formatted(Integer.valueOf(index), Integer.valueOf(monitors.length)));
 				return;
 			}
@@ -118,7 +118,7 @@ public final class MonitorPlacement {
 		if (refusal[0] != null) {
 			return refusal[0];
 		}
-		String placement = "bounds"; //$NON-NLS-1$
+		String placement = "bounds";
 		String refused = null;
 		// SWT on Wayland reports the requested position as arrived, so the bounds are not trusted there
 		if (!alreadyThere()) {
@@ -126,7 +126,7 @@ public final class MonitorPlacement {
 			ui.run(() -> why[0] = fullscreen(true));
 			refused = why[0];
 			if (refused == null) {
-				placement = "fullscreenOnMonitor"; //$NON-NLS-1$
+				placement = "fullscreenOnMonitor";
 				waitUntil(this::arrived, scaleTellsMonitor ? 2000 : 500);
 				ui.run(() -> fullscreen(false));
 				waitUntil(this::arrived, 1000);
@@ -137,7 +137,7 @@ public final class MonitorPlacement {
 		String reason = refused;
 		ui.run(() -> {
 			if (shell.isDisposed()) {
-				result[0] = new JsonObject().put("changed", Boolean.TRUE).put("shellClosed", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+				result[0] = new JsonObject().put("changed", Boolean.TRUE).put("shellClosed", Boolean.TRUE);
 				return;
 			}
 			if (wayland) {
@@ -167,39 +167,39 @@ public final class MonitorPlacement {
 	private JsonObject describe(Rectangle before, boolean wasMaximized, int previousMonitor, String placement,
 			String refused) {
 		Boolean arrived = arrivedOrUnknown();
-		JsonObject result = new JsonObject().put("changed", Boolean.TRUE) //$NON-NLS-1$
-				.put("title", shell.getText()) //$NON-NLS-1$
-				.put("previousBounds", Bounds.describe(before)) //$NON-NLS-1$
-				.put("previousMaximized", Boolean.valueOf(wasMaximized)) //$NON-NLS-1$
-				.put("requestedMonitor", Integer.valueOf(index)) //$NON-NLS-1$
-				.put("requestedMonitorZoom", Integer.valueOf(target.getZoom())) //$NON-NLS-1$
-				.put("placement", placement) //$NON-NLS-1$
-				.put("onRequestedMonitor", arrived) //$NON-NLS-1$
-				.put("bounds", Bounds.describe(shell.getBounds())) //$NON-NLS-1$
-				.put("maximized", Boolean.valueOf(shell.getMaximized())); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("changed", Boolean.TRUE)
+				.put("title", shell.getText())
+				.put("previousBounds", Bounds.describe(before))
+				.put("previousMaximized", Boolean.valueOf(wasMaximized))
+				.put("requestedMonitor", Integer.valueOf(index))
+				.put("requestedMonitorZoom", Integer.valueOf(target.getZoom()))
+				.put("placement", placement)
+				.put("onRequestedMonitor", arrived)
+				.put("bounds", Bounds.describe(shell.getBounds()))
+				.put("maximized", Boolean.valueOf(shell.getMaximized()));
 		Integer scale = scaleFactor();
 		if (scale != null) {
-			result.put("windowScaleFactor", scale); //$NON-NLS-1$
+			result.put("windowScaleFactor", scale);
 		}
 		Integer deviceZoom = DisplayScaling.deviceZoom();
 		if (deviceZoom != null) {
-			result.put("deviceZoom", deviceZoom); //$NON-NLS-1$
+			result.put("deviceZoom", deviceZoom);
 		}
 		if (wayland) {
-			result.put("verifiedBy", scaleTellsMonitor ? "windowScaleFactor" : "nothing") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("waylandNote", scaleTellsMonitor //$NON-NLS-1$
-							? "On Wayland the window's position is not visible to the client, so arrival is read from its scale factor, which follows the output the compositor put it on." //$NON-NLS-1$
-							: "On Wayland the window's position is not visible to the client and another monitor shares the target's scale factor, so nothing here can confirm the move: onRequestedMonitor is null, and a screenshot of the target monitor is the check."); //$NON-NLS-1$
+			result.put("verifiedBy", scaleTellsMonitor ? "windowScaleFactor" : "nothing")
+					.put("waylandNote", scaleTellsMonitor
+							? "On Wayland the window's position is not visible to the client, so arrival is read from its scale factor, which follows the output the compositor put it on."
+							: "On Wayland the window's position is not visible to the client and another monitor shares the target's scale factor, so nothing here can confirm the move: onRequestedMonitor is null, and a screenshot of the target monitor is the check.");
 		} else {
-			result.put("previousMonitor", Integer.valueOf(previousMonitor)) //$NON-NLS-1$
-					.put("monitor", Integer.valueOf(indexOf(shell.getDisplay(), shell.getMonitor()))); //$NON-NLS-1$
+			result.put("previousMonitor", Integer.valueOf(previousMonitor))
+					.put("monitor", Integer.valueOf(indexOf(shell.getDisplay(), shell.getMonitor())));
 		}
 		if (Boolean.FALSE.equals(arrived)) {
-			result.put("reason", refused != null ? refused : "The window system kept the window where it was."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("reason", refused != null ? refused : "The window system kept the window where it was.");
 		}
-		return result.put("note", wayland //$NON-NLS-1$
-				? "Pass previousMaximized back to restore the window state; the monitor it came from is not visible to the client on Wayland." //$NON-NLS-1$
-				: "Pass the monitor it came from, and previousMaximized, back to put the window as it was."); //$NON-NLS-1$
+		return result.put("note", wayland
+				? "Pass previousMaximized back to restore the window state; the monitor it came from is not visible to the client on Wayland."
+				: "Pass the monitor it came from, and previousMaximized, back to put the window as it was.");
 	}
 
 	/** Polls the condition on the UI thread, sleeping on this one in between. */
@@ -242,12 +242,12 @@ public final class MonitorPlacement {
 
 	/** The GTK scale factor of the shell's window, or {@code null} off GTK. */
 	private Integer scaleFactor() {
-		if (!"gtk".equals(SWT.getPlatform()) || shell.isDisposed()) { //$NON-NLS-1$
+		if (!"gtk".equals(SWT.getPlatform()) || shell.isDisposed()) {
 			return null;
 		}
 		try {
 			Object value = Class.forName(GTK, true, Shell.class.getClassLoader())
-					.getMethod("gtk_widget_get_scale_factor", long.class) //$NON-NLS-1$
+					.getMethod("gtk_widget_get_scale_factor", long.class)
 					.invoke(null, Long.valueOf(shellHandle()));
 			return value instanceof Integer number ? number : null;
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -256,7 +256,7 @@ public final class MonitorPlacement {
 	}
 
 	private long shellHandle() throws ReflectiveOperationException {
-		Field handle = Shell.class.getDeclaredField("shellHandle"); //$NON-NLS-1$
+		Field handle = Shell.class.getDeclaredField("shellHandle");
 		handle.setAccessible(true);
 		return handle.getLong(shell);
 	}
@@ -268,45 +268,45 @@ public final class MonitorPlacement {
 	 * @return {@code null} when the call was made, otherwise why not
 	 */
 	private String fullscreen(boolean on) {
-		if (!"gtk".equals(SWT.getPlatform())) { //$NON-NLS-1$
-			return "not GTK, and setting the bounds did not reach the monitor"; //$NON-NLS-1$
+		if (!"gtk".equals(SWT.getPlatform())) {
+			return "not GTK, and setting the bounds did not reach the monitor";
 		}
 		String version = DisplayScaling.gtkVersion();
-		if (version == null || !version.startsWith("3.")) { //$NON-NLS-1$
-			return "GTK " + version + " has no gtk_window_fullscreen_on_monitor taking an index"; //$NON-NLS-1$ //$NON-NLS-2$
+		if (version == null || !version.startsWith("3.")) {
+			return "GTK " + version + " has no gtk_window_fullscreen_on_monitor taking an index";
 		}
 		if (shell.isDisposed()) {
-			return "the shell was closed"; //$NON-NLS-1$
+			return "the shell was closed";
 		}
 		try {
 			MemorySegment window = MemorySegment.ofAddress(shellHandle());
 			Linker linker = Linker.nativeLinker();
 			// the library is already loaded by SWT, so this only finds its symbols
-			SymbolLookup gtk = SymbolLookup.libraryLookup("libgtk-3.so.0", Arena.global()); //$NON-NLS-1$
+			SymbolLookup gtk = SymbolLookup.libraryLookup("libgtk-3.so.0", Arena.global());
 			if (!on) {
-				MethodHandle unfullscreen = linker.downcallHandle(gtk.findOrThrow("gtk_window_unfullscreen"), //$NON-NLS-1$
+				MethodHandle unfullscreen = linker.downcallHandle(gtk.findOrThrow("gtk_window_unfullscreen"),
 						FunctionDescriptor.ofVoid(ADDRESS));
 				unfullscreen.invokeExact(window);
 				return null;
 			}
-			MethodHandle screenOf = linker.downcallHandle(gtk.findOrThrow("gtk_window_get_screen"), //$NON-NLS-1$
+			MethodHandle screenOf = linker.downcallHandle(gtk.findOrThrow("gtk_window_get_screen"),
 					FunctionDescriptor.of(ADDRESS, ADDRESS));
-			MethodHandle fullscreen = linker.downcallHandle(gtk.findOrThrow("gtk_window_fullscreen_on_monitor"), //$NON-NLS-1$
+			MethodHandle fullscreen = linker.downcallHandle(gtk.findOrThrow("gtk_window_fullscreen_on_monitor"),
 					FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, JAVA_INT));
 			MemorySegment screen = (MemorySegment) screenOf.invokeExact(window);
 			fullscreen.invokeExact(window, screen, index);
 			return null;
 		} catch (Throwable e) {
-			return "gtk_window_fullscreen_on_monitor is not usable: " + e; //$NON-NLS-1$
+			return "gtk_window_fullscreen_on_monitor is not usable: " + e;
 		}
 	}
 
 	static boolean isWayland() {
-		if (!"gtk".equals(SWT.getPlatform())) { //$NON-NLS-1$
+		if (!"gtk".equals(SWT.getPlatform())) {
 			return false;
 		}
 		try {
-			Object value = Class.forName(OS, true, Shell.class.getClassLoader()).getMethod("isWayland").invoke(null); //$NON-NLS-1$
+			Object value = Class.forName(OS, true, Shell.class.getClassLoader()).getMethod("isWayland").invoke(null);
 			return Boolean.TRUE.equals(value);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 			return false;

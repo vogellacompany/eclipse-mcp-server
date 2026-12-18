@@ -21,7 +21,7 @@ import com.vogella.eclipse.mcp.server.McpServerService;
  */
 class McpServerComponentTest {
 
-	private static final String DESCRIPTOR = "OSGI-INF/com.vogella.eclipse.mcp.server.internal.McpServerComponent.xml"; //$NON-NLS-1$
+	private static final String DESCRIPTOR = "OSGI-INF/com.vogella.eclipse.mcp.server.internal.McpServerComponent.xml";
 
 	/**
 	 * The descriptor is generated at build time, so a build that lost the generation
@@ -30,9 +30,9 @@ class McpServerComponentTest {
 	@Test
 	void theDescriptorIsInTheBundle() {
 		Bundle server = FrameworkUtil.getBundle(McpServerService.class);
-		assertEquals(DESCRIPTOR, server.getHeaders().get("Service-Component"), //$NON-NLS-1$
-				"The Service-Component header should name the generated descriptor"); //$NON-NLS-1$
-		assertNotNull(server.getEntry(DESCRIPTOR), "The generated descriptor should be packaged"); //$NON-NLS-1$
+		assertEquals(DESCRIPTOR, server.getHeaders().get("Service-Component"),
+				"The Service-Component header should name the generated descriptor");
+		assertNotNull(server.getEntry(DESCRIPTOR), "The generated descriptor should be packaged");
 	}
 
 	/**
@@ -44,8 +44,8 @@ class McpServerComponentTest {
 		Bundle server = FrameworkUtil.getBundle(McpServerService.class);
 		try (InputStream in = server.getEntry(DESCRIPTOR).openStream()) {
 			String descriptor = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-			assertTrue(descriptor.contains("(type=osgi.instance.area)(url=*)"), //$NON-NLS-1$
-					"The descriptor should reference the instance location once it is set"); //$NON-NLS-1$
+			assertTrue(descriptor.contains("(type=osgi.instance.area)(url=*)"),
+					"The descriptor should reference the instance location once it is set");
 		}
 	}
 
@@ -54,6 +54,6 @@ class McpServerComponentTest {
 	void theServiceIsPublished() {
 		Bundle server = FrameworkUtil.getBundle(McpServerService.class);
 		assertNotNull(server.getBundleContext().getServiceReference(McpServerService.class),
-				"The declarative service should have published McpServerService"); //$NON-NLS-1$
+				"The declarative service should have published McpServerService");
 	}
 }

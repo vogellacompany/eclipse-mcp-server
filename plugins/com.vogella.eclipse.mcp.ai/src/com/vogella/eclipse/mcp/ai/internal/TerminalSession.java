@@ -36,7 +36,7 @@ public final class TerminalSession {
 	/** A new Claude Code session in {@code directory}, started with a session id chosen here. */
 	public static TerminalSession claude(String executable, String directory, String title) {
 		String sessionId = UUID.randomUUID().toString();
-		return new TerminalSession(Kind.CLAUDE, List.of(executable, "--session-id", sessionId), directory, title, //$NON-NLS-1$
+		return new TerminalSession(Kind.CLAUDE, List.of(executable, "--session-id", sessionId), directory, title,
 				sessionId, 0);
 	}
 

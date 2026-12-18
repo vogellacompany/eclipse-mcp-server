@@ -41,17 +41,17 @@ public final class RestartTool implements IMcpTool {
 	private static final int RESTART_DELAY_MILLIS = 2000;
 
 	/** Where the workbench reads the arguments it hands the launcher for the next start. */
-	public static final String EXIT_DATA_PROPERTY = "eclipse.exitdata"; //$NON-NLS-1$
+	public static final String EXIT_DATA_PROPERTY = "eclipse.exitdata";
 
-	public static final String NO_SPLASH = "-nosplash"; //$NON-NLS-1$
+	public static final String NO_SPLASH = "-nosplash";
 
-	public static final String CLEAN = "-clean"; //$NON-NLS-1$
+	public static final String CLEAN = "-clean";
 
 	/** Decides whether the launcher reads the exit data at all. */
-	public static final String EXIT_CODE_PROPERTY = "eclipse.exitcode"; //$NON-NLS-1$
+	public static final String EXIT_CODE_PROPERTY = "eclipse.exitcode";
 
 	/** Set by the launcher on a process that came up from a relaunch. */
-	private static final String OLD_USER_ARGS = "--launcher.oldUserArgsStart"; //$NON-NLS-1$
+	private static final String OLD_USER_ARGS = "--launcher.oldUserArgsStart";
 
 	/**
 	 * What the last restart attempt came to, when it did not take.
@@ -68,12 +68,12 @@ public final class RestartTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_restart"; //$NON-NLS-1$
+		return "eclipse_restart";
 	}
 
 	@Override
 	public String getDescription() {
-		return "RESTARTS the IDE, into the same or another workspace, e.g. to activate installed features. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME: the connection drops; verify with startedAt in endpointFile and reread the URL there (same token). Some clients must be reconnected by their user (Claude Code: /mcp). Refuses on unsaved changes or a modal dialog unless save or force; force DISCARDS unsaved work. A vetoed restart shows as previousRestartFailed on the next call. flightRecording and vmArgs apply to THIS ONE RELAUNCH and are refused if a test JVM does not start with them; a development mode IDE refuses them."; //$NON-NLS-1$
+		return "RESTARTS the IDE, into the same or another workspace, e.g. to activate installed features. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME: the connection drops; verify with startedAt in endpointFile and reread the URL there (same token). Some clients must be reconnected by their user (Claude Code: /mcp). Refuses on unsaved changes or a modal dialog unless save or force; force DISCARDS unsaved work. A vetoed restart shows as previousRestartFailed on the next call. flightRecording and vmArgs apply to THIS ONE RELAUNCH and are refused if a test JVM does not start with them; a development mode IDE refuses them.";
 	}
 
 	@Override
@@ -98,7 +98,7 @@ public final class RestartTool implements IMcpTool {
 				    "allowAdvancedOptions": {"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -107,11 +107,11 @@ public final class RestartTool implements IMcpTool {
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean save = args.getBoolean("save", false); //$NON-NLS-1$
-		boolean force = args.getBoolean("force", false); //$NON-NLS-1$
-		boolean splash = args.getBoolean("splash", true); //$NON-NLS-1$
-		boolean clean = args.getBoolean("clean", FrameworkChanges.any()); //$NON-NLS-1$
-		String workspace = args.getString("workspace"); //$NON-NLS-1$
+		boolean save = args.getBoolean("save", false);
+		boolean force = args.getBoolean("force", false);
+		boolean splash = args.getBoolean("splash", true);
+		boolean clean = args.getBoolean("clean", FrameworkChanges.any());
+		String workspace = args.getString("workspace");
 
 		RelaunchVmArguments vmArguments;
 		try {
@@ -121,13 +121,13 @@ public final class RestartTool implements IMcpTool {
 		}
 		if (!vmArguments.isEmpty() && UiThread.onUiThread()) {
 			return McpToolResult.error(
-					"flightRecording and vmArgs are tried on a throwaway JVM first, which must not block the UI thread, so they cannot be a step of a batch run in one UI turn. Call eclipse_restart on its own."); //$NON-NLS-1$
+					"flightRecording and vmArgs are tried on a throwaway JVM first, which must not block the UI thread, so they cannot be a step of a batch run in one UI turn. Call eclipse_restart on its own.");
 		}
 		if (workspace != null || !vmArguments.isEmpty()) {
 			// the steps below create directories and wait for a JVM, the latter off the UI thread
 			UiThread.Outcome early = UiThread.run(UI_TIMEOUT_SECONDS, () -> refusalInAdvance(save, force));
 			if (early.error() != null) {
-				return McpToolResult.error("Could not restart: " + early.error()); //$NON-NLS-1$
+				return McpToolResult.error("Could not restart: " + early.error());
 			}
 			if (!early.value().isEmpty()) {
 				return McpToolResult.error(early.value().toString());
@@ -147,12 +147,12 @@ public final class RestartTool implements IMcpTool {
 		}
 
 		UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS,
-				() -> prepare(save, force, splash, workspace, clean, args.has("clean"), vmArguments)); //$NON-NLS-1$
+				() -> prepare(save, force, splash, workspace, clean, args.has("clean"), vmArguments));
 		if (outcome.error() != null) {
-			return McpToolResult.error("Could not restart: " + outcome.error()); //$NON-NLS-1$
+			return McpToolResult.error("Could not restart: " + outcome.error());
 		}
 		JsonObject result = outcome.value();
-		return Boolean.TRUE.equals(result.remove("restarting")) //$NON-NLS-1$
+		return Boolean.TRUE.equals(result.remove("restarting"))
 				? McpToolResult.of(result.toString())
 				: McpToolResult.error(result.toString());
 	}
@@ -166,19 +166,19 @@ public final class RestartTool implements IMcpTool {
 	 * answer.
 	 */
 	public static String cannotRestartReason() {
-		String commands = System.getProperty("eclipse.commands", ""); //$NON-NLS-1$
-		if (contains(commands, "--launcher.noRestart")) { //$NON-NLS-1$
-			return "This IDE was started with --launcher.noRestart, so the launcher will not bring it back up. Restart it by hand."; //$NON-NLS-1$
+		String commands = System.getProperty("eclipse.commands", "");
+		if (contains(commands, "--launcher.noRestart")) {
+			return "This IDE was started with --launcher.noRestart, so the launcher will not bring it back up. Restart it by hand.";
 		}
-		if (System.getProperty("eclipse.launcher") == null) { //$NON-NLS-1$
-			return "This JVM was not started by the Eclipse launcher, so nothing outside it can relaunch it: the process would go down and stay down. Start the IDE through its launcher, or restart it by hand."; //$NON-NLS-1$
+		if (System.getProperty("eclipse.launcher") == null) {
+			return "This JVM was not started by the Eclipse launcher, so nothing outside it can relaunch it: the process would go down and stay down. Start the IDE through its launcher, or restart it by hand.";
 		}
 		return null;
 	}
 
 	/** Whether this process itself came up from a relaunch, which the launcher records. */
 	public static boolean cameFromARelaunch() {
-		return contains(System.getProperty("eclipse.commands", ""), OLD_USER_ARGS); //$NON-NLS-1$
+		return contains(System.getProperty("eclipse.commands", ""), OLD_USER_ARGS);
 	}
 
 	/**
@@ -189,21 +189,21 @@ public final class RestartTool implements IMcpTool {
 	 * the silent failure this tool used to produce.
 	 */
 	private static void recordFailure(String reason, Throwable cause, JsonArray answeredDialogs) {
-		JsonObject failure = new JsonObject().put("at", Instant.now().toString()) //$NON-NLS-1$
-				.put("reason", reason) //$NON-NLS-1$
-				.put("answeredDialogs", answeredDialogs.size() == 0 ? null : answeredDialogs) //$NON-NLS-1$
-				.put("cause", cause == null ? null : String.valueOf(cause)); //$NON-NLS-1$
+		JsonObject failure = new JsonObject().put("at", Instant.now().toString())
+				.put("reason", reason)
+				.put("answeredDialogs", answeredDialogs.size() == 0 ? null : answeredDialogs)
+				.put("cause", cause == null ? null : String.valueOf(cause));
 		lastFailure = failure;
-		ILog.get().error("The restart did not take: " + reason, cause); //$NON-NLS-1$
+		ILog.get().error("The restart did not take: " + reason, cause);
 	}
 
 	/** Adds what a previous attempt came to, when one failed. */
 	private static void addLastFailure(JsonObject result) {
 		JsonObject failure = lastFailure;
 		if (failure != null) {
-			result.put("previousRestartFailed", failure) //$NON-NLS-1$
-					.put("previousRestartNote", //$NON-NLS-1$
-							"An earlier restart from this tool did not take; the IDE stayed up. Its reason is above."); //$NON-NLS-1$
+			result.put("previousRestartFailed", failure)
+					.put("previousRestartNote",
+							"An earlier restart from this tool did not take; the IDE stayed up. Its reason is above.");
 		}
 	}
 
@@ -260,11 +260,11 @@ public final class RestartTool implements IMcpTool {
 	/** Adds one argument to the relaunch arguments, once. */
 	public static boolean appendArgument(String argument) {
 		try {
-			String existing = System.getProperty(EXIT_DATA_PROPERTY, ""); //$NON-NLS-1$
+			String existing = System.getProperty(EXIT_DATA_PROPERTY, "");
 			if (contains(existing, argument)) {
 				return true;
 			}
-			System.setProperty(EXIT_DATA_PROPERTY, existing + argument + "\n"); //$NON-NLS-1$
+			System.setProperty(EXIT_DATA_PROPERTY, existing + argument + "\n");
 			return true;
 		} catch (RuntimeException e) {
 			// a restart that happens without the argument beats one that does not happen
@@ -274,15 +274,15 @@ public final class RestartTool implements IMcpTool {
 
 	private static String cleanReason(boolean explicit) {
 		if (explicit) {
-			return "clean was passed."; //$NON-NLS-1$
+			return "clean was passed.";
 		}
-		return "This session changed what the framework runs (" + String.join("; ", FrameworkChanges.since()) //$NON-NLS-1$ //$NON-NLS-2$
-				+ "), so the registry and resolver caches are discarded rather than trusted; pass clean false to keep them."; //$NON-NLS-1$
+		return "This session changed what the framework runs (" + String.join("; ", FrameworkChanges.since())
+				+ "), so the registry and resolver caches are discarded rather than trusted; pass clean false to keep them.";
 	}
 
 	/** The arguments are newline separated, so a substring match would hit -nosplashfoo. */
 	public static boolean contains(String arguments, String argument) {
-		for (String line : arguments.split("\n")) { //$NON-NLS-1$
+		for (String line : arguments.split("\n")) {
 			if (argument.equals(line.trim())) {
 				return true;
 			}
@@ -298,26 +298,26 @@ public final class RestartTool implements IMcpTool {
 	public static McpToolResult checkWorkspace(String workspace) {
 		Path path = pathOf(workspace);
 		if (path == null) {
-			return McpToolResult.error("'%s' is not a usable path.".formatted(workspace)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a usable path.".formatted(workspace));
 		}
 		if (!path.isAbsolute()) {
 			return McpToolResult.error(
-					"'workspace' has to be an absolute path; the launcher resolves a relative one against a working directory nobody here knows."); //$NON-NLS-1$
+					"'workspace' has to be an absolute path; the launcher resolves a relative one against a working directory nobody here knows.");
 		}
 		if (Files.exists(path) && !Files.isDirectory(path)) {
-			return McpToolResult.error("'%s' exists and is not a directory.".formatted(path)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' exists and is not a directory.".formatted(path));
 		}
 		if (org.eclipse.core.runtime.Platform.inDevelopmentMode()) {
 			// the workbench forces a plain restart in development mode, so the
 			// relaunch arguments are dropped and the switch would silently not happen
 			return McpToolResult.error(
-					"This IDE runs in development mode, where the platform keeps the command line of the launch it came from, so it cannot be sent to another workspace. Restart it by hand with -data '%s'." //$NON-NLS-1$
+					"This IDE runs in development mode, where the platform keeps the command line of the launch it came from, so it cannot be sent to another workspace. Restart it by hand with -data '%s'."
 							.formatted(path));
 		}
 		try {
 			Files.createDirectories(path);
 		} catch (IOException e) {
-			return McpToolResult.error("Could not create '%s': %s".formatted(path, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("Could not create '%s': %s".formatted(path, e.getMessage()));
 		}
 		return null;
 	}
@@ -345,10 +345,10 @@ public final class RestartTool implements IMcpTool {
 	public static String vmArgumentsRefusal(boolean developmentMode, String workspace, String instanceLocation) {
 		if (developmentMode) {
 			// the workbench forces a plain restart here, so the relaunch arguments would be dropped without a word
-			return "This IDE runs in development mode, where the platform keeps the command line of the launch it came from, so a relaunch cannot change its JVM arguments. Start it by hand with them; a launch from the IDE takes them in its launch configuration's VM arguments."; //$NON-NLS-1$
+			return "This IDE runs in development mode, where the platform keeps the command line of the launch it came from, so a relaunch cannot change its JVM arguments. Start it by hand with them; a launch from the IDE takes them in its launch configuration's VM arguments.";
 		}
 		if (workspace == null && instanceLocation == null) {
-			return "This IDE has no workspace to relaunch into."; //$NON-NLS-1$
+			return "This IDE has no workspace to relaunch into.";
 		}
 		return null;
 	}
@@ -377,15 +377,15 @@ public final class RestartTool implements IMcpTool {
 	 */
 	public static JsonObject carryTheServerOver(Path workspace) {
 		Path settings = settingsFile(workspace);
-		JsonObject json = new JsonObject().put("preferences", settings.toString()) //$NON-NLS-1$
-				.put("endpointFile", endpointFile(workspace).toString()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("preferences", settings.toString())
+				.put("endpointFile", endpointFile(workspace).toString());
 		if (Files.exists(settings)) {
-			return json.put("carriedOver", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"That workspace has settings of its own for the server and they were left alone, so it comes up with whatever they say."); //$NON-NLS-1$
+			return json.put("carriedOver", Boolean.FALSE)
+					.put("note",
+							"That workspace has settings of its own for the server and they were left alone, so it comes up with whatever they say.");
 		}
 		var node = org.eclipse.core.runtime.preferences.InstanceScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
-		StringBuilder content = new StringBuilder("eclipse.preferences.version=1\n"); //$NON-NLS-1$
+		StringBuilder content = new StringBuilder("eclipse.preferences.version=1\n");
 		content.append(McpPreferences.KEY_ENABLED).append('=')
 				.append(node.getBoolean(McpPreferences.KEY_ENABLED, McpPreferences.DEFAULT_ENABLED)).append('\n');
 		for (String key : new String[] { McpPreferences.KEY_PORT, McpPreferences.KEY_BIND_ADDRESS,
@@ -399,12 +399,12 @@ public final class RestartTool implements IMcpTool {
 			Files.createDirectories(settings.getParent());
 			Files.writeString(settings, content.toString());
 		} catch (IOException e) {
-			return json.put("carriedOver", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"The server settings could not be written to that workspace (%s), so the IDE will come up there WITHOUT this server and has to be switched on by hand in Preferences > General > MCP Server." //$NON-NLS-1$
+			return json.put("carriedOver", Boolean.FALSE)
+					.put("note",
+							"The server settings could not be written to that workspace (%s), so the IDE will come up there WITHOUT this server and has to be switched on by hand in Preferences > General > MCP Server."
 									.formatted(e.getMessage()));
 		}
-		return json.put("carriedOver", Boolean.TRUE); //$NON-NLS-1$
+		return json.put("carriedOver", Boolean.TRUE);
 	}
 
 	/**
@@ -415,14 +415,14 @@ public final class RestartTool implements IMcpTool {
 	 * telling it the file is "under .metadata" is not a path.
 	 */
 	public static Path endpointFile(Path workspace) {
-		return workspace.resolve(".metadata/.plugins") //$NON-NLS-1$
-				.resolve(McpPreferences.QUALIFIER).resolve("endpoint.json"); //$NON-NLS-1$
+		return workspace.resolve(".metadata/.plugins")
+				.resolve(McpPreferences.QUALIFIER).resolve("endpoint.json");
 	}
 
 	/** Where the instance scope keeps the server's preferences inside a workspace. */
 	public static Path settingsFile(Path workspace) {
-		return workspace.resolve(".metadata/.plugins/org.eclipse.core.runtime/.settings") //$NON-NLS-1$
-				.resolve(McpPreferences.QUALIFIER + ".prefs"); //$NON-NLS-1$
+		return workspace.resolve(".metadata/.plugins/org.eclipse.core.runtime/.settings")
+				.resolve(McpPreferences.QUALIFIER + ".prefs");
 	}
 
 	/**
@@ -444,8 +444,8 @@ public final class RestartTool implements IMcpTool {
 	 * whether they are used at all, so both have to be set together.
 	 */
 	public static void relaunchInto(String workspace, RelaunchVmArguments vmArguments) {
-		String existing = System.getProperty(EXIT_DATA_PROPERTY, ""); //$NON-NLS-1$
-		System.setProperty(EXIT_DATA_PROPERTY, existing + "-data\n" + workspace + "\n" + vmArguments.exitData()); //$NON-NLS-1$ //$NON-NLS-2$
+		String existing = System.getProperty(EXIT_DATA_PROPERTY, "");
+		System.setProperty(EXIT_DATA_PROPERTY, existing + "-data\n" + workspace + "\n" + vmArguments.exitData());
 		// the code that makes the launcher read the arguments above; a plain restart
 		// ignores them and comes back where it was
 		System.setProperty(EXIT_CODE_PROPERTY, org.eclipse.equinox.app.IApplication.EXIT_RELAUNCH.toString());
@@ -464,18 +464,18 @@ public final class RestartTool implements IMcpTool {
 		}
 		JsonObject blocked = force ? null
 				: closeRefusal(openModalDialogs(), save ? new JsonArray() : dirtyEditorTitles(),
-						save ? List.of() : dirtyParts(), "restarting", "restarting"); //$NON-NLS-1$ //$NON-NLS-2$
+						save ? List.of() : dirtyParts(), "restarting", "restarting");
 		return blocked == null ? new JsonObject() : refused(blocked);
 	}
 
 	private static JsonObject cannotRestart() {
-		String cannot = restartPending ? "a restart is already on its way, and its arguments cannot change now." : cannotRestartReason(); //$NON-NLS-1$
+		String cannot = restartPending ? "a restart is already on its way, and its arguments cannot change now." : cannotRestartReason();
 		return cannot == null ? null
-				: new JsonObject().put("restarting", Boolean.FALSE).put("reason", "Refused: " + cannot); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				: new JsonObject().put("restarting", Boolean.FALSE).put("reason", "Refused: " + cannot);
 	}
 
 	private static JsonObject refused(JsonObject refusal) {
-		refusal.put("restarting", Boolean.FALSE); //$NON-NLS-1$
+		refusal.put("restarting", Boolean.FALSE);
 		addLastFailure(refusal);
 		return refusal;
 	}
@@ -486,7 +486,7 @@ public final class RestartTool implements IMcpTool {
 		if (cannot != null) {
 			return refused(cannot);
 		}
-		CloseGuard guard = guard(save, force, "restarting", "restarting"); //$NON-NLS-1$ //$NON-NLS-2$
+		CloseGuard guard = guard(save, force, "restarting", "restarting");
 		if (guard.refusal() != null) {
 			return refused(guard.refusal());
 		}
@@ -513,23 +513,23 @@ public final class RestartTool implements IMcpTool {
 		lastFailure = null;
 		restartPending = true;
 		UiThread.later(display, RESTART_DELAY_MILLIS, () -> performRestart(current, force, previousExitData, previousExitCode));
-		JsonObject result = new JsonObject().put("restarting", Boolean.TRUE) //$NON-NLS-1$
-				.put("inMillis", RESTART_DELAY_MILLIS) //$NON-NLS-1$
-				.put("cleared", cleared) //$NON-NLS-1$
-				.put("discarded", discarded) //$NON-NLS-1$
-				.put("splashSuppressed", Boolean.valueOf(splashSuppressed)) //$NON-NLS-1$
-				.put("clean", Boolean.valueOf(cleaning)) //$NON-NLS-1$
-				.put("cleanReason", cleaning ? cleanReason(cleanExplicit) : null) //$NON-NLS-1$
-				.put("workspace", target == null ? workspaceLocation() : target) //$NON-NLS-1$
-				.put("previousWorkspace", workspaceLocation()) //$NON-NLS-1$
-				.put("workspaceChanged", Boolean.valueOf(workspace != null)) //$NON-NLS-1$
-				.put("server", server) //$NON-NLS-1$
-				.put("endpointFile", endpointFile(Path.of(target == null ? workspaceLocation() : target)).toString()) //$NON-NLS-1$
-				.put("savedEditors", save) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"Requested, not done yet: a new server is up once startedAt in endpointFile changes." //$NON-NLS-1$
-								+ (workspace == null ? "" //$NON-NLS-1$
-										: " This is a different workspace; check what came up, since one another IDE holds open ends in the chooser.")); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("restarting", Boolean.TRUE)
+				.put("inMillis", RESTART_DELAY_MILLIS)
+				.put("cleared", cleared)
+				.put("discarded", discarded)
+				.put("splashSuppressed", Boolean.valueOf(splashSuppressed))
+				.put("clean", Boolean.valueOf(cleaning))
+				.put("cleanReason", cleaning ? cleanReason(cleanExplicit) : null)
+				.put("workspace", target == null ? workspaceLocation() : target)
+				.put("previousWorkspace", workspaceLocation())
+				.put("workspaceChanged", Boolean.valueOf(workspace != null))
+				.put("server", server)
+				.put("endpointFile", endpointFile(Path.of(target == null ? workspaceLocation() : target)).toString())
+				.put("savedEditors", save)
+				.put("note",
+						"Requested, not done yet: a new server is up once startedAt in endpointFile changes."
+								+ (workspace == null ? ""
+										: " This is a different workspace; check what came up, since one another IDE holds open ends in the chooser."));
 		if (!vmArguments.isEmpty()) {
 			vmArguments.addTo(result);
 		}
@@ -589,22 +589,22 @@ public final class RestartTool implements IMcpTool {
 		}
 		// compose from whichever guard actually fired: naming unsaved work when the
 		// blocker is a dialog sends the caller to save, which changes nothing
-		StringBuilder reason = new StringBuilder("Refused: "); //$NON-NLS-1$
+		StringBuilder reason = new StringBuilder("Refused: ");
 		if (dirty.size() > 0 || !dirtyModelParts.isEmpty()) {
-			reason.append("there are unsaved changes, which %s would discard. Pass save to save them first, or force to discard them." //$NON-NLS-1$
+			reason.append("there are unsaved changes, which %s would discard. Pass save to save them first, or force to discard them."
 					.formatted(discardVerb));
 		}
 		if (modal.size() > 0) {
 			if (dirty.size() > 0 || !dirtyModelParts.isEmpty()) {
 				reason.append(' ');
 			}
-			reason.append("a modal dialog is open, and %s under one loses whatever is in it. Close it with eclipse_dismiss_dialog, or pass force." //$NON-NLS-1$
+			reason.append("a modal dialog is open, and %s under one loses whatever is in it. Close it with eclipse_dismiss_dialog, or pass force."
 					.formatted(underVerb));
 		}
-		return new JsonObject().put("dirtyEditors", dirty) //$NON-NLS-1$
-				.put("dirtyParts", names(dirtyModelParts)) //$NON-NLS-1$
-				.put("openModalDialogs", modal) //$NON-NLS-1$
-				.put("reason", reason.toString()); //$NON-NLS-1$
+		return new JsonObject().put("dirtyEditors", dirty)
+				.put("dirtyParts", names(dirtyModelParts))
+				.put("openModalDialogs", modal)
+				.put("reason", reason.toString());
 	}
 
 	/** Cancels builds and terminates this server's launches, for a restart or an exit. */
@@ -674,7 +674,7 @@ public final class RestartTool implements IMcpTool {
 			parts.add(part.getLabel() == null ? part.getElementId() : part.getLabel());
 			part.setDirty(false);
 		}
-		return new JsonObject().put("editorsClosed", editors).put("partsMarkedClean", parts); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("editorsClosed", editors).put("partsMarkedClean", parts);
 	}
 
 	/**
@@ -688,7 +688,7 @@ public final class RestartTool implements IMcpTool {
 	private static void performRestart(boolean current, boolean force, String previousExitData, String previousExitCode) {
 		boolean restarted = false;
 		Throwable failure = null;
-		CloseWatch watch = CloseWatch.start(Workbenches.display(), force, "restart", held -> lastFailure = held); //$NON-NLS-1$
+		CloseWatch watch = CloseWatch.start(Workbenches.display(), force, "restart", held -> lastFailure = held);
 		try {
 			restarted = PlatformUI.getWorkbench().restart(current);
 		} catch (Throwable e) {
@@ -703,8 +703,8 @@ public final class RestartTool implements IMcpTool {
 		restore(EXIT_DATA_PROPERTY, previousExitData);
 		restore(EXIT_CODE_PROPERTY, previousExitCode);
 		recordFailure(failure != null
-				? "the workbench threw while closing, which leaves it running" //$NON-NLS-1$
-				: "the workbench refused to close, which a save prompt or a listener veto does; the IDE is still up", //$NON-NLS-1$
+				? "the workbench threw while closing, which leaves it running"
+				: "the workbench refused to close, which a save prompt or a listener veto does; the IDE is still up",
 				failure, watch.answered());
 	}
 
@@ -734,7 +734,7 @@ public final class RestartTool implements IMcpTool {
 		if (builds > 0) {
 			jobs.cancel(org.eclipse.core.resources.ResourcesPlugin.FAMILY_MANUAL_BUILD);
 			jobs.cancel(org.eclipse.core.resources.ResourcesPlugin.FAMILY_AUTO_BUILD);
-			cleared.put("buildsCancelled", Integer.valueOf(builds)); //$NON-NLS-1$
+			cleared.put("buildsCancelled", Integer.valueOf(builds));
 		}
 		JsonArray terminated = new JsonArray();
 		JsonArray leftRunning = new JsonArray();
@@ -751,12 +751,12 @@ public final class RestartTool implements IMcpTool {
 			}
 		}
 		if (terminated.size() > 0 || leftRunning.size() > 0) {
-			cleared.put("launchesTerminated", terminated); //$NON-NLS-1$
+			cleared.put("launchesTerminated", terminated);
 		}
 		if (leftRunning.size() > 0) {
-			cleared.put("launchesLeftRunning", leftRunning) //$NON-NLS-1$
-					.put("launchWarning", //$NON-NLS-1$
-							"These refused to terminate and will survive the restart, still holding whatever workspace or port they took."); //$NON-NLS-1$
+			cleared.put("launchesLeftRunning", leftRunning)
+					.put("launchWarning",
+							"These refused to terminate and will survive the restart, still holding whatever workspace or port they took.");
 		}
 		return cleared;
 	}
@@ -771,7 +771,7 @@ public final class RestartTool implements IMcpTool {
 	}
 
 	private static String nameOf(org.eclipse.debug.core.ILaunch launch) {
-		return launch.getLaunchConfiguration() == null ? "unnamed" : launch.getLaunchConfiguration().getName(); //$NON-NLS-1$
+		return launch.getLaunchConfiguration() == null ? "unnamed" : launch.getLaunchConfiguration().getName();
 	}
 
 	/**

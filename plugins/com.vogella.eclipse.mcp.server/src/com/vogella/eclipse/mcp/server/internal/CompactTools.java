@@ -28,11 +28,11 @@ public final class CompactTools {
 	static final int PROPERTY_SENTENCES = 1;
 
 	/** A word in capitals is a warning such as RUNS or DISCARDS, unless it is one of these acronyms. */
-	private static final Pattern CAPITALS = Pattern.compile("\\b[A-Z]{4,}\\b"); //$NON-NLS-1$
+	private static final Pattern CAPITALS = Pattern.compile("\\b[A-Z]{4,}\\b");
 
-	private static final Set<String> ACRONYMS = Set.of("JSON", "HTTP", "HTTPS", "HTML", "YAML", "JAVA", "UTF"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$
+	private static final Set<String> ACRONYMS = Set.of("JSON", "HTTP", "HTTPS", "HTML", "YAML", "JAVA", "UTF");
 
-	private static final Set<String> ABBREVIATIONS = Set.of("e.g.", "i.e.", "etc.", "vs.", "approx."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+	private static final Set<String> ABBREVIATIONS = Set.of("e.g.", "i.e.", "etc.", "vs.", "approx.");
 
 	private CompactTools() {
 	}
@@ -55,10 +55,10 @@ public final class CompactTools {
 		if (node instanceof Map<?, ?> map) {
 			JsonObject copy = new JsonObject();
 			map.forEach((key, value) -> {
-				if ("description".equals(key) && value instanceof String text) { //$NON-NLS-1$
+				if ("description".equals(key) && value instanceof String text) {
 					String kept = level >= 2 ? warnings(text) : shorten(text, PROPERTY_SENTENCES);
 					if (!kept.isEmpty()) {
-						copy.put("description", kept); //$NON-NLS-1$
+						copy.put("description", kept);
 					}
 				} else {
 					copy.put(String.valueOf(key), shortened(value, level));
@@ -85,12 +85,12 @@ public final class CompactTools {
 				kept.add(sentences.get(i));
 			}
 		}
-		return String.join(" ", kept); //$NON-NLS-1$
+		return String.join(" ", kept);
 	}
 
 	/** Only the sentences that warn. */
 	private static String warnings(String text) {
-		return String.join(" ", sentences(text).stream().filter(CompactTools::isWarning).toList()); //$NON-NLS-1$
+		return String.join(" ", sentences(text).stream().filter(CompactTools::isWarning).toList());
 	}
 
 	private static boolean isWarning(String sentence) {

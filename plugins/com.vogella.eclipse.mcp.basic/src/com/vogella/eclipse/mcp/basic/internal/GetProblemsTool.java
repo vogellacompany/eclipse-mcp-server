@@ -38,19 +38,19 @@ public final class GetProblemsTool implements IMcpTool {
 
 	private static final int DEFAULT_MAX_RESULTS = 200;
 
-	private static final Set<String> SEVERITIES = Set.of("error", "warning", "info", "all"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> SEVERITIES = Set.of("error", "warning", "info", "all");
 
 	private record Problem(String path, String project, int line, int severity, String message, String type) {
 	}
 
 	@Override
 	public String getName() {
-		return "eclipse_get_problems"; //$NON-NLS-1$
+		return "eclipse_get_problems";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns workspace compile errors and warnings; no project listing or build needed first. Refreshes and waits for a running build but never starts one; upToDate says whether markers are current. With a marker, reports only new and gone problems; buildsSinceMarker 0 means the change was not built yet."; //$NON-NLS-1$
+		return "Returns workspace compile errors and warnings; no project listing or build needed first. Refreshes and waits for a running build but never starts one; upToDate says whether markers are current. With a marker, reports only new and gone problems; buildsSinceMarker 0 means the change was not built yet.";
 	}
 
 	@Override
@@ -70,29 +70,29 @@ public final class GetProblemsTool implements IMcpTool {
 				    "refresh":    {"type":"boolean","default":true,"description":"Read outside changes first; slow in large workspaces without project."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String problemMarker = args.getString("marker"); //$NON-NLS-1$
-		String severity = args.getString("severity", problemMarker == null ? "error" : "all"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		String problemMarker = args.getString("marker");
+		String severity = args.getString("severity", problemMarker == null ? "error" : "all");
 		if (!SEVERITIES.contains(severity)) {
-			return McpToolResult.error("Unknown severity '%s', expected one of error, warning, info, all." //$NON-NLS-1$
+			return McpToolResult.error("Unknown severity '%s', expected one of error, warning, info, all."
 					.formatted(severity));
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		String pathPrefix = args.getString("pathPrefix"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
-		boolean refresh = args.getBoolean("refresh", true); //$NON-NLS-1$
-		String messageFilter = args.getString("messageFilter"); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		String pathPrefix = args.getString("pathPrefix");
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
+		boolean refresh = args.getBoolean("refresh", true);
+		String messageFilter = args.getString("messageFilter");
 		ProblemBaselines.Baseline baseline = null;
 		if (problemMarker != null) {
 			baseline = ProblemBaselines.of(problemMarker);
 			if (baseline == null) {
 				return McpToolResult.error(
-						"'%s' is not a problem marker this server still holds. Take one with eclipse_mark_problems; only the last few are kept. Known: %s" //$NON-NLS-1$
+						"'%s' is not a problem marker this server still holds. Take one with eclipse_mark_problems; only the last few are kept. Known: %s"
 								.formatted(problemMarker, ProblemBaselines.ids()));
 			}
 		}
@@ -110,9 +110,9 @@ public final class GetProblemsTool implements IMcpTool {
 			try {
 				notRefreshed = WorkspaceSync.refreshWithinBudget(scope, monitor);
 			} catch (CoreException e) {
-				throw new McpToolException("Could not refresh the workspace", e); //$NON-NLS-1$
+				throw new McpToolException("Could not refresh the workspace", e);
 			} catch (OperationCanceledException e) {
-				notRefreshed = "Not refreshed: the call was cancelled."; //$NON-NLS-1$
+				notRefreshed = "Not refreshed: the call was cancelled.";
 			}
 		}
 		// waits for a build already running, and never starts one. Asking for markers
@@ -129,16 +129,16 @@ public final class GetProblemsTool implements IMcpTool {
 		try {
 			markers = scope.findMarkers(IMarker.PROBLEM, true, IResource.DEPTH_INFINITE);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the problem markers of the workspace", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the problem markers of the workspace", e);
 		}
 
-		List<String> types = stringList(arguments, "types"); //$NON-NLS-1$
-		List<String> excludeTypes = stringList(arguments, "excludeTypes"); //$NON-NLS-1$
+		List<String> types = stringList(arguments, "types");
+		List<String> excludeTypes = stringList(arguments, "excludeTypes");
 		String lowerFilter = messageFilter == null ? null : messageFilter.toLowerCase(Locale.ROOT);
 		List<Problem> problems = new ArrayList<>();
 		for (IMarker marker : markers) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			if (!typeWanted(marker, types, excludeTypes)) {
 				continue;
@@ -174,12 +174,12 @@ public final class GetProblemsTool implements IMcpTool {
 
 		JsonArray reported = new JsonArray();
 		for (Problem problem : problems.subList(0, Math.min(maxResults, problems.size()))) {
-			reported.add(new JsonObject().put("path", problem.path()) //$NON-NLS-1$
-					.put("project", problem.project()) //$NON-NLS-1$
-					.put("line", problem.line() < 0 ? null : Integer.valueOf(problem.line())) //$NON-NLS-1$
-					.put("severity", severityName(problem.severity())) //$NON-NLS-1$
-					.put("message", problem.message()) //$NON-NLS-1$
-					.put("type", problem.type())); //$NON-NLS-1$
+			reported.add(new JsonObject().put("path", problem.path())
+					.put("project", problem.project())
+					.put("line", problem.line() < 0 ? null : Integer.valueOf(problem.line()))
+					.put("severity", severityName(problem.severity()))
+					.put("message", problem.message())
+					.put("type", problem.type()));
 		}
 		// which builders contribute, so that a set flickering across rebuilds can be
 		// narrowed without a second call to find out what to exclude
@@ -188,45 +188,45 @@ public final class GetProblemsTool implements IMcpTool {
 				(left, right) -> Integer.valueOf(left.intValue() + right.intValue())));
 		JsonObject byType = new JsonObject();
 		perType.forEach(byType::put);
-		JsonObject result = new JsonObject().put("total", problems.size()) //$NON-NLS-1$
-				.put("byType", byType) //$NON-NLS-1$
-				.put("truncated", problems.size() > reported.size()) //$NON-NLS-1$
-				.put("refreshed", Boolean.valueOf(refresh && notRefreshed == null)) //$NON-NLS-1$
-				.put("waitedForBuild", Boolean.valueOf(waited)) //$NON-NLS-1$
-				.put("upToDate", upToDate) //$NON-NLS-1$
-				.put("autoBuild", WorkspaceSync.isAutoBuilding()) //$NON-NLS-1$
-				.put("problems", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("total", problems.size())
+				.put("byType", byType)
+				.put("truncated", problems.size() > reported.size())
+				.put("refreshed", Boolean.valueOf(refresh && notRefreshed == null))
+				.put("waitedForBuild", Boolean.valueOf(waited))
+				.put("upToDate", upToDate)
+				.put("autoBuild", WorkspaceSync.isAutoBuilding())
+				.put("problems", reported);
 		List<String> staleness = new ArrayList<>();
 		if (!WorkspaceSync.isAutoBuilding()) {
 			staleness.add(
-					"Auto-build is off and this tool never starts a build, so these markers are from the last build and may predate recent edits. Run eclipse_build first when that matters."); //$NON-NLS-1$
+					"Auto-build is off and this tool never starts a build, so these markers are from the last build and may predate recent edits. Run eclipse_build first when that matters.");
 		}
 		if (notRefreshed != null) {
 			staleness.add(notRefreshed);
 		}
 		if (!waited && !monitor.isCanceled()) {
-			staleness.add("A build was still pending when the call's time ran out, so the markers may predate it."); //$NON-NLS-1$
+			staleness.add("A build was still pending when the call's time ran out, so the markers may predate it.");
 		}
 		if (baseline != null) {
-			result.put("marker", problemMarker) //$NON-NLS-1$
-					.put("sinceMarker", Boolean.TRUE) //$NON-NLS-1$
-					.put("severity", severity); //$NON-NLS-1$
+			result.put("marker", problemMarker)
+					.put("sinceMarker", Boolean.TRUE)
+					.put("severity", severity);
 			if (buildsNow != BuildCounter.UNKNOWN && baseline.builds() != BuildCounter.UNKNOWN) {
 				long builds = buildsNow - baseline.builds();
-				result.put("buildsSinceMarker", Long.valueOf(builds)); //$NON-NLS-1$
+				result.put("buildsSinceMarker", Long.valueOf(builds));
 				if (builds == 0) {
 					staleness.add(
-							"Nothing was built anywhere in the workspace since the marker was taken, so this compares the marker with itself and cannot show what the change broke. Run eclipse_build after the change, then ask again."); //$NON-NLS-1$
+							"Nothing was built anywhere in the workspace since the marker was taken, so this compares the marker with itself and cannot show what the change broke. Run eclipse_build after the change, then ask again.");
 				}
 			}
-			result.put("resolvedCount", Integer.valueOf(resolvedTotal)) //$NON-NLS-1$
-					.put("resolvedTruncated", Boolean.valueOf(resolvedTotal > resolved.size())) //$NON-NLS-1$
-					.put("resolved", resolved) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"'problems' are the ones that appeared since the marker and 'resolved' the ones that went away. Everything unchanged is omitted, which is the point."); //$NON-NLS-1$
+			result.put("resolvedCount", Integer.valueOf(resolvedTotal))
+					.put("resolvedTruncated", Boolean.valueOf(resolvedTotal > resolved.size()))
+					.put("resolved", resolved)
+					.put("note",
+							"'problems' are the ones that appeared since the marker and 'resolved' the ones that went away. Everything unchanged is omitted, which is the point.");
 		}
 		if (!staleness.isEmpty()) {
-			result.put("staleness", String.join(" ", staleness)); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("staleness", String.join(" ", staleness));
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -240,7 +240,7 @@ public final class GetProblemsTool implements IMcpTool {
 	 * bounded.
 	 */
 	static String key(Problem problem) {
-		return "%s:%d:%d:%s:%s".formatted(problem.path(), Integer.valueOf(problem.line()), //$NON-NLS-1$
+		return "%s:%d:%d:%s:%s".formatted(problem.path(), Integer.valueOf(problem.line()),
 				Integer.valueOf(problem.severity()), problem.type(), problem.message());
 	}
 
@@ -254,12 +254,12 @@ public final class GetProblemsTool implements IMcpTool {
 	 */
 	private static boolean inScope(String key, String projectName, String pathPrefix, String severity,
 			String messageFilter, List<String> types, List<String> excludeTypes) {
-		String[] parts = key.split(":", 5); //$NON-NLS-1$
+		String[] parts = key.split(":", 5);
 		if (!typeWanted(parts[3], types, excludeTypes)) {
 			return false;
 		}
 		String path = parts[0];
-		if (projectName != null && !path.startsWith("/" + projectName + "/")) { //$NON-NLS-1$ //$NON-NLS-2$
+		if (projectName != null && !path.startsWith("/" + projectName + "/")) {
 			return false;
 		}
 		if (pathPrefix != null && !path.startsWith(pathPrefix)) {
@@ -298,12 +298,12 @@ public final class GetProblemsTool implements IMcpTool {
 		if (registry == null) {
 			return false;
 		}
-		IExtension extension = registry.getExtension("org.eclipse.core.resources.markers", type); //$NON-NLS-1$
+		IExtension extension = registry.getExtension("org.eclipse.core.resources.markers", type);
 		if (extension == null) {
 			return false;
 		}
 		for (IConfigurationElement element : extension.getConfigurationElements()) {
-			if ("super".equals(element.getName()) && isSubtype(element.getAttribute("type"), ancestor, visited)) { //$NON-NLS-1$ //$NON-NLS-2$
+			if ("super".equals(element.getName()) && isSubtype(element.getAttribute("type"), ancestor, visited)) {
 				return true;
 			}
 		}
@@ -316,7 +316,7 @@ public final class GetProblemsTool implements IMcpTool {
 		try {
 			for (IMarker marker : ResourcesPlugin.getWorkspace().getRoot().findMarkers(IMarker.PROBLEM, true,
 					IResource.DEPTH_INFINITE)) {
-				Problem problem = toProblem(marker, "all", null, null); //$NON-NLS-1$
+				Problem problem = toProblem(marker, "all", null, null);
 				if (problem != null) {
 					keys.add(key(problem));
 				}
@@ -389,25 +389,25 @@ public final class GetProblemsTool implements IMcpTool {
 			return null;
 		}
 		int line = marker.getAttribute(IMarker.LINE_NUMBER, -1);
-		String message = marker.getAttribute(IMarker.MESSAGE, ""); //$NON-NLS-1$
+		String message = marker.getAttribute(IMarker.MESSAGE, "");
 		return new Problem(path, project == null ? null : project.getName(), line, markerSeverity, message, type);
 	}
 
 	/** Returns the marker severity to match, {@code null} for {@code all} and for unknown names. */
 	private static Integer severityOf(String severity) {
 		return switch (severity) {
-		case "error" -> Integer.valueOf(IMarker.SEVERITY_ERROR); //$NON-NLS-1$
-		case "warning" -> Integer.valueOf(IMarker.SEVERITY_WARNING); //$NON-NLS-1$
-		case "info" -> Integer.valueOf(IMarker.SEVERITY_INFO); //$NON-NLS-1$
+		case "error" -> Integer.valueOf(IMarker.SEVERITY_ERROR);
+		case "warning" -> Integer.valueOf(IMarker.SEVERITY_WARNING);
+		case "info" -> Integer.valueOf(IMarker.SEVERITY_INFO);
 		default -> null;
 		};
 	}
 
 	private static String severityName(int severity) {
 		return switch (severity) {
-		case IMarker.SEVERITY_ERROR -> "error"; //$NON-NLS-1$
-		case IMarker.SEVERITY_WARNING -> "warning"; //$NON-NLS-1$
-		default -> "info"; //$NON-NLS-1$
+		case IMarker.SEVERITY_ERROR -> "error";
+		case IMarker.SEVERITY_WARNING -> "warning";
+		default -> "info";
 		};
 	}
 }

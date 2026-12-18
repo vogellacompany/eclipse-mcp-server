@@ -57,11 +57,11 @@ public final class WorkspaceSync {
 		}
 		long budget = CallBudget.leftMillis();
 		if (budget <= 0) {
-			return "Not refreshed: the call had no time left for it; the answer may miss edits made outside the IDE."; //$NON-NLS-1$
+			return "Not refreshed: the call had no time left for it; the answer may miss edits made outside the IDE.";
 		}
 		ISchedulingRule rule = ResourcesPlugin.getWorkspace().getRuleFactory().refreshRule(resource);
 		CompletableFuture<Void> done = new CompletableFuture<>();
-		Job job = Job.create("Refresh " + resource.getFullPath(), progress -> { //$NON-NLS-1$
+		Job job = Job.create("Refresh " + resource.getFullPath(), progress -> {
 			try {
 				resource.refreshLocal(IResource.DEPTH_INFINITE, progress);
 				done.complete(null);
@@ -109,10 +109,10 @@ public final class WorkspaceSync {
 			// left to finish, or a refresh slower than one call would never get done
 			done.whenComplete((nothing, error) -> {
 				if (error != null) {
-					ILog.get().error("A refresh that outlasted its call failed", error); //$NON-NLS-1$
+					ILog.get().error("A refresh that outlasted its call failed", error);
 				}
 			});
-			return "Not refreshed: the refresh was still running when the call's time ran out and goes on in the background; the answer may miss edits made outside the IDE."; //$NON-NLS-1$
+			return "Not refreshed: the refresh was still running when the call's time ran out and goes on in the background; the answer may miss edits made outside the IDE.";
 		}
 		job.cancel();
 		List<String> holders = new ArrayList<>();
@@ -121,9 +121,9 @@ public final class WorkspaceSync {
 				holders.add(running.getName());
 			}
 		}
-		return "Not refreshed: the workspace lock was not free in the time the call had left" //$NON-NLS-1$
-				+ (holders.isEmpty() ? "" : ", running jobs that may hold it: " + String.join(", ", holders)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				+ ". A job that waits for an answer to its dialog is a common cause; the answer may miss edits made outside the IDE."; //$NON-NLS-1$
+		return "Not refreshed: the workspace lock was not free in the time the call had left"
+				+ (holders.isEmpty() ? "" : ", running jobs that may hold it: " + String.join(", ", holders))
+				+ ". A job that waits for an answer to its dialog is a common cause; the answer may miss edits made outside the IDE.";
 	}
 
 	/** A job without a rule of its own can still hold the lock through {@code IWorkspace.run}. */

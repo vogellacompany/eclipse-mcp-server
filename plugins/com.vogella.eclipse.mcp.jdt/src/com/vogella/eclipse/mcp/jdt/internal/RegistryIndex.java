@@ -62,14 +62,14 @@ final class RegistryIndex {
 	// Class.forName("registry." + suffix) matches as a resolved literal named
 	// "registry." and the one case that must stay undecidable is reported as live
 	private static final Pattern LITERAL_REFLECTION = Pattern
-			.compile("(?:Class\\.forName|loadClass)\\s*\\(\\s*\"([\\w.$]+)\"\\s*[,)]"); //$NON-NLS-1$
+			.compile("(?:Class\\.forName|loadClass)\\s*\\(\\s*\"([\\w.$]+)\"\\s*[,)]");
 
-	private static final Pattern ANY_REFLECTION = Pattern.compile("(?:Class\\.forName|loadClass)\\s*\\("); //$NON-NLS-1$
+	private static final Pattern ANY_REFLECTION = Pattern.compile("(?:Class\\.forName|loadClass)\\s*\\(");
 
 	// bundleclass://<bundle>/<fully.qualified.Class>, the fixed grammar an e4
 	// application model uses to name a class it will instantiate
 	private static final Pattern BUNDLECLASS = Pattern
-			.compile("bundleclass://[^/\\s\"']+/([A-Za-z_$][\\w.$]*)"); //$NON-NLS-1$
+			.compile("bundleclass://[^/\\s\"']+/([A-Za-z_$][\\w.$]*)");
 
 	private final Map<String, List<Evidence>> byName = new HashMap<>();
 
@@ -165,7 +165,7 @@ final class RegistryIndex {
 		}
 		// one file on disk is one position however many nested projects contain it
 		String key = (resource == null || resource.getLocation() == null ? evidence.file()
-				: resource.getLocation().toString()) + "|" + evidence.position(); //$NON-NLS-1$
+				: resource.getLocation().toString()) + "|" + evidence.position();
 		String trimmed = name.trim();
 		if (!seen.computeIfAbsent(trimmed, key0 -> new LinkedHashSet<>()).add(key)) {
 			return;
@@ -174,7 +174,7 @@ final class RegistryIndex {
 		// a.b.Outer$Inner is registry evidence for a.b.Outer too, since deleting the outer file takes the nested class along
 		if (trimmed.indexOf('#') < 0) {
 			// keyed by the nested name too, since commands sharing one xpath are separate positions
-			String nestedKey = key + "|" + trimmed; //$NON-NLS-1$
+			String nestedKey = key + "|" + trimmed;
 			for (int dollar = trimmed.lastIndexOf('$'); dollar > 0; dollar = trimmed.lastIndexOf('$', dollar - 1)) {
 				String enclosing = trimmed.substring(0, dollar);
 				if (seen.computeIfAbsent(enclosing, key0 -> new LinkedHashSet<>()).add(nestedKey)) {
@@ -190,7 +190,7 @@ final class RegistryIndex {
 			return true;
 		}
 		for (String segment : file.getFullPath().segments()) {
-			if ("target".equals(segment) || "bin".equals(segment)) { //$NON-NLS-1$ //$NON-NLS-2$
+			if ("target".equals(segment) || "bin".equals(segment)) {
 				return true;
 			}
 		}
@@ -207,19 +207,19 @@ final class RegistryIndex {
 		for (IFile file : manifestFiles(project)) {
 			// most plugin.xml files declare no point, so skip the DOM parse for them
 			String text = FileText.read(file);
-			Document document = text == null || !text.contains("extension-point") ? null : parse(file); //$NON-NLS-1$
+			Document document = text == null || !text.contains("extension-point") ? null : parse(file);
 			if (document == null) {
 				continue;
 			}
-			for (Element declaration : elements(document.getDocumentElement(), "extension-point")) { //$NON-NLS-1$
-				String id = declaration.getAttribute("id"); //$NON-NLS-1$
-				String schema = declaration.getAttribute("schema"); //$NON-NLS-1$
+			for (Element declaration : elements(document.getDocumentElement(), "extension-point")) {
+				String id = declaration.getAttribute("id");
+				String schema = declaration.getAttribute("schema");
 				if (id.isBlank() || schema.isBlank()) {
 					continue;
 				}
 				IFile exsd = project.getFile(schema);
 				if (exsd.exists()) {
-					schemaFiles.put(id.contains(".") ? id : bundle + "." + id, exsd); //$NON-NLS-1$ //$NON-NLS-2$
+					schemaFiles.put(id.contains(".") ? id : bundle + "." + id, exsd);
 				}
 			}
 		}
@@ -231,10 +231,10 @@ final class RegistryIndex {
 			if (document == null) {
 				continue;
 			}
-			for (Element extension : elements(document.getDocumentElement(), "extension")) { //$NON-NLS-1$
-				String point = extension.getAttribute("point"); //$NON-NLS-1$
+			for (Element extension : elements(document.getDocumentElement(), "extension")) {
+				String point = extension.getAttribute("point");
 				if (!point.isBlank()) {
-					visit(extension, point, "extension[" + point + "]", file); //$NON-NLS-1$ //$NON-NLS-2$
+					visit(extension, point, "extension[" + point + "]", file);
 				}
 			}
 		}
@@ -242,7 +242,7 @@ final class RegistryIndex {
 
 	private void visit(Element parent, String point, String path, IFile file) {
 		for (Element child : elements(parent, null)) {
-			String childPath = path + "/" + child.getTagName(); //$NON-NLS-1$
+			String childPath = path + "/" + child.getTagName();
 			Map<String, String> javaAttributes = javaAttributes(point, child.getTagName());
 			if (javaAttributes == null) {
 				pointsWithoutSchema.computeIfAbsent(file.getProject().getName(), key -> new TreeSet<>()).add(point);
@@ -255,21 +255,21 @@ final class RegistryIndex {
 					continue;
 				}
 				// the value can be class:argument, as filters and initialisers use
-				String type = value.split(":", 2)[0].trim(); //$NON-NLS-1$
+				String type = value.split(":", 2)[0].trim();
 				String name = attribute.getNodeName();
-				String position = childPath + "@" + name; //$NON-NLS-1$
-				if ("instanceof".equals(child.getTagName()) && "value".equals(name) && looksLikeType(type)) { //$NON-NLS-1$ //$NON-NLS-2$
-					typeTests.computeIfAbsent(type, key -> new ArrayList<>()).add(new Evidence("type test", //$NON-NLS-1$
+				String position = childPath + "@" + name;
+				if ("instanceof".equals(child.getTagName()) && "value".equals(name) && looksLikeType(type)) {
+					typeTests.computeIfAbsent(type, key -> new ArrayList<>()).add(new Evidence("type test",
 							file.getFullPath().toString(), position, name, null, true));
 					continue;
 				}
 				if (javaAttributes == null) {
 					if (looksLikeType(type)) {
-						add(type, new Evidence("plugin.xml", file.getFullPath().toString(), position, name, null, //$NON-NLS-1$
+						add(type, new Evidence("plugin.xml", file.getFullPath().toString(), position, name, null,
 								false));
 					}
 				} else if (javaAttributes.containsKey(name)) {
-					add(type, new Evidence("plugin.xml", file.getFullPath().toString(), position, name, //$NON-NLS-1$
+					add(type, new Evidence("plugin.xml", file.getFullPath().toString(), position, name,
 							javaAttributes.get(name), true));
 				}
 			}
@@ -302,17 +302,17 @@ final class RegistryIndex {
 			return null;
 		}
 		Map<String, Map<String, String>> byElement = new HashMap<>();
-		for (Element element : descendants(document.getDocumentElement(), "element")) { //$NON-NLS-1$
-			String name = element.getAttribute("name"); //$NON-NLS-1$
+		for (Element element : descendants(document.getDocumentElement(), "element")) {
+			String name = element.getAttribute("name");
 			if (name.isBlank()) {
 				continue;
 			}
 			Map<String, String> java = new HashMap<>();
-			for (Element attribute : descendants(element, "attribute")) { //$NON-NLS-1$
-				String attributeName = attribute.getAttribute("name"); //$NON-NLS-1$
-				for (Element meta : descendants(attribute, "meta.attribute")) { //$NON-NLS-1$
-					if ("java".equals(meta.getAttribute("kind"))) { //$NON-NLS-1$ //$NON-NLS-2$
-						String basedOn = meta.getAttribute("basedOn"); //$NON-NLS-1$
+			for (Element attribute : descendants(element, "attribute")) {
+				String attributeName = attribute.getAttribute("name");
+				for (Element meta : descendants(attribute, "meta.attribute")) {
+					if ("java".equals(meta.getAttribute("kind"))) {
+						String basedOn = meta.getAttribute("basedOn");
 						java.put(attributeName, basedOn.isBlank() ? null : basedOn);
 					}
 				}
@@ -325,28 +325,28 @@ final class RegistryIndex {
 	// --- declarative services, activator, service loader ------------------
 
 	private void indexComponents(IProject project) {
-		IContainer folder = project.getFolder("OSGI-INF"); //$NON-NLS-1$
+		IContainer folder = project.getFolder("OSGI-INF");
 		if (!folder.exists()) {
 			return;
 		}
 		for (IResource member : members(folder)) {
-			if (!(member instanceof IFile file) || !"xml".equals(file.getFileExtension())) { //$NON-NLS-1$
+			if (!(member instanceof IFile file) || !"xml".equals(file.getFileExtension())) {
 				continue;
 			}
 			Document document = parse(file);
-			if (document == null || !"component".equals(document.getDocumentElement().getTagName())) { //$NON-NLS-1$
+			if (document == null || !"component".equals(document.getDocumentElement().getTagName())) {
 				continue;
 			}
 			String path = file.getFullPath().toString();
 			String implementation = null;
-			for (Element element : descendants(document.getDocumentElement(), "implementation")) { //$NON-NLS-1$
-				implementation = element.getAttribute("class"); //$NON-NLS-1$
-				add(implementation, new Evidence("declarative service", path, "implementation@class", "class", null, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			for (Element element : descendants(document.getDocumentElement(), "implementation")) {
+				implementation = element.getAttribute("class");
+				add(implementation, new Evidence("declarative service", path, "implementation@class", "class", null,
 						true));
 			}
-			for (Element element : descendants(document.getDocumentElement(), "provide")) { //$NON-NLS-1$
-				add(element.getAttribute("interface"), //$NON-NLS-1$
-						new Evidence("declarative service", path, "provide@interface", "interface", null, true)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			for (Element element : descendants(document.getDocumentElement(), "provide")) {
+				add(element.getAttribute("interface"),
+						new Evidence("declarative service", path, "provide@interface", "interface", null, true));
 			}
 			if (implementation != null) {
 				addComponentMethods(document.getDocumentElement(), implementation, path);
@@ -356,35 +356,35 @@ final class RegistryIndex {
 
 	/** The lifecycle and binding methods a component names, which nothing calls in source. */
 	private void addComponentMethods(Element component, String implementation, String path) {
-		for (String name : new String[] { "activate", "deactivate", "modified" }) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		for (String name : new String[] { "activate", "deactivate", "modified" }) {
 			String method = component.getAttribute(name);
 			if (!method.isBlank()) {
-				add(implementation + "#" + method, //$NON-NLS-1$
-						new Evidence("declarative service", path, "component@" + name, name, null, true)); //$NON-NLS-1$ //$NON-NLS-2$
+				add(implementation + "#" + method,
+						new Evidence("declarative service", path, "component@" + name, name, null, true));
 			}
 		}
-		for (Element reference : descendants(component, "reference")) { //$NON-NLS-1$
-			for (String name : new String[] { "bind", "unbind", "updated" }) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		for (Element reference : descendants(component, "reference")) {
+			for (String name : new String[] { "bind", "unbind", "updated" }) {
 				String method = reference.getAttribute(name);
 				if (!method.isBlank()) {
-					add(implementation + "#" + method, //$NON-NLS-1$
-							new Evidence("declarative service", path, "reference@" + name, name, null, true)); //$NON-NLS-1$ //$NON-NLS-2$
+					add(implementation + "#" + method,
+							new Evidence("declarative service", path, "reference@" + name, name, null, true));
 				}
 			}
 		}
 	}
 
 	private void indexActivator(IProject project) {
-		IFile manifest = project.getFile("META-INF/MANIFEST.MF"); //$NON-NLS-1$
-		String activator = FileText.manifestHeader(manifest, "Bundle-Activator"); //$NON-NLS-1$
+		IFile manifest = project.getFile("META-INF/MANIFEST.MF");
+		String activator = FileText.manifestHeader(manifest, "Bundle-Activator");
 		if (activator != null) {
-			add(activator, new Evidence("manifest", manifest.getFullPath().toString(), "Bundle-Activator", null, //$NON-NLS-1$ //$NON-NLS-2$
-					"org.osgi.framework.BundleActivator", true)); //$NON-NLS-1$
+			add(activator, new Evidence("manifest", manifest.getFullPath().toString(), "Bundle-Activator", null,
+					"org.osgi.framework.BundleActivator", true));
 		}
 	}
 
 	private void indexServices(IProject project) {
-		IContainer folder = project.getFolder("META-INF/services"); //$NON-NLS-1$
+		IContainer folder = project.getFolder("META-INF/services");
 		if (!folder.exists()) {
 			return;
 		}
@@ -394,11 +394,11 @@ final class RegistryIndex {
 			}
 			String path = file.getFullPath().toString();
 			String service = file.getName();
-			add(service, new Evidence("service loader", path, "file name", null, null, true)); //$NON-NLS-1$ //$NON-NLS-2$
+			add(service, new Evidence("service loader", path, "file name", null, null, true));
 			for (String line : lines(file)) {
-				String implementation = line.split("#", 2)[0].trim(); //$NON-NLS-1$
+				String implementation = line.split("#", 2)[0].trim();
 				if (!implementation.isEmpty()) {
-					add(implementation, new Evidence("service loader", path, "provider line", null, service, true)); //$NON-NLS-1$ //$NON-NLS-2$
+					add(implementation, new Evidence("service loader", path, "provider line", null, service, true));
 				}
 			}
 		}
@@ -412,7 +412,7 @@ final class RegistryIndex {
 	private void indexApplicationModel(IProject project) {
 		try {
 			project.accept(proxy -> {
-				if (proxy.getType() == IResource.FILE && proxy.getName().endsWith(".e4xmi")) { //$NON-NLS-1$
+				if (proxy.getType() == IResource.FILE && proxy.getName().endsWith(".e4xmi")) {
 					IResource resource = proxy.requestResource();
 					if (resource instanceof IFile file) {
 						indexApplicationModelFile(file);
@@ -428,13 +428,13 @@ final class RegistryIndex {
 
 	private void indexApplicationModelFile(IFile file) {
 		String content = FileText.read(file);
-		if (content == null || !content.contains("bundleclass://")) { //$NON-NLS-1$
+		if (content == null || !content.contains("bundleclass://")) {
 			return;
 		}
 		String path = file.getFullPath().toString();
 		Matcher matcher = BUNDLECLASS.matcher(content);
 		while (matcher.find()) {
-			add(matcher.group(1), new Evidence("e4xmi", path, "bundleclass URI", null, null, true)); //$NON-NLS-1$ //$NON-NLS-2$
+			add(matcher.group(1), new Evidence("e4xmi", path, "bundleclass URI", null, null, true));
 		}
 	}
 
@@ -450,7 +450,7 @@ final class RegistryIndex {
 					if (monitor.isCanceled() || reflectionCapped) {
 						return false;
 					}
-					if (!(resource instanceof IFile file) || !"java".equals(file.getFileExtension())) { //$NON-NLS-1$
+					if (!(resource instanceof IFile file) || !"java".equals(file.getFileExtension())) {
 						return true;
 					}
 					if (reflectionFilesScanned >= maxFiles) {
@@ -469,7 +469,7 @@ final class RegistryIndex {
 
 	private void scanReflection(IFile file) {
 		String content = FileText.read(file);
-		if (content == null || !content.contains("forName") && !content.contains("loadClass")) { //$NON-NLS-1$ //$NON-NLS-2$
+		if (content == null || !content.contains("forName") && !content.contains("loadClass")) {
 			return;
 		}
 		String path = file.getFullPath().toString();
@@ -477,14 +477,14 @@ final class RegistryIndex {
 		Matcher literal = LITERAL_REFLECTION.matcher(content);
 		while (literal.find()) {
 			literals.add(Integer.valueOf(literal.start()));
-			add(literal.group(1), new Evidence("reflection", path, "string literal", null, null, true)); //$NON-NLS-1$ //$NON-NLS-2$
+			add(literal.group(1), new Evidence("reflection", path, "string literal", null, null, true));
 		}
 		Matcher any = ANY_REFLECTION.matcher(content);
 		SourceText lines = null;
 		while (any.find()) {
 			if (!literals.contains(Integer.valueOf(any.start()))) {
 				lines = lines == null ? SourceText.of(content) : lines;
-				dynamicReflection.add(path + ":" + lines.lineOf(any.start())); //$NON-NLS-1$
+				dynamicReflection.add(path + ":" + lines.lineOf(any.start()));
 			}
 		}
 	}
@@ -499,7 +499,7 @@ final class RegistryIndex {
 
 	private static List<IFile> manifestFiles(IProject project) {
 		List<IFile> files = new ArrayList<>();
-		for (String name : new String[] { "plugin.xml", "fragment.xml" }) { //$NON-NLS-1$ //$NON-NLS-2$
+		for (String name : new String[] { "plugin.xml", "fragment.xml" }) {
 			IFile file = project.getFile(name);
 			if (file.exists()) {
 				files.add(file);
@@ -510,7 +510,7 @@ final class RegistryIndex {
 
 	private static List<String> lines(IFile file) {
 		String content = FileText.read(file);
-		return content == null ? List.of() : List.of(content.split("\r?\n")); //$NON-NLS-1$
+		return content == null ? List.of() : List.of(content.split("\r?\n"));
 	}
 
 	private static List<IResource> members(IContainer container) {
@@ -527,8 +527,8 @@ final class RegistryIndex {
 			factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 			factory.setNamespaceAware(false);
 			factory.setExpandEntityReferences(false);
-			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, ""); //$NON-NLS-1$
-			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, ""); //$NON-NLS-1$
+			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+			factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
 			return factory.newDocumentBuilder().parse(in);
 		} catch (Exception e) {
 			// a malformed plugin.xml is the project's problem, not this tool's

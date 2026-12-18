@@ -28,12 +28,12 @@ public final class ThemeTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_list_themes"; //$NON-NLS-1$
+			return "eclipse_list_themes";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Lists the IDE's registered CSS themes (id, label) and the active one. READ ONLY."; //$NON-NLS-1$
+			return "Lists the IDE's registered CSS themes (id, label) and the active one. READ ONLY.";
 		}
 
 		@Override
@@ -45,13 +45,13 @@ public final class ThemeTools {
 					    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":1000}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			int maxResults = args.getInt("maxResults", 200, 1, 1000); //$NON-NLS-1$
+			int maxResults = args.getInt("maxResults", 200, 1, 1000);
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> CssStyling.listThemes(maxResults));
 		}
 	}
@@ -61,12 +61,12 @@ public final class ThemeTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_set_theme"; //$NON-NLS-1$
+			return "eclipse_set_theme";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Switches the IDE theme. CHANGES WHAT THE USER SEES, across restarts unless persist is false. Answers previousThemeId. A theme from a bundle installed this session needs a restart first. Applying a theme drops CSS snippets applied on top."; //$NON-NLS-1$
+			return "Switches the IDE theme. CHANGES WHAT THE USER SEES, across restarts unless persist is false. Answers previousThemeId. A theme from a bundle installed this session needs a restart first. Applying a theme drops CSS snippets applied on top.";
 		}
 
 		@Override
@@ -80,27 +80,27 @@ public final class ThemeTools {
 					  },
 					  "required": ["theme"],
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String wanted = args.getString("theme"); //$NON-NLS-1$
+			String wanted = args.getString("theme");
 			if (wanted == null) {
-				return McpToolResult.error("The argument 'theme' is required. Use eclipse_list_themes."); //$NON-NLS-1$
+				return McpToolResult.error("The argument 'theme' is required. Use eclipse_list_themes.");
 			}
-			boolean persist = args.getBoolean("persist", true); //$NON-NLS-1$
+			boolean persist = args.getBoolean("persist", true);
 			UiThread.TimedOutcome outcome = UiThread.timed(UI_TIMEOUT_SECONDS, () -> CssStyling.switchTheme(wanted,
 					persist));
 			if (outcome.error() != null) {
 				return McpToolResult.error(outcome.error());
 			}
 			if (outcome.timedOut()) {
-				return McpToolResult.of(new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-						.put("theme", wanted) //$NON-NLS-1$
-						.put("timedOut", Boolean.TRUE) //$NON-NLS-1$
-						.put("note", "The switch did not finish within %d seconds, because a theme change restyles every shell. It may have completed anyway; ask eclipse_list_themes which theme is active before retrying." //$NON-NLS-1$
+				return McpToolResult.of(new JsonObject().put("switched", Boolean.FALSE)
+						.put("theme", wanted)
+						.put("timedOut", Boolean.TRUE)
+						.put("note", "The switch did not finish within %d seconds, because a theme change restyles every shell. It may have completed anyway; ask eclipse_list_themes which theme is active before retrying."
 								.formatted(Long.valueOf(UI_TIMEOUT_SECONDS)))
 						.toString());
 			}
@@ -113,12 +113,12 @@ public final class ThemeTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_register_theme"; //$NON-NLS-1$
+			return "eclipse_register_theme";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Registers a theme from a stylesheet on disk so it can be selected without a restart. MODIFIES THIS SESSION'S THEME REGISTRY ONLY; gone after a restart."; //$NON-NLS-1$
+			return "Registers a theme from a stylesheet on disk so it can be selected without a restart. MODIFIES THIS SESSION'S THEME REGISTRY ONLY; gone after a restart.";
 		}
 
 		@Override
@@ -133,21 +133,21 @@ public final class ThemeTools {
 					  },
 					  "required": ["id","label","css"],
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String id = args.getString("id"); //$NON-NLS-1$
-			String label = args.getString("label"); //$NON-NLS-1$
-			String css = args.getString("css"); //$NON-NLS-1$
+			String id = args.getString("id");
+			String label = args.getString("label");
+			String css = args.getString("css");
 			if (id == null || label == null || css == null) {
-				return McpToolResult.error("The arguments 'id', 'label' and 'css' are all required."); //$NON-NLS-1$
+				return McpToolResult.error("The arguments 'id', 'label' and 'css' are all required.");
 			}
 			String stylesheetUri = stylesheetUri(css);
 			if (stylesheetUri == null) {
-				return McpToolResult.error("No stylesheet at '%s'.".formatted(css)); //$NON-NLS-1$
+				return McpToolResult.error("No stylesheet at '%s'.".formatted(css));
 			}
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> CssStyling.registerTheme(id, label, stylesheetUri));
 		}
@@ -159,7 +159,7 @@ public final class ThemeTools {
 		 * is handed to the CSS engine unchanged, which finds nothing there.
 		 */
 		private static String stylesheetUri(String css) {
-			if (!css.matches("(?i)[a-z][a-z0-9+.-]+:.*")) { //$NON-NLS-1$
+			if (!css.matches("(?i)[a-z][a-z0-9+.-]+:.*")) {
 				Path path = Path.of(css);
 				if (!Files.exists(path)) {
 					return null;

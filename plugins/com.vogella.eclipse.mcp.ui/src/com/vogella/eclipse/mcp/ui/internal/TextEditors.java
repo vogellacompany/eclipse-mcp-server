@@ -37,10 +37,10 @@ public final class TextEditors {
 	public static String refusal(IEditorPart editor) {
 		if (editor instanceof MultiPageEditorPart multi) {
 			if (multi.getSelectedPage() == null) {
-				return "The editor '%s' shows no page yet, so it is not rendered. Show it first, for example with eclipse_open.".formatted(editor.getTitle()); //$NON-NLS-1$
+				return "The editor '%s' shows no page yet, so it is not rendered. Show it first, for example with eclipse_open.".formatted(editor.getTitle());
 			}
-			return "The editor '%s' shows a page that is not a text editor. Select its source page first with eclipse_select_tab.".formatted(editor.getTitle()); //$NON-NLS-1$
+			return "The editor '%s' shows a page that is not a text editor. Select its source page first with eclipse_select_tab.".formatted(editor.getTitle());
 		}
-		return "The editor '%s' is not a text editor.".formatted(editor.getTitle()); //$NON-NLS-1$
+		return "The editor '%s' is not a text editor.".formatted(editor.getTitle());
 	}
 }

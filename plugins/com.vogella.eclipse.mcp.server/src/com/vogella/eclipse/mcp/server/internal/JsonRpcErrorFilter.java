@@ -36,8 +36,8 @@ public final class JsonRpcErrorFilter implements Filter {
 		chain.doFilter(request, buffering);
 		if (buffering.buffer != null) {
 			String body = rewrite(buffering.buffer.toString());
-			httpResponse.setContentType("application/json"); //$NON-NLS-1$
-			httpResponse.setCharacterEncoding("UTF-8"); //$NON-NLS-1$
+			httpResponse.setContentType("application/json");
+			httpResponse.setCharacterEncoding("UTF-8");
 			httpResponse.getWriter().write(body);
 			httpResponse.getWriter().flush();
 		}
@@ -51,20 +51,20 @@ public final class JsonRpcErrorFilter implements Filter {
 		} catch (RuntimeException e) {
 			return body;
 		}
-		if (!(parsed instanceof Map<?, ?> map) || !(map.get("jsonRpcError") instanceof Map<?, ?> error)) { //$NON-NLS-1$
+		if (!(parsed instanceof Map<?, ?> map) || !(map.get("jsonRpcError") instanceof Map<?, ?> error)) {
 			return body;
 		}
-		String message = String.valueOf(error.get("message")); //$NON-NLS-1$
-		Object code = error.get("code"); //$NON-NLS-1$
-		if (message.startsWith("Session not found")) { //$NON-NLS-1$
-			message += ". The server has restarted or ended that session; initialize a new one."; //$NON-NLS-1$
-		} else if (message.startsWith("Session ID required")) { //$NON-NLS-1$
-			message += ". Send the Mcp-Session-Id the initialize response returned, or, on protocol 2026-07-28, name the version in _meta['io.modelcontextprotocol/protocolVersion'] instead of initializing."; //$NON-NLS-1$
+		String message = String.valueOf(error.get("message"));
+		Object code = error.get("code");
+		if (message.startsWith("Session not found")) {
+			message += ". The server has restarted or ended that session; initialize a new one.";
+		} else if (message.startsWith("Session ID required")) {
+			message += ". Send the Mcp-Session-Id the initialize response returned, or, on protocol 2026-07-28, name the version in _meta['io.modelcontextprotocol/protocolVersion'] instead of initializing.";
 			// the SDK says method not found, but the method exists and the request is what is wrong
 			code = Integer.valueOf(-32600);
 		}
-		JsonObject rpcError = new JsonObject().put("code", code).put("message", message); //$NON-NLS-1$ //$NON-NLS-2$
-		return new JsonObject().put("jsonrpc", "2.0").put("id", null).put("error", rpcError).toString(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		JsonObject rpcError = new JsonObject().put("code", code).put("message", message);
+		return new JsonObject().put("jsonrpc", "2.0").put("id", null).put("error", rpcError).toString();
 	}
 
 	/** Holds back what is written after an error status, and passes everything else through. */

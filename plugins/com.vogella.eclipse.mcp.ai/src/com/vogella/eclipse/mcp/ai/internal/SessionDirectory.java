@@ -25,7 +25,7 @@ public final class SessionDirectory {
 
 	/** The sessions folder of the current user. */
 	public static SessionDirectory userDefault() {
-		return new SessionDirectory(ClaudeHome.directory().resolve("sessions"), SessionDirectory::isAlive); //$NON-NLS-1$
+		return new SessionDirectory(ClaudeHome.directory().resolve("sessions"), SessionDirectory::isAlive);
 	}
 
 	public Path directory() {
@@ -41,7 +41,7 @@ public final class SessionDirectory {
 		if (!Files.isDirectory(directory)) {
 			return sessions;
 		}
-		try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, "*.json")) { //$NON-NLS-1$
+		try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, "*.json")) {
 			for (Path file : files) {
 				ClaudeSession session = readFile(file);
 				if (session != null && alive.test(session.pid())) {

@@ -34,8 +34,8 @@ final class FileText {
 			return null;
 		}
 		// continuation lines start with a single space
-		for (String line : content.replace("\r\n", "\n").replace("\n ", "").split("\n")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-			if (line.startsWith(name + ":")) { //$NON-NLS-1$
+		for (String line : content.replace("\r\n", "\n").replace("\n ", "").split("\n")) {
+			if (line.startsWith(name + ":")) {
 				return line.substring(name.length() + 1).trim();
 			}
 		}
@@ -44,7 +44,7 @@ final class FileText {
 
 	/** The Bundle-SymbolicName of a manifest without its directives, or {@code null}. */
 	static String symbolicName(IFile manifest) {
-		String header = manifestHeader(manifest, "Bundle-SymbolicName"); //$NON-NLS-1$
-		return header == null ? null : header.split(";", 2)[0].trim(); //$NON-NLS-1$
+		String header = manifestHeader(manifest, "Bundle-SymbolicName");
+		return header == null ? null : header.split(";", 2)[0].trim();
 	}
 }

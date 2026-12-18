@@ -36,12 +36,12 @@ public final class UninstallTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_uninstall"; //$NON-NLS-1$
+		return "eclipse_uninstall";
 	}
 
 	@Override
 	public String getDescription() {
-		return "UNINSTALLS SOFTWARE FROM THE RUNNING INSTALLATION; DRY RUN unless dryRun is false. The dry run shows everything the plan would remove, often more than the named unit. THE REMOVAL IS NOT IN EFFECT UNTIL THE IDE RESTARTS."; //$NON-NLS-1$
+		return "UNINSTALLS SOFTWARE FROM THE RUNNING INSTALLATION; DRY RUN unless dryRun is false. The dry run shows everything the plan would remove, often more than the named unit. THE REMOVAL IS NOT IN EFFECT UNTIL THE IDE RESTARTS.";
 	}
 
 	@Override
@@ -57,60 +57,60 @@ public final class UninstallTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000,"description":"Additions and removals listed."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String unitId = args.getString("unit"); //$NON-NLS-1$
+		String unitId = args.getString("unit");
 		if (unitId == null) {
 			return McpToolResult.error(
-					"Give the 'unit' to uninstall, the installable unit id eclipse_get_installation reports."); //$NON-NLS-1$
+					"Give the 'unit' to uninstall, the installable unit id eclipse_get_installation reports.");
 		}
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
-			return McpToolResult.error("No p2 provisioning agent is available, so nothing can be uninstalled."); //$NON-NLS-1$
+			return McpToolResult.error("No p2 provisioning agent is available, so nothing can be uninstalled.");
 		}
 		Version version = null;
-		String versionText = args.getString("version"); //$NON-NLS-1$
+		String versionText = args.getString("version");
 		if (versionText != null) {
 			try {
 				version = Version.create(versionText);
 			} catch (IllegalArgumentException e) {
-				return McpToolResult.error("'%s' is not a valid version.".formatted(versionText)); //$NON-NLS-1$
+				return McpToolResult.error("'%s' is not a valid version.".formatted(versionText));
 			}
 		}
 		List<IInstallableUnit> installed = installed(agent, unitId, version);
 		if (installed.isEmpty()) {
 			return McpToolResult.error(("Refused: no unit '%s'%s is installed in this IDE, so there is nothing to "
-					+ "uninstall and nothing was changed. eclipse_get_installation lists what is installed.") //$NON-NLS-1$
-					.formatted(unitId, version == null ? "" : " at version " + version)); //$NON-NLS-1$ //$NON-NLS-2$
+					+ "uninstall and nothing was changed. eclipse_get_installation lists what is installed.")
+					.formatted(unitId, version == null ? "" : " at version " + version));
 		}
 		if (version == null && installed.size() > 1) {
 			return McpToolResult.error(
 					"Refused: %s versions of '%s' are installed (%s), so nothing was changed. Name the exact 'version' to remove."
-							.formatted(installed.size(), unitId, versionsOf(installed))); //$NON-NLS-1$
+							.formatted(installed.size(), unitId, versionsOf(installed)));
 		}
 
 		UninstallOperation operation = new UninstallOperation(new ProvisioningSession(agent), installed);
 		IStatus resolution = operation.resolveModal(monitor);
 		if (resolution.getSeverity() == IStatus.ERROR) {
-			return McpToolResult.error(ResolutionStatuses.failure("The uninstall could not be resolved", resolution)); //$NON-NLS-1$
+			return McpToolResult.error(ResolutionStatuses.failure("The uninstall could not be resolved", resolution));
 		}
 		IProvisioningPlan plan = operation.getProvisioningPlan();
 		CappedList changes = capped(units(plan == null ? null : plan.getRemovals()),
 				units(plan == null ? null : plan.getAdditions()), maxResults);
 
-		if (args.getBoolean("dryRun", true)) { //$NON-NLS-1$
+		if (args.getBoolean("dryRun", true)) {
 			return McpToolResult.of(Provisioning
-					.record("uninstall", "dryRun", //$NON-NLS-1$ //$NON-NLS-2$
-							"Nothing was changed. This is what would be removed; pass dryRun false to apply it. A removal takes effect on the next IDE restart.", //$NON-NLS-1$
+					.record("uninstall", "dryRun",
+							"Nothing was changed. This is what would be removed; pass dryRun false to apply it. A removal takes effect on the next IDE restart.",
 							changes.listed())
 					.toJson()
-					.put("total", Integer.valueOf(changes.total())) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(changes.truncated())) //$NON-NLS-1$
+					.put("total", Integer.valueOf(changes.total()))
+					.put("truncated", Boolean.valueOf(changes.truncated()))
 					.toString());
 		}
 		// an uninstall downloads nothing, so trust prompts should never fire here;
@@ -121,9 +121,9 @@ public final class UninstallTool implements IMcpTool {
 		ProvisioningJob job = operation.getProvisioningJob(null);
 		if (job == null) {
 			HeadlessTrust.restore(agent, trust);
-			return McpToolResult.error("p2 produced no provisioning job for the resolved uninstall."); //$NON-NLS-1$
+			return McpToolResult.error("p2 produced no provisioning job for the resolved uninstall.");
 		}
-		Provisioning.Operation handle = Provisioning.start("uninstall", tracked -> { //$NON-NLS-1$
+		Provisioning.Operation handle = Provisioning.start("uninstall", tracked -> {
 			Provisioning.setChanges(tracked, changes.listed(), changes.total(), changes.truncated());
 			return job;
 		});
@@ -135,14 +135,14 @@ public final class UninstallTool implements IMcpTool {
 	}
 
 	private static JsonObject change(String kind, IInstallableUnit unit) {
-		return new JsonObject().put("change", kind).put("unit", unit.getId()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("version", unit.getVersion().toString()); //$NON-NLS-1$
+		return new JsonObject().put("change", kind).put("unit", unit.getId())
+				.put("version", unit.getVersion().toString());
 	}
 
 	private static CappedList capped(List<IInstallableUnit> removed, List<IInstallableUnit> added, int maxResults) {
 		List<JsonObject> entries = new ArrayList<>();
-		removed.forEach(unit -> entries.add(change("removed", unit))); //$NON-NLS-1$
-		added.forEach(unit -> entries.add(change("added", unit))); //$NON-NLS-1$
+		removed.forEach(unit -> entries.add(change("removed", unit)));
+		added.forEach(unit -> entries.add(change("added", unit)));
 		return CappedList.cap(entries, maxResults);
 	}
 
@@ -166,7 +166,7 @@ public final class UninstallTool implements IMcpTool {
 		for (IInstallableUnit unit : units) {
 			texts.add(unit.getVersion().toString());
 		}
-		return String.join(", ", texts); //$NON-NLS-1$
+		return String.join(", ", texts);
 	}
 
 	/** The units of a plan side, sorted for a stable answer. */

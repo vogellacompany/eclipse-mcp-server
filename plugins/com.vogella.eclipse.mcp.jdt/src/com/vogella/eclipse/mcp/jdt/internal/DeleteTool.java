@@ -44,12 +44,12 @@ public final class DeleteTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_delete"; //$NON-NLS-1$
+		return "eclipse_delete";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Deletes a Java type's source file, or with memberName a field, method or nested type. DELETES FROM THE WORKSPACE; a dry run unless dryRun is false. Refused without force if referenced, named in a registry (plugin.xml, e4xmi etc.), in an exported package, or annotated for injection (@Reference, @Inject, @Autowired), which no reference search sees. Does NOT update plugin.xml or Export-Package; fix reported registryEvidence by hand."; //$NON-NLS-1$
+		return "Deletes a Java type's source file, or with memberName a field, method or nested type. DELETES FROM THE WORKSPACE; a dry run unless dryRun is false. Refused without force if referenced, named in a registry (plugin.xml, e4xmi etc.), in an exported package, or annotated for injection (@Reference, @Inject, @Autowired), which no reference search sees. Does NOT update plugin.xml or Export-Package; fix reported registryEvidence by hand.";
 	}
 
 	@Override
@@ -67,7 +67,7 @@ public final class DeleteTool implements IMcpTool {
 				    "force":    {"type":"boolean","default":false,"description":"Delete despite the refusal reasons."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -79,21 +79,21 @@ public final class DeleteTool implements IMcpTool {
 		}
 		ToolArguments args = ToolArguments.of(arguments);
 		List<String> typeNames = new ArrayList<>();
-		if (arguments.get("typeNames") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments.get("typeNames") instanceof List<?> list) {
 			list.forEach(value -> typeNames.add(String.valueOf(value).trim()));
 		}
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
 		if (typeName == null && typeNames.isEmpty()) {
-			return McpToolResult.error("Give 'typeName', or 'typeNames' to delete several."); //$NON-NLS-1$
+			return McpToolResult.error("Give 'typeName', or 'typeNames' to delete several.");
 		}
-		String memberName = args.getString("memberName"); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean force = args.getBoolean("force", false); //$NON-NLS-1$
+		String memberName = args.getString("memberName");
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean force = args.getBoolean("force", false);
 		IProgressMonitor progress = monitor;
 
 		List<IJavaProject> projects;
 		try {
-			projects = JavaModelSupport.javaProjects(args.getString("project")); //$NON-NLS-1$
+			projects = JavaModelSupport.javaProjects(args.getString("project"));
 			// the reference count decides whether a deletion is safe, so it must not read a stale index
 			JavaModelSupport.refresh(null, progress);
 		} catch (ToolInputException e) {
@@ -101,7 +101,7 @@ public final class DeleteTool implements IMcpTool {
 		}
 		if (!typeNames.isEmpty()) {
 			if (memberName != null) {
-				return McpToolResult.error("'memberName' names one member of one type, so it cannot be combined with 'typeNames'."); //$NON-NLS-1$
+				return McpToolResult.error("'memberName' names one member of one type, so it cannot be combined with 'typeNames'.");
 			}
 			// walks every project, so built once for the batch
 			RegistryIndex index = RegistryIndex.build(progress);
@@ -109,9 +109,9 @@ public final class DeleteTool implements IMcpTool {
 			for (String name : typeNames) {
 				reported.add(deleteOne(name, projects, index, dryRun, force, progress));
 			}
-			return McpToolResult.of(new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-					.put("total", Integer.valueOf(typeNames.size())) //$NON-NLS-1$
-					.put("results", reported).toString()); //$NON-NLS-1$
+			return McpToolResult.of(new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+					.put("total", Integer.valueOf(typeNames.size()))
+					.put("results", reported).toString());
 		}
 
 		if (memberName != null) {
@@ -123,7 +123,7 @@ public final class DeleteTool implements IMcpTool {
 			}
 			if (type.isBinary() || type.getCompilationUnit() == null) {
 				return McpToolResult.error(
-						"'%s' is a binary type, so there is no source file here to delete.".formatted(typeName)); //$NON-NLS-1$
+						"'%s' is a binary type, so there is no source file here to delete.".formatted(typeName));
 			}
 			List<String> paramTypes;
 			try {
@@ -149,17 +149,17 @@ public final class DeleteTool implements IMcpTool {
 			return failed(typeName, e.getMessage());
 		}
 		if (type.isBinary() || type.getCompilationUnit() == null) {
-			return failed(typeName, "It is a binary type, so there is no source file here to delete."); //$NON-NLS-1$
+			return failed(typeName, "It is a binary type, so there is no source file here to delete.");
 		}
 		ICompilationUnit unit = type.getCompilationUnit();
 		IResource resource = unit.getResource();
 		if (!(resource instanceof IFile file) || !file.exists()) {
-			return failed(typeName, "It has no file in this workspace."); //$NON-NLS-1$
+			return failed(typeName, "It has no file in this workspace.");
 		}
 
-		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName()) //$NON-NLS-1$
-				.put("file", file.getFullPath().toString()) //$NON-NLS-1$
-				.put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName())
+				.put("file", file.getFullPath().toString())
+				.put("dryRun", Boolean.valueOf(dryRun));
 
 		// deleting the file deletes every type in it
 		List<String> alsoDeclared = new ArrayList<>();
@@ -170,14 +170,14 @@ public final class DeleteTool implements IMcpTool {
 				}
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read " + file.getFullPath(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read " + file.getFullPath(), e);
 		}
 		if (!alsoDeclared.isEmpty()) {
 			JsonArray others = new JsonArray();
 			alsoDeclared.forEach(others::add);
-			return result.put("deleted", Boolean.FALSE).put("alsoDeclaredInThisFile", others) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("refusedBecause", //$NON-NLS-1$
-							"The file declares other top level types, and deleting it would delete them too. This tool deletes files, not declarations."); //$NON-NLS-1$
+			return result.put("deleted", Boolean.FALSE).put("alsoDeclaredInThisFile", others)
+					.put("refusedBecause",
+							"The file declares other top level types, and deleting it would delete them too. This tool deletes files, not declarations.");
 		}
 
 		List<RegistryIndex.Evidence> evidence = index.evidenceFor(type.getFullyQualifiedName());
@@ -197,14 +197,14 @@ public final class DeleteTool implements IMcpTool {
 		} catch (CoreException e) {
 			// a package that cannot be read is simply not reported as emptied
 		}
-		result.put("references", Integer.valueOf(references)) //$NON-NLS-1$
-				.put("registryEvidence", registry) //$NON-NLS-1$
-				.put("apiTier", export.tier()) //$NON-NLS-1$
-				.put("lastTypeInPackage", Boolean.valueOf(lastInPackage)); //$NON-NLS-1$
+		result.put("references", Integer.valueOf(references))
+				.put("registryEvidence", registry)
+				.put("apiTier", export.tier())
+				.put("lastTypeInPackage", Boolean.valueOf(lastInPackage));
 		if (lastInPackage && !PackageExports.NOT_EXPORTED.equals(export.tier())
 				&& !PackageExports.NOT_A_BUNDLE.equals(export.tier())) {
-			result.put("packageBecomesEmpty", //$NON-NLS-1$
-					"This is the last type in '%s', which the manifest still exports as %s. After deleting it, remove the export with eclipse_edit_manifest removeExportPackage or the next build reports 'Package does not exist in this plug-in'." //$NON-NLS-1$
+			result.put("packageBecomesEmpty",
+					"This is the last type in '%s', which the manifest still exports as %s. After deleting it, remove the export with eclipse_edit_manifest removeExportPackage or the next build reports 'Package does not exist in this plug-in'."
 							.formatted(type.getPackageFragment().getElementName(), export.tier()));
 		}
 
@@ -223,17 +223,17 @@ public final class DeleteTool implements IMcpTool {
 					"its package is exported as public API, so consumers can exist outside this workspace and no search here can prove otherwise");
 		}
 		if (!blockers.isEmpty() && !force) {
-			return result.put("deleted", Boolean.FALSE) //$NON-NLS-1$
-					.put("refusedBecause", String.join("; ", blockers) + ". Pass force to delete it anyway."); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("deleted", Boolean.FALSE)
+					.put("refusedBecause", String.join("; ", blockers) + ". Pass force to delete it anyway.");
 		}
 		if (registry.size() > 0) {
-			result.put("danglingAfterDelete", //$NON-NLS-1$
-					"The registry positions above are NOT updated by this tool and will name a class that no longer exists. Fix them by hand."); //$NON-NLS-1$
+			result.put("danglingAfterDelete",
+					"The registry positions above are NOT updated by this tool and will name a class that no longer exists. Fix them by hand.");
 		}
 
 		if (dryRun) {
-			return result.put("deleted", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", "Nothing was changed. Pass dryRun false to delete the file."); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("deleted", Boolean.FALSE)
+					.put("note", "Nothing was changed. Pass dryRun false to delete the file.");
 		}
 		try {
 			DeleteResourcesDescriptor descriptor = new DeleteResourcesDescriptor();
@@ -241,13 +241,13 @@ public final class DeleteTool implements IMcpTool {
 			RefactoringStatus status = new RefactoringStatus();
 			Refactoring refactoring = descriptor.createRefactoring(status);
 			if (refactoring == null) {
-				return result.put("deleted", Boolean.FALSE).put("error", //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("deleted", Boolean.FALSE).put("error",
 						"The delete refactoring could not be created: "
 								+ status.getMessageMatchingSeverity(RefactoringStatus.ERROR));
 			}
 			status.merge(refactoring.checkAllConditions(progress));
 			if (status.hasError()) {
-				return result.put("deleted", Boolean.FALSE).put("refusedBecause", //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("deleted", Boolean.FALSE).put("refusedBecause",
 						status.getMessageMatchingSeverity(RefactoringStatus.ERROR));
 			}
 			Change change = refactoring.createChange(progress);
@@ -255,28 +255,28 @@ public final class DeleteTool implements IMcpTool {
 			PerformChangeOperation operation = new PerformChangeOperation(change);
 			ResourcesPlugin.getWorkspace().run(operation, progress);
 			if (!operation.changeExecuted()) {
-				return result.put("deleted", Boolean.FALSE).put("error", //$NON-NLS-1$ //$NON-NLS-2$
-						"The delete was not applied: " + operation.getValidationStatus()); //$NON-NLS-1$
+				return result.put("deleted", Boolean.FALSE).put("error",
+						"The delete was not applied: " + operation.getValidationStatus());
 			}
 			JsonArray affected = new JsonArray();
 			affected.add(file.getFullPath().toString());
-			return result.put("deleted", Boolean.TRUE).put("affectedFiles", affected); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("deleted", Boolean.TRUE).put("affectedFiles", affected);
 		} catch (CoreException e) {
-			throw new McpToolException("The delete failed", e); //$NON-NLS-1$
+			throw new McpToolException("The delete failed", e);
 		}
 	}
 
 	private static JsonObject describe(RegistryIndex.Evidence one) {
-		JsonObject entry = new JsonObject().put("kind", one.kind()).put("file", one.file()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("xpathOrHeader", one.position()); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("kind", one.kind()).put("file", one.file())
+				.put("xpathOrHeader", one.position());
 		if (one.namedType() != null) {
-			entry.put("namedType", one.namedType()); //$NON-NLS-1$
+			entry.put("namedType", one.namedType());
 		}
 		return entry;
 	}
 
 	private static JsonObject failed(String typeName, String reason) {
-		return new JsonObject().put("type", typeName).put("deleted", Boolean.FALSE).put("error", reason); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return new JsonObject().put("type", typeName).put("deleted", Boolean.FALSE).put("error", reason);
 	}
 
 	/**
@@ -289,18 +289,18 @@ public final class DeleteTool implements IMcpTool {
 			members = JavaModelSupport.findMembers(type, memberName);
 			if (paramTypes != null) {
 				members = JavaModelSupport.withParameters(members, paramTypes,
-						type.getFullyQualifiedName() + "#" + memberName); //$NON-NLS-1$
+						type.getFullyQualifiedName() + "#" + memberName);
 			}
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}
 		if (members.size() > 1) {
 			return McpToolResult.error(
-					"'%s#%s' resolves to %d members, so this tool cannot tell which to delete. Overloaded methods have to be removed by hand." //$NON-NLS-1$
+					"'%s#%s' resolves to %d members, so this tool cannot tell which to delete. Overloaded methods have to be removed by hand."
 							.formatted(type.getFullyQualifiedName(), memberName, Integer.valueOf(members.size())));
 		}
 		IMember member = members.get(0);
-		String name = type.getFullyQualifiedName() + "#" + memberName; //$NON-NLS-1$
+		String name = type.getFullyQualifiedName() + "#" + memberName;
 
 		RegistryIndex index = RegistryIndex.build(progress);
 		List<RegistryIndex.Evidence> evidence = new ArrayList<>(index.evidenceFor(name));
@@ -320,32 +320,32 @@ public final class DeleteTool implements IMcpTool {
 		try {
 			flags = member.getFlags();
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the modifiers of " + name, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the modifiers of " + name, e);
 		}
-		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName()) //$NON-NLS-1$
-				.put("member", memberName) //$NON-NLS-1$
-				.put("kind", member instanceof IType ? "nested type" //$NON-NLS-1$ //$NON-NLS-2$
-						: member.getElementType() == IJavaElement.FIELD ? "field" : "method") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("file", type.getResource() == null ? null : type.getResource().getFullPath().toString()) //$NON-NLS-1$
-				.put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("references", Integer.valueOf(references)) //$NON-NLS-1$
-				.put("registryEvidence", registry) //$NON-NLS-1$
-				.put("apiTier", export.tier()); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName())
+				.put("member", memberName)
+				.put("kind", member instanceof IType ? "nested type"
+						: member.getElementType() == IJavaElement.FIELD ? "field" : "method")
+				.put("file", type.getResource() == null ? null : type.getResource().getFullPath().toString())
+				.put("dryRun", Boolean.valueOf(dryRun))
+				.put("references", Integer.valueOf(references))
+				.put("registryEvidence", registry)
+				.put("apiTier", export.tier());
 
 		// like a registry position: a framework wires the member from outside any compilation unit
 		List<String> injection = InjectionAnnotations.on(member);
 		if (!injection.isEmpty()) {
 			JsonArray annotations = new JsonArray();
 			injection.forEach(annotations::add);
-			result.put("injectionAnnotations", annotations) //$NON-NLS-1$
-					.put("injectionNote", InjectionAnnotations.warning(injection)); //$NON-NLS-1$
+			result.put("injectionAnnotations", annotations)
+					.put("injectionNote", InjectionAnnotations.warning(injection));
 		}
 
 		List<String> blockers = new ArrayList<>();
 		if (!injection.isEmpty()) {
 			blockers.add(
-					"it declares %s, so a framework wires it from outside Java and a reference count of zero says nothing about whether it is used" //$NON-NLS-1$
-							.formatted(String.join(", ", injection.stream().map(a -> "@" + a).toList()))); //$NON-NLS-1$ //$NON-NLS-2$
+					"it declares %s, so a framework wires it from outside Java and a reference count of zero says nothing about whether it is used"
+							.formatted(String.join(", ", injection.stream().map(a -> "@" + a).toList())));
 		}
 		if (references > 0) {
 			blockers.add("%d reference(s) to it remain".formatted(Integer.valueOf(references)));
@@ -359,20 +359,20 @@ public final class DeleteTool implements IMcpTool {
 			blockers.add("it is visible outside its own class in a package exported as public API");
 		}
 		if (!blockers.isEmpty() && !force) {
-			return McpToolResult.of(result.put("deleted", Boolean.FALSE) //$NON-NLS-1$
-					.put("refusedBecause", String.join("; ", blockers) + ". Pass force to delete it anyway.") //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(result.put("deleted", Boolean.FALSE)
+					.put("refusedBecause", String.join("; ", blockers) + ". Pass force to delete it anyway.")
 					.toString());
 		}
 		if (dryRun) {
-			return McpToolResult.of(result.put("deleted", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", "Nothing was changed. Pass dryRun false to delete it.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(result.put("deleted", Boolean.FALSE)
+					.put("note", "Nothing was changed. Pass dryRun false to delete it.").toString());
 		}
 		try {
 			member.delete(force, progress);
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not delete " + name, e); //$NON-NLS-1$
+			throw new McpToolException("Could not delete " + name, e);
 		}
-		return McpToolResult.of(result.put("deleted", Boolean.TRUE).toString()); //$NON-NLS-1$
+		return McpToolResult.of(result.put("deleted", Boolean.TRUE).toString());
 	}
 
 	/**
@@ -400,7 +400,7 @@ public final class DeleteTool implements IMcpTool {
 						}
 					}, monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not search for references to " + type.getElementName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not search for references to " + type.getElementName(), e);
 		}
 		return count[0];
 	}

@@ -29,12 +29,12 @@ public final class ContextMenuTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_context_menu"; //$NON-NLS-1$
+		return "eclipse_get_context_menu";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports what a part's context menu shows for the current selection: label, enablement and command per entry. Changes nothing and shows nothing on screen. The only way to inspect a context menu, which screenshots and widget trees cannot see."; //$NON-NLS-1$
+		return "Reports what a part's context menu shows for the current selection: label, enablement and command per entry. Changes nothing and shows nothing on screen. The only way to inspect a context menu, which screenshots and widget trees cannot see.";
 	}
 
 	@Override
@@ -50,17 +50,17 @@ public final class ContextMenuTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":300,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String partId = args.getString("part"); //$NON-NLS-1$
-		String path = args.getString("path"); //$NON-NLS-1$
-		String widget = args.getString("widget"); //$NON-NLS-1$
-		int maxDepth = args.getInt("maxDepth", 2, 1, 6); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 300, 1, 2000); //$NON-NLS-1$
+		String partId = args.getString("part");
+		String path = args.getString("path");
+		String widget = args.getString("widget");
+		int maxDepth = args.getInt("maxDepth", 2, 1, 6);
+		int maxResults = args.getInt("maxResults", 300, 1, 2000);
 		return UiThread.call(UI_TIMEOUT_SECONDS, () -> collect(partId, widget, path, maxDepth, maxResults));
 	}
 
@@ -68,22 +68,22 @@ public final class ContextMenuTool implements IMcpTool {
 		IWorkbenchPart part = SelectionTools.partFor(partId);
 		if (part == null) {
 			throw new IllegalArgumentException(partId == null
-					? "There is no active part. Give 'part'." //$NON-NLS-1$
-					: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId)); //$NON-NLS-1$
+					? "There is no active part. Give 'part'."
+					: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId));
 		}
 		Control control = controlFor(part, widget);
 		if (control == null) {
 			throw new IllegalStateException(
-					"The part '%s' has no control that could carry a context menu.".formatted(part.getSite().getId())); //$NON-NLS-1$
+					"The part '%s' has no control that could carry a context menu.".formatted(part.getSite().getId()));
 		}
 		List<Menu> shown = new ArrayList<>();
 		try {
 			Menu menu = detect(control);
 			if (menu == null) {
-				return new JsonObject().put("part", part.getSite().getId()) //$NON-NLS-1$
-						.put("found", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", //$NON-NLS-1$
-								"The control answered no menu after a MenuDetect, so this part contributes no context menu, or it builds one only for a real mouse event."); //$NON-NLS-1$
+				return new JsonObject().put("part", part.getSite().getId())
+						.put("found", Boolean.FALSE)
+						.put("reason",
+								"The control answered no menu after a MenuDetect, so this part contributes no context menu, or it builds one only for a real mouse event.");
 			}
 			show(menu, shown);
 			JsonArray items = new JsonArray();
@@ -94,23 +94,23 @@ public final class ContextMenuTool implements IMcpTool {
 			if (path != null && !path.isBlank()) {
 				start = submenu(menu, path, shown);
 				if (start == null) {
-					return new JsonObject().put("part", part.getSite().getId()) //$NON-NLS-1$
-							.put("found", Boolean.FALSE) //$NON-NLS-1$
-							.put("path", path) //$NON-NLS-1$
-							.put("reason", "No submenu '%s' in this context menu.".formatted(path)) //$NON-NLS-1$ //$NON-NLS-2$
-							.put("topLevel", labels(menu)); //$NON-NLS-1$
+					return new JsonObject().put("part", part.getSite().getId())
+							.put("found", Boolean.FALSE)
+							.put("path", path)
+							.put("reason", "No submenu '%s' in this context menu.".formatted(path))
+							.put("topLevel", labels(menu));
 				}
 			}
 			walk(start, 0, maxDepth, maxResults, items, total, emitted, shown);
-			return new JsonObject().put("part", part.getSite().getId()) //$NON-NLS-1$
-					.put("found", Boolean.TRUE) //$NON-NLS-1$
-					.put("path", path) //$NON-NLS-1$
-					.put("total", Integer.valueOf(total[0])) //$NON-NLS-1$
-					.put("reported", Integer.valueOf(emitted[0])) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(total[0] > emitted[0])) //$NON-NLS-1$
-					.put("items", items) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"Built for the selection the part has now, and taken down again; nothing was shown on screen. An item with no command is a contribution that carries none, a separator or a submenu."); //$NON-NLS-1$
+			return new JsonObject().put("part", part.getSite().getId())
+					.put("found", Boolean.TRUE)
+					.put("path", path)
+					.put("total", Integer.valueOf(total[0]))
+					.put("reported", Integer.valueOf(emitted[0]))
+					.put("truncated", Boolean.valueOf(total[0] > emitted[0]))
+					.put("items", items)
+					.put("note",
+							"Built for the selection the part has now, and taken down again; nothing was shown on screen. An item with no command is a contribution that carries none, a separator or a submenu.");
 		} finally {
 			// every menu that was told to show is told to hide, in reverse, so no
 			// listener is left believing its menu is up
@@ -127,7 +127,7 @@ public final class ContextMenuTool implements IMcpTool {
 			Widget target = root == null ? null : WidgetTools.resolve(root, widget);
 			Control control = target instanceof Control own ? own : target == null ? null : WidgetTools.parentOf(target);
 			if (control == null) {
-				throw new IllegalArgumentException("The widget path '%s' does not resolve under this part.".formatted(widget)); //$NON-NLS-1$
+				throw new IllegalArgumentException("The widget path '%s' does not resolve under this part.".formatted(widget));
 			}
 			Control withMenu = nearestMenu(control, root);
 			return withMenu != null ? withMenu : control;
@@ -232,7 +232,7 @@ public final class ContextMenuTool implements IMcpTool {
 
 	private static Menu submenu(Menu menu, String path, List<Menu> shown) {
 		Menu current = menu;
-		for (String segment : path.split("/")) { //$NON-NLS-1$
+		for (String segment : path.split("/")) {
 			String wanted = segment.strip();
 			Menu next = null;
 			for (MenuItem item : current.getItems()) {
@@ -259,17 +259,17 @@ public final class ContextMenuTool implements IMcpTool {
 			}
 			boolean separator = (item.getStyle() & SWT.SEPARATOR) != 0;
 			boolean check = (item.getStyle() & (SWT.CHECK | SWT.RADIO)) != 0;
-			JsonObject entry = new JsonObject().put("label", separator ? null : label(item)) //$NON-NLS-1$
-					.put("separator", Boolean.valueOf(separator)) //$NON-NLS-1$
-					.put("enabled", Boolean.valueOf(item.isEnabled())) //$NON-NLS-1$
-					.put("command", commandOf(item)) //$NON-NLS-1$
-					.put("selected", check ? Boolean.valueOf(item.getSelection()) : null) //$NON-NLS-1$
-					.put("hasSubmenu", Boolean.valueOf(item.getMenu() != null)); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("label", separator ? null : label(item))
+					.put("separator", Boolean.valueOf(separator))
+					.put("enabled", Boolean.valueOf(item.isEnabled()))
+					.put("command", commandOf(item))
+					.put("selected", check ? Boolean.valueOf(item.getSelection()) : null)
+					.put("hasSubmenu", Boolean.valueOf(item.getMenu() != null));
 			if (item.getMenu() != null && depth + 1 < maxDepth) {
 				show(item.getMenu(), shown);
 				JsonArray children = new JsonArray();
 				walk(item.getMenu(), depth + 1, maxDepth, maxResults, children, total, emitted, shown);
-				entry.put("items", children); //$NON-NLS-1$
+				entry.put("items", children);
 			}
 			into.add(entry);
 			emitted[0]++;
@@ -290,10 +290,10 @@ public final class ContextMenuTool implements IMcpTool {
 	static String label(MenuItem item) {
 		String text = item.getText();
 		if (text == null) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
 		int tab = text.indexOf('\t');
-		return (tab < 0 ? text : text.substring(0, tab)).replace("&", "").strip(); //$NON-NLS-1$ //$NON-NLS-2$
+		return (tab < 0 ? text : text.substring(0, tab)).replace("&", "").strip();
 	}
 
 	/**
@@ -313,8 +313,8 @@ public final class ContextMenuTool implements IMcpTool {
 				&& contribution.getCommand() != null) {
 			return contribution.getCommand().getId();
 		}
-		String fromModel = invokeChain(data, "getModel", "getCommand", "getElementId"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		return fromModel != null ? fromModel : invokeChain(data, "getCommand", "getId"); //$NON-NLS-1$ //$NON-NLS-2$
+		String fromModel = invokeChain(data, "getModel", "getCommand", "getElementId");
+		return fromModel != null ? fromModel : invokeChain(data, "getCommand", "getId");
 	}
 
 	/** Walks a chain of no argument getters, answering null as soon as one is missing. */

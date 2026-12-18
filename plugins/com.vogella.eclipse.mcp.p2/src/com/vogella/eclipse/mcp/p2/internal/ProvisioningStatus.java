@@ -27,9 +27,9 @@ public final class ProvisioningStatus {
 	public static String stateOf(IStatus status) {
 		int severity = status == null ? IStatus.OK : status.getSeverity();
 		if (severity == IStatus.CANCEL) {
-			return "cancelled"; //$NON-NLS-1$
+			return "cancelled";
 		}
-		return severity >= IStatus.ERROR ? "failed" : "done"; //$NON-NLS-1$ //$NON-NLS-2$
+		return severity >= IStatus.ERROR ? "failed" : "done";
 	}
 
 	/**
@@ -49,9 +49,9 @@ public final class ProvisioningStatus {
 		}
 		// a resolution failure carries a status per unmet unit, enough to blow the caller's limit
 		int kept = Math.min(lines.size(), MAX_LINES);
-		String text = String.join("\n", List.copyOf(lines).subList(0, kept)); //$NON-NLS-1$
+		String text = String.join("\n", List.copyOf(lines).subList(0, kept));
 		if (kept < lines.size()) {
-			text += "\n... and %d more line(s), left out because a status tree of this size is not readable." //$NON-NLS-1$
+			text += "\n... and %d more line(s), left out because a status tree of this size is not readable."
 					.formatted(Integer.valueOf(lines.size() - kept));
 		}
 		return text;

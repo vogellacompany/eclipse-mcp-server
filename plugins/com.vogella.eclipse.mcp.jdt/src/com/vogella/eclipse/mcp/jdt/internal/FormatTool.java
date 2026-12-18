@@ -26,12 +26,12 @@ public final class FormatTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_format"; //$NON-NLS-1$
+		return "eclipse_format";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Formats a Java file with its project's formatter settings. MODIFIES AND SAVES the file. A file that does not parse is reported unchanged."; //$NON-NLS-1$
+		return "Formats a Java file with its project's formatter settings. MODIFIES AND SAVES the file. A file that does not parse is reported unchanged.";
 	}
 
 	@Override
@@ -44,15 +44,15 @@ public final class FormatTool implements IMcpTool {
 				    "path": {"type":"string","description":"Workspace path of the Java file."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
 
 		ICompilationUnit unit;
@@ -64,30 +64,30 @@ public final class FormatTool implements IMcpTool {
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read " + path, e);
 		}
 		if (source == null) {
-			return McpToolResult.error("Could not read the source of '%s'.".formatted(path)); //$NON-NLS-1$
+			return McpToolResult.error("Could not read the source of '%s'.".formatted(path));
 		}
 
 		CodeFormatter formatter = ToolFactory.createCodeFormatter(unit.getJavaProject().getOptions(true),
 				ToolFactory.M_FORMAT_EXISTING);
 		TextEdit edit = formatter.format(CodeFormatter.K_COMPILATION_UNIT | CodeFormatter.F_INCLUDE_COMMENTS, source, 0,
-				source.length(), 0, source.contains("\r\n") ? "\r\n" : "\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				source.length(), 0, source.contains("\r\n") ? "\r\n" : "\n");
 		if (edit == null) {
 			return McpToolResult.error(
-					"The formatter could not process '%s'. The file probably does not parse; check eclipse_get_problems." //$NON-NLS-1$
+					"The formatter could not process '%s'. The file probably does not parse; check eclipse_get_problems."
 							.formatted(path));
 		}
 		if (!edit.hasChildren()) {
-			return McpToolResult.of(new JsonObject().put("path", path).put("changed", false).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(new JsonObject().put("path", path).put("changed", false).toString());
 		}
 		try {
 			unit.applyTextEdit(edit, monitor);
 			unit.save(monitor, true);
 		} catch (JavaModelException | MalformedTreeException e) {
-			throw new McpToolException("Could not format " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not format " + path, e);
 		}
-		return McpToolResult.of(new JsonObject().put("path", path).put("changed", true).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+		return McpToolResult.of(new JsonObject().put("path", path).put("changed", true).toString());
 	}
 }

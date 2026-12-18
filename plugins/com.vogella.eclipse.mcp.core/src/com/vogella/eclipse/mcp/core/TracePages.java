@@ -69,13 +69,13 @@ public final class TracePages {
 	public static String open(String url) {
 		Opener current = opener;
 		if (current == null) {
-			return "There is no workbench to open a browser from, so the URL was not opened. Open it by hand."; //$NON-NLS-1$
+			return "There is no workbench to open a browser from, so the URL was not opened. Open it by hand.";
 		}
 		return current.open(url);
 	}
 
 	/** Why a caller asking for a page did not get one, for an answer that has to say so. */
 	public static String unavailable() {
-		return "The trace page could not be published because the MCP server is not running, which is also how you are reading this. Nothing was rendered."; //$NON-NLS-1$
+		return "The trace page could not be published because the MCP server is not running, which is also how you are reading this. Nothing was rendered.";
 	}
 }

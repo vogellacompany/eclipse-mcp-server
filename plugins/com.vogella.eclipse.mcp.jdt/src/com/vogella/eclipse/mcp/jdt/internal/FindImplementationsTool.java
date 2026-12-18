@@ -37,12 +37,12 @@ public final class FindImplementationsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_find_implementations"; //$NON-NLS-1$
+		return "eclipse_find_implementations";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Finds implementations of a Java type (incl. anonymous classes and lambdas), or with memberName the overriding methods; types merely inheriting one are listed under inheritedBy."; //$NON-NLS-1$
+		return "Finds implementations of a Java type (incl. anonymous classes and lambdas), or with memberName the overriding methods; types merely inheriting one are listed under inheritedBy.";
 	}
 
 	@Override
@@ -62,7 +62,7 @@ public final class FindImplementationsTool implements IMcpTool {
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -73,15 +73,15 @@ public final class FindImplementationsTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
 		if (typeName == null) {
-			return ToolErrors.missingArgument("typeName"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("typeName");
 		}
-		String memberName = args.getString("memberName"); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		boolean includeAbstract = args.getBoolean("includeAbstract", false); //$NON-NLS-1$
-		boolean includeBinary = args.getBoolean("includeBinary", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
+		String memberName = args.getString("memberName");
+		String projectName = args.getString("project");
+		boolean includeAbstract = args.getBoolean("includeAbstract", false);
+		boolean includeBinary = args.getBoolean("includeBinary", true);
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 
 		List<IJavaProject> projects;
 		IType type;
@@ -90,11 +90,11 @@ public final class FindImplementationsTool implements IMcpTool {
 		try {
 			List<String> paramTypes = JavaModelSupport.paramTypes(arguments);
 			if (paramTypes != null && memberName == null) {
-				return McpToolResult.error("'paramTypes' picks one overload of 'memberName', so give a memberName too."); //$NON-NLS-1$
+				return McpToolResult.error("'paramTypes' picks one overload of 'memberName', so give a memberName too.");
 			}
 			projects = JavaModelSupport.javaProjects(projectName);
 			if (projects.isEmpty()) {
-				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+				return McpToolResult.error("The workspace contains no open Java project.");
 			}
 			refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
 			type = JavaModelSupport.findType(typeName, projects, monitor);
@@ -108,7 +108,7 @@ public final class FindImplementationsTool implements IMcpTool {
 			hierarchy = projectName == null ? type.newTypeHierarchy(monitor)
 					: type.newTypeHierarchy(projects.get(0), monitor);
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not compute the type hierarchy of " + type.getFullyQualifiedName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not compute the type hierarchy of " + type.getFullyQualifiedName(), e);
 		}
 
 		List<IMember> found = new ArrayList<>();
@@ -153,7 +153,7 @@ public final class FindImplementationsTool implements IMcpTool {
 				collectInheritors(type, hierarchy, methods, declaredIn, inheritedBy, includeBinary, monitor);
 			}
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the subtypes of " + type.getFullyQualifiedName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the subtypes of " + type.getFullyQualifiedName(), e);
 		}
 		// an anonymous class matched through soleCandidate can answer for two overloads of the same arity
 		found = new ArrayList<>(new LinkedHashSet<>(found));
@@ -167,16 +167,16 @@ public final class FindImplementationsTool implements IMcpTool {
 			if (inheritors != null) {
 				JsonArray names = new JsonArray();
 				inheritors.stream().sorted().forEach(names::add);
-				entry.put("inheritedBy", names); //$NON-NLS-1$
+				entry.put("inheritedBy", names);
 			}
 			return entry;
 		}).forEach(entries::add);
 		JsonObject result = new JsonObject()
-				.put("resolved", type.getFullyQualifiedName() + (memberName == null ? "" //$NON-NLS-1$ //$NON-NLS-2$
+				.put("resolved", type.getFullyQualifiedName() + (memberName == null ? ""
 						: '#' + (methods.size() == 1 ? JavaModelSupport.signatureOf(methods.get(0)) : memberName)))
-				.put("implementations", entries) //$NON-NLS-1$
-				.put("total", found.size()) //$NON-NLS-1$
-				.put("truncated", found.size() > maxResults || monitor.isCanceled()); //$NON-NLS-1$
+				.put("implementations", entries)
+				.put("total", found.size())
+				.put("truncated", found.size() > maxResults || monitor.isCanceled());
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
 
@@ -231,8 +231,8 @@ public final class FindImplementationsTool implements IMcpTool {
 				.filter(IMethod.class::isInstance).map(IMethod.class::cast)
 				.filter(method -> paramTypes == null || JavaModelSupport.takesParameters(method, paramTypes)).toList();
 		if (methods.isEmpty()) {
-			throw new ToolInputException((paramTypes == null ? "'%s' has no method named '%s'." //$NON-NLS-1$
-					: "'%s' has no overload of '%s' taking the given paramTypes.") //$NON-NLS-1$
+			throw new ToolInputException((paramTypes == null ? "'%s' has no method named '%s'."
+					: "'%s' has no overload of '%s' taking the given paramTypes.")
 					.formatted(type.getFullyQualifiedName(), memberName));
 		}
 		List<IMethod> overridable = new ArrayList<>();
@@ -248,15 +248,15 @@ public final class FindImplementationsTool implements IMcpTool {
 					overridable.add(method);
 				}
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not read the flags of " + JavaModelSupport.describe(method), e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the flags of " + JavaModelSupport.describe(method), e);
 			}
 		}
 		if (overridable.isEmpty() && sawFinal) {
-			throw new ToolInputException("'%s#%s' is final, so its own declaration is the only implementation." //$NON-NLS-1$
+			throw new ToolInputException("'%s#%s' is final, so its own declaration is the only implementation."
 					.formatted(type.getFullyQualifiedName(), memberName));
 		}
 		if (overridable.isEmpty()) {
-			throw new ToolInputException("'%s#%s' is static, private or a constructor, so nothing can override it." //$NON-NLS-1$
+			throw new ToolInputException("'%s#%s' is static, private or a constructor, so nothing can override it."
 					.formatted(type.getFullyQualifiedName(), memberName));
 		}
 		return overridable;
@@ -296,18 +296,18 @@ public final class FindImplementationsTool implements IMcpTool {
 	private static JsonObject entryOf(IMember member) {
 		IType type = member instanceof IType t ? t : member.getDeclaringType();
 		JsonObject entry = new JsonObject();
-		entry.put(member instanceof IType ? "type" : "method", labelOf(member)); //$NON-NLS-1$ //$NON-NLS-2$
-		entry.put("kind", kindOf(type)); //$NON-NLS-1$
+		entry.put(member instanceof IType ? "type" : "method", labelOf(member));
+		entry.put("kind", kindOf(type));
 		if (member.isBinary()) {
 			IJavaElement root = member.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT);
-			entry.put("library", root == null ? null : root.getPath().toString()); //$NON-NLS-1$
+			entry.put("library", root == null ? null : root.getPath().toString());
 			return entry;
 		}
 		IResource resource = member.getResource();
-		entry.put("path", resource == null ? null : resource.getFullPath().toString()); //$NON-NLS-1$
+		entry.put("path", resource == null ? null : resource.getFullPath().toString());
 		int line = JavaModelSupport.lineOf(member);
 		if (line > 0) {
-			entry.put("line", line); //$NON-NLS-1$
+			entry.put("line", line);
 		}
 		return entry;
 	}
@@ -324,8 +324,8 @@ public final class FindImplementationsTool implements IMcpTool {
 			enclosing = enclosing.getParent();
 		}
 		String where = enclosing == null ? type.getFullyQualifiedName() : JavaModelSupport.describe(enclosing);
-		String what = (type.isLambda() ? "lambda in " : "anonymous in ") + where; //$NON-NLS-1$ //$NON-NLS-2$
-		return member instanceof IMethod method ? what + " " + JavaModelSupport.signatureOf(method) : what; //$NON-NLS-1$
+		String what = (type.isLambda() ? "lambda in " : "anonymous in ") + where;
+		return member instanceof IMethod method ? what + " " + JavaModelSupport.signatureOf(method) : what;
 	}
 
 	private static boolean isAnonymous(IType type) {
@@ -339,23 +339,23 @@ public final class FindImplementationsTool implements IMcpTool {
 	private static String kindOf(IType type) {
 		try {
 			if (type.isLambda()) {
-				return "lambda"; //$NON-NLS-1$
+				return "lambda";
 			}
 			if (type.isAnonymous()) {
-				return "anonymous"; //$NON-NLS-1$
+				return "anonymous";
 			}
 			if (type.isEnum()) {
-				return "enum"; //$NON-NLS-1$
+				return "enum";
 			}
 			if (type.isRecord()) {
-				return "record"; //$NON-NLS-1$
+				return "record";
 			}
 			if (type.isInterface()) {
-				return "interface"; //$NON-NLS-1$
+				return "interface";
 			}
-			return Flags.isAbstract(type.getFlags()) ? "abstract class" : "class"; //$NON-NLS-1$ //$NON-NLS-2$
+			return Flags.isAbstract(type.getFlags()) ? "abstract class" : "class";
 		} catch (JavaModelException e) {
-			return "class"; //$NON-NLS-1$
+			return "class";
 		}
 	}
 }

@@ -18,7 +18,7 @@ import org.eclipse.swt.widgets.Display;
 public final class DeviceScale {
 
 	/** Whether widget prints land in points here, so a device capture needs a scale. */
-	static final boolean GTK = "gtk".equals(SWT.getPlatform()); //$NON-NLS-1$
+	static final boolean GTK = "gtk".equals(SWT.getPlatform());
 
 	private DeviceScale() {
 	}

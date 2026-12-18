@@ -23,12 +23,12 @@ public final class ExecutionRecorder implements IExecutionListener {
 
 	/** Whether the handler reached a verdict, which success and failure alone say. */
 	public boolean finished() {
-		return "success".equals(outcome) || "failure".equals(outcome); //$NON-NLS-1$ //$NON-NLS-2$
+		return "success".equals(outcome) || "failure".equals(outcome);
 	}
 
 	/** Adds the verdict to an answer being written, in every case including a timeout. */
 	public JsonObject reportInto(JsonObject answer) {
-		return answer.put("handlerFinished", Boolean.valueOf(finished())).put("outcome", outcome); //$NON-NLS-1$ //$NON-NLS-2$
+		return answer.put("handlerFinished", Boolean.valueOf(finished())).put("outcome", outcome);
 	}
 
 	@Override
@@ -38,16 +38,16 @@ public final class ExecutionRecorder implements IExecutionListener {
 
 	@Override
 	public void notHandled(String commandId, NotHandledException exception) {
-		outcome = "notHandled"; //$NON-NLS-1$
+		outcome = "notHandled";
 	}
 
 	@Override
 	public void postExecuteFailure(String commandId, ExecutionException exception) {
-		outcome = "failure"; //$NON-NLS-1$
+		outcome = "failure";
 	}
 
 	@Override
 	public void postExecuteSuccess(String commandId, Object returnValue) {
-		outcome = "success"; //$NON-NLS-1$
+		outcome = "success";
 	}
 }

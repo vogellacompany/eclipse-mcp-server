@@ -28,12 +28,12 @@ public final class RemoveProjectTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_remove_project"; //$NON-NLS-1$
+		return "eclipse_remove_project";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Removes projects from the workspace. MODIFIES THE WORKSPACE; dry run by default. Files on disk are NOT deleted, but a project without a .project file is hard to import again. Refused if open projects reference it, unless force."; //$NON-NLS-1$
+		return "Removes projects from the workspace. MODIFIES THE WORKSPACE; dry run by default. Files on disk are NOT deleted, but a project without a .project file is hard to import again. Refused if open projects reference it, unless force.";
 	}
 
 	@Override
@@ -49,20 +49,20 @@ public final class RemoveProjectTool implements IMcpTool {
 				    "maxResults":  {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
 		Set<String> named = ProjectSelection.names(arguments);
-		Pattern namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
+		Pattern namePattern = Globs.compile(args.getString("namePattern"));
 		if (named.isEmpty() && namePattern == null) {
-			return McpToolResult.error("Name what to remove with 'projects' or 'namePattern'."); //$NON-NLS-1$
+			return McpToolResult.error("Name what to remove with 'projects' or 'namePattern'.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean force = args.getBoolean("force", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean force = args.getBoolean("force", false);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 
 		List<IProject> selected = new ArrayList<>();
 		for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
@@ -77,7 +77,7 @@ public final class RemoveProjectTool implements IMcpTool {
 		}
 		for (String name : named) {
 			if (!removing.contains(name)) {
-				return McpToolResult.error("No project named '%s' in this workspace.".formatted(name)); //$NON-NLS-1$
+				return McpToolResult.error("No project named '%s' in this workspace.".formatted(name));
 			}
 		}
 
@@ -87,22 +87,22 @@ public final class RemoveProjectTool implements IMcpTool {
 		boolean unimportable = false;
 		for (IProject project : selected) {
 			unimportable |= !hasProjectFile(project);
-			JsonObject entry = new JsonObject().put("name", project.getName()) //$NON-NLS-1$
-					.put("location", location(project)) //$NON-NLS-1$
-					.put("hasProjectFile", Boolean.valueOf(hasProjectFile(project))); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("name", project.getName())
+					.put("location", location(project))
+					.put("hasProjectFile", Boolean.valueOf(hasProjectFile(project)));
 			List<String> blocking = ProjectSelection.blockingDependents(project, removing);
 			if (!blocking.isEmpty()) {
-				entry.put("dependents", of(blocking)); //$NON-NLS-1$
+				entry.put("dependents", of(blocking));
 			}
 			if (!blocking.isEmpty() && !force) {
 				refused++;
-				report(results, maxResults, entry.put("removed", Boolean.FALSE) //$NON-NLS-1$
-						.put("refusedBecause", //$NON-NLS-1$
-								"These open projects reference it and would lose it from their build path. Pass force to remove anyway, or remove them together.")); //$NON-NLS-1$
+				report(results, maxResults, entry.put("removed", Boolean.FALSE)
+						.put("refusedBecause",
+								"These open projects reference it and would lose it from their build path. Pass force to remove anyway, or remove them together."));
 				continue;
 			}
 			if (dryRun) {
-				report(results, maxResults, entry.put("removed", Boolean.FALSE)); //$NON-NLS-1$
+				report(results, maxResults, entry.put("removed", Boolean.FALSE));
 				continue;
 			}
 			try {
@@ -110,22 +110,22 @@ public final class RemoveProjectTool implements IMcpTool {
 				// the working tree stays
 				project.delete(false, force, monitor);
 				removed++;
-				report(results, maxResults, entry.put("removed", Boolean.TRUE)); //$NON-NLS-1$
+				report(results, maxResults, entry.put("removed", Boolean.TRUE));
 			} catch (CoreException e) {
-				report(results, maxResults, entry.put("removed", Boolean.FALSE).put("error", e.getMessage())); //$NON-NLS-1$ //$NON-NLS-2$
+				report(results, maxResults, entry.put("removed", Boolean.FALSE).put("error", e.getMessage()));
 			}
 		}
 
-		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("selected", Integer.valueOf(selected.size())) //$NON-NLS-1$
-				.put("removed", Integer.valueOf(removed)) //$NON-NLS-1$
-				.put("refused", Integer.valueOf(refused)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(selected.size() > results.size())) //$NON-NLS-1$
-				.put("projects", results); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+				.put("selected", Integer.valueOf(selected.size()))
+				.put("removed", Integer.valueOf(removed))
+				.put("refused", Integer.valueOf(refused))
+				.put("truncated", Boolean.valueOf(selected.size() > results.size()))
+				.put("projects", results);
 		if (selected.isEmpty()) {
-			result.put("note", "No project matched, so nothing was removed."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "No project matched, so nothing was removed.");
 		} else if (unimportable) {
-			result.put("note", "A project with hasProjectFile false, such as a pomless Tycho module, cannot simply be imported again."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "A project with hasProjectFile false, such as a pomless Tycho module, cannot simply be imported again.");
 		}
 		return McpToolResult.of(result.toString());
 	}

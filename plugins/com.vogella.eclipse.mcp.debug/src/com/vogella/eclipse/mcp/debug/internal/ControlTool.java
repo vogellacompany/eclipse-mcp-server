@@ -22,19 +22,19 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 public final class ControlTool implements IMcpTool {
 
 	/** Actions on the whole target, which need no suspended thread; suspend is asked of a running program. */
-	private static final Set<String> TARGET_ACTIONS = Set.of("terminate", "disconnect", "resumeAll", "suspend"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> TARGET_ACTIONS = Set.of("terminate", "disconnect", "resumeAll", "suspend");
 
-	private static final Set<String> ACTIONS = Set.of("resume", "stepOver", "stepInto", "stepReturn", "suspend", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			"terminate", "disconnect", "close", "resumeAll"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> ACTIONS = Set.of("resume", "stepOver", "stepInto", "stepReturn", "suspend",
+			"terminate", "disconnect", "close", "resumeAll");
 
 	@Override
 	public String getName() {
-		return "eclipse_debug_control"; //$NON-NLS-1$
+		return "eclipse_debug_control";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Controls a debug session: step, resume, suspend, terminate, disconnect or close. CHANGES THE STATE OF THE DEBUGGED PROGRAM; terminate KILLS THE PROCESS without a workspace save. close shuts a workbench application down cleanly, falling back to terminate; check the answer for which happened. suspend stops all threads (undo with resumeAll). Run-mode launches only support terminate. After resume, step or suspend it waits for the next suspend; timedOut on resume usually means still running."; //$NON-NLS-1$
+		return "Controls a debug session: step, resume, suspend, terminate, disconnect or close. CHANGES THE STATE OF THE DEBUGGED PROGRAM; terminate KILLS THE PROCESS without a workspace save. close shuts a workbench application down cleanly, falling back to terminate; check the answer for which happened. suspend stops all threads (undo with resumeAll). Run-mode launches only support terminate. After resume, step or suspend it waits for the next suspend; timedOut on resume usually means still running.";
 	}
 
 	@Override
@@ -54,40 +54,40 @@ public final class ControlTool implements IMcpTool {
 				    "waitForSuspendSeconds":{"type":"integer","default":20,"minimum":0,"maximum":25,"description":"Wait for the next suspend; 0 answers at once."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String action = args.getString("action"); //$NON-NLS-1$
+		String action = args.getString("action");
 		if (action == null || !ACTIONS.contains(action)) {
-			return McpToolResult.error("'action' is one of %s%s.".formatted(String.join(", ", ACTIONS.stream().sorted().toList()), //$NON-NLS-1$ //$NON-NLS-2$
-					action == null ? "" : ", not '" + action + "'")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return McpToolResult.error("'action' is one of %s%s.".formatted(String.join(", ", ACTIONS.stream().sorted().toList()),
+					action == null ? "" : ", not '" + action + "'"));
 		}
-		boolean waitAfter = action.equals("resume") || action.equals("suspend") || action.startsWith("step"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		int waitSeconds = args.getInt("waitForSuspendSeconds", waitAfter ? 20 : 0, 0, 25); //$NON-NLS-1$
+		boolean waitAfter = action.equals("resume") || action.equals("suspend") || action.startsWith("step");
+		int waitSeconds = args.getInt("waitForSuspendSeconds", waitAfter ? 20 : 0, 0, 25);
 
 		try {
-			DebugSessionRegistry.Session session = DebugSupport.requireSession(args.getString("sessionId")); //$NON-NLS-1$
+			DebugSessionRegistry.Session session = DebugSupport.requireSession(args.getString("sessionId"));
 			// terminate acts on the launch, which a run mode session has while it has
 			// no debug target at all. Demanding one up front refused to end a process
 			// that was still running, and the refusal said it had ended
 			IDebugTarget target = DebugSupport.liveTarget(session);
-			if (target == null && !action.equals("terminate")) { //$NON-NLS-1$
+			if (target == null && !action.equals("terminate")) {
 				throw DebugSupport.noTarget(session);
 			}
 			IThread thread = null;
-			if (action.equals("close")) { //$NON-NLS-1$
+			if (action.equals("close")) {
 				return McpToolResult.of(GracefulClose
-						.close(session, args.getInt("closeWaitSeconds", 20, 1, 120), //$NON-NLS-1$
-								args.getBoolean("fallbackToTerminate", true), //$NON-NLS-1$
-								args.getString("breakpoint"), //$NON-NLS-1$
-								args.getInt("breakpointWaitSeconds", 60, 1, 300)) //$NON-NLS-1$
+						.close(session, args.getInt("closeWaitSeconds", 20, 1, 120),
+								args.getBoolean("fallbackToTerminate", true),
+								args.getString("breakpoint"),
+								args.getInt("breakpointWaitSeconds", 60, 1, 300))
 						.toString());
 			}
 			if (!TARGET_ACTIONS.contains(action)) {
-				thread = DebugSupport.requireThread(target, args.getString("thread")); //$NON-NLS-1$
+				thread = DebugSupport.requireThread(target, args.getString("thread"));
 			}
 			DebugSessionRegistry.SuspendSignal signal = null;
 			if (waitSeconds > 0) {
@@ -97,21 +97,21 @@ public final class ControlTool implements IMcpTool {
 
 			boolean arrived = signal != null && signal.await(CallBudget.boundedWaitSeconds(waitSeconds));
 			JsonObject json = DebugSupport.sessionJson(session, 50);
-			json.put("action", action); //$NON-NLS-1$
+			json.put("action", action);
 			if (signal != null) {
 				boolean nowSuspended = session.suspended();
 				if (!arrived && !nowSuspended) {
-					json.put("timedOut", Boolean.TRUE).put("waitNote", //$NON-NLS-1$ //$NON-NLS-2$
-							action.equals("resume") //$NON-NLS-1$
-									? "No suspend within %d seconds; the program most likely kept running.".formatted(Integer.valueOf(waitSeconds)) //$NON-NLS-2$
-									: action.equals("suspend") //$NON-NLS-1$
-											? "The suspend was requested, but the program did not report suspended within %d seconds.".formatted(Integer.valueOf(waitSeconds)) //$NON-NLS-1$
-											: "No suspend within %d seconds.".formatted(Integer.valueOf(waitSeconds))); //$NON-NLS-1$
+					json.put("timedOut", Boolean.TRUE).put("waitNote",
+							action.equals("resume")
+									? "No suspend within %d seconds; the program most likely kept running.".formatted(Integer.valueOf(waitSeconds))
+									: action.equals("suspend")
+											? "The suspend was requested, but the program did not report suspended within %d seconds.".formatted(Integer.valueOf(waitSeconds))
+											: "No suspend within %d seconds.".formatted(Integer.valueOf(waitSeconds)));
 				} else {
-					json.put("timedOut", Boolean.FALSE); //$NON-NLS-1$
+					json.put("timedOut", Boolean.FALSE);
 					// after a suspend every thread is stopped, and threads already names each one's location
-					if (!action.equals("suspend")) { //$NON-NLS-1$
-						json.put("location", locationOf(session)); //$NON-NLS-1$
+					if (!action.equals("suspend")) {
+						json.put("location", locationOf(session));
 					}
 				}
 			}
@@ -145,58 +145,58 @@ public final class ControlTool implements IMcpTool {
 	private static void perform(DebugSessionRegistry.Session session, IDebugTarget target, IThread thread, String action)
 			throws DebugException {
 		switch (action) {
-		case "resumeAll" -> target.resume(); //$NON-NLS-1$
-		case "resume" -> { //$NON-NLS-1$
+		case "resumeAll" -> target.resume();
+		case "resume" -> {
 			if (thread != null && thread.isSuspended()) {
 				thread.resume();
 			} else if (!target.isSuspended()) {
-				throw new DebugSupport.Refusal("Nothing is suspended here; there is nothing to resume."); //$NON-NLS-1$
+				throw new DebugSupport.Refusal("Nothing is suspended here; there is nothing to resume.");
 			} else {
 				target.resume();
 			}
 		}
-		case "suspend" -> { //$NON-NLS-1$
+		case "suspend" -> {
 			if (target.isSuspended()) {
-				throw new DebugSupport.Refusal("The program is already suspended."); //$NON-NLS-1$
+				throw new DebugSupport.Refusal("The program is already suspended.");
 			}
 			target.suspend();
 		}
-		case "stepOver" -> { //$NON-NLS-1$
+		case "stepOver" -> {
 			if (!thread.canStepOver()) {
-				throw cannot("step over"); //$NON-NLS-1$
+				throw cannot("step over");
 			}
 			thread.stepOver();
 		}
-		case "stepInto" -> { //$NON-NLS-1$
+		case "stepInto" -> {
 			if (!thread.canStepInto()) {
-				throw cannot("step into"); //$NON-NLS-1$
+				throw cannot("step into");
 			}
 			thread.stepInto();
 		}
-		case "stepReturn" -> { //$NON-NLS-1$
+		case "stepReturn" -> {
 			if (!thread.canStepReturn()) {
-				throw cannot("step return"); //$NON-NLS-1$
+				throw cannot("step return");
 			}
 			thread.stepReturn();
 		}
-		case "terminate" -> terminate(session); //$NON-NLS-1$
-		case "disconnect" -> target.disconnect(); //$NON-NLS-1$
+		case "terminate" -> terminate(session);
+		case "disconnect" -> target.disconnect();
 		default -> throw new IllegalStateException(action);
 		}
 	}
 
 	private static DebugSupport.Refusal cannot(String what) {
 		return new DebugSupport.Refusal(
-				"Cannot %s from here; the thread has to be suspended at a steppable frame.".formatted(what)); //$NON-NLS-1$
+				"Cannot %s from here; the thread has to be suspended at a steppable frame.".formatted(what));
 	}
 
 	private static void terminate(DebugSessionRegistry.Session session) throws DebugException {
 		var launch = session.launch();
 		if (launch == null) {
-			throw new DebugSupport.Refusal("This session has nothing running to terminate."); //$NON-NLS-1$
+			throw new DebugSupport.Refusal("This session has nothing running to terminate.");
 		}
 		if (!launch.canTerminate()) {
-			throw new DebugSupport.Refusal("This session cannot be terminated; it has probably ended already."); //$NON-NLS-1$
+			throw new DebugSupport.Refusal("This session cannot be terminated; it has probably ended already.");
 		}
 		launch.terminate();
 	}

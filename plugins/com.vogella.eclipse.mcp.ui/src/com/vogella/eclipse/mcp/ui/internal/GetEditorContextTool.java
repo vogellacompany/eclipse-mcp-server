@@ -30,18 +30,18 @@ public final class GetEditorContextTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_editor_context"; //$NON-NLS-1$
+		return "eclipse_get_editor_context";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns the active editor's file, cursor position and selection, plus all open editors with dirty flags. Use it to resolve 'this method' or 'this file'. eclipse_read_working_copy returns unsaved text."; //$NON-NLS-1$
+		return "Returns the active editor's file, cursor position and selection, plus all open editors with dirty flags. Use it to resolve 'this method' or 'this file'. eclipse_read_working_copy returns unsaved text.";
 	}
 
 	@Override
 	public String getInputSchema() {
 		return """
-				{"type":"object","properties":{},"additionalProperties":false}"""; //$NON-NLS-1$
+				{"type":"object","properties":{},"additionalProperties":false}""";
 	}
 
 	@Override
@@ -60,13 +60,13 @@ public final class GetEditorContextTool implements IMcpTool {
 			return noEditor();
 		}
 		IFile file = Adapters.adapt(editor.getEditorInput(), IFile.class);
-		JsonObject context = new JsonObject().put("hasActiveEditor", true) //$NON-NLS-1$
-				.put("title", editor.getTitle()) //$NON-NLS-1$
-				.put("path", file == null ? null : file.getFullPath().toString()) //$NON-NLS-1$
-				.put("project", file == null ? null : file.getProject().getName()) //$NON-NLS-1$
-				.put("dirty", editor.isDirty()); //$NON-NLS-1$
+		JsonObject context = new JsonObject().put("hasActiveEditor", true)
+				.put("title", editor.getTitle())
+				.put("path", file == null ? null : file.getFullPath().toString())
+				.put("project", file == null ? null : file.getProject().getName())
+				.put("dirty", editor.isDirty());
 		addSelection(editor, context);
-		context.put("openEditors", openEditors(page)); //$NON-NLS-1$
+		context.put("openEditors", openEditors(page));
 		return context;
 	}
 
@@ -78,9 +78,9 @@ public final class GetEditorContextTool implements IMcpTool {
 	private static JsonArray openEditors(IWorkbenchPage page) {
 		JsonArray editors = new JsonArray();
 		for (IEditorReference reference : page.getEditorReferences()) {
-			editors.add(new JsonObject().put("title", reference.getTitle()) //$NON-NLS-1$
-					.put("path", EditorTools.path(reference)) //$NON-NLS-1$
-					.put("dirty", reference.isDirty())); //$NON-NLS-1$
+			editors.add(new JsonObject().put("title", reference.getTitle())
+					.put("path", EditorTools.path(reference))
+					.put("dirty", reference.isDirty()));
 		}
 		return editors;
 	}
@@ -94,19 +94,19 @@ public final class GetEditorContextTool implements IMcpTool {
 		if (provider == null || !(provider.getSelection() instanceof ITextSelection selection)) {
 			return;
 		}
-		context.put("cursorLine", selection.getStartLine() + 1); //$NON-NLS-1$
-		context.put("cursorOffset", selection.getOffset()); //$NON-NLS-1$
-		context.put("selectionLength", selection.getLength()); //$NON-NLS-1$
+		context.put("cursorLine", selection.getStartLine() + 1);
+		context.put("cursorOffset", selection.getOffset());
+		context.put("selectionLength", selection.getLength());
 		String text = selection.getText();
 		if (text == null) {
 			return;
 		}
 		boolean truncated = text.length() > MAX_SELECTED_TEXT;
-		context.put("selectedText", truncated ? text.substring(0, MAX_SELECTED_TEXT) : text); //$NON-NLS-1$
-		context.put("selectedTextTruncated", truncated); //$NON-NLS-1$
+		context.put("selectedText", truncated ? text.substring(0, MAX_SELECTED_TEXT) : text);
+		context.put("selectedTextTruncated", truncated);
 	}
 
 	private static JsonObject noEditor() {
-		return new JsonObject().put("hasActiveEditor", false); //$NON-NLS-1$
+		return new JsonObject().put("hasActiveEditor", false);
 	}
 }

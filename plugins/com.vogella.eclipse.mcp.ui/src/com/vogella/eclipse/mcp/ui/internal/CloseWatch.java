@@ -86,8 +86,8 @@ public final class CloseWatch {
 		Button affirmative = force ? affirmative(dialog) : null;
 		if (affirmative != null) {
 			String label = DismissDialogTool.label(affirmative);
-			answered.add(new JsonObject().put("dialog", title).put("pressed", label)); //$NON-NLS-1$ //$NON-NLS-2$
-			ILog.get().info("eclipse_%s force answered the dialog '%s' with %s.".formatted(action, title, label)); //$NON-NLS-1$
+			answered.add(new JsonObject().put("dialog", title).put("pressed", label));
+			ILog.get().info("eclipse_%s force answered the dialog '%s' with %s.".formatted(action, title, label));
 			DismissDialogTool.press(affirmative);
 			pressed = dialog;
 			return;
@@ -99,19 +99,19 @@ public final class CloseWatch {
 		String title = dialog.getText();
 		JsonArray buttons = new JsonArray();
 		DismissDialogTool.collectButtons(dialog, buttons);
-		String reason = "The dialog '%s' opened during the %s and is holding it, so the IDE stays up until it is answered; read it with eclipse_list_ui_targets and answer it with eclipse_dismiss_dialog." //$NON-NLS-1$
+		String reason = "The dialog '%s' opened during the %s and is holding it, so the IDE stays up until it is answered; read it with eclipse_list_ui_targets and answer it with eclipse_dismiss_dialog."
 				.formatted(title, action);
-		onHeld.accept(new JsonObject().put("at", Instant.now().toString()) //$NON-NLS-1$
-				.put("reason", reason) //$NON-NLS-1$
-				.put("heldByDialog", title) //$NON-NLS-1$
-				.put("buttons", buttons)); //$NON-NLS-1$
+		onHeld.accept(new JsonObject().put("at", Instant.now().toString())
+				.put("reason", reason)
+				.put("heldByDialog", title)
+				.put("buttons", buttons));
 		ILog.get().error(reason);
 	}
 
 	/** The enabled Yes or OK button, by JFace's own localized labels, or {@code null}. */
 	private static Button affirmative(Shell dialog) {
 		for (String label : List.of(IDialogConstants.YES_LABEL, IDialogConstants.OK_LABEL)) {
-			Button button = DismissDialogTool.findButton(dialog, label.replace("&", "")); //$NON-NLS-1$ //$NON-NLS-2$
+			Button button = DismissDialogTool.findButton(dialog, label.replace("&", ""));
 			if (button != null && button.isEnabled() && button.isVisible()) {
 				return button;
 			}

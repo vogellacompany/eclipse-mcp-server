@@ -56,12 +56,12 @@ public final class PullTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_pull"; //$NON-NLS-1$
+		return "eclipse_pull";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Fetches and FAST-FORWARDS the default or given branch of one or all EGit repositories. CHANGES THE REPOSITORIES AND POSSIBLY THE WORKING TREE; DRY RUN unless dryRun is false. Never merges, rebases, discards or pushes; repositories that cannot be fast-forwarded are skipped and reported. Credentials only from SSH agent, passphrase-less key or .netrc. A long run answers with a runId."; //$NON-NLS-1$
+		return "Fetches and FAST-FORWARDS the default or given branch of one or all EGit repositories. CHANGES THE REPOSITORIES AND POSSIBLY THE WORKING TREE; DRY RUN unless dryRun is false. Never merges, rebases, discards or pushes; repositories that cannot be fast-forwarded are skipped and reported. Credentials only from SSH agent, passphrase-less key or .netrc. A long run answers with a runId.";
 	}
 
 	@Override
@@ -83,7 +83,7 @@ public final class PullTool implements IMcpTool {
 				    "cancel":         {"type":"boolean","default":false,"description":"With runId, cancel that run."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -108,7 +108,7 @@ public final class PullTool implements IMcpTool {
 
 		private static final class Run extends Job {
 
-			private final String id = "pull-" + IDS.incrementAndGet(); //$NON-NLS-1$
+			private final String id = "pull-" + IDS.incrementAndGet();
 
 			private final List<String> targets;
 
@@ -121,7 +121,7 @@ public final class PullTool implements IMcpTool {
 			private volatile boolean cancelled;
 
 			Run(List<String> targets, Request request) {
-				super("Updating git repositories"); //$NON-NLS-1$
+				super("Updating git repositories");
 				this.targets = targets;
 				this.request = request;
 			}
@@ -155,16 +155,16 @@ public final class PullTool implements IMcpTool {
 					done.stream().limit(maxResults).forEach(repositories::add);
 					completed = done.size();
 				}
-				JsonObject result = new JsonObject().put("runId", id) //$NON-NLS-1$
-						.put("dryRun", Boolean.valueOf(request.dryRun())) //$NON-NLS-1$
-						.put("running", Boolean.valueOf(!ended)) //$NON-NLS-1$
-						.put("cancelled", Boolean.valueOf(cancelled || ended && completed < targets.size())) //$NON-NLS-1$
-						.put("total", Integer.valueOf(targets.size())) //$NON-NLS-1$
-						.put("completed", Integer.valueOf(completed)) //$NON-NLS-1$
-						.put("truncated", Boolean.valueOf(completed > repositories.size())) //$NON-NLS-1$
-						.put("repositories", repositories); //$NON-NLS-1$
+				JsonObject result = new JsonObject().put("runId", id)
+						.put("dryRun", Boolean.valueOf(request.dryRun()))
+						.put("running", Boolean.valueOf(!ended))
+						.put("cancelled", Boolean.valueOf(cancelled || ended && completed < targets.size()))
+						.put("total", Integer.valueOf(targets.size()))
+						.put("completed", Integer.valueOf(completed))
+						.put("truncated", Boolean.valueOf(completed > repositories.size()))
+						.put("repositories", repositories);
 				if (!ended) {
-					result.put("note", "Still running. Call eclipse_pull again with this runId."); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("note", "Still running. Call eclipse_pull again with this runId.");
 				}
 				return result;
 			}
@@ -172,38 +172,38 @@ public final class PullTool implements IMcpTool {
 
 		static McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 			ToolArguments args = ToolArguments.of(arguments);
-			int wait = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 25, 0, 3600)); //$NON-NLS-1$
-			int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
-			String runId = args.getString("runId"); //$NON-NLS-1$
+			int wait = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 25, 0, 3600));
+			int maxResults = args.getInt("maxResults", 100, 1, 1000);
+			String runId = args.getString("runId");
 			Run run;
 			if (runId != null) {
 				synchronized (RUNS) {
 					run = RUNS.get(runId);
 				}
 				if (run == null) {
-					return McpToolResult.error("There is no run '%s'.".formatted(runId)); //$NON-NLS-1$
+					return McpToolResult.error("There is no run '%s'.".formatted(runId));
 				}
-				if (args.getBoolean("cancel", false)) { //$NON-NLS-1$
+				if (args.getBoolean("cancel", false)) {
 					run.cancel();
 				}
 			} else {
 				List<String> targets;
-				if (args.getBoolean("all", false)) { //$NON-NLS-1$
+				if (args.getBoolean("all", false)) {
 					targets = List.copyOf(RepositoryUtil.INSTANCE.getConfiguredRepositories());
 				} else {
-					RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), //$NON-NLS-1$
-							args.getString("directory")); //$NON-NLS-1$
+					RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"),
+							args.getString("directory"));
 					if (found.failed()) {
-						return McpToolResult.error(RepositoryLookup.NO_REPOSITORY + " Or pass 'all' true."); //$NON-NLS-1$
+						return McpToolResult.error(RepositoryLookup.NO_REPOSITORY + " Or pass 'all' true.");
 					}
 					targets = List.of(found.repository().getDirectory().getAbsolutePath());
 				}
-				Request request = new Request(args.getString("remote"), args.getString("branch"), //$NON-NLS-1$ //$NON-NLS-2$
-						args.getBoolean("checkout", false), args.getBoolean("dryRun", true)); //$NON-NLS-1$ //$NON-NLS-2$
+				Request request = new Request(args.getString("remote"), args.getString("branch"),
+						args.getBoolean("checkout", false), args.getBoolean("dryRun", true));
 				synchronized (RUNS) {
 					for (Run other : RUNS.values()) {
 						if (!request.dryRun() && !other.request.dryRun() && other.getState() != Job.NONE) {
-							return McpToolResult.error("Run '%s' is still updating repositories. Read or cancel it first." //$NON-NLS-1$
+							return McpToolResult.error("Run '%s' is still updating repositories. Read or cancel it first."
 									.formatted(other.id));
 						}
 					}
@@ -231,22 +231,22 @@ public final class PullTool implements IMcpTool {
 		}
 
 		private static JsonObject update(String target, Request request, IProgressMonitor monitor) {
-			JsonObject entry = new JsonObject().put("repository", target); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("repository", target);
 			try {
 				Repository repository = EGit.lookup(null, target);
 				if (repository == null) {
-					return outcome(entry, "failed", "That is not a git repository."); //$NON-NLS-1$ //$NON-NLS-2$
+					return outcome(entry, "failed", "That is not a git repository.");
 				}
 				if (!repository.isBare()) {
-					entry.put("repository", repository.getWorkTree().getAbsolutePath()); //$NON-NLS-1$
+					entry.put("repository", repository.getWorkTree().getAbsolutePath());
 				}
 				return update(repository, entry, request, monitor);
 			} catch (InvocationTargetException e) {
 				Throwable cause = e.getCause() == null ? e : e.getCause();
-				return outcome(entry, "failed", "The fetch failed: " + cause.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+				return outcome(entry, "failed", "The fetch failed: " + cause.getMessage());
 			} catch (Exception e) {
 				// one failing repository must not stop the others
-				return outcome(entry, "failed", String.valueOf(e.getMessage())); //$NON-NLS-1$
+				return outcome(entry, "failed", String.valueOf(e.getMessage()));
 			}
 		}
 
@@ -259,9 +259,9 @@ public final class PullTool implements IMcpTool {
 			RemoteConfig remote = remotes.stream().filter(r -> r.getName().equals(wanted)).findFirst()
 					.orElse(request.remote() == null && remotes.size() == 1 ? remotes.get(0) : null);
 			if (remote == null) {
-				return outcome(entry, "skipped", "There is no remote '%s'.".formatted(wanted)); //$NON-NLS-1$ //$NON-NLS-2$
+				return outcome(entry, "skipped", "There is no remote '%s'.".formatted(wanted));
 			}
-			entry.put("remote", remote.getName()); //$NON-NLS-1$
+			entry.put("remote", remote.getName());
 
 			Map<String, Ref> advertised = null;
 			FetchResult fetched = null;
@@ -284,35 +284,35 @@ public final class PullTool implements IMcpTool {
 				branch = defaultBranch(repository, remote.getName(), advertised, fetched);
 			}
 			if (branch == null) {
-				return outcome(entry, "skipped", "The remote has neither a default branch, main nor master."); //$NON-NLS-1$ //$NON-NLS-2$
+				return outcome(entry, "skipped", "The remote has neither a default branch, main nor master.");
 			}
 			String remoteRef = Constants.R_HEADS + branch;
 			Ref there = advertised != null ? advertised.get(remoteRef)
 					: fetched == null ? null : fetched.getAdvertisedRef(remoteRef);
-			entry.put("branch", branch); //$NON-NLS-1$
+			entry.put("branch", branch);
 			if (there == null || there.getObjectId() == null) {
-				return outcome(entry, "skipped", "The remote has no branch '%s'.".formatted(branch)); //$NON-NLS-1$ //$NON-NLS-2$
+				return outcome(entry, "skipped", "The remote has no branch '%s'.".formatted(branch));
 			}
 			ObjectId newId = there.getObjectId();
 			String localRef = Constants.R_HEADS + branch;
 			Ref local = repository.exactRef(localRef);
 			boolean current = !repository.isBare() && localRef.equals(repository.getFullBranch());
 			boolean switching = request.checkout() && !current && !repository.isBare();
-			entry.put("currentBranch", repository.getBranch()) //$NON-NLS-1$
-					.put("from", local == null ? null : local.getObjectId().name()) //$NON-NLS-1$
-					.put("to", newId.name()); //$NON-NLS-1$
+			entry.put("currentBranch", repository.getBranch())
+					.put("from", local == null ? null : local.getObjectId().name())
+					.put("to", newId.name());
 
 			boolean moves = local == null || !newId.equals(local.getObjectId());
 			if (local == null && !request.checkout()) {
-				return outcome(entry, "skipped", "There is no local branch '%s'. Pass checkout true to create it." //$NON-NLS-1$ //$NON-NLS-2$
+				return outcome(entry, "skipped", "There is no local branch '%s'. Pass checkout true to create it."
 						.formatted(branch));
 			}
 			if (local != null && moves) {
 				if (!repository.getObjectDatabase().has(newId)) {
 					if (!request.dryRun()) {
-						return outcome(entry, "failed", "The fetch did not bring the remote commit; check the fetch refspec."); //$NON-NLS-1$ //$NON-NLS-2$
+						return outcome(entry, "failed", "The fetch did not bring the remote commit; check the fetch refspec.");
 					}
-					entry.put("fastForwardChecked", Boolean.FALSE); //$NON-NLS-1$
+					entry.put("fastForwardChecked", Boolean.FALSE);
 				} else {
 					try (RevWalk walk = new RevWalk(repository)) {
 						RevCommit mine = walk.parseCommit(local.getObjectId());
@@ -320,17 +320,17 @@ public final class PullTool implements IMcpTool {
 						int ahead = RevWalkUtils.count(walk, mine, theirs);
 						int behind = RevWalkUtils.count(walk, theirs, mine);
 						if (ahead > 0 && behind > 0 && (cutShort(repository, mine, theirs) || cutShort(repository, theirs, mine))) {
-							return outcome(entry, "skipped", //$NON-NLS-1$
-									"cannot determine: shallow clone whose history ends before the two sides meet. Run 'git fetch --unshallow %s' and pull again." //$NON-NLS-1$
+							return outcome(entry, "skipped",
+									"cannot determine: shallow clone whose history ends before the two sides meet. Run 'git fetch --unshallow %s' and pull again."
 											.formatted(remote.getName()));
 						}
-						entry.put("ahead", Integer.valueOf(ahead)).put("behind", Integer.valueOf(behind)); //$NON-NLS-1$ //$NON-NLS-2$
+						entry.put("ahead", Integer.valueOf(ahead)).put("behind", Integer.valueOf(behind));
 						if (ahead > 0 && behind > 0) {
-							return outcome(entry, "skipped", "diverged"); //$NON-NLS-1$ //$NON-NLS-2$
+							return outcome(entry, "skipped", "diverged");
 						}
 						if (ahead > 0) {
 							if (!switching) {
-								return outcome(entry, "skipped", "ahead of the remote"); //$NON-NLS-1$ //$NON-NLS-2$
+								return outcome(entry, "skipped", "ahead of the remote");
 							}
 							moves = false;
 						}
@@ -338,26 +338,26 @@ public final class PullTool implements IMcpTool {
 				}
 			}
 			if (!moves && !switching) {
-				return outcome(entry, "upToDate", null); //$NON-NLS-1$
+				return outcome(entry, "upToDate", null);
 			}
 			if (switching || current && moves) {
 				if (repository.getRepositoryState() != RepositoryState.SAFE) {
-					return outcome(entry, "skipped", "The repository is in state " + repository.getRepositoryState()); //$NON-NLS-1$ //$NON-NLS-2$
+					return outcome(entry, "skipped", "The repository is in state " + repository.getRepositoryState());
 				}
 				try (Git git = new Git(repository)) {
 					if (git.status().call().hasUncommittedChanges()) {
-						return outcome(entry, "skipped", "dirty: uncommitted changes to tracked files"); //$NON-NLS-1$ //$NON-NLS-2$
+						return outcome(entry, "skipped", "dirty: uncommitted changes to tracked files");
 					}
 				}
 			}
 			if (!current) {
 				String other = checkedOutIn(repository, localRef);
 				if (other != null) {
-					return outcome(entry, "skipped", "'%s' is checked out in another worktree: %s".formatted(branch, other)); //$NON-NLS-1$ //$NON-NLS-2$
+					return outcome(entry, "skipped", "'%s' is checked out in another worktree: %s".formatted(branch, other));
 				}
 			}
 			if (request.dryRun()) {
-				return outcome(entry, moves ? "wouldUpdate" : "wouldCheckout", null); //$NON-NLS-1$ //$NON-NLS-2$
+				return outcome(entry, moves ? "wouldUpdate" : "wouldCheckout", null);
 			}
 			if (moves) {
 				if (current) {
@@ -366,8 +366,8 @@ public final class PullTool implements IMcpTool {
 					merge.execute(monitor);
 					MergeResult merged = merge.getResult();
 					if (merged == null || !merged.getMergeStatus().isSuccessful()) {
-						return outcome(entry, "failed", "The fast-forward answered " //$NON-NLS-1$ //$NON-NLS-2$
-								+ (merged == null ? "nothing" : merged.getMergeStatus() + " " + merged.getFailingPaths())); //$NON-NLS-1$ //$NON-NLS-2$
+						return outcome(entry, "failed", "The fast-forward answered "
+								+ (merged == null ? "nothing" : merged.getMergeStatus() + " " + merged.getFailingPaths()));
 					}
 				} else {
 					moveRef(repository, localRef, local, newId);
@@ -386,12 +386,12 @@ public final class PullTool implements IMcpTool {
 				operation.execute(monitor);
 				CheckoutResult checkout = operation.getResult(repository);
 				if (checkout != null && checkout.getStatus() != CheckoutResult.Status.OK) {
-					return outcome(entry, "failed", "%sThe checkout answered %s %s".formatted( //$NON-NLS-1$ //$NON-NLS-2$
-							moves ? "The branch was updated. " : "", checkout.getStatus(), checkout.getConflictList())); //$NON-NLS-1$ //$NON-NLS-2$
+					return outcome(entry, "failed", "%sThe checkout answered %s %s".formatted(
+							moves ? "The branch was updated. " : "", checkout.getStatus(), checkout.getConflictList()));
 				}
-				entry.put("checkedOut", Boolean.TRUE); //$NON-NLS-1$
+				entry.put("checkedOut", Boolean.TRUE);
 			}
-			return outcome(entry, moves ? "updated" : "checkedOut", null); //$NON-NLS-1$ //$NON-NLS-2$
+			return outcome(entry, moves ? "updated" : "checkedOut", null);
 		}
 
 		/** Whether a shallow boundary ends the history of {@code from} before it reaches that of {@code other}. */
@@ -417,16 +417,16 @@ public final class PullTool implements IMcpTool {
 			RefUpdate update = repository.updateRef(localRef);
 			update.setNewObjectId(newId);
 			update.setExpectedOldObjectId(local == null ? ObjectId.zeroId() : local.getObjectId());
-			update.setRefLogMessage("eclipse_pull: fast-forward", false); //$NON-NLS-1$
+			update.setRefLogMessage("eclipse_pull: fast-forward", false);
 			RefUpdate.Result result = update.update();
 			if (result != RefUpdate.Result.NEW && result != RefUpdate.Result.FAST_FORWARD) {
-				throw new IOException("Updating the branch answered " + result); //$NON-NLS-1$
+				throw new IOException("Updating the branch answered " + result);
 			}
 		}
 
 		private static String defaultBranch(Repository repository, String remote, Map<String, Ref> advertised,
 				FetchResult fetched) throws IOException, GitAPIException {
-			String prefix = Constants.R_REMOTES + remote + "/"; //$NON-NLS-1$
+			String prefix = Constants.R_REMOTES + remote + "/";
 			Ref head = repository.exactRef(prefix + Constants.HEAD);
 			if (head != null && head.isSymbolic() && head.getTarget().getName().startsWith(prefix)) {
 				return head.getTarget().getName().substring(prefix.length());
@@ -436,7 +436,7 @@ public final class PullTool implements IMcpTool {
 			if (there != null && there.isSymbolic() && there.getTarget().getName().startsWith(Constants.R_HEADS)) {
 				return there.getTarget().getName().substring(Constants.R_HEADS.length());
 			}
-			for (String name : List.of("main", Constants.MASTER)) { //$NON-NLS-1$
+			for (String name : List.of("main", Constants.MASTER)) {
 				if (advertised != null ? advertised.containsKey(Constants.R_HEADS + name)
 						: fetched != null && fetched.getAdvertisedRef(Constants.R_HEADS + name) != null) {
 					return name;
@@ -453,7 +453,7 @@ public final class PullTool implements IMcpTool {
 			if (!repository.isBare()) {
 				gitDirs.add(common);
 			}
-			File[] linked = common.resolve("worktrees").toFile().listFiles(File::isDirectory); //$NON-NLS-1$
+			File[] linked = common.resolve("worktrees").toFile().listFiles(File::isDirectory);
 			if (linked != null) {
 				for (File directory : linked) {
 					gitDirs.add(directory.toPath());
@@ -462,7 +462,7 @@ public final class PullTool implements IMcpTool {
 			for (Path gitDir : gitDirs) {
 				Path head = gitDir.resolve(Constants.HEAD);
 				if (Files.isRegularFile(head) && !gitDir.toRealPath().equals(own)
-						&& Files.readString(head).strip().equals("ref: " + localRef)) { //$NON-NLS-1$
+						&& Files.readString(head).strip().equals("ref: " + localRef)) {
 					return gitDir.toString();
 				}
 			}
@@ -470,9 +470,9 @@ public final class PullTool implements IMcpTool {
 		}
 
 		private static JsonObject outcome(JsonObject entry, String status, String reason) {
-			entry.put("status", status); //$NON-NLS-1$
+			entry.put("status", status);
 			if (reason != null) {
-				entry.put("reason", reason); //$NON-NLS-1$
+				entry.put("reason", reason);
 			}
 			return entry;
 		}

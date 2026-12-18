@@ -28,12 +28,12 @@ public final class WindowTools implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_manage_window"; //$NON-NLS-1$
+		return "eclipse_manage_window";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Opens or closes a workbench window. CHANGES WHAT THE USER SEES. Closing the last window is refused. A save prompt on close can make it answer timedOut."; //$NON-NLS-1$
+		return "Opens or closes a workbench window. CHANGES WHAT THE USER SEES. Closing the last window is refused. A save prompt on close can make it answer timedOut.";
 	}
 
 	@Override
@@ -48,21 +48,21 @@ public final class WindowTools implements IMcpTool {
 				  },
 				  "required": ["action"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String action = args.getString("action"); //$NON-NLS-1$
+		String action = args.getString("action");
 		if (action == null) {
-			return McpToolResult.error("The argument 'action' is required, one of open or close."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'action' is required, one of open or close.");
 		}
-		if (!"open".equals(action) && !"close".equals(action)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("Unknown action '%s', expected open or close.".formatted(action)); //$NON-NLS-1$
+		if (!"open".equals(action) && !"close".equals(action)) {
+			return McpToolResult.error("Unknown action '%s', expected open or close.".formatted(action));
 		}
 		UiThread.TimedOutcome outcome = UiThread.timed(WINDOW_TIMEOUT_SECONDS,
-				() -> "open".equals(action) ? open(args.getString("perspective")) : close(args.getString("window"))); //$NON-NLS-1$ //$NON-NLS-2$
+				() -> "open".equals(action) ? open(args.getString("perspective")) : close(args.getString("window")));
 		if (outcome.error() != null) {
 			return McpToolResult.error(outcome.error());
 		}
@@ -77,8 +77,8 @@ public final class WindowTools implements IMcpTool {
 		if (perspectiveWanted != null) {
 			List<IPerspectiveDescriptor> matches = PerspectiveTools.match(perspectiveWanted);
 			if (matches.isEmpty()) {
-				return refused("opened", //$NON-NLS-1$
-						"No registered perspective matches '%s'. Use eclipse_list_perspectives." //$NON-NLS-1$
+				return refused("opened",
+						"No registered perspective matches '%s'. Use eclipse_list_perspectives."
 								.formatted(perspectiveWanted));
 			}
 			if (matches.size() > 1) {
@@ -86,10 +86,10 @@ public final class WindowTools implements IMcpTool {
 				for (IPerspectiveDescriptor descriptor : matches) {
 					candidates.add(PerspectiveTools.describe(descriptor));
 				}
-				return new JsonObject().put("opened", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "'%s' matches %d perspectives; name one of them exactly." //$NON-NLS-1$
+				return new JsonObject().put("opened", Boolean.FALSE)
+						.put("reason", "'%s' matches %d perspectives; name one of them exactly."
 								.formatted(perspectiveWanted, Integer.valueOf(matches.size())))
-						.put("candidates", candidates).put("windows", windows()); //$NON-NLS-1$ //$NON-NLS-2$
+						.put("candidates", candidates).put("windows", windows());
 			}
 			perspectiveId = matches.get(0).getId();
 		} else {
@@ -98,15 +98,15 @@ public final class WindowTools implements IMcpTool {
 		try {
 			IWorkbenchWindow created = PlatformUI.getWorkbench().openWorkbenchWindow(perspectiveId,
 					ResourcesPlugin.getWorkspace().getRoot());
-			return new JsonObject().put("opened", Boolean.TRUE) //$NON-NLS-1$
-					.put("perspective", perspectiveId) //$NON-NLS-1$
-					.put("newWindowTitle", created == null || created.getShell() == null ? null //$NON-NLS-1$
+			return new JsonObject().put("opened", Boolean.TRUE)
+					.put("perspective", perspectiveId)
+					.put("newWindowTitle", created == null || created.getShell() == null ? null
 							: created.getShell().getText())
-					.put("windows", windows()); //$NON-NLS-1$
+					.put("windows", windows());
 		} catch (WorkbenchException e) {
-			return new JsonObject().put("opened", Boolean.FALSE) //$NON-NLS-1$
-					.put("perspective", perspectiveId) //$NON-NLS-1$
-					.put("reason", String.valueOf(e.getMessage())).put("windows", windows()); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("opened", Boolean.FALSE)
+					.put("perspective", perspectiveId)
+					.put("reason", String.valueOf(e.getMessage())).put("windows", windows());
 		}
 	}
 
@@ -115,17 +115,17 @@ public final class WindowTools implements IMcpTool {
 		if (all.length <= 1) {
 			// unconditional: closing the last window shuts the IDE down and ends the
 			// server, and no flag can make that recoverable from the client side
-			return new JsonObject().put("closed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "Refused: this is the last workbench window, and closing it would shut the IDE down and end this server with it.") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("windows", windows()); //$NON-NLS-1$
+			return new JsonObject().put("closed", Boolean.FALSE)
+					.put("reason", "Refused: this is the last workbench window, and closing it would shut the IDE down and end this server with it.")
+					.put("windows", windows());
 		}
 		IWorkbenchWindow target;
 		if (wantedTitle == null) {
 			target = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 			if (target == null) {
-				return new JsonObject().put("closed", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "There is no active window; pass 'window' with a title or a substring of one.") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("windows", windows()); //$NON-NLS-1$
+				return new JsonObject().put("closed", Boolean.FALSE)
+						.put("reason", "There is no active window; pass 'window' with a title or a substring of one.")
+						.put("windows", windows());
 			}
 		} else {
 			List<IWorkbenchWindow> matching = new ArrayList<>();
@@ -149,19 +149,19 @@ public final class WindowTools implements IMcpTool {
 				for (IWorkbenchWindow window : all) {
 					candidates.add(titles(window));
 				}
-				return new JsonObject().put("closed", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No window matching '%s'.".formatted(wantedTitle)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("candidates", candidates).put("windows", windows()); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("closed", Boolean.FALSE)
+						.put("reason", "No window matching '%s'.".formatted(wantedTitle))
+						.put("candidates", candidates).put("windows", windows());
 			}
 			if (matching.size() > 1) {
 				JsonArray candidates = new JsonArray();
 				for (IWorkbenchWindow window : matching) {
 					candidates.add(titles(window));
 				}
-				return new JsonObject().put("closed", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "'%s' matches %d windows; name one of them exactly." //$NON-NLS-1$
+				return new JsonObject().put("closed", Boolean.FALSE)
+						.put("reason", "'%s' matches %d windows; name one of them exactly."
 								.formatted(wantedTitle, Integer.valueOf(matching.size())))
-						.put("candidates", candidates).put("windows", windows()); //$NON-NLS-1$ //$NON-NLS-2$
+						.put("candidates", candidates).put("windows", windows());
 			}
 			target = matching.get(0);
 		}
@@ -169,26 +169,26 @@ public final class WindowTools implements IMcpTool {
 		String title = target.getShell() == null ? null : target.getShell().getText();
 		boolean wasActive = target.equals(PlatformUI.getWorkbench().getActiveWorkbenchWindow());
 		boolean closed = target.close();
-		JsonObject result = new JsonObject().put("closed", Boolean.valueOf(closed)).put("title", title) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("wasActive", Boolean.valueOf(wasActive)).put("windows", windows()); //$NON-NLS-1$ //$NON-NLS-2$
-		return closed ? result : result.put("reason", "The window refused to close, for example because a save prompt was cancelled."); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject result = new JsonObject().put("closed", Boolean.valueOf(closed)).put("title", title)
+				.put("wasActive", Boolean.valueOf(wasActive)).put("windows", windows());
+		return closed ? result : result.put("reason", "The window refused to close, for example because a save prompt was cancelled.");
 	}
 
 	private static JsonObject titles(IWorkbenchWindow window) {
 		Shell shell = window.getShell();
-		return new JsonObject().put("title", shell == null ? null : shell.getText()); //$NON-NLS-1$
+		return new JsonObject().put("title", shell == null ? null : shell.getText());
 	}
 
 	private static JsonObject refused(String flag, String reason) {
-		return new JsonObject().put(flag, Boolean.FALSE).put("reason", reason).put("windows", windows()); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put(flag, Boolean.FALSE).put("reason", reason).put("windows", windows());
 	}
 
 	private static JsonObject timedOut(String action) {
-		String note = "close".equals(action) //$NON-NLS-1$
-				? "Closing had not finished within %d seconds, most likely because a save prompt for editors with unsaved changes in that window is holding the UI thread. Use eclipse_list_ui_targets to see it and eclipse_dismiss_dialog to answer it; the window may close once it is answered." //$NON-NLS-1$
-				: "Opening had not finished within %d seconds, so nothing was reported."; //$NON-NLS-1$
-		return new JsonObject().put("timedOut", Boolean.TRUE).put("windows", new JsonArray()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("note", note.formatted(Long.valueOf(WINDOW_TIMEOUT_SECONDS))); //$NON-NLS-1$
+		String note = "close".equals(action)
+				? "Closing had not finished within %d seconds, most likely because a save prompt for editors with unsaved changes in that window is holding the UI thread. Use eclipse_list_ui_targets to see it and eclipse_dismiss_dialog to answer it; the window may close once it is answered."
+				: "Opening had not finished within %d seconds, so nothing was reported.";
+		return new JsonObject().put("timedOut", Boolean.TRUE).put("windows", new JsonArray())
+				.put("note", note.formatted(Long.valueOf(WINDOW_TIMEOUT_SECONDS)));
 	}
 
 	private static JsonArray windows() {
@@ -196,9 +196,9 @@ public final class WindowTools implements IMcpTool {
 		IWorkbenchWindow active = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 		for (IWorkbenchWindow window : PlatformUI.getWorkbench().getWorkbenchWindows()) {
 			Shell shell = window.getShell();
-			array.add(new JsonObject().put("title", shell == null ? null : shell.getText()) //$NON-NLS-1$
-					.put("active", Boolean.valueOf(window.equals(active))) //$NON-NLS-1$
-					.put("bounds", shell == null ? null : Bounds.describe(shell.getBounds()))); //$NON-NLS-1$
+			array.add(new JsonObject().put("title", shell == null ? null : shell.getText())
+					.put("active", Boolean.valueOf(window.equals(active)))
+					.put("bounds", shell == null ? null : Bounds.describe(shell.getBounds())));
 		}
 		return array;
 	}

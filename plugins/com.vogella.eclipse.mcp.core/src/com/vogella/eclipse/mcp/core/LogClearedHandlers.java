@@ -48,8 +48,8 @@ public final class LogClearedHandlers {
 		try {
 			return current.logCleared();
 		} catch (RuntimeException e) {
-			ILog.get().error("Could not update the UI after the log was cleared", e); //$NON-NLS-1$
-			return new JsonObject().put("updated", Boolean.FALSE).put("reason", String.valueOf(e)); //$NON-NLS-1$ //$NON-NLS-2$
+			ILog.get().error("Could not update the UI after the log was cleared", e);
+			return new JsonObject().put("updated", Boolean.FALSE).put("reason", String.valueOf(e));
 		}
 	}
 }

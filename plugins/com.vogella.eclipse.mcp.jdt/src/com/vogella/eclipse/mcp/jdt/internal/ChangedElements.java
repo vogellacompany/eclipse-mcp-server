@@ -44,7 +44,7 @@ final class ChangedElements {
 			"files":    {"type":"array","items":{"type":"string"},"description":"Changed Java files as workspace paths (/project/src/...), e.g. from git diff --name-only; append :12-30,41 to limit to lines."},
 			"symbols":  {"type":"array","items":{"type":"string"},"description":"Changed elements, e.g. com.x.Foo#bar(String) or Foo/bar."},
 			"project":  {"type":"string","description":"Resolves symbols and scopes the search; default workspace."},
-			"""; //$NON-NLS-1$
+			""";
 
 	private ChangedElements() {
 	}
@@ -55,9 +55,9 @@ final class ChangedElements {
 		Map<String, IMember> members = new LinkedHashMap<>();
 		for (String file : files) {
 			int colon = file.lastIndexOf(':');
-			boolean ranged = colon > 0 && file.substring(colon + 1).matches("[0-9,\\- ]+"); //$NON-NLS-1$
+			boolean ranged = colon > 0 && file.substring(colon + 1).matches("[0-9,\\- ]+");
 			String path = ranged ? file.substring(0, colon) : file;
-			if (!path.endsWith(".java")) { //$NON-NLS-1$
+			if (!path.endsWith(".java")) {
 				continue;
 			}
 			ICompilationUnit unit = JavaModelSupport.compilationUnit(path, monitor);
@@ -67,19 +67,19 @@ final class ChangedElements {
 					members.putIfAbsent(member.getHandleIdentifier(), member);
 				}
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not read " + path, e); //$NON-NLS-1$
+				throw new McpToolException("Could not read " + path, e);
 			}
 		}
 		for (String symbol : symbols) {
 			Map<String, Object> arguments = new HashMap<>();
 			arguments.put(Symbols.ARGUMENT, symbol);
 			if (projectName != null) {
-				arguments.put("project", projectName); //$NON-NLS-1$
+				arguments.put("project", projectName);
 			}
 			Map<String, Object> expanded = Symbols.expand(arguments, true, monitor);
-			IType type = JavaModelSupport.resolveType((String) expanded.get("typeName"), //$NON-NLS-1$
+			IType type = JavaModelSupport.resolveType((String) expanded.get("typeName"),
 					JavaModelSupport.javaProjects(projectName), monitor);
-			String memberName = (String) expanded.get("memberName"); //$NON-NLS-1$
+			String memberName = (String) expanded.get("memberName");
 			List<String> paramTypes = JavaModelSupport.paramTypes(expanded);
 			if (memberName == null) {
 				members.putIfAbsent(type.getHandleIdentifier(), type);
@@ -94,26 +94,26 @@ final class ChangedElements {
 				}
 			}
 			if (!matched) {
-				throw new ToolInputException("'%s' selects no member of %s.".formatted(symbol, //$NON-NLS-1$
+				throw new ToolInputException("'%s' selects no member of %s.".formatted(symbol,
 						type.getFullyQualifiedName()));
 			}
 		}
 		if (members.isEmpty()) {
-			throw new ToolInputException("Give 'files' (Java sources) or 'symbols' that name at least one Java element."); //$NON-NLS-1$
+			throw new ToolInputException("Give 'files' (Java sources) or 'symbols' that name at least one Java element.");
 		}
 		return List.copyOf(members.values());
 	}
 
 	private static List<int[]> lines(String spec) throws ToolInputException {
 		List<int[]> ranges = new ArrayList<>();
-		for (String part : spec.split(",")) { //$NON-NLS-1$
-			String[] bounds = part.strip().split("-"); //$NON-NLS-1$
+		for (String part : spec.split(",")) {
+			String[] bounds = part.strip().split("-");
 			try {
 				int start = Integer.parseInt(bounds[0].strip());
 				int end = bounds.length > 1 ? Integer.parseInt(bounds[1].strip()) : start;
 				ranges.add(new int[] { start, Math.max(start, end) });
 			} catch (NumberFormatException e) {
-				throw new ToolInputException("'%s' is no line range; write 12-30,41.".formatted(spec)); //$NON-NLS-1$
+				throw new ToolInputException("'%s' is no line range; write 12-30,41.".formatted(spec));
 			}
 		}
 		return ranges;
@@ -224,7 +224,7 @@ final class ChangedElements {
 						}
 					}, monitor);
 		} catch (org.eclipse.core.runtime.CoreException e) {
-			throw new McpToolException("The JDT reference search failed", e); //$NON-NLS-1$
+			throw new McpToolException("The JDT reference search failed", e);
 		}
 		return matches;
 	}

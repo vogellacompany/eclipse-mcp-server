@@ -34,7 +34,7 @@ public final class McpServerLifecycle {
 	private static final class ReconcileJob extends Job {
 
 		ReconcileJob() {
-			super("Applying the MCP server preferences"); //$NON-NLS-1$
+			super("Applying the MCP server preferences");
 			setSystem(true);
 		}
 

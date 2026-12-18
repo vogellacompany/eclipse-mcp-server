@@ -26,10 +26,10 @@ import com.vogella.eclipse.mcp.ui.internal.Workbenches;
 class RequiredArgumentsTest {
 
 	// never run by a test, even if their effect declaration drifted to read-only
-	private static final Set<String> NEVER_CALLED = Set.of("eclipse_exit", "eclipse_restart", "eclipse_update", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"eclipse_install", "eclipse_uninstall"); //$NON-NLS-1$ //$NON-NLS-2$
+	private static final Set<String> NEVER_CALLED = Set.of("eclipse_exit", "eclipse_restart", "eclipse_update",
+			"eclipse_install", "eclipse_uninstall");
 
-	private static final Pattern REQUIRED = Pattern.compile("\\brequired\\b"); //$NON-NLS-1$
+	private static final Pattern REQUIRED = Pattern.compile("\\brequired\\b");
 
 	@Test
 	void aToolCalledWithoutItsRequiredArgumentsRefusesNamingOne() {
@@ -61,7 +61,7 @@ class RequiredArgumentsTest {
 			// the quoted name plus "required" tells a missing-argument refusal from a later failure that mentions the name
 			String refusal = answer;
 			if (!REQUIRED.matcher(refusal).find()
-					|| required.stream().noneMatch(name -> refusal.contains("'" + name + "'"))) { //$NON-NLS-1$ //$NON-NLS-2$
+					|| required.stream().noneMatch(name -> refusal.contains("'" + name + "'"))) {
 				wrong.add(tool.getName() + " refused without naming any of " + required + ": " + refusal);
 			}
 		}

@@ -24,12 +24,12 @@ public final class ComboListTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_combo_list"; //$NON-NLS-1$
+		return "eclipse_combo_list";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reads a Combo's drop-down state; 'visible' OPENS OR CLOSES THE LIST, CHANGING WHAT IS ON SCREEN. Rows, bounds (native pixels; divide by zoom / 100 for points) and an image of the open list are Windows only; per row 'fill' and 'otherPixels' describe its colours. An open list closes on the next click or focus change, so close it with visible false. Not for CCombo, whose list is its own shell."; //$NON-NLS-1$
+		return "Reads a Combo's drop-down state; 'visible' OPENS OR CLOSES THE LIST, CHANGING WHAT IS ON SCREEN. Rows, bounds (native pixels; divide by zoom / 100 for points) and an image of the open list are Windows only; per row 'fill' and 'otherPixels' describe its colours. An open list closes on the next click or focus change, so close it with visible false. Not for CCombo, whose list is its own shell.";
 	}
 
 	@Override
@@ -48,31 +48,31 @@ public final class ComboListTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required; eclipse_get_widget_tree reports the paths."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'path' is required; eclipse_get_widget_tree reports the paths.");
 		}
-		String partId = args.getString("part"); //$NON-NLS-1$
+		String partId = args.getString("part");
 		String shellTitle = Shells.spec(args);
-		Boolean visible = args.has("visible") ? Boolean.valueOf(args.getBoolean("visible", false)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-		boolean capture = args.getBoolean("capture", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
+		Boolean visible = args.has("visible") ? Boolean.valueOf(args.getBoolean("visible", false)) : null;
+		boolean capture = args.getBoolean("capture", true);
+		int maxResults = args.getInt("maxResults", 100, 1, 1000);
 		Capture picture = new Capture();
 		UiThread.Outcome outcome = UiThread.run(15, () -> {
 			Control root = WidgetTools.rootOf(partId, shellTitle, false);
 			if (root == null) {
-				return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$
+				return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 			}
 			Widget target = WidgetTools.resolve(root, path);
 			if (!(target instanceof Combo combo)) {
-				return refusal(target == null ? "The path '%s' does not resolve. Read a current one from eclipse_get_widget_tree.".formatted(path) //$NON-NLS-1$
-						: "'%s' is a %s, not a Combo.".formatted(path, target.getClass().getSimpleName())); //$NON-NLS-1$
+				return refusal(target == null ? "The path '%s' does not resolve. Read a current one from eclipse_get_widget_tree.".formatted(path)
+						: "'%s' is a %s, not a Combo.".formatted(path, target.getClass().getSimpleName()));
 			}
 			return apply(combo, visible, capture, maxResults, picture);
 		});
@@ -85,10 +85,10 @@ public final class ComboListTool implements IMcpTool {
 			png = picture.finish();
 		} catch (RuntimeException | LinkageError | SWTError e) {
 			// the list did open or close, so this is not a failed call
-			picture.target.put("captureFailure", "measuring or encoding the picture failed: " + e); //$NON-NLS-1$ //$NON-NLS-2$
+			picture.target.put("captureFailure", "measuring or encoding the picture failed: " + e);
 		}
 		McpToolResult result = McpToolResult.of(answer.toString());
-		return png != null ? result.withImage(png, "image/png") : result; //$NON-NLS-1$
+		return png != null ? result.withImage(png, "image/png") : result;
 	}
 
 	/**
@@ -97,31 +97,31 @@ public final class ComboListTool implements IMcpTool {
 	 */
 	public static JsonObject apply(Combo combo, Boolean visible, boolean capture, int maxResults, Capture picture) {
 		boolean dropDown = (combo.getStyle() & SWT.DROP_DOWN) != 0;
-		JsonObject answer = new JsonObject().put("found", Boolean.TRUE).put("dropDown", Boolean.valueOf(dropDown)); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject answer = new JsonObject().put("found", Boolean.TRUE).put("dropDown", Boolean.valueOf(dropDown));
 		if (visible != null && visible.booleanValue() && !combo.isVisible()) {
-			return answer.put("listVisible", Boolean.valueOf(combo.getListVisible())) //$NON-NLS-1$
-					.put("refused", "This Combo is not visible, so its list would open away from it. Bring its page or shell up first."); //$NON-NLS-1$ //$NON-NLS-2$
+			return answer.put("listVisible", Boolean.valueOf(combo.getListVisible()))
+					.put("refused", "This Combo is not visible, so its list would open away from it. Bring its page or shell up first.");
 		}
 		if (visible != null && dropDown) {
 			combo.setListVisible(visible.booleanValue());
 		}
-		answer.put("listVisible", Boolean.valueOf(combo.getListVisible())); //$NON-NLS-1$
-		if (!"win32".equals(SWT.getPlatform())) { //$NON-NLS-1$
-			return answer.put("nativeListNote", "Rows, fill and capture of the list are only available on Windows."); //$NON-NLS-1$ //$NON-NLS-2$
+		answer.put("listVisible", Boolean.valueOf(combo.getListVisible()));
+		if (!"win32".equals(SWT.getPlatform())) {
+			return answer.put("nativeListNote", "Rows, fill and capture of the list are only available on Windows.");
 		}
 		try {
 			// a drop-down just closed on request needs no note that it was not captured
 			boolean closed = dropDown && Boolean.FALSE.equals(visible);
-			answer.put("nativeList", NativeComboList.describe(combo, capture && !closed, maxResults, picture)); //$NON-NLS-1$
+			answer.put("nativeList", NativeComboList.describe(combo, capture && !closed, maxResults, picture));
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError | SWTError e) {
 			// the list did open or close, so this is not a failed call
-			answer.put("nativeListFailure", e.toString()); //$NON-NLS-1$
+			answer.put("nativeListFailure", e.toString());
 		}
 		return answer;
 	}
 
 	private static JsonObject refusal(String reason) {
-		return new JsonObject().put("found", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("found", Boolean.FALSE).put("reason", reason);
 	}
 
 	/** A captured list and the row fills still to be measured on it, off the UI thread. */

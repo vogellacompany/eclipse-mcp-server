@@ -25,20 +25,20 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 public final class ListLaunchConfigurationsTool implements IMcpTool {
 
 	/** Attributes worth showing without dumping a configuration's whole map. */
-	private static final String[] INTERESTING = { "org.eclipse.jdt.launching.PROJECT_ATTR", //$NON-NLS-1$
-			"org.eclipse.jdt.launching.MAIN_TYPE", //$NON-NLS-1$
-			"org.eclipse.jdt.launching.VM_ARGUMENTS", //$NON-NLS-1$
-			"org.eclipse.jdt.launching.PROGRAM_ARGUMENTS", //$NON-NLS-1$
-			"application", "product", "useProduct", "location", "use_default" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+	private static final String[] INTERESTING = { "org.eclipse.jdt.launching.PROJECT_ATTR",
+			"org.eclipse.jdt.launching.MAIN_TYPE",
+			"org.eclipse.jdt.launching.VM_ARGUMENTS",
+			"org.eclipse.jdt.launching.PROGRAM_ARGUMENTS",
+			"application", "product", "useProduct", "location", "use_default" };
 
 	@Override
 	public String getName() {
-		return "eclipse_list_launch_configurations"; //$NON-NLS-1$
+		return "eclipse_list_launch_configurations";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists launch configurations (name, type, modes, storage) and launch configuration types. Read-only. launchable false with missingType means the type is not installed."; //$NON-NLS-1$
+		return "Lists launch configurations (name, type, modes, storage) and launch configuration types. Read-only. launchable false with missingType means the type is not installed.";
 	}
 
 	@Override
@@ -54,16 +54,16 @@ public final class ListLaunchConfigurationsTool implements IMcpTool {
 				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeFilter = lower(args.getString("typeFilter")); //$NON-NLS-1$
-		String nameFilter = lower(args.getString("nameFilter")); //$NON-NLS-1$
-		boolean withAttributes = args.getBoolean("includeAttributes", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
+		String typeFilter = lower(args.getString("typeFilter"));
+		String nameFilter = lower(args.getString("nameFilter"));
+		boolean withAttributes = args.getBoolean("includeAttributes", false);
+		int maxResults = args.getInt("maxResults", 100, 1, 1000);
 		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
 
 		JsonArray configurations = new JsonArray();
@@ -91,35 +91,35 @@ public final class ListLaunchConfigurationsTool implements IMcpTool {
 				}
 			}
 		} catch (CoreException e) {
-			return McpToolResult.error("Could not read the launch configurations: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read the launch configurations: " + e.getMessage());
 		}
 
-		JsonObject result = new JsonObject().put("configurations", configurations) //$NON-NLS-1$
-				.put("total", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(total > configurations.size())); //$NON-NLS-1$
-		if (args.getBoolean("includeTypes", true)) { //$NON-NLS-1$
-			result.put("types", types(manager, typeFilter)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("configurations", configurations)
+				.put("total", Integer.valueOf(total))
+				.put("truncated", Boolean.valueOf(total > configurations.size()));
+		if (args.getBoolean("includeTypes", true)) {
+			result.put("types", types(manager, typeFilter));
 		}
 		if (total == 0) {
-			result.put("note", //$NON-NLS-1$
-					"No configuration matched. A type that exists with no configuration of it means the kind of launch is possible but nobody has set one up; an Eclipse Application has no main class, so one has to exist before eclipse_debug_launch can start it."); //$NON-NLS-1$
+			result.put("note",
+					"No configuration matched. A type that exists with no configuration of it means the kind of launch is possible but nobody has set one up; an Eclipse Application has no main class, so one has to exist before eclipse_debug_launch can start it.");
 		}
 		return McpToolResult.of(result.toString());
 	}
 
 	private static JsonObject describe(ILaunchConfiguration configuration, ILaunchConfigurationType type,
 			boolean withAttributes) throws CoreException {
-		JsonObject json = new JsonObject().put("name", configuration.getName()) //$NON-NLS-1$
-				.put("type", type.getIdentifier()) //$NON-NLS-1$
-				.put("typeName", type.getName()) //$NON-NLS-1$
-				.put("launchable", Boolean.TRUE) //$NON-NLS-1$
-				.put("modes", modes(type)) //$NON-NLS-1$
-				.put("storage", configuration.isLocal() ? "workspace metadata" : "project file") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("file", configuration.getFile() == null ? null //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("name", configuration.getName())
+				.put("type", type.getIdentifier())
+				.put("typeName", type.getName())
+				.put("launchable", Boolean.TRUE)
+				.put("modes", modes(type))
+				.put("storage", configuration.isLocal() ? "workspace metadata" : "project file")
+				.put("file", configuration.getFile() == null ? null
 						: configuration.getFile().getFullPath().toString());
 		if (configuration.getAttribute(LaunchAttributes.STARTED_BY_MCP, false)) {
-			json.put("startedByMcp", Boolean.TRUE).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-					"Created by this server for one of its own launches, not by the person at the IDE."); //$NON-NLS-1$
+			json.put("startedByMcp", Boolean.TRUE).put("note",
+					"Created by this server for one of its own launches, not by the person at the IDE.");
 		}
 		if (withAttributes) {
 			JsonObject attributes = new JsonObject();
@@ -129,7 +129,7 @@ public final class ListLaunchConfigurationsTool implements IMcpTool {
 					attributes.put(key, value);
 				}
 			}
-			json.put("attributes", attributes); //$NON-NLS-1$
+			json.put("attributes", attributes);
 		}
 		return json;
 	}
@@ -177,9 +177,9 @@ public final class ListLaunchConfigurationsTool implements IMcpTool {
 			if (!type.isPublic() || !(matches(typeFilter, type.getIdentifier()) || matches(typeFilter, type.getName()))) {
 				continue;
 			}
-			types.add(new JsonObject().put("id", type.getIdentifier()) //$NON-NLS-1$
-					.put("name", type.getName()) //$NON-NLS-1$
-					.put("modes", modes(type))); //$NON-NLS-1$
+			types.add(new JsonObject().put("id", type.getIdentifier())
+					.put("name", type.getName())
+					.put("modes", modes(type)));
 		}
 		return types;
 	}

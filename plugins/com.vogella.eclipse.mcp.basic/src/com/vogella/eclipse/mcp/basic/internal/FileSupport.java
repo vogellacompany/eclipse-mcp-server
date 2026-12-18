@@ -54,9 +54,9 @@ final class FileSupport {
 	static String charset(IFile file) {
 		try {
 			String name = file.getCharset();
-			return Charset.isSupported(name) ? name : "UTF-8"; //$NON-NLS-1$
+			return Charset.isSupported(name) ? name : "UTF-8";
 		} catch (CoreException | IllegalArgumentException e) {
-			return "UTF-8"; //$NON-NLS-1$
+			return "UTF-8";
 		}
 	}
 }

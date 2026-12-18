@@ -31,12 +31,12 @@ public final class GetLaunchOutputTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_launch_output"; //$NON-NLS-1$
+		return "eclipse_get_launch_output";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reads the last stdout and stderr lines of a launch's processes, with terminated and exitValue. includeLog adds the launched Eclipse/RCP application's .metadata/.log, where such applications report errors. Read-only."; //$NON-NLS-1$
+		return "Reads the last stdout and stderr lines of a launch's processes, with terminated and exitValue. includeLog adds the launched Eclipse/RCP application's .metadata/.log, where such applications report errors. Read-only.";
 	}
 
 	@Override
@@ -54,25 +54,25 @@ public final class GetLaunchOutputTool implements IMcpTool {
 				    "includeStackTraces": {"type":"boolean","default":true,"description":"With includeLog, include stack traces."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		int tailLines = args.getInt("tailLines", 200, 1, 5000); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 50, 1, 500); //$NON-NLS-1$
-		boolean includeLog = args.getBoolean("includeLog", false); //$NON-NLS-1$
+		int tailLines = args.getInt("tailLines", 200, 1, 5000);
+		int maxResults = args.getInt("maxResults", 50, 1, 500);
+		boolean includeLog = args.getBoolean("includeLog", false);
 		Pattern pattern = null;
-		if (args.getString("pattern") != null) { //$NON-NLS-1$
+		if (args.getString("pattern") != null) {
 			try {
-				pattern = Pattern.compile(args.getString("pattern")); //$NON-NLS-1$
+				pattern = Pattern.compile(args.getString("pattern"));
 			} catch (PatternSyntaxException e) {
-				throw new McpToolException("pattern is not a valid regular expression: %s".formatted(e.getDescription())); //$NON-NLS-1$
+				throw new McpToolException("pattern is not a valid regular expression: %s".formatted(e.getDescription()));
 			}
 		}
 		DebugSessionRegistry.Session session = select(DebugSessionRegistry.getInstance(),
-				args.getString("sessionId")); //$NON-NLS-1$
+				args.getString("sessionId"));
 		ILaunch launch = session.launch();
 		JsonArray processes = new JsonArray();
 		if (launch != null) {
@@ -80,21 +80,21 @@ public final class GetLaunchOutputTool implements IMcpTool {
 				processes.add(describe(process, tailLines, pattern));
 			}
 		}
-		JsonObject json = new JsonObject().put("sessionId", session.id()) //$NON-NLS-1$
-				.put("terminated", Boolean.valueOf(session.terminated())) //$NON-NLS-1$
-				.put("processes", processes); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("sessionId", session.id())
+				.put("terminated", Boolean.valueOf(session.terminated()))
+				.put("processes", processes);
 		if (includeLog) {
-			json.put("log", LaunchedApplicationLog.describe(launch, args.getBoolean("logAllRuns", false), pattern, //$NON-NLS-1$ //$NON-NLS-2$
-					maxResults, args.getBoolean("includeStackTraces", true))); //$NON-NLS-1$
+			json.put("log", LaunchedApplicationLog.describe(launch, args.getBoolean("logAllRuns", false), pattern,
+					maxResults, args.getBoolean("includeStackTraces", true)));
 		} else {
 			LaunchedApplicationLog.Workspace workspace = LaunchedApplicationLog.workspaceOf(launch);
 			if (workspace.path() != null && Files.exists(workspace.logFile())) {
-				json.put("logNote", "The launched application has its own log at %s; pass includeLog to read it." //$NON-NLS-1$ //$NON-NLS-2$
+				json.put("logNote", "The launched application has its own log at %s; pass includeLog to read it."
 						.formatted(workspace.logFile()));
 			}
 		}
 		if (processes.size() == 0) {
-			json.put("note", "No process is registered for this launch yet, or none was started."); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("note", "No process is registered for this launch yet, or none was started.");
 		}
 		return McpToolResult.of(json.toString());
 	}
@@ -104,8 +104,8 @@ public final class GetLaunchOutputTool implements IMcpTool {
 		if (sessionId != null) {
 			DebugSessionRegistry.Session session = registry.find(sessionId);
 			if (session == null) {
-				throw new McpToolException("No debug session '%s'. Known ids, oldest first: %s".formatted(sessionId, //$NON-NLS-1$
-						String.join(", ", registry.ids()))); //$NON-NLS-1$
+				throw new McpToolException("No debug session '%s'. Known ids, oldest first: %s".formatted(sessionId,
+						String.join(", ", registry.ids())));
 			}
 			return session;
 		}
@@ -118,26 +118,26 @@ public final class GetLaunchOutputTool implements IMcpTool {
 			return all.get(0);
 		}
 		throw new McpToolException(
-				"Pass 'sessionId'. Known ids, oldest first: %s".formatted(String.join(", ", registry.ids()))); //$NON-NLS-1$ //$NON-NLS-2$
+				"Pass 'sessionId'. Known ids, oldest first: %s".formatted(String.join(", ", registry.ids())));
 	}
 
 	private static JsonObject describe(IProcess process, int tailLines, Pattern pattern) {
-		JsonObject entry = new JsonObject().put("label", process.getLabel()) //$NON-NLS-1$
-				.put("pid", process.getAttribute(IProcess.ATTR_PROCESS_ID)) //$NON-NLS-1$
-				.put("terminated", Boolean.valueOf(process.isTerminated())); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("label", process.getLabel())
+				.put("pid", process.getAttribute(IProcess.ATTR_PROCESS_ID))
+				.put("terminated", Boolean.valueOf(process.isTerminated()));
 		if (process.isTerminated()) {
 			try {
-				entry.put("exitValue", Integer.valueOf(process.getExitValue())); //$NON-NLS-1$
+				entry.put("exitValue", Integer.valueOf(process.getExitValue()));
 			} catch (DebugException e) {
 				// a process that cannot say how it ended still ended
 			}
 		}
 		IStreamsProxy streams = process.getStreamsProxy();
 		if (streams == null) {
-			return entry.put("note", "This process has no console streams, so its output is not captured."); //$NON-NLS-1$ //$NON-NLS-2$
+			return entry.put("note", "This process has no console streams, so its output is not captured.");
 		}
-		return entry.put("stdout", tail(streams.getOutputStreamMonitor(), tailLines, pattern)) //$NON-NLS-1$
-				.put("stderr", tail(streams.getErrorStreamMonitor(), tailLines, pattern)); //$NON-NLS-1$
+		return entry.put("stdout", tail(streams.getOutputStreamMonitor(), tailLines, pattern))
+				.put("stderr", tail(streams.getErrorStreamMonitor(), tailLines, pattern));
 	}
 
 	/** Everything the launch's processes printed so far, both streams. */
@@ -160,8 +160,8 @@ public final class GetLaunchOutputTool implements IMcpTool {
 	}
 
 	private static JsonObject tail(IStreamMonitor monitor, int tailLines, Pattern pattern) {
-		String contents = monitor == null || monitor.getContents() == null ? "" : monitor.getContents(); //$NON-NLS-1$
-		String[] lines = contents.isEmpty() ? new String[0] : contents.split("\\R", -1); //$NON-NLS-1$
+		String contents = monitor == null || monitor.getContents() == null ? "" : monitor.getContents();
+		String[] lines = contents.isEmpty() ? new String[0] : contents.split("\\R", -1);
 		int count = lines.length;
 		if (count > 0 && lines[count - 1].isEmpty()) {
 			count--;
@@ -171,7 +171,7 @@ public final class GetLaunchOutputTool implements IMcpTool {
 			count = lines.length;
 		}
 		int from = Math.max(0, count - tailLines);
-		String text = String.join("\n", Arrays.copyOfRange(lines, from, count)); //$NON-NLS-1$
+		String text = String.join("\n", Arrays.copyOfRange(lines, from, count));
 		boolean cut = false;
 		while (text.length() > MAX_CHARS && from < count - 1) {
 			// whole lines only, so returned counts exactly what text holds
@@ -183,9 +183,9 @@ public final class GetLaunchOutputTool implements IMcpTool {
 			text = text.substring(text.length() - MAX_CHARS);
 			cut = true;
 		}
-		return new JsonObject().put("total", Integer.valueOf(count)) //$NON-NLS-1$
-				.put("returned", Integer.valueOf(count - from)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(from > 0 || cut)) //$NON-NLS-1$
-				.put("text", text); //$NON-NLS-1$
+		return new JsonObject().put("total", Integer.valueOf(count))
+				.put("returned", Integer.valueOf(count - from))
+				.put("truncated", Boolean.valueOf(from > 0 || cut))
+				.put("text", text);
 	}
 }

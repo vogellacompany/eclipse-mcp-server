@@ -20,12 +20,12 @@ public final class GetCommandOutputTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_command_output"; //$NON-NLS-1$
+		return "eclipse_get_command_output";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports state, exit code and output tail of a started command. CAN CANCEL it with cancel."; //$NON-NLS-1$
+		return "Reports state, exit code and output tail of a started command. CAN CANCEL it with cancel.";
 	}
 
 	@Override
@@ -41,41 +41,41 @@ public final class GetCommandOutputTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait limit, also bounded by the server call timeout."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String id = args.getString("commandId"); //$NON-NLS-1$
+		String id = args.getString("commandId");
 		CommandRegistry registry = CommandRegistry.getInstance();
 		if (registry.isEmpty()) {
-			return McpToolResult.of(new JsonObject().put("state", "none") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", "No command has been run through this server yet.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(new JsonObject().put("state", "none")
+					.put("note", "No command has been run through this server yet.").toString());
 		}
 		if (id == null && !ClientSessions.canAssumeASingleClient()) {
-			return McpToolResult.error(ClientSessions.ambiguousDefault("command", "commandId", registry.knownIds())); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.error(ClientSessions.ambiguousDefault("command", "commandId", registry.knownIds()));
 		}
 		CommandRegistry.Execution execution = registry.get(id);
 		if (execution == null) {
-			return McpToolResult.error("There is no command '%s'. Known: %s".formatted(id, //$NON-NLS-1$
-					String.join(", ", registry.knownIds()))); //$NON-NLS-1$
+			return McpToolResult.error("There is no command '%s'. Known: %s".formatted(id,
+					String.join(", ", registry.knownIds())));
 		}
-		if (args.getBoolean("cancel", false) && execution.isRunning()) { //$NON-NLS-1$
+		if (args.getBoolean("cancel", false) && execution.isRunning()) {
 			execution.cancel();
 		}
-		int requested = args.getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
-		boolean wait = args.getBoolean("wait", false); //$NON-NLS-1$
+		int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
+		boolean wait = args.getBoolean("wait", false);
 		int bounded = CallBudget.boundedWaitSeconds(requested);
 		if (wait) {
 			execution.await(bounded * 1000L);
 		}
-		int tail = args.getInt("tailLines", DEFAULT_TAIL, 1, 2000); //$NON-NLS-1$
+		int tail = args.getInt("tailLines", DEFAULT_TAIL, 1, 2000);
 		JsonObject json = RunCommandTool.CommandOutput.describe(execution, tail);
 		if (wait && execution.isRunning()) {
-			String clamped = CallBudget.clampNote(requested, bounded, "this tool again with the same commandId"); //$NON-NLS-1$
+			String clamped = CallBudget.clampNote(requested, bounded, "this tool again with the same commandId");
 			if (clamped != null) {
-				json.put("note", clamped); //$NON-NLS-1$
+				json.put("note", clamped);
 			}
 		}
 		return McpToolResult.of(json.toString());

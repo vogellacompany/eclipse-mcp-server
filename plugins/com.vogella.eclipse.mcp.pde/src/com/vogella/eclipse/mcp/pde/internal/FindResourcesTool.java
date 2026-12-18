@@ -50,12 +50,12 @@ public final class FindResourcesTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_find_resources"; //$NON-NLS-1$
+		return "eclipse_find_resources";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Finds files by name in the workspace, target platform bundles and installation bundles, jars included. Read-only unless copyTo is given, which WRITES FILES there, overwriting same names."; //$NON-NLS-1$
+		return "Finds files by name in the workspace, target platform bundles and installation bundles, jars included. Read-only unless copyTo is given, which WRITES FILES there, overwriting same names.";
 	}
 
 	@Override
@@ -77,77 +77,77 @@ public final class FindResourcesTool implements IMcpTool {
 				    "maxResults":   {"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		List<String> globs = new ArrayList<>(strings(arguments, "namePatterns")); //$NON-NLS-1$
-		if (args.getString("namePattern") != null) { //$NON-NLS-1$
-			globs.add(0, args.getString("namePattern")); //$NON-NLS-1$
+		List<String> globs = new ArrayList<>(strings(arguments, "namePatterns"));
+		if (args.getString("namePattern") != null) {
+			globs.add(0, args.getString("namePattern"));
 		}
 		globs.removeIf(String::isEmpty);
 		if (globs.isEmpty()) {
 			return McpToolResult
-					.error("Give 'namePattern', for instance '*question*', or 'namePatterns' with several of them."); //$NON-NLS-1$
+					.error("Give 'namePattern', for instance '*question*', or 'namePatterns' with several of them.");
 		}
 
-		Search search = new Search(globs, strings(arguments, "extensions"), args.getString("bundleFilter"), //$NON-NLS-1$ //$NON-NLS-2$
-				args.getBoolean("includeDerived", false), args.getBoolean("dedupe", false), //$NON-NLS-1$ //$NON-NLS-2$
-				args.getBoolean("compact", false), args.getBoolean("countOnly", false), //$NON-NLS-1$ //$NON-NLS-2$
-				args.getInt("maxResults", 100, 1, 1000)); //$NON-NLS-1$
+		Search search = new Search(globs, strings(arguments, "extensions"), args.getString("bundleFilter"),
+				args.getBoolean("includeDerived", false), args.getBoolean("dedupe", false),
+				args.getBoolean("compact", false), args.getBoolean("countOnly", false),
+				args.getInt("maxResults", 100, 1, 1000));
 		if (monitor != null) {
 			search.monitor = monitor;
 		}
-		String copyTo = args.getString("copyTo"); //$NON-NLS-1$
+		String copyTo = args.getString("copyTo");
 		if (copyTo != null) {
 			try {
 				search.copyTo = Path.of(copyTo);
 				Files.createDirectories(search.copyTo);
 			} catch (IOException | InvalidPathException e) {
-				return McpToolResult.error("Could not create '%s': %s".formatted(copyTo, e.getMessage())); //$NON-NLS-1$
+				return McpToolResult.error("Could not create '%s': %s".formatted(copyTo, e.getMessage()));
 			}
 		}
 
-		String scope = args.getString("scope", "all"); //$NON-NLS-1$ //$NON-NLS-2$
-		if (scope.equals("workspace") || scope.equals("all")) { //$NON-NLS-1$ //$NON-NLS-2$
+		String scope = args.getString("scope", "all");
+		if (scope.equals("workspace") || scope.equals("all")) {
 			searchWorkspace(search);
 		}
-		if (scope.equals("installation") || scope.equals("all")) { //$NON-NLS-1$ //$NON-NLS-2$
+		if (scope.equals("installation") || scope.equals("all")) {
 			searchInstallation(search);
 		}
-		if (scope.equals("target") || scope.equals("all")) { //$NON-NLS-1$ //$NON-NLS-2$
+		if (scope.equals("target") || scope.equals("all")) {
 			searchTarget(search);
 		}
 
-		JsonObject result = new JsonObject().put("total", Integer.valueOf(search.total)) //$NON-NLS-1$
-				.put("scope", scope); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("total", Integer.valueOf(search.total))
+				.put("scope", scope);
 		if (globs.size() > 1 || search.countOnly) {
 			JsonObject counts = new JsonObject();
 			for (String glob : globs) {
 				counts.put(glob, Integer.valueOf(search.counts.get(glob)[0]));
 			}
-			result.put("counts", counts); //$NON-NLS-1$
+			result.put("counts", counts);
 		}
 		if (!search.countOnly) {
-			result.put("hits", search.hits) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(search.total > search.hits.size())); //$NON-NLS-1$
+			result.put("hits", search.hits)
+					.put("truncated", Boolean.valueOf(search.total > search.hits.size()));
 		}
 		if (search.copyTo != null) {
-			result.put("copiedTo", search.copyTo.toString()); //$NON-NLS-1$
+			result.put("copiedTo", search.copyTo.toString());
 		}
-		return McpToolResult.of(result.put("note", note(search)).toString()); //$NON-NLS-1$
+		return McpToolResult.of(result.put("note", note(search)).toString());
 	}
 
 	private static String note(Search search) {
 		if (search.total == 0) {
-			return "Nothing matched. The pattern is over the file name alone, so a path fragment such as icons/full does not belong in it, and 'target' finds nothing when no target platform is active."; //$NON-NLS-1$
+			return "Nothing matched. The pattern is over the file name alone, so a path fragment such as icons/full does not belong in it, and 'target' finds nothing when no target platform is active.";
 		}
 		if (search.countOnly) {
-			return "Counts only. Ask again for the patterns that are not zero, with compact for a list of paths."; //$NON-NLS-1$
+			return "Counts only. Ask again for the patterns that are not zero, with compact for a list of paths.";
 		}
-		return "A name match says nothing about the picture. Copy the hits with copyTo and look at them before treating one as a replacement for another."; //$NON-NLS-1$
+		return "A name match says nothing about the picture. Copy the hits with copyTo and look at them before treating one as a replacement for another.";
 	}
 
 	private static void searchWorkspace(Search search) {
@@ -159,7 +159,7 @@ public final class FindResourcesTool implements IMcpTool {
 				if (proxy.getType() != IResource.FILE) {
 					// build output holds a copy of every icon, so a search over it
 					// reports each one twice for no gain
-					return search.derived || !isBuildOutput(proxy.requestFullPath().toString() + "/"); //$NON-NLS-1$
+					return search.derived || !isBuildOutput(proxy.requestFullPath().toString() + "/");
 				}
 				String glob = search.match(proxy.getName());
 				if (glob == null || (proxy.isDerived() && !search.derived)) {
@@ -181,9 +181,9 @@ public final class FindResourcesTool implements IMcpTool {
 				JsonObject hit = new JsonObject();
 				if (!search.compact) {
 					URI location = resource.getLocationURI();
-					hit.put("scope", "workspace") //$NON-NLS-1$ //$NON-NLS-2$
-							.put("workspacePath", resource.getFullPath().toString()) //$NON-NLS-1$
-							.put("location", location == null ? null : location.getPath()); //$NON-NLS-1$
+					hit.put("scope", "workspace")
+							.put("workspacePath", resource.getFullPath().toString())
+							.put("location", location == null ? null : location.getPath());
 				}
 				search.take(glob, bundle, path, hit, () -> file.getContents(true));
 				return false;
@@ -208,7 +208,7 @@ public final class FindResourcesTool implements IMcpTool {
 			}
 			// findEntries reads the bundle whether it is a directory or a jar, which is
 			// the whole reason this reaches an icon a content search cannot see
-			var entries = bundle.findEntries("/", "*", true); //$NON-NLS-1$ //$NON-NLS-2$
+			var entries = bundle.findEntries("/", "*", true);
 			while (entries != null && entries.hasMoreElements() && !search.monitor.isCanceled()) {
 				URL url = entries.nextElement();
 				String path = url.getPath();
@@ -219,11 +219,11 @@ public final class FindResourcesTool implements IMcpTool {
 				}
 				JsonObject hit = new JsonObject();
 				if (!search.compact) {
-					hit.put("scope", "installation") //$NON-NLS-1$ //$NON-NLS-2$
-							.put("version", String.valueOf(bundle.getVersion())) //$NON-NLS-1$
-							.put("location", url.toExternalForm()); //$NON-NLS-1$
+					hit.put("scope", "installation")
+							.put("version", String.valueOf(bundle.getVersion()))
+							.put("location", url.toExternalForm());
 				}
-				search.take(glob, bundle.getSymbolicName(), path.startsWith("/") ? path.substring(1) : path, hit, //$NON-NLS-1$
+				search.take(glob, bundle.getSymbolicName(), path.startsWith("/") ? path.substring(1) : path, hit,
 						url::openStream);
 			}
 		}
@@ -234,7 +234,7 @@ public final class FindResourcesTool implements IMcpTool {
 			try {
 				ITargetDefinition definition = service.getWorkspaceTargetDefinition();
 				if (definition == null || definition.getBundles() == null) {
-					return McpToolResult.of("{}"); //$NON-NLS-1$
+					return McpToolResult.of("{}");
 				}
 				for (TargetBundle bundle : definition.getBundles()) {
 					if (search.monitor.isCanceled()) {
@@ -244,9 +244,9 @@ public final class FindResourcesTool implements IMcpTool {
 					// internal to frameworkadmin, so the compiler refuses to name it and
 					// the three values have to be asked for reflectively
 					Object info = bundle.getBundleInfo();
-					String symbolicName = string(info, "getSymbolicName"); //$NON-NLS-1$
-					String version = string(info, "getVersion"); //$NON-NLS-1$
-					String location = string(info, "getLocation"); //$NON-NLS-1$
+					String symbolicName = string(info, "getSymbolicName");
+					String version = string(info, "getVersion");
+					String location = string(info, "getLocation");
 					if (location == null || (search.bundleFilter != null
 							&& (symbolicName == null || !symbolicName.contains(search.bundleFilter)))) {
 						continue;
@@ -262,7 +262,7 @@ public final class FindResourcesTool implements IMcpTool {
 			} catch (CoreException | RuntimeException e) {
 				// no resolved target platform, which the note already explains
 			}
-			return McpToolResult.of("{}"); //$NON-NLS-1$
+			return McpToolResult.of("{}");
 		});
 	}
 
@@ -281,10 +281,10 @@ public final class FindResourcesTool implements IMcpTool {
 				}
 				JsonObject hit = new JsonObject();
 				if (!search.compact) {
-					hit.put("scope", "target") //$NON-NLS-1$ //$NON-NLS-2$
-							.put("version", version) //$NON-NLS-1$
-							.put("bytes", Long.valueOf(entry.getSize())) //$NON-NLS-1$
-							.put("location", "jar:%s!/%s".formatted(jar.toURI(), path)); //$NON-NLS-1$ //$NON-NLS-2$
+					hit.put("scope", "target")
+							.put("version", version)
+							.put("bytes", Long.valueOf(entry.getSize()))
+							.put("location", "jar:%s!/%s".formatted(jar.toURI(), path));
 				}
 				search.take(glob, symbolicName, path, hit, () -> zip.getInputStream(entry));
 			}
@@ -308,7 +308,7 @@ public final class FindResourcesTool implements IMcpTool {
 
 	/** Build output, which holds a second copy of every icon of a project. */
 	private static boolean isBuildOutput(String path) {
-		return path.contains("/bin/") || path.contains("/target/classes/"); //$NON-NLS-1$ //$NON-NLS-2$
+		return path.contains("/bin/") || path.contains("/target/classes/");
 	}
 
 	/** Opens the bytes of a hit, wherever they live. */
@@ -357,7 +357,7 @@ public final class FindResourcesTool implements IMcpTool {
 			}
 			if (!extensions.isEmpty()) {
 				int dot = fileName.lastIndexOf('.');
-				String extension = dot < 0 ? "" : fileName.substring(dot + 1); //$NON-NLS-1$
+				String extension = dot < 0 ? "" : fileName.substring(dot + 1);
 				if (!extensions.stream().anyMatch(extension::equalsIgnoreCase)) {
 					return null;
 				}
@@ -382,12 +382,12 @@ public final class FindResourcesTool implements IMcpTool {
 			if (!reporting) {
 				return;
 			}
-			hit.put("bundle", bundle).put("path", path); //$NON-NLS-1$ //$NON-NLS-2$
+			hit.put("bundle", bundle).put("path", path);
 			if (globs.size() > 1) {
-				hit.put("matched", glob); //$NON-NLS-1$
+				hit.put("matched", glob);
 			}
 			if (hash != null && !compact) {
-				hit.put("contentHash", hash); //$NON-NLS-1$
+				hit.put("contentHash", hash);
 			}
 			copy(bundle, path, bytes, hit);
 			hits.add(hit);
@@ -400,19 +400,19 @@ public final class FindResourcesTool implements IMcpTool {
 			// the whole path, not the file name alone: one bundle holds several
 			// files of the same name in different folders, and naming a copy after
 			// the bundle only made them overwrite each other in silence
-			Path target = copyTo.resolve((bundle + "_" + path).replaceAll("[^A-Za-z0-9._-]+", "_")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			Path target = copyTo.resolve((bundle + "_" + path).replaceAll("[^A-Za-z0-9._-]+", "_"));
 			try (InputStream in = bytes.open()) {
 				Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-				hit.put("copiedTo", target.toString()); //$NON-NLS-1$
+				hit.put("copiedTo", target.toString());
 			} catch (IOException | CoreException | RuntimeException e) {
-				hit.put("copyFailed", String.valueOf(e.getMessage())); //$NON-NLS-1$
+				hit.put("copyFailed", String.valueOf(e.getMessage()));
 			}
 		}
 
 		/** A digest of the content, which is what tells four copies of one icon from four icons. */
 		private static String hash(Bytes bytes) {
 			try (InputStream in = bytes.open()) {
-				MessageDigest digest = MessageDigest.getInstance("SHA-256"); //$NON-NLS-1$
+				MessageDigest digest = MessageDigest.getInstance("SHA-256");
 				byte[] buffer = new byte[8192];
 				for (int read = in.read(buffer); read > 0; read = in.read(buffer)) {
 					digest.update(buffer, 0, read);
@@ -420,7 +420,7 @@ public final class FindResourcesTool implements IMcpTool {
 				byte[] result = digest.digest();
 				StringBuilder text = new StringBuilder();
 				for (int i = 0; i < 8 && i < result.length; i++) {
-					text.append("%02x".formatted(Byte.valueOf(result[i]))); //$NON-NLS-1$
+					text.append("%02x".formatted(Byte.valueOf(result[i])));
 				}
 				return text.toString();
 			} catch (IOException | CoreException | RuntimeException | NoSuchAlgorithmException e) {

@@ -20,8 +20,8 @@ public final class ForegroundWait {
 	public static final long PROBE_MILLIS = 1000;
 
 	public enum State {
-		FOREGROUND("foreground"), TIMED_OUT("timedOut"), UI_BUSY("uiBusy"), PROBE_FAILED("probeFailed"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-		CANCELLED("cancelled"); //$NON-NLS-1$
+		FOREGROUND("foreground"), TIMED_OUT("timedOut"), UI_BUSY("uiBusy"), PROBE_FAILED("probeFailed"),
+		CANCELLED("cancelled");
 
 		private final String label;
 

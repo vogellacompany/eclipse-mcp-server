@@ -16,13 +16,13 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class ErrorLogRefresh implements LogClearedHandlers.Handler {
 
-	private static final String VIEW_ID = "org.eclipse.ui.views.LogView"; //$NON-NLS-1$
+	private static final String VIEW_ID = "org.eclipse.ui.views.LogView";
 
 	/**
 	 * The view's delete action calls this after deleting the file, so the tool ends in the toolbar button's state.
 	 * Reflective because {@code LogView} is exported only to PDE, and a missing method must degrade into a note.
 	 */
-	private static final String CLEAR_METHOD = "handleClear"; //$NON-NLS-1$
+	private static final String CLEAR_METHOD = "handleClear";
 
 	private static final long UI_TIMEOUT_SECONDS = 10;
 
@@ -30,7 +30,7 @@ final class ErrorLogRefresh implements LogClearedHandlers.Handler {
 	public JsonObject logCleared() {
 		UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS, ErrorLogRefresh::clearOpenViews);
 		return outcome.error() == null ? outcome.value()
-				: new JsonObject().put("updated", Boolean.FALSE).put("reason", outcome.error()); //$NON-NLS-1$ //$NON-NLS-2$
+				: new JsonObject().put("updated", Boolean.FALSE).put("reason", outcome.error());
 	}
 
 	private static JsonObject clearOpenViews() {
@@ -57,13 +57,13 @@ final class ErrorLogRefresh implements LogClearedHandlers.Handler {
 				}
 			}
 		}
-		JsonObject result = new JsonObject().put("updated", Boolean.valueOf(cleared > 0)) //$NON-NLS-1$
-				.put("viewsCleared", Integer.valueOf(cleared)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("updated", Boolean.valueOf(cleared > 0))
+				.put("viewsCleared", Integer.valueOf(cleared));
 		if (problems.size() > 0) {
-			result.put("couldNotClear", problems).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-					"The Error Log view is open but did not empty, so it is still showing entries that no longer exist. Close and reopen it."); //$NON-NLS-1$
+			result.put("couldNotClear", problems).put("note",
+					"The Error Log view is open but did not empty, so it is still showing entries that no longer exist. Close and reopen it.");
 		} else if (cleared == 0) {
-			result.put("note", "The Error Log view is not open, so there was nothing to update."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "The Error Log view is not open, so there was nothing to update.");
 		}
 		return result;
 	}

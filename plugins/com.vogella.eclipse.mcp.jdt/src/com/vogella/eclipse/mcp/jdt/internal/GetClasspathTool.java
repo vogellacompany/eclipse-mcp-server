@@ -32,12 +32,12 @@ public final class GetClasspathTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_classpath"; //$NON-NLS-1$
+		return "eclipse_get_classpath";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports a Java project's resolved build path: jars, bound JRE, source and output folders, access rules."; //$NON-NLS-1$
+		return "Reports a Java project's resolved build path: jars, bound JRE, source and output folders, access rules.";
 	}
 
 	@Override
@@ -52,15 +52,15 @@ public final class GetClasspathTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":500,"minimum":1,"maximum":5000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String projectName = args.getString("project");
 		if (projectName == null) {
-			return ToolErrors.missingArgument("project"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("project");
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.isAccessible()) {
@@ -68,15 +68,15 @@ public final class GetClasspathTool implements IMcpTool {
 		}
 		IJavaProject javaProject = JavaCore.create(project);
 		if (javaProject == null || !javaProject.exists()) {
-			return McpToolResult.error("'%s' is not a Java project.".formatted(projectName)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a Java project.".formatted(projectName));
 		}
-		boolean resolved = args.getBoolean("resolved", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 500, 1, 5000); //$NON-NLS-1$
+		boolean resolved = args.getBoolean("resolved", true);
+		int maxResults = args.getInt("maxResults", 500, 1, 5000);
 
 		try {
-			JsonObject result = new JsonObject().put("project", projectName) //$NON-NLS-1$
-					.put("resolved", resolved) //$NON-NLS-1$
-					.put("outputLocation", javaProject.getOutputLocation().toString()); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("project", projectName)
+					.put("resolved", resolved)
+					.put("outputLocation", javaProject.getOutputLocation().toString());
 
 			IClasspathEntry[] rawEntries = javaProject.getRawClasspath();
 			JsonArray raw = new JsonArray();
@@ -86,9 +86,9 @@ public final class GetClasspathTool implements IMcpTool {
 				}
 				raw.add(describeRaw(javaProject, entry));
 			}
-			result.put("rawTotal", rawEntries.length) //$NON-NLS-1$
-					.put("rawTruncated", rawEntries.length > raw.size()) //$NON-NLS-1$
-					.put("rawEntries", raw); //$NON-NLS-1$
+			result.put("rawTotal", rawEntries.length)
+					.put("rawTruncated", rawEntries.length > raw.size())
+					.put("rawEntries", raw);
 
 			if (resolved) {
 				IClasspathEntry[] entries = javaProject.getResolvedClasspath(true);
@@ -99,25 +99,25 @@ public final class GetClasspathTool implements IMcpTool {
 					}
 					reported.add(describeResolved(entry));
 				}
-				result.put("total", entries.length) //$NON-NLS-1$
-						.put("truncated", entries.length > reported.size()) //$NON-NLS-1$
-						.put("resolvedEntries", reported); //$NON-NLS-1$
+				result.put("total", entries.length)
+						.put("truncated", entries.length > reported.size())
+						.put("resolvedEntries", reported);
 			}
 			return McpToolResult.of(result.toString());
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the build path of " + projectName, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the build path of " + projectName, e);
 		}
 	}
 
 	private static JsonObject describeRaw(IJavaProject javaProject, IClasspathEntry entry) {
-		JsonObject json = new JsonObject().put("kind", kindOf(entry)) //$NON-NLS-1$
-				.put("path", entry.getPath().toString()) //$NON-NLS-1$
-				.put("exported", entry.isExported()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("kind", kindOf(entry))
+				.put("path", entry.getPath().toString())
+				.put("exported", entry.isExported());
 		if (entry.getEntryKind() == IClasspathEntry.CPE_CONTAINER) {
 			addContainer(javaProject, entry, json);
 		}
 		if (entry.getEntryKind() == IClasspathEntry.CPE_SOURCE && entry.getOutputLocation() != null) {
-			json.put("outputLocation", entry.getOutputLocation().toString()); //$NON-NLS-1$
+			json.put("outputLocation", entry.getOutputLocation().toString());
 		}
 		addRules(entry, json);
 		return json;
@@ -130,11 +130,11 @@ public final class GetClasspathTool implements IMcpTool {
 	private static void addContainer(IJavaProject javaProject, IClasspathEntry entry, JsonObject json) {
 		try {
 			IClasspathContainer container = JavaCore.getClasspathContainer(entry.getPath(), javaProject);
-			json.put("containerDescription", container == null ? null : container.getDescription()); //$NON-NLS-1$
-			json.put("containerEntries", container == null ? null //$NON-NLS-1$
+			json.put("containerDescription", container == null ? null : container.getDescription());
+			json.put("containerEntries", container == null ? null
 					: Integer.valueOf(container.getClasspathEntries().length));
 		} catch (CoreException e) {
-			json.put("containerDescription", "unresolved: " + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("containerDescription", "unresolved: " + e.getMessage());
 		}
 		if (!JavaRuntime.JRE_CONTAINER.equals(entry.getPath().segment(0))) {
 			return;
@@ -142,38 +142,38 @@ public final class GetClasspathTool implements IMcpTool {
 		try {
 			IVMInstall vm = JavaRuntime.getVMInstall(javaProject);
 			if (vm != null) {
-				JsonObject bound = new JsonObject().put("name", vm.getName()) //$NON-NLS-1$
-						.put("location", vm.getInstallLocation() == null ? null //$NON-NLS-1$
+				JsonObject bound = new JsonObject().put("name", vm.getName())
+						.put("location", vm.getInstallLocation() == null ? null
 								: vm.getInstallLocation().getAbsolutePath())
-						.put("type", vm.getVMInstallType() == null ? null : vm.getVMInstallType().getName()); //$NON-NLS-1$
+						.put("type", vm.getVMInstallType() == null ? null : vm.getVMInstallType().getName());
 				// no execution environment segment means the shared workspace default VM
 				if (entry.getPath().segmentCount() == 1) {
-					bound.put("fromWorkspaceDefault", Boolean.TRUE); //$NON-NLS-1$
+					bound.put("fromWorkspaceDefault", Boolean.TRUE);
 				}
 				String unusable = JreUsability.reason(vm.getInstallLocation());
 				if (unusable != null) {
-					bound.put("usable", Boolean.FALSE).put("warning", unusable); //$NON-NLS-1$ //$NON-NLS-2$
+					bound.put("usable", Boolean.FALSE).put("warning", unusable);
 				}
-				json.put("boundJre", bound); //$NON-NLS-1$
+				json.put("boundJre", bound);
 			}
 		} catch (CoreException e) {
-			json.put("boundJre", null); //$NON-NLS-1$
+			json.put("boundJre", null);
 		}
 	}
 
 	private static JsonObject describeResolved(IClasspathEntry entry) {
-		JsonObject json = new JsonObject().put("kind", kindOf(entry)) //$NON-NLS-1$
-				.put("path", entry.getPath().toString()) //$NON-NLS-1$
-				.put("exported", entry.isExported()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("kind", kindOf(entry))
+				.put("path", entry.getPath().toString())
+				.put("exported", entry.isExported());
 		IPath source = entry.getSourceAttachmentPath();
-		json.put("sourceAttachment", source == null ? null : source.toString()); //$NON-NLS-1$
+		json.put("sourceAttachment", source == null ? null : source.toString());
 		IClasspathAttribute[] attributes = entry.getExtraAttributes();
 		if (attributes.length > 0) {
 			JsonObject extra = new JsonObject();
 			for (IClasspathAttribute attribute : attributes) {
 				extra.put(attribute.getName(), attribute.getValue());
 			}
-			json.put("attributes", extra); //$NON-NLS-1$
+			json.put("attributes", extra);
 		}
 		addRules(entry, json);
 		return json;
@@ -186,28 +186,28 @@ public final class GetClasspathTool implements IMcpTool {
 		}
 		JsonArray array = new JsonArray();
 		for (IAccessRule rule : rules) {
-			array.add(new JsonObject().put("pattern", rule.getPattern().toString()) //$NON-NLS-1$
-					.put("kind", ruleKind(rule.getKind()))); //$NON-NLS-1$
+			array.add(new JsonObject().put("pattern", rule.getPattern().toString())
+					.put("kind", ruleKind(rule.getKind())));
 		}
-		json.put("accessRules", array); //$NON-NLS-1$
+		json.put("accessRules", array);
 	}
 
 	private static String ruleKind(int kind) {
 		return switch (kind) {
-		case IAccessRule.K_ACCESSIBLE -> "accessible"; //$NON-NLS-1$
-		case IAccessRule.K_DISCOURAGED -> "discouraged"; //$NON-NLS-1$
-		case IAccessRule.K_NON_ACCESSIBLE -> "forbidden"; //$NON-NLS-1$
+		case IAccessRule.K_ACCESSIBLE -> "accessible";
+		case IAccessRule.K_DISCOURAGED -> "discouraged";
+		case IAccessRule.K_NON_ACCESSIBLE -> "forbidden";
 		default -> String.valueOf(kind);
 		};
 	}
 
 	private static String kindOf(IClasspathEntry entry) {
 		return switch (entry.getEntryKind()) {
-		case IClasspathEntry.CPE_SOURCE -> "source"; //$NON-NLS-1$
-		case IClasspathEntry.CPE_LIBRARY -> "library"; //$NON-NLS-1$
-		case IClasspathEntry.CPE_PROJECT -> "project"; //$NON-NLS-1$
-		case IClasspathEntry.CPE_CONTAINER -> "container"; //$NON-NLS-1$
-		case IClasspathEntry.CPE_VARIABLE -> "variable"; //$NON-NLS-1$
+		case IClasspathEntry.CPE_SOURCE -> "source";
+		case IClasspathEntry.CPE_LIBRARY -> "library";
+		case IClasspathEntry.CPE_PROJECT -> "project";
+		case IClasspathEntry.CPE_CONTAINER -> "container";
+		case IClasspathEntry.CPE_VARIABLE -> "variable";
 		default -> String.valueOf(entry.getEntryKind());
 		};
 	}

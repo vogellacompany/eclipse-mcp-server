@@ -35,12 +35,12 @@ public final class RevertFilesTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_revert_files"; //$NON-NLS-1$
+		return "eclipse_revert_files";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Replaces files with their HEAD content, resetting staged changes too. DESTROYS UNCOMMITTED WORK in those files; DRY RUN unless dryRun is false. Workspace files keep the discarded content in Local History (reported per file as localHistory), files outside the workspace do not. An untracked file is REFUSED BY NAME rather than deleted."; //$NON-NLS-1$
+		return "Replaces files with their HEAD content, resetting staged changes too. DESTROYS UNCOMMITTED WORK in those files; DRY RUN unless dryRun is false. Workspace files keep the discarded content in Local History (reported per file as localHistory), files outside the workspace do not. An untracked file is REFUSED BY NAME rather than deleted.";
 	}
 
 	@Override
@@ -56,7 +56,7 @@ public final class RevertFilesTool implements IMcpTool {
 				    "dryRun":    {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -73,14 +73,14 @@ public final class RevertFilesTool implements IMcpTool {
 		static McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
 			List<String> paths = new ArrayList<>();
-			if (arguments != null && arguments.get("paths") instanceof List<?> given) { //$NON-NLS-1$
+			if (arguments != null && arguments.get("paths") instanceof List<?> given) {
 				given.forEach(value -> paths.add(String.valueOf(value)));
 			}
 			if (paths.isEmpty()) {
-				return McpToolResult.error("Give 'paths' as a non-empty array of files to revert."); //$NON-NLS-1$
+				return McpToolResult.error("Give 'paths' as a non-empty array of files to revert.");
 			}
-			boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-			return revert(paths, args.getString("project"), args.getString("directory"), dryRun); //$NON-NLS-1$ //$NON-NLS-2$
+			boolean dryRun = args.getBoolean("dryRun", true);
+			return revert(paths, args.getString("project"), args.getString("directory"), dryRun);
 		}
 
 		private static McpToolResult revert(List<String> paths, String project, String directory, boolean dryRun) {
@@ -95,39 +95,39 @@ public final class RevertFilesTool implements IMcpTool {
 					entry = one(requested, project, directory, dryRun);
 				} catch (IOException | CoreException | RuntimeException e) {
 					// one failing path must not hide what earlier paths already changed
-					entry = new JsonObject().put("path", requested).put("state", "failed") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							.put("reason", String.valueOf(e)); //$NON-NLS-1$
+					entry = new JsonObject().put("path", requested).put("state", "failed")
+							.put("reason", String.valueOf(e));
 				}
 				files.add(entry);
-				String state = String.valueOf(entry.remove("state")); //$NON-NLS-1$
-				entry.put("state", state); //$NON-NLS-1$
-				if ("refused".equals(state)) { //$NON-NLS-1$
+				String state = String.valueOf(entry.remove("state"));
+				entry.put("state", state);
+				if ("refused".equals(state)) {
 					refused++;
-				} else if ("failed".equals(state)) { //$NON-NLS-1$
+				} else if ("failed".equals(state)) {
 					failed++;
-				} else if ("reverted".equals(state)) { //$NON-NLS-1$
+				} else if ("reverted".equals(state)) {
 					reverted++;
-				} else if ("wouldRevert".equals(state)) { //$NON-NLS-1$
+				} else if ("wouldRevert".equals(state)) {
 					wouldChange++;
 				}
 			}
-			JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-					.put("requested", Integer.valueOf(paths.size())) //$NON-NLS-1$
-					.put("reverted", Integer.valueOf(reverted)) //$NON-NLS-1$
-					.put("wouldRevert", Integer.valueOf(wouldChange)) //$NON-NLS-1$
-					.put("refused", Integer.valueOf(refused)) //$NON-NLS-1$
-					.put("failed", Integer.valueOf(failed)) //$NON-NLS-1$
-					.put("files", files); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+					.put("requested", Integer.valueOf(paths.size()))
+					.put("reverted", Integer.valueOf(reverted))
+					.put("wouldRevert", Integer.valueOf(wouldChange))
+					.put("refused", Integer.valueOf(refused))
+					.put("failed", Integer.valueOf(failed))
+					.put("files", files);
 			if (dryRun && wouldChange > 0) {
-				result.put("note", //$NON-NLS-1$
-						"Nothing was changed. Pass dryRun false to replace those files with their HEAD content, which discards the uncommitted changes listed above."); //$NON-NLS-1$
+				result.put("note",
+						"Nothing was changed. Pass dryRun false to replace those files with their HEAD content, which discards the uncommitted changes listed above.");
 			}
 			return McpToolResult.of(result.toString());
 		}
 
 		private static JsonObject one(String requested, String project, String directory, boolean dryRun)
 				throws IOException, CoreException {
-			JsonObject entry = new JsonObject().put("path", requested); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("path", requested);
 			IFile workspaceFile = workspaceFile(requested);
 			File onDisk = workspaceFile != null && workspaceFile.getLocation() != null
 					? workspaceFile.getLocation().toFile()
@@ -136,48 +136,48 @@ public final class RevertFilesTool implements IMcpTool {
 				workspaceFile = fileAt(onDisk);
 			}
 			if (onDisk.isDirectory()) {
-				return entry.put("state", "refused") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "That is a directory. Name the files to revert."); //$NON-NLS-1$ //$NON-NLS-2$
+				return entry.put("state", "refused")
+						.put("reason", "That is a directory. Name the files to revert.");
 			}
 			Repository repository = EGit.lookup(project, directory != null ? directory : onDisk.getParent());
 			if (repository == null) {
-				return entry.put("state", "refused") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "No git repository holds that path."); //$NON-NLS-1$ //$NON-NLS-2$
+				return entry.put("state", "refused")
+						.put("reason", "No git repository holds that path.");
 			}
 			String relative = relativize(repository, onDisk);
 			if (relative == null) {
-				return entry.put("state", "refused") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "That path is outside the repository's working tree."); //$NON-NLS-1$ //$NON-NLS-2$
+				return entry.put("state", "refused")
+						.put("reason", "That path is outside the repository's working tree.");
 			}
-			entry.put("repository", repository.getWorkTree().getAbsolutePath()) //$NON-NLS-1$
-					.put("repositoryPath", relative); //$NON-NLS-1$
+			entry.put("repository", repository.getWorkTree().getAbsolutePath())
+					.put("repositoryPath", relative);
 			byte[] head = headContent(repository, relative);
 			if (head == null) {
 				// deleting it is what a caller asking to revert would least expect, and is
 				// unrecoverable for content that was never committed
-				return entry.put("state", "refused") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", //$NON-NLS-1$
-								"HEAD has no such file, so it is untracked or newly added and there is nothing to put back. It was NOT deleted."); //$NON-NLS-1$
+				return entry.put("state", "refused")
+						.put("reason",
+								"HEAD has no such file, so it is untracked or newly added and there is nothing to put back. It was NOT deleted.");
 			}
 			byte[] current = onDisk.isFile() ? Files.readAllBytes(onDisk.toPath()) : null;
 			boolean identical = current != null && java.util.Arrays.equals(current, head);
 			boolean staged = isStaged(repository, relative);
-			entry.put("existsOnDisk", Boolean.valueOf(onDisk.isFile())) //$NON-NLS-1$
-					.put("headBytes", Integer.valueOf(head.length)) //$NON-NLS-1$
-					.put("currentBytes", current == null ? null : Integer.valueOf(current.length)) //$NON-NLS-1$
-					.put("staged", Boolean.valueOf(staged)) //$NON-NLS-1$
-					.put("inWorkspace", Boolean.valueOf(workspaceFile != null)) //$NON-NLS-1$
-					.put("localHistory", Boolean.valueOf(workspaceFile != null && workspaceFile.exists() && !identical)); //$NON-NLS-1$
+			entry.put("existsOnDisk", Boolean.valueOf(onDisk.isFile()))
+					.put("headBytes", Integer.valueOf(head.length))
+					.put("currentBytes", current == null ? null : Integer.valueOf(current.length))
+					.put("staged", Boolean.valueOf(staged))
+					.put("inWorkspace", Boolean.valueOf(workspaceFile != null))
+					.put("localHistory", Boolean.valueOf(workspaceFile != null && workspaceFile.exists() && !identical));
 			if (workspaceFile == null) {
-				entry.put("localHistoryNote", //$NON-NLS-1$
-						"This file is not in the workspace, so it is written directly and Eclipse keeps NO local history of what was discarded."); //$NON-NLS-1$
+				entry.put("localHistoryNote",
+						"This file is not in the workspace, so it is written directly and Eclipse keeps NO local history of what was discarded.");
 			}
 			if (identical && !staged) {
-				return entry.put("state", "unchanged") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "Already identical to HEAD, so nothing was written."); //$NON-NLS-1$ //$NON-NLS-2$
+				return entry.put("state", "unchanged")
+						.put("reason", "Already identical to HEAD, so nothing was written.");
 			}
 			if (dryRun) {
-				return entry.put("state", "wouldRevert"); //$NON-NLS-1$ //$NON-NLS-2$
+				return entry.put("state", "wouldRevert");
 			}
 			if (!identical) {
 				write(workspaceFile, onDisk, head);
@@ -186,7 +186,7 @@ public final class RevertFilesTool implements IMcpTool {
 				// writing the file leaves the index alone, and the staged content would be committed next
 				unstage(repository, relative, !identical);
 			}
-			return entry.put("state", "reverted").put("unstaged", Boolean.valueOf(staged)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return entry.put("state", "reverted").put("unstaged", Boolean.valueOf(staged));
 		}
 
 		/**
@@ -213,7 +213,7 @@ public final class RevertFilesTool implements IMcpTool {
 
 		/** The blob HEAD holds for this path, or {@code null} when it holds none. */
 		private static byte[] headContent(Repository repository, String relative) throws IOException {
-			ObjectId head = repository.resolve("HEAD"); //$NON-NLS-1$
+			ObjectId head = repository.resolve("HEAD");
 			if (head == null) {
 				return null;
 			}
@@ -233,8 +233,8 @@ public final class RevertFilesTool implements IMcpTool {
 			try (Git git = new Git(repository)) {
 				git.reset().addPath(relative).call();
 			} catch (org.eclipse.jgit.api.errors.GitAPIException | RuntimeException e) {
-				throw new IOException((written ? "The file was written, but its staged change could not be reset: " //$NON-NLS-1$
-						: "The file already matched HEAD, but its staged change could not be reset: ") + e.getMessage(), e); //$NON-NLS-1$
+				throw new IOException((written ? "The file was written, but its staged change could not be reset: "
+						: "The file already matched HEAD, but its staged change could not be reset: ") + e.getMessage(), e);
 			}
 		}
 
@@ -246,7 +246,7 @@ public final class RevertFilesTool implements IMcpTool {
 						|| status.getRemoved().contains(relative) || status.getConflicting().contains(relative);
 			} catch (org.eclipse.jgit.api.errors.GitAPIException | RuntimeException e) {
 				// deciding wrongly would leave a staged change to be committed, so nothing is written
-				throw new IOException("Could not read the index, so nothing was written: " + e.getMessage(), e); //$NON-NLS-1$
+				throw new IOException("Could not read the index, so nothing was written: " + e.getMessage(), e);
 			}
 		}
 
@@ -273,7 +273,7 @@ public final class RevertFilesTool implements IMcpTool {
 
 		/** The workspace file for a workspace path, or {@code null} when it is not one. */
 		private static IFile workspaceFile(String requested) {
-			if (!requested.startsWith("/")) { //$NON-NLS-1$
+			if (!requested.startsWith("/")) {
 				return null;
 			}
 			try {

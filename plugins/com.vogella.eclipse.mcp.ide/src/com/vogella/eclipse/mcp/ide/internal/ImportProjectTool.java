@@ -66,12 +66,12 @@ public final class ImportProjectTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_import_project"; //$NON-NLS-1$
+		return "eclipse_import_project";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Imports existing on-disk projects, including nested ones, into the workspace via smart import. MODIFIES THE WORKSPACE; a dry run unless dryRun is false. A large import can outlast the call and keeps running. Check progress with eclipse_list_projects."; //$NON-NLS-1$
+		return "Imports existing on-disk projects, including nested ones, into the workspace via smart import. MODIFIES THE WORKSPACE; a dry run unless dryRun is false. A large import can outlast the call and keeps running. Check progress with eclipse_list_projects.";
 	}
 
 	@Override
@@ -88,7 +88,7 @@ public final class ImportProjectTool implements IMcpTool {
 				  },
 				  "required": ["location"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -99,18 +99,18 @@ public final class ImportProjectTool implements IMcpTool {
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String location = args.getString("location"); //$NON-NLS-1$
+		String location = args.getString("location");
 		if (location == null) {
-			return McpToolResult.error("The argument 'location' is required: the absolute path of the directory to import from."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'location' is required: the absolute path of the directory to import from.");
 		}
 		File directory = new File(location);
 		if (!directory.isDirectory()) {
-			return McpToolResult.error("'%s' is not a directory on this machine.".formatted(location)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a directory on this machine.".formatted(location));
 		}
-		boolean configure = args.getBoolean("configure", false); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
-		int requested = args.getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
+		boolean configure = args.getBoolean("configure", false);
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 100, 1, 1000);
+		int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
 		int waitSeconds = CallBudget.boundedWaitSeconds(requested);
 
 		SmartImportJob job = new SmartImportJob(directory, Collections.emptySet(), configure, true);
@@ -119,7 +119,7 @@ public final class ImportProjectTool implements IMcpTool {
 		Map<File, List<ProjectConfigurator>>[] scanned = newProposalHolder();
 
 		// the scan runs inside the job: asking every configurator walks the whole tree and can outlast the call timeout
-		Job work = Job.create("Smart import of " + directory.getAbsolutePath(), (IProgressMonitor jobMonitor) -> { //$NON-NLS-1$
+		Job work = Job.create("Smart import of " + directory.getAbsolutePath(), (IProgressMonitor jobMonitor) -> {
 			Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
 			if (!configure) {
 				proposals = onlyExistingProjects(proposals);
@@ -144,32 +144,32 @@ public final class ImportProjectTool implements IMcpTool {
 			finished = work.join(TimeUnit.SECONDS.toMillis(waitSeconds), monitor);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return McpToolResult.error("The import was interrupted."); //$NON-NLS-1$
+			return McpToolResult.error("The import was interrupted.");
 		}
 
 		Map<File, List<ProjectConfigurator>> proposals = scanned[0];
 		if (proposals == null) {
-			return McpToolResult.of(new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-					.put("stillRunning", Boolean.TRUE) //$NON-NLS-1$
-					.put("waitNote", //$NON-NLS-1$
-							"Still working out what is there after %d seconds, so nothing can be reported yet; nothing was cancelled. Asking every configurator walks the whole tree, which is the slow part on a large repository." //$NON-NLS-1$
+			return McpToolResult.of(new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+					.put("stillRunning", Boolean.TRUE)
+					.put("waitNote",
+							"Still working out what is there after %d seconds, so nothing can be reported yet; nothing was cancelled. Asking every configurator walks the whole tree, which is the slow part on a large repository."
 									.formatted(Integer.valueOf(waitSeconds)))
 					.toString());
 		}
 		if (proposals.isEmpty()) {
 			return McpToolResult.error(
-					"No project was recognised below '%s'. Nothing there has a .project file; pass configure true if it holds a Maven or Gradle module that has never been imported." //$NON-NLS-1$
+					"No project was recognised below '%s'. Nothing there has a .project file; pass configure true if it holds a Maven or Gradle module that has never been imported."
 							.formatted(location));
 		}
 
 		JsonObject answer = describe(proposals, maxResults, dryRun, dryRun ? null : job);
-		answer.put("stillRunning", Boolean.valueOf(!finished)); //$NON-NLS-1$
-		answer.put("note", dryRun //$NON-NLS-1$
-				? "Nothing was imported. Pass dryRun false to carry it out." //$NON-NLS-1$
-				: "The projects stay where they are on disk; the workspace only gained entries pointing at them."); //$NON-NLS-1$
+		answer.put("stillRunning", Boolean.valueOf(!finished));
+		answer.put("note", dryRun
+				? "Nothing was imported. Pass dryRun false to carry it out."
+				: "The projects stay where they are on disk; the workspace only gained entries pointing at them.");
 		if (!finished) {
-			answer.put("waitNote", //$NON-NLS-1$
-					"The import did not finish within %d seconds and is still running; nothing was cancelled. eclipse_list_projects is what shows it finishing, and 'imported' here counts only what had landed when the wait ran out." //$NON-NLS-1$
+			answer.put("waitNote",
+					"The import did not finish within %d seconds and is still running; nothing was cancelled. eclipse_list_projects is what shows it finishing, and 'imported' here counts only what had landed when the wait ran out."
 							.formatted(Integer.valueOf(waitSeconds)));
 		}
 		return McpToolResult.of(answer.toString());
@@ -268,21 +268,21 @@ public final class ImportProjectTool implements IMcpTool {
 				break;
 			}
 			IProject imported = projectAt(configured.keySet(), candidate);
-			projects.add(new JsonObject().put("name", nameOf(candidate, imported)) //$NON-NLS-1$
-					.put("location", candidate.getAbsolutePath()) //$NON-NLS-1$
-					.put("imported", Boolean.valueOf(imported != null)) //$NON-NLS-1$
-					.put("configurators", names(proposals.get(candidate)))); //$NON-NLS-1$
+			projects.add(new JsonObject().put("name", nameOf(candidate, imported))
+					.put("location", candidate.getAbsolutePath())
+					.put("imported", Boolean.valueOf(imported != null))
+					.put("configurators", names(proposals.get(candidate))));
 		}
 
-		JsonObject answer = new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("found", Integer.valueOf(proposals.size())) //$NON-NLS-1$
-				.put("total", Integer.valueOf(proposals.size())) //$NON-NLS-1$
-				.put("imported", Integer.valueOf(importedNames.size())) //$NON-NLS-1$
-				.put("listed", Integer.valueOf(projects.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(projects.size() < proposals.size())) //$NON-NLS-1$
-				.put("projects", projects); //$NON-NLS-1$
+		JsonObject answer = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+				.put("found", Integer.valueOf(proposals.size()))
+				.put("total", Integer.valueOf(proposals.size()))
+				.put("imported", Integer.valueOf(importedNames.size()))
+				.put("listed", Integer.valueOf(projects.size()))
+				.put("truncated", Boolean.valueOf(projects.size() < proposals.size()))
+				.put("projects", projects);
 		if (job != null) {
-			answer.put("errors", errors(job)); //$NON-NLS-1$
+			answer.put("errors", errors(job));
 		}
 		return answer;
 	}
@@ -298,8 +298,8 @@ public final class ImportProjectTool implements IMcpTool {
 	private static JsonArray errors(SmartImportJob job) {
 		JsonArray errors = new JsonArray();
 		for (Map.Entry<IPath, Exception> entry : job.getErrors().entrySet()) {
-			errors.add(new JsonObject().put("path", entry.getKey().toOSString()) //$NON-NLS-1$
-					.put("error", entry.getValue().getMessage() == null //$NON-NLS-1$
+			errors.add(new JsonObject().put("path", entry.getKey().toOSString())
+					.put("error", entry.getValue().getMessage() == null
 							? entry.getValue().getClass().getSimpleName()
 							: entry.getValue().getMessage()));
 		}

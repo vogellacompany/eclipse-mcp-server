@@ -50,7 +50,7 @@ class TextEditorsTest {
 
 		@Override
 		public String getTitle() {
-			return "MANIFEST.MF"; //$NON-NLS-1$
+			return "MANIFEST.MF";
 		}
 	}
 

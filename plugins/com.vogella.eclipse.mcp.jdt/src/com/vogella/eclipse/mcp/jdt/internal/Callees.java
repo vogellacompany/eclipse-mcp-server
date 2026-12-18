@@ -45,7 +45,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class Callees {
 
-	private static final List<String> JDK_PACKAGES = List.of("java.", "javax.", "jdk.", "sun.", "com.sun.", "com.oracle."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+	private static final List<String> JDK_PACKAGES = List.of("java.", "javax.", "jdk.", "sun.", "com.sun.", "com.oracle.");
 
 	private final boolean includeJdk;
 
@@ -86,8 +86,8 @@ final class Callees {
 		JsonArray nodes = new JsonArray();
 		for (IMethod root : roots) {
 			if (calleesOf(root, depth, nodes, roots.size() > 1 ? JavaModelSupport.signatureOf(root) : null) == null) {
-				withoutBody.add(new JsonObject().put("method", JavaModelSupport.describe(root)) //$NON-NLS-1$
-						.put("reason", reasonWithoutBody(root))); //$NON-NLS-1$
+				withoutBody.add(new JsonObject().put("method", JavaModelSupport.describe(root))
+						.put("reason", reasonWithoutBody(root)));
 			}
 		}
 		return nodes;
@@ -103,31 +103,31 @@ final class Callees {
 			if (monitor.isCanceled() || !counter.take()) {
 				return nodes;
 			}
-			JsonObject node = new JsonObject().put("callee", call.label()); //$NON-NLS-1$
+			JsonObject node = new JsonObject().put("callee", call.label());
 			if (from != null) {
-				node.put("from", from); //$NON-NLS-1$
+				node.put("from", from);
 			}
 			if (call.line() > 0) {
-				node.put("line", call.line()); //$NON-NLS-1$
+				node.put("line", call.line());
 			}
 			if (call.count() > 1) {
-				node.put("calls", call.count()); //$NON-NLS-1$
+				node.put("calls", call.count());
 			}
 			if (call.binary()) {
-				node.put("origin", "binary"); //$NON-NLS-1$ //$NON-NLS-2$
+				node.put("origin", "binary");
 			} else if (depth > 1 && call.target() != null) {
 				Integer walked = expanded.get(call.target().getHandleIdentifier());
 				if (walked == null || walked.intValue() < depth - 1) {
 					expanded.put(call.target().getHandleIdentifier(), Integer.valueOf(depth - 1));
 					JsonArray deeper = calleesOf(call.target(), depth - 1, new JsonArray(), null);
 					if (deeper == null) {
-						node.put("body", reasonWithoutBody(call.target())); //$NON-NLS-1$
+						node.put("body", reasonWithoutBody(call.target()));
 					} else if (deeper.size() > 0) {
-						node.put("callees", deeper); //$NON-NLS-1$
+						node.put("callees", deeper);
 					}
 				} else {
 					// already walked elsewhere in this answer; an absent key would read as "calls nothing"
-					node.put("repeated", true); //$NON-NLS-1$
+					node.put("repeated", true);
 				}
 			}
 			nodes.add(node);
@@ -147,19 +147,19 @@ final class Callees {
 		try {
 			ITypeRoot root = method.getTypeRoot();
 			if (root == null || root.getSource() == null) {
-				return "noSource"; //$NON-NLS-1$
+				return "noSource";
 			}
 		} catch (JavaModelException e) {
-			return "noSource"; //$NON-NLS-1$
+			return "noSource";
 		}
 		try {
 			if (Flags.isNative(method.getFlags())) {
-				return "native"; //$NON-NLS-1$
+				return "native";
 			}
 		} catch (JavaModelException e) {
 			// fall through to the common case
 		}
-		return "abstract"; //$NON-NLS-1$
+		return "abstract";
 	}
 
 	/** The calls in the method's body, or {@code null} when there is no body to read. */
@@ -277,7 +277,7 @@ final class Callees {
 	/** Local and anonymous types have no qualified name, so they fall back to their binary name. */
 	private static String typeNameOf(ITypeBinding type) {
 		if (type == null) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
 		ITypeBinding erasure = type.getErasure();
 		String name = erasure.getQualifiedName();
@@ -295,7 +295,7 @@ final class Callees {
 	private static String anonymousCreation(ITypeBinding anonymous) {
 		ITypeBinding[] interfaces = anonymous.getInterfaces();
 		ITypeBinding parent = interfaces.length > 0 ? interfaces[0] : anonymous.getSuperclass();
-		return "new " + (parent == null ? "Object" : typeNameOf(parent)) + "() {...}"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return "new " + (parent == null ? "Object" : typeNameOf(parent)) + "() {...}";
 	}
 
 	/** The simple name a constructor carries, the last segment of its binary or qualified type name. */
@@ -310,7 +310,7 @@ final class Callees {
 				.append('(');
 		ITypeBinding[] parameters = binding.getParameterTypes();
 		for (int i = 0; i < parameters.length; i++) {
-			label.append(i == 0 ? "" : ", ").append(parameters[i].getErasure().getName()); //$NON-NLS-1$ //$NON-NLS-2$
+			label.append(i == 0 ? "" : ", ").append(parameters[i].getErasure().getName());
 		}
 		return label.append(')').toString();
 	}

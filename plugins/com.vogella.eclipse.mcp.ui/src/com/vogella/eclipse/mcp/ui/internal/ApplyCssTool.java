@@ -19,12 +19,12 @@ public final class ApplyCssTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_apply_css"; //$NON-NLS-1$
+		return "eclipse_apply_css";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Applies a CSS snippet to the running IDE and re-styles every shell. CHANGES WHAT THE PERSON AT THE IDE SEES. In memory only; each call replaces the previous snippet and 'reset' takes it back. Reports rule count and parse errors. IEclipsePreferences blocks only take full effect on theme activation. Check a match with eclipse_inspect_widget."; //$NON-NLS-1$
+		return "Applies a CSS snippet to the running IDE and re-styles every shell. CHANGES WHAT THE PERSON AT THE IDE SEES. In memory only; each call replaces the previous snippet and 'reset' takes it back. Reports rule count and parse errors. IEclipsePreferences blocks only take full effect on theme activation. Check a match with eclipse_inspect_widget.";
 	}
 
 	@Override
@@ -37,19 +37,19 @@ public final class ApplyCssTool implements IMcpTool {
 				    "reset": {"type":"boolean","default":false,"description":"Remove the applied snippet. Give instead of css."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String css = args.getString("css"); //$NON-NLS-1$
-		boolean reset = args.getBoolean("reset", false); //$NON-NLS-1$
+		String css = args.getString("css");
+		boolean reset = args.getBoolean("reset", false);
 		if (css == null && !reset) {
-			return McpToolResult.error("Either 'css' or 'reset' is required."); //$NON-NLS-1$
+			return McpToolResult.error("Either 'css' or 'reset' is required.");
 		}
 		if (css != null && reset) {
-			return McpToolResult.error("Give either 'css' or 'reset', not both."); //$NON-NLS-1$
+			return McpToolResult.error("Give either 'css' or 'reset', not both.");
 		}
 		return UiThread.call(UI_TIMEOUT_SECONDS, () -> CssStyling.apply(css, reset));
 	}

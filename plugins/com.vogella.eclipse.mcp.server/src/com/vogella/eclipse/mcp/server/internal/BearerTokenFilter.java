@@ -17,7 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public final class BearerTokenFilter implements Filter {
 
-	private static final String PREFIX = "Bearer "; //$NON-NLS-1$
+	private static final String PREFIX = "Bearer ";
 
 	private final byte[] expected;
 
@@ -33,7 +33,7 @@ public final class BearerTokenFilter implements Filter {
 			chain.doFilter(request, response);
 			return;
 		}
-		String authorization = httpRequest.getHeader("Authorization"); //$NON-NLS-1$
+		String authorization = httpRequest.getHeader("Authorization");
 		if (authorization == null
 				|| !MessageDigest.isEqual(authorization.getBytes(StandardCharsets.UTF_8), expected)) {
 			// error and error_description as RFC 6750 defines them, because a client
@@ -43,18 +43,18 @@ public final class BearerTokenFilter implements Filter {
 			// act on. Answering 200 with a JSON-RPC error would reach it, and is not
 			// worth it: a rejected credential has to be a 401, or every other client's
 			// auth handling is wrong instead.
-			httpResponse.setHeader("WWW-Authenticate", //$NON-NLS-1$
-					"Bearer error=\"invalid_token\", error_description=\"The bearer token is not the one this server is using. Re-read it from the token file or from endpoint.json in the workspace, and update the client configuration.\""); //$NON-NLS-1$
+			httpResponse.setHeader("WWW-Authenticate",
+					"Bearer error=\"invalid_token\", error_description=\"The bearer token is not the one this server is using. Re-read it from the token file or from endpoint.json in the workspace, and update the client configuration.\"");
 			httpResponse.sendError(HttpServletResponse.SC_UNAUTHORIZED,
-					"The bearer token sent is not the one this server is using, which usually means a client is configured with a token from before it last changed. Nothing needs re-authorizing: re-read the current token from %s, or from the 'token' field of %s, and update the client configuration. This server is serving the workspace %s." //$NON-NLS-1$
+					"The bearer token sent is not the one this server is using, which usually means a client is configured with a token from before it last changed. Nothing needs re-authorizing: re-read the current token from %s, or from the 'token' field of %s, and update the client configuration. This server is serving the workspace %s."
 							.formatted(TokenStore.location(), EndpointFile.location(), EndpointFile.workspace()));
 			return;
 		}
 		// counted here because the SDK's transport does not expose its sessions, and
 		// tools that answer about "the most recent" anything need to know whether
 		// there is more than one client to be most recent for
-		String session = httpRequest.getHeader("Mcp-Session-Id"); //$NON-NLS-1$
-		if ("DELETE".equals(httpRequest.getMethod())) { //$NON-NLS-1$
+		String session = httpRequest.getHeader("Mcp-Session-Id");
+		if ("DELETE".equals(httpRequest.getMethod())) {
 			ActiveSessions.ended(session);
 			chain.doFilter(request, response);
 			return;

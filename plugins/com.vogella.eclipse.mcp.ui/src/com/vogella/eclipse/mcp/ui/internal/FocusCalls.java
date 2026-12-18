@@ -35,9 +35,9 @@ public final class FocusCalls {
 	/** Tells SWT's failure from one in the application's own listener, which has to surface. */
 	private static boolean isSwtBug(NullPointerException e) {
 		StackTraceElement[] stack = e.getStackTrace();
-		return stack.length > 1 && "org.eclipse.swt.widgets.Control".equals(stack[0].getClassName()) //$NON-NLS-1$
-				&& "menuShell".equals(stack[0].getMethodName()) //$NON-NLS-1$
-				&& "org.eclipse.swt.widgets.Button".equals(stack[1].getClassName()) //$NON-NLS-1$
-				&& "WM_SETFOCUS".equals(stack[1].getMethodName()); //$NON-NLS-1$
+		return stack.length > 1 && "org.eclipse.swt.widgets.Control".equals(stack[0].getClassName())
+				&& "menuShell".equals(stack[0].getMethodName())
+				&& "org.eclipse.swt.widgets.Button".equals(stack[1].getClassName())
+				&& "WM_SETFOCUS".equals(stack[1].getMethodName());
 	}
 }
