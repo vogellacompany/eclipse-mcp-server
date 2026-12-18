@@ -27,6 +27,7 @@ import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
 import com.vogella.eclipse.mcp.core.FileLocations;
+import com.vogella.eclipse.mcp.core.Stopwatch;
 
 /**
  * Runs external commands as jobs and keeps their output, so that a client polls
@@ -66,7 +67,7 @@ public final class CommandRegistry {
 		private final String id;
 		private final List<String> command;
 		private final String directory;
-		private final long startedNanos = System.nanoTime();
+		private final Stopwatch clock = new Stopwatch();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final Deque<String> lines = new ArrayDeque<>();
 
@@ -74,8 +75,6 @@ public final class CommandRegistry {
 		private volatile boolean cancelRequested;
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile int exitCode = -1;
-		private volatile long endedAt;
-		private volatile long endedNanos;
 		private volatile int droppedLines;
 		private volatile String environmentSource = ""; //$NON-NLS-1$
 
@@ -110,7 +109,7 @@ public final class CommandRegistry {
 		}
 
 		public long elapsedMillis() {
-			return TimeUnit.NANOSECONDS.toMillis((endedAt == 0 ? System.nanoTime() : endedNanos) - startedNanos);
+			return clock.millis();
 		}
 
 		public boolean isRunning() {
@@ -147,8 +146,7 @@ public final class CommandRegistry {
 
 		void finish(String outcome, int code) {
 			exitCode = code;
-			endedNanos = System.nanoTime();
-			endedAt = System.currentTimeMillis();
+			clock.stop();
 			state = outcome;
 			finished.countDown();
 		}

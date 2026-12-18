@@ -14,6 +14,7 @@ import org.eclipse.pde.core.target.ITargetDefinition;
 import org.eclipse.pde.core.target.LoadTargetDefinitionJob;
 
 import com.vogella.eclipse.mcp.core.Deadline;
+import com.vogella.eclipse.mcp.core.Stopwatch;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -29,12 +30,10 @@ final class TargetLoad {
 	private final ITargetDefinition definition;
 	private final boolean resolveOnly;
 	private final JsonObject previous;
-	private final long startedNanos = System.nanoTime();
+	private final Stopwatch clock = new Stopwatch();
 	private final CountDownLatch finished = new CountDownLatch(1);
 
 	private volatile String state = "running"; //$NON-NLS-1$
-	private volatile long endedAt;
-	private volatile long endedNanos;
 	private volatile long resolveMillis;
 	private volatile IStatus resolveStatus;
 	private volatile IStatus loadStatus;
@@ -142,8 +141,7 @@ final class TargetLoad {
 
 	private IStatus end(String finalState, IStatus jobResult) {
 		state = finalState;
-		endedNanos = System.nanoTime();
-		endedAt = System.currentTimeMillis();
+		clock.stop();
 		finished.countDown();
 		return jobResult;
 	}
@@ -164,7 +162,7 @@ final class TargetLoad {
 		JsonObject json = new JsonObject().put("target", target) //$NON-NLS-1$
 				.put("state", state) //$NON-NLS-1$
 				.put("resolveOnly", resolveOnly) //$NON-NLS-1$
-				.put("elapsedMillis", TimeUnit.NANOSECONDS.toMillis((endedAt == 0 ? System.nanoTime() : endedNanos) - startedNanos)) //$NON-NLS-1$
+				.put("elapsedMillis", clock.millis()) //$NON-NLS-1$
 				.put("resolveMillis", resolveMillis == 0 ? null : Long.valueOf(resolveMillis)) //$NON-NLS-1$
 				.put("resolveStatus", TargetPlatforms.status(resolveStatus)) //$NON-NLS-1$
 				.put("loadStatus", TargetPlatforms.status(loadStatus)) //$NON-NLS-1$

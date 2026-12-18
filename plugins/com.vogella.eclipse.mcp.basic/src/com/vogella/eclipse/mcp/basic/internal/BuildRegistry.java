@@ -28,6 +28,7 @@ import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
 import com.vogella.eclipse.mcp.core.PlatformLogFile;
+import com.vogella.eclipse.mcp.core.Stopwatch;
 import com.vogella.eclipse.mcp.core.WorkspaceSync;
 
 /**
@@ -79,12 +80,10 @@ public final class BuildRegistry {
 		private final String kind;
 		private final List<String> projects;
 		private final long startedAt = System.currentTimeMillis();
-		private final long startedNanos = System.nanoTime();
+		private final Stopwatch clock = new Stopwatch();
 		private final CountDownLatch finished = new CountDownLatch(1);
 
 		private volatile String state = "running"; //$NON-NLS-1$
-		private volatile long endedAt;
-		private volatile long endedNanos;
 		private volatile long refreshMillis = -1;
 		private volatile long buildMillis = -1;
 		private volatile int[] refreshedFiles;
@@ -119,7 +118,7 @@ public final class BuildRegistry {
 		}
 
 		public long elapsedMillis() {
-			return TimeUnit.NANOSECONDS.toMillis((endedAt == 0 ? System.nanoTime() : endedNanos) - startedNanos);
+			return clock.millis();
 		}
 
 		/** Time spent refreshing from disk, {@code -1} when no refresh was asked for. */
@@ -181,8 +180,7 @@ public final class BuildRegistry {
 				return;
 			}
 			builderFailures = List.of(String.valueOf(failure));
-			endedNanos = System.nanoTime();
-			endedAt = System.currentTimeMillis();
+			clock.stop();
 			state = "failed"; //$NON-NLS-1$
 			finished.countDown();
 		}
@@ -205,8 +203,7 @@ public final class BuildRegistry {
 				return false;
 			}
 			if (running.cancel()) {
-				endedNanos = System.nanoTime();
-				endedAt = System.currentTimeMillis();
+				clock.stop();
 				state = "cancelled"; //$NON-NLS-1$
 				note = "Cancelled before it started, so nothing was built and no builder ran."; //$NON-NLS-1$
 				finished.countDown();
@@ -333,8 +330,7 @@ public final class BuildRegistry {
 		if (request.countProblems()) {
 			countProblems(build, projectNames);
 		}
-		build.endedNanos = System.nanoTime();
-		build.endedAt = System.currentTimeMillis();
+		build.clock.stop();
 		build.state = state;
 		build.finished.countDown();
 	}

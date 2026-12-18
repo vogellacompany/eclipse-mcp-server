@@ -432,17 +432,24 @@ public final class DebugSessionRegistry {
 	 *
 	 * @return whether the process had really ended within the wait
 	 */
-	static boolean terminateAndWait(Session session, int seconds) {
+	public static boolean terminateAndWait(Session session, int seconds) {
+		Deadline deadline = Deadline.inSeconds(seconds);
 		ILaunch launchValue = session.launch();
 		if (launchValue == null) {
-			terminateQuietly(session);
-			// a launch that attached meanwhile was terminated too and is waited for below
+			// a session still starting gets its launch later, which must not be left running
+			try {
+				if (!session.registered.await(deadline.leftMillis(), TimeUnit.MILLISECONDS)) {
+					return false;
+				}
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
 			launchValue = session.launch();
 			if (launchValue == null) {
 				return true;
 			}
 		}
-		Deadline deadline = Deadline.inSeconds(seconds);
 		Semaphore terminated = new Semaphore(0);
 		ILaunch waitedFor = launchValue;
 		IDebugEventSetListener listener = events -> {

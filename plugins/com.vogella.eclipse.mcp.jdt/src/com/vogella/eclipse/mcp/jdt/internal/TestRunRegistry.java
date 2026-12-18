@@ -31,6 +31,7 @@ import org.eclipse.pde.launching.IPDELauncherConstants;
 import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
+import com.vogella.eclipse.mcp.core.Stopwatch;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -74,13 +75,11 @@ public final class TestRunRegistry {
 		private final String id;
 		private final String launchName;
 		private final String scope;
-		private final long startedNanos = System.nanoTime();
+		private final Stopwatch clock = new Stopwatch();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final List<Case> cases = new ArrayList<>();
 
 		private volatile boolean running = true;
-		private volatile long endedAt;
-		private volatile long endedNanos;
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile String message;
 		private volatile String launchedAs;
@@ -141,8 +140,7 @@ public final class TestRunRegistry {
 			}
 			state = terminalState;
 			message = reason;
-			endedNanos = System.nanoTime();
-			endedAt = System.currentTimeMillis();
+			clock.stop();
 			running = false;
 			finished.countDown();
 		}
@@ -472,7 +470,7 @@ public final class TestRunRegistry {
 				.put("scope", run.scope) //$NON-NLS-1$
 				.put("launchedAs", run.launchedAs) //$NON-NLS-1$
 				.put("state", run.state) //$NON-NLS-1$
-				.put("elapsedMillis", TimeUnit.NANOSECONDS.toMillis((run.endedAt == 0 ? System.nanoTime() : run.endedNanos) - run.startedNanos))
+				.put("elapsedMillis", run.clock.millis())
 				.put("total", cases.size()) //$NON-NLS-1$
 				.put("passed", passed) //$NON-NLS-1$
 				.put("failed", failed) //$NON-NLS-1$
