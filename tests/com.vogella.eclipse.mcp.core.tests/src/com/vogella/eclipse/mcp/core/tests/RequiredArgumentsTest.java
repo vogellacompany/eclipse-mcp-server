@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -19,10 +20,16 @@ import com.vogella.eclipse.mcp.core.json.Json;
 import com.vogella.eclipse.mcp.ui.internal.Workbenches;
 
 /**
- * A tool called without the arguments its schema declares required refuses, and says which one is missing, so schema
- * and code agree. Only read-only tools are called, and only the first check a tool makes is reached this way.
+ * A tool called without the top-level arguments its schema declares required refuses, and says which one is missing,
+ * so schema and code agree. Only read-only tools are called, and only the first check a tool makes is reached this way.
  */
 class RequiredArgumentsTest {
+
+	// never run by a test, even if their effect declaration drifted to read-only
+	private static final Set<String> NEVER_CALLED = Set.of("eclipse_exit", "eclipse_restart", "eclipse_update", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			"eclipse_install", "eclipse_uninstall"); //$NON-NLS-1$ //$NON-NLS-2$
+
+	private static final Pattern REQUIRED = Pattern.compile("\\brequired\\b"); //$NON-NLS-1$
 
 	@Test
 	void aToolCalledWithoutItsRequiredArgumentsRefusesNamingOne() {
@@ -30,7 +37,7 @@ class RequiredArgumentsTest {
 		for (IMcpTool tool : McpToolRegistry.getInstance().getTools()) {
 			List<?> required = required(tool);
 			// only tools declared read-only: if a check had drifted, any other tool would do what it does
-			if (!readOnly(tool) || required.isEmpty()) {
+			if (!readOnly(tool) || required.isEmpty() || NEVER_CALLED.contains(tool.getName())) {
 				continue;
 			}
 			String answer;
@@ -51,9 +58,10 @@ class RequiredArgumentsTest {
 			if (answer.equals(Workbenches.noIde())) {
 				continue;
 			}
+			// the quoted name plus "required" tells a missing-argument refusal from a later failure that mentions the name
 			String refusal = answer;
-			if (required.stream().noneMatch(name -> Pattern.compile("\\b" + Pattern.quote(String.valueOf(name)) + "\\b")
-					.matcher(refusal).find())) {
+			if (!REQUIRED.matcher(refusal).find()
+					|| required.stream().noneMatch(name -> refusal.contains("'" + name + "'"))) { //$NON-NLS-1$ //$NON-NLS-2$
 				wrong.add(tool.getName() + " refused without naming any of " + required + ": " + refusal);
 			}
 		}
