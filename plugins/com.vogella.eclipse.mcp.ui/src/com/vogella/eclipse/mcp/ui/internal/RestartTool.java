@@ -388,7 +388,8 @@ public final class RestartTool implements IMcpTool {
 		StringBuilder content = new StringBuilder("eclipse.preferences.version=1\n"); //$NON-NLS-1$
 		content.append(McpPreferences.KEY_ENABLED).append('=')
 				.append(node.getBoolean(McpPreferences.KEY_ENABLED, McpPreferences.DEFAULT_ENABLED)).append('\n');
-		for (String key : new String[] { McpPreferences.KEY_PORT, McpPreferences.KEY_CALL_TIMEOUT_SECONDS }) {
+		for (String key : new String[] { McpPreferences.KEY_PORT, McpPreferences.KEY_BIND_ADDRESS,
+				McpPreferences.KEY_CALL_TIMEOUT_SECONDS }) {
 			String value = node.get(key, null);
 			if (value != null) {
 				content.append(key).append('=').append(value).append('\n');

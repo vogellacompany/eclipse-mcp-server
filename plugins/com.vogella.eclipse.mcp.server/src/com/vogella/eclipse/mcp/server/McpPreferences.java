@@ -10,6 +10,7 @@ import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.Platform;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.server.internal.BindAddress;
 import com.vogella.eclipse.mcp.server.internal.ViewSelection;
 
 /**
@@ -23,6 +24,14 @@ public final class McpPreferences {
 	public static final String KEY_ENABLED = "enabled"; //$NON-NLS-1$
 
 	public static final String KEY_PORT = "port"; //$NON-NLS-1$
+
+	/** The address the server listens on; anything but loopback exposes it to whoever can reach that interface. */
+	public static final String KEY_BIND_ADDRESS = "bindAddress"; //$NON-NLS-1$
+
+	/** The system property that overrides {@link #KEY_BIND_ADDRESS}. */
+	public static final String BIND_ADDRESS_PROPERTY = "com.vogella.eclipse.mcp.server.bindAddress"; //$NON-NLS-1$
+
+	public static final String DEFAULT_BIND_ADDRESS = "127.0.0.1"; //$NON-NLS-1$
 
 	public static final String KEY_CALL_TIMEOUT_SECONDS = "callTimeoutSeconds"; //$NON-NLS-1$
 
@@ -85,6 +94,31 @@ public final class McpPreferences {
 
 	public static int getPort() {
 		return Platform.getPreferencesService().getInt(QUALIFIER, KEY_PORT, DEFAULT_PORT, null);
+	}
+
+	/** The address to listen on, {@value #DEFAULT_BIND_ADDRESS} unless configured. */
+	public static String getBindAddress() {
+		String value = System.getProperty(BIND_ADDRESS_PROPERTY);
+		if (value == null || value.isBlank()) {
+			value = Platform.getPreferencesService().getString(QUALIFIER, KEY_BIND_ADDRESS, "", null); //$NON-NLS-1$
+		}
+		return value.isBlank() ? DEFAULT_BIND_ADDRESS : value.strip();
+	}
+
+	/**
+	 * Why the server could not listen on {@code address}, or {@code null} when it is a loopback,
+	 * wildcard or interface address of this machine; checked before a value is stored, since the
+	 * server stops before it finds out at the next start.
+	 */
+	public static String checkBindAddress(String address) {
+		if (address.isBlank()) {
+			// InetAddress resolves an empty name to loopback, which is not what an empty field means
+			return "The listen address must not be empty; 127.0.0.1 keeps the server on this machine"; //$NON-NLS-1$
+		}
+		if (new BindAddress(address.strip()).isLocal()) {
+			return null;
+		}
+		return "%s is not an address of this machine: give an IP address or host name without scheme or port".formatted(address.strip()); //$NON-NLS-1$
 	}
 
 	/** The enabled tool sets, empty when every tool is published. */

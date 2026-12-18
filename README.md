@@ -6,7 +6,7 @@ Turns a running Eclipse IDE into an [MCP](https://modelcontextprotocol.io) serve
 
 Built and maintained by [vogella GmbH](https://vogella.com/services/), and used in our consulting and in our AI based Java cleanup services [for legacy code and code optimization](https://vogella.com/services/).
 
-The server is **disabled by default**, listens on `127.0.0.1` only and rejects every request without the bearer token.
+The server is **disabled by default**, listens on `127.0.0.1` unless another listen address is configured, and rejects every request without the bearer token.
 Most tools are read-only; every tool that changes something says so in its own description, and those that can default to a dry run do.
 
 <p align="center">
@@ -126,6 +126,16 @@ The token lives in `~/.eclipse/com.vogella.eclipse.mcp.server/token` with owner-
 With two IDEs open on the same fixed port, only the one that bound the port can serve it; in ephemeral-port mode each may use a different port.
 The `workspace` field in the discovery file tells which workspace an endpoint serves.
 After `eclipse_restart`, compare `startedAt` to know the new server is up; some clients need a manual reconnect, in Claude Code through `/mcp`.
+
+### From a container or sandbox
+
+A client in a container, such as one started by [Eclipse Enclave](https://enclave.eclipse.dev) with `--bridge-port 8642`, cannot reach `127.0.0.1` of the host.
+Set *Listen address* on the preference page, the preference `com.vogella.eclipse.mcp.server/bindAddress`, or pass `-Dcom.vogella.eclipse.mcp.server.bindAddress=<address>` after `-vmargs` in `eclipse.ini`, to the address the container reaches the host on, on Linux usually the Docker bridge `172.17.0.1`; it applies at the next server start.
+Every machine that can reach that address can then call the tools with the token, so prefer an interface address over the wildcard `0.0.0.0`, and give the client the token from the host's token file.
+The server logs a warning whenever it listens on anything but loopback, and the discovery file names the configured address, or loopback for the wildcard: `127.0.0.1` for `0.0.0.0`, `[::1]` for `::`.
+A client in a container therefore uses the address it reaches the host on, not the URL in the host's discovery file.
+It names that address as a number, not by a name such as `host.docker.internal`: the server accepts in the `Host` header only loopback names, the configured name and the addresses it listens on, which keeps DNS rebinding out.
+The preference page refuses an address that is not one of this machine's, so a typo cannot take a running server down.
 
 Several clients can share one server.
 While more than one is connected, `eclipse_get_build_status`, `eclipse_get_test_results`, `eclipse_get_provisioning_status` and `eclipse_get_command_output` refuse to guess "the most recent" entry, so pass the id explicitly.

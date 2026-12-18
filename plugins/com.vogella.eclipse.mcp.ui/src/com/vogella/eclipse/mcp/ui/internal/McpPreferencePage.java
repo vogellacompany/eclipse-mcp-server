@@ -18,6 +18,7 @@ import org.eclipse.jface.preference.BooleanFieldEditor;
 import org.eclipse.jface.preference.FieldEditorPreferencePage;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.IntegerFieldEditor;
+import org.eclipse.jface.preference.StringFieldEditor;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.dnd.Clipboard;
 import org.eclipse.swt.dnd.TextTransfer;
@@ -59,6 +60,10 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 
 	private IntegerFieldEditor portField;
 
+	private StringFieldEditor addressField;
+
+	private boolean addressOverridden;
+
 	private final List<Button> toolSetButtons = new ArrayList<>();
 
 	private static IPreferenceStore serverPreferences;
@@ -79,7 +84,7 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 	public void init(IWorkbench workbench) {
 		setPreferenceStore(serverPreferenceStore());
 		setDescription(
-				"Exposes information about this IDE to MCP clients over HTTP on the loopback interface. Most tools only read; a few format a file, run a build, open and close projects or change plug-in and IDE settings.");
+				"Exposes information about this IDE to MCP clients over HTTP, on the loopback interface unless another listen address is set. Most tools only read; a few format a file, run a build, open and close projects or change plug-in and IDE settings.");
 	}
 
 	/** The store for the server bundle's preference node, with the defaults applied. */
@@ -90,6 +95,7 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		IEclipsePreferences defaults = DefaultScope.INSTANCE.getNode(McpPreferences.QUALIFIER);
 		defaults.putBoolean(McpPreferences.KEY_ENABLED, McpPreferences.DEFAULT_ENABLED);
 		defaults.putInt(McpPreferences.KEY_PORT, McpPreferences.DEFAULT_PORT);
+		defaults.put(McpPreferences.KEY_BIND_ADDRESS, McpPreferences.DEFAULT_BIND_ADDRESS);
 		defaults.putInt(McpPreferences.KEY_CALL_TIMEOUT_SECONDS, McpPreferences.DEFAULT_CALL_TIMEOUT_SECONDS);
 		defaults.putInt(McpPreferences.KEY_UI_WAIT_SECONDS, McpPreferences.DEFAULT_UI_WAIT_SECONDS);
 		serverPreferences = new ScopedPreferenceStore(InstanceScope.INSTANCE, McpPreferences.QUALIFIER);
@@ -108,6 +114,38 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 		}
 		addField(portField);
 		portField.setEnabled(!ephemeral, getFieldEditorParent());
+		addressOverridden = !System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank();
+		// the stored value stays editable only when the property does not override it, so the label names the address in use
+		addressField = new StringFieldEditor(McpPreferences.KEY_BIND_ADDRESS,
+				addressOverridden ? "&Listen address (ignored, -D%s sets %s):".formatted(McpPreferences.BIND_ADDRESS_PROPERTY,
+						McpPreferences.getBindAddress())
+						: "&Listen address:",
+				StringFieldEditor.UNLIMITED, StringFieldEditor.VALIDATE_ON_KEY_STROKE, getFieldEditorParent()) {
+			@Override
+			protected boolean doCheckState() {
+				// a disabled field must not fail on a stored value nobody can correct here; a host name would need a
+				// DNS lookup on the UI thread at every key, so it is checked once, by performOk
+				String value = getStringValue().strip();
+				String error;
+				if (addressOverridden) {
+					error = null;
+				} else if (value.matches("[0-9.]+") && !isIpv4Literal(value)) {
+					// InetAddress would look such a value up as a host name
+					error = "%s is not an IPv4 address".formatted(value);
+				} else {
+					error = isAddressLiteral(value) ? McpPreferences.checkBindAddress(value) : null;
+				}
+				setErrorMessage(error);
+				return error == null;
+			}
+		};
+		StringFieldEditor address = addressField;
+		// doCheckState refuses an empty value with its own message, which the field's empty check would skip
+		address.setEmptyStringAllowed(true);
+		address.getLabelControl(getFieldEditorParent()).setToolTipText(
+				"127.0.0.1 keeps the server on this machine. Another address, such as a container bridge, lets everything that reaches it call the tools with the token.");
+		addField(address);
+		address.setEnabled(!addressOverridden, getFieldEditorParent());
 		IntegerFieldEditor timeout = new IntegerFieldEditor(McpPreferences.KEY_CALL_TIMEOUT_SECONDS,
 				"&Tool call timeout (seconds):", getFieldEditorParent());
 		timeout.setValidRange(McpPreferences.MIN_CALL_TIMEOUT_SECONDS, McpPreferences.MAX_CALL_TIMEOUT_SECONDS);
@@ -286,10 +324,42 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 
 	@Override
 	public boolean performOk() {
+		// the field checks only IP literals while typing, and Enter or OK can store a value it never checked
+		String address = addressField.getStringValue().strip();
+		// an unchanged value needs no lookup, so a stored host name with an unreachable resolver can still be saved
+		boolean unchanged = address.equals(getPreferenceStore().getString(McpPreferences.KEY_BIND_ADDRESS).strip());
+		String addressError = addressOverridden || unchanged ? null : McpPreferences.checkBindAddress(address);
+		if (addressError != null) {
+			// the page stays valid: the field would not report its correction, and the page would stay blocked
+			setErrorMessage(addressError);
+			return false;
+		}
 		boolean result = super.performOk();
 		storeToolSets();
 		reconcile(McpPreferences.isEnabled());
 		return result;
+	}
+
+	/** Whether the value needs no name lookup to check: an IPv4 or IPv6 literal, or no value at all. */
+	private static boolean isAddressLiteral(String value) {
+		return value.isEmpty() || isIpv6Literal(value) || isIpv4Literal(value);
+	}
+
+	/** Whether the value is spelled like an IPv6 literal; anything else with a colon would go to the resolver. */
+	private static boolean isIpv6Literal(String value) {
+		return value.matches("\\[?[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*(%[\\w.-]+)?\\]?");
+	}
+
+	private static boolean isIpv4Literal(String value) {
+		if (!value.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+			return false;
+		}
+		for (String part : value.split("\\.")) {
+			if (Integer.parseInt(part) > 255) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void reconcile(boolean reportFailure) {
