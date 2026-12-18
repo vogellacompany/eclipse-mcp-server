@@ -94,7 +94,7 @@ public final class PartAddress {
 	public static List<Candidate<IWorkbenchPartReference>> candidates(IWorkbenchPage page) {
 		IWorkbenchPartReference active = page.getActivePartReference();
 		List<Candidate<IWorkbenchPartReference>> result = new ArrayList<>();
-		for (IWorkbenchPartReference reference : ScreenshotTools.ListTargets.allReferences(page)) {
+		for (IWorkbenchPartReference reference : ListUiTargetsTool.allReferences(page)) {
 			var part = reference.getPart(false);
 			result.add(new Candidate<>(reference, reference.getId(), reference.getTitle(), inputPath(reference),
 					reference == active, part != null && page.isPartVisible(part)));

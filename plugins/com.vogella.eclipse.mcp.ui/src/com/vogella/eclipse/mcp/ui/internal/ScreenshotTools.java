@@ -5,10 +5,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -32,13 +30,11 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Widget;
-import org.eclipse.ui.IViewReference;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchPartReference;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
-import org.eclipse.ui.views.IViewDescriptor;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
@@ -104,131 +100,6 @@ public final class ScreenshotTools {
 		} catch (ExecutionException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
 			return McpToolResult.error("The capture failed: " + cause); //$NON-NLS-1$
-		}
-	}
-
-	/** Lists shells and parts, so that a caller does not have to guess ids. */
-	public static final class ListTargets implements IMcpTool {
-
-		@Override
-		public String getName() {
-			return "eclipse_list_ui_targets"; //$NON-NLS-1$
-		}
-
-		@Override
-		public String getDescription() {
-			return "Lists open shells (title, modal, bounds) and workbench parts (id, title, visible); tells which dialog is open. nativeDialogs lists native file pickers and message boxes, detected on Windows only."; //$NON-NLS-1$
-		}
-
-		@Override
-		public String getInputSchema() {
-			return """
-					{
-					  "type": "object",
-					  "properties": {
-					    "includeAvailableViews":{"type":"boolean","default":false,"description":"Also list all registered views; use filter."},
-					    "filter":{"type":"string","description":"Substring of view id or label, for availableViews."},
-					    "maxResults":{"type":"integer","default":100,"minimum":1,"maximum":1000}
-					  },
-					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
-		}
-
-		@Override
-		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-			ToolArguments args = ToolArguments.of(arguments);
-			boolean includeAvailableViews = args.getBoolean("includeAvailableViews", false); //$NON-NLS-1$
-			String filter = args.getString("filter"); //$NON-NLS-1$
-			int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
-			return onUi(() -> collect(includeAvailableViews, filter, maxResults), JsonObject::toString);
-		}
-
-		private static JsonObject collect(boolean includeAvailableViews, String filter, int maxResults) {
-			Display display = Workbenches.display();
-			JsonArray shells = new JsonArray();
-			Shell[] ordered = display.getShells();
-			for (int i = 0; i < ordered.length; i++) {
-				Shell shell = ordered[i];
-				Rectangle bounds = shell.getBounds();
-				shells.add(new JsonObject().put("index", Integer.valueOf(i)) //$NON-NLS-1$
-						.put("title", shell.getText()) //$NON-NLS-1$
-						.put("kind", Shells.kind(shell)) //$NON-NLS-1$
-						.put("firstControl", Shells.firstControlName(shell)) //$NON-NLS-1$
-						.put("modal", Shells.isModal(shell)) //$NON-NLS-1$
-						.put("visible", shell.isVisible()) //$NON-NLS-1$
-						.put("bounds", Bounds.describe(bounds))); //$NON-NLS-1$
-			}
-			JsonArray parts = new JsonArray();
-			var e4Candidates = Workbenches.e4Candidates();
-			for (MPart part : Workbenches.e4Parts()) {
-				String address = e4Candidates.stream().filter(c -> c.ref() == part.getWidget()).findFirst()
-						.map(c -> PartAddress.address(c, e4Candidates)).orElse(part.getElementId());
-				JsonObject entry = new JsonObject().put("id", part.getElementId()) //$NON-NLS-1$
-						.put("title", part.getLocalizedLabel()) //$NON-NLS-1$
-						.put("kind", "part") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("visible", Boolean.valueOf(((Control) part.getWidget()).isVisible())); //$NON-NLS-1$
-				if (!address.equals(part.getElementId())) {
-					entry.put("address", address); //$NON-NLS-1$
-				}
-				parts.add(entry);
-			}
-			IWorkbenchWindow window = Workbenches.ide() ? PlatformUI.getWorkbench().getActiveWorkbenchWindow() : null;
-			IWorkbenchPage page = window == null ? null : window.getActivePage();
-			if (page != null) {
-				var candidates = PartAddress.candidates(page);
-				for (var candidate : candidates) {
-					var reference = candidate.ref();
-					JsonObject entry = new JsonObject().put("id", candidate.id()) //$NON-NLS-1$
-							.put("title", candidate.title()) //$NON-NLS-1$
-							.put("kind", reference instanceof IViewReference ? "view" : "editor") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							.put("visible", candidate.visible()); //$NON-NLS-1$
-					if (candidate.path() != null) {
-						entry.put("input", candidate.path()); //$NON-NLS-1$
-					}
-					String address = PartAddress.address(candidate, candidates);
-					if (!address.equals(candidate.id())) {
-						entry.put("address", address); //$NON-NLS-1$
-					}
-					parts.add(entry);
-				}
-			}
-			JsonObject result = new JsonObject().put("shells", shells).put("parts", parts); //$NON-NLS-1$ //$NON-NLS-2$
-			JsonArray nativeDialogs = new JsonArray();
-			NativeDialogs.list(display).forEach(dialog -> nativeDialogs.add(dialog.describe()));
-			if (nativeDialogs.size() > 0) {
-				result.put("nativeDialogs", nativeDialogs); //$NON-NLS-1$
-			}
-			if (includeAvailableViews && Workbenches.ide()) {
-				addAvailableViews(result, filter, maxResults);
-			}
-			String unsupported = unsupportedReason();
-			if (unsupported != null) {
-				result.put("captureUnsupported", unsupported); //$NON-NLS-1$
-			}
-			return result;
-		}
-
-		/** Every registered view, which is the set eclipse_show_view can open. */
-		private static void addAvailableViews(JsonObject result, String filter, int maxResults) {
-			String needle = filter == null ? null : filter.toLowerCase(Locale.ROOT);
-			List<IViewDescriptor> matching = new ArrayList<>();
-			for (IViewDescriptor descriptor : PlatformUI.getWorkbench().getViewRegistry().getViews()) {
-				if (needle == null || descriptor.getId().toLowerCase(Locale.ROOT).contains(needle)
-						|| descriptor.getLabel().toLowerCase(Locale.ROOT).contains(needle)) {
-					matching.add(descriptor);
-				}
-			}
-			matching.sort((a, b) -> a.getLabel().compareToIgnoreCase(b.getLabel()));
-			result.put("availableViews", ViewTools.describe(matching, maxResults)) //$NON-NLS-1$
-					.put("availableViewsTotal", Integer.valueOf(matching.size())) //$NON-NLS-1$
-					.put("availableViewsTruncated", Boolean.valueOf(matching.size() > maxResults)); //$NON-NLS-1$
-		}
-
-		static List<IWorkbenchPartReference> allReferences(IWorkbenchPage page) {
-			List<IWorkbenchPartReference> references = new ArrayList<>();
-			references.addAll(Arrays.asList(page.getViewReferences()));
-			references.addAll(Arrays.asList(page.getEditorReferences()));
-			return references;
 		}
 	}
 
@@ -518,7 +389,8 @@ public final class ScreenshotTools {
 			}
 			// SWT blinks the caret itself, so gtk-cursor-blink=false does not reach it and captures differ by the caret;
 			// taken out for the duration and restored in the finally below
-			List<SuppressedCaret> carets = new ArrayList<>(suppressCaret ? suppressCarets(printable) : List.of());
+			List<CaretSuppression.SuppressedCaret> carets = new ArrayList<>(
+					suppressCaret ? CaretSuppression.suppressCarets(printable) : List.of());
 			try {
 			// the screen holds device pixels, and a destination sized in points takes
 			// them downsampled with nothing in the answer to say so
@@ -544,7 +416,7 @@ public final class ScreenshotTools {
 					windowFailure = read.failure();
 					if (read.data() != null) {
 						windowData = WindowCapture.crop(read.data(), read.window(), requested);
-						if (windowData == null || isBlank(windowData)) {
+						if (windowData == null || CapturePixels.isBlank(windowData)) {
 							windowFailure = windowData == null ? "The target lies outside its native window." //$NON-NLS-1$
 									: "The window capture came back uniform."; //$NON-NLS-1$
 							windowData = null;
@@ -577,10 +449,10 @@ public final class ScreenshotTools {
 						rootReader = "copyArea"; //$NON-NLS-1$
 					}
 				}
-				DisplayComposition.Result composition = "display".equals(target) && isBlank(rootData) //$NON-NLS-1$
+				DisplayComposition.Result composition = "display".equals(target) && CapturePixels.isBlank(rootData) //$NON-NLS-1$
 						? DisplayComposition.paint(display, area, shell -> {
 							if (suppressCaret) {
-								carets.addAll(suppressCarets(shell));
+								carets.addAll(CaretSuppression.suppressCarets(shell));
 							}
 						})
 						: null;
@@ -592,7 +464,7 @@ public final class ScreenshotTools {
 					zoom = composition.zoom();
 					method = DisplayComposition.METHOD;
 				}
-				boolean useWidgetPrint = windowData == null && (screenUnreliable || isBlank(rootData));
+				boolean useWidgetPrint = windowData == null && (screenUnreliable || CapturePixels.isBlank(rootData));
 				if (useWidgetPrint && printable instanceof Shell shell
 						&& shell.getChildren().length > 0) {
 					// Shell.print is blank under a compositing window manager, so paint every visible child at its own bounds;
@@ -643,18 +515,18 @@ public final class ScreenshotTools {
 						? DeviceScale.paintedData(image, zoom)
 						: rootData;
 				// a region can be one flat colour on any display
-				boolean uniformRegion = region != null && isBlank(data);
-				if (isBlank(data) && !uniformRegion) {
+				boolean uniformRegion = region != null && CapturePixels.isBlank(data);
+				if (CapturePixels.isBlank(data) && !uniformRegion) {
 					return Encoding.done(failure(printable == null
 							? uniformScreenFailure(grewOverPopups, windowFailure, pixbufFailure)
 							: uniformPrintFailure(printOnly, sameTurn, !foreground, windowFailure, pixbufFailure)));
 				}
 				// before the filler is replaced: a half scale paint fills the top left quarter and the rest would then read as plain background
-				String scaleWarning = "widgetPrint".equals(method) ? paintCoverageWarning(data) : null; //$NON-NLS-1$
+				String scaleWarning = "widgetPrint".equals(method) ? CapturePixels.paintCoverageWarning(data) : null; //$NON-NLS-1$
 				// after the blank check: a fully unpainted capture must still read as
 				// uniform here, and swapping the filler first would hide exactly that
-				Unpainted unpainted = "widgetPrint".equals(method) && printable != null && scaleWarning == null //$NON-NLS-1$
-						? replaceFiller(data, backgroundSource(printable, pieces))
+				CapturePixels.Unpainted unpainted = "widgetPrint".equals(method) && printable != null && scaleWarning == null //$NON-NLS-1$
+						? CapturePixels.replaceFiller(data, backgroundSource(printable, pieces))
 						: null;
 				if (unpainted != null && insidePieces[0] > 0) {
 					unpainted = unpainted.plus(insidePieces[0]);
@@ -779,58 +651,7 @@ public final class ScreenshotTools {
 				}
 			}
 			} finally {
-				restoreCarets(carets);
-			}
-		}
-
-		/** A StyledText and the caret taken off it, so it can be put back. */
-		private record SuppressedCaret(org.eclipse.swt.custom.StyledText text, org.eclipse.swt.widgets.Caret caret) {
-		}
-
-		/**
-		 * Takes the caret off every StyledText under {@code root}.
-		 * <p>
-		 * {@code setCaret(null)} rather than {@code Caret.setVisible(false)}: StyledText
-		 * manages caret visibility from setCaretLocations as the offset changes, so a
-		 * hidden caret comes back the moment anything moves it, while a null caret
-		 * clears the Canvas caret and StyledText's own carets array together and stays
-		 * gone until it is put back.
-		 */
-		private static List<SuppressedCaret> suppressCarets(Control root) {
-			if (root == null) {
-				return List.of();
-			}
-			List<SuppressedCaret> taken = new ArrayList<>();
-			collectCarets(root, taken);
-			return taken;
-		}
-
-		private static void collectCarets(Control control, List<SuppressedCaret> into) {
-			if (control instanceof org.eclipse.swt.custom.StyledText text && !text.isDisposed()) {
-				org.eclipse.swt.widgets.Caret caret = text.getCaret();
-				if (caret != null) {
-					into.add(new SuppressedCaret(text, caret));
-					text.setCaret(null);
-				}
-			}
-			if (control instanceof Composite composite && !composite.isDisposed()) {
-				for (Control child : composite.getChildren()) {
-					collectCarets(child, into);
-				}
-			}
-		}
-
-		/** Puts every caret back, whatever the capture did. */
-		private static void restoreCarets(List<SuppressedCaret> taken) {
-			for (SuppressedCaret entry : taken) {
-				try {
-					if (!entry.text().isDisposed() && !entry.caret().isDisposed()) {
-						entry.text().setCaret(entry.caret());
-					}
-				} catch (RuntimeException e) {
-					// an editor closed mid capture is not a reason to fail the answer,
-					// and a disposed StyledText has no caret to lose
-				}
+				CaretSuppression.restoreCarets(carets);
 			}
 		}
 
@@ -970,7 +791,7 @@ public final class ScreenshotTools {
 				try {
 					// at the canvas' own resolution, because the count is added to what
 					// the finished canvas reports and the two have to be the same pixels
-					return countFiller(DeviceScale.paintedData(probe, zoom));
+					return CapturePixels.countFiller(DeviceScale.paintedData(probe, zoom));
 				} catch (RuntimeException e) {
 					return 0;
 				} finally {
@@ -993,25 +814,6 @@ public final class ScreenshotTools {
 				org.eclipse.swt.graphics.Color own = control.getBackground();
 				return own == null ? control.getDisplay().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND) : own;
 			}
-		}
-
-		/** Pixels still carrying the fill colour, which is what no print touched. */
-		private static int countFiller(ImageData data) {
-			int fillerPixel = pixelOf(data.palette, FILLER);
-			if (fillerPixel < 0) {
-				return 0;
-			}
-			int count = 0;
-			int[] row = new int[data.width];
-			for (int y = 0; y < data.height; y++) {
-				data.getPixels(0, y, data.width, row, 0);
-				for (int x = 0; x < data.width; x++) {
-					if (row[x] == fillerPixel) {
-						count++;
-					}
-				}
-			}
-			return count;
 		}
 
 		static List<Paintable> paintablesOf(Shell shell) {
@@ -1133,162 +935,6 @@ public final class ScreenshotTools {
 					return failure("Could not write the image: " + e.getMessage()); //$NON-NLS-1$
 				}
 			}
-		}
-
-		/** A uniform image is what a silently failing capture produces. */
-		private static boolean isBlank(ImageData data) {
-			int first = data.getPixel(0, 0);
-			for (int y = 0; y < data.height; y += Math.max(1, data.height / 50)) {
-				for (int x = 0; x < data.width; x += Math.max(1, data.width / 50)) {
-					if (data.getPixel(x, y) != first) {
-						return false;
-					}
-				}
-			}
-			return true;
-		}
-
-		/** The pre-print fill and what it was replaced with. */
-		private record Unpainted(int pixels, int width, int height, org.eclipse.swt.graphics.RGB fill) {
-
-			/** Adds what a piece counted in itself before it was drawn onto the canvas. */
-			Unpainted plus(int more) {
-				return new Unpainted(pixels + more, width, height, fill);
-			}
-
-			double fraction() {
-				return width * height == 0 ? 0.0 : Math.round(pixels * 1000.0 / (width * height)) / 10.0;
-			}
-
-			/**
-			 * How much of the requested area the print actually covered, in words.
-			 * <p>
-			 * The fraction alone leaves the caller to decide what counts as too much
-			 * filler, and a capture that is mostly filler is not evidence about the UI
-			 * however honestly it is measured. Saying so is what stops a visual check
-			 * from being run against a picture of nothing. The sash and margin areas
-			 * between parts account for a few percent on any healthy shell capture,
-			 * which is why the quiet case says nothing at all.
-			 */
-			JsonObject coverage() {
-				double painted = Math.round((100.0 - fraction()) * 10.0) / 10.0;
-				JsonObject json = new JsonObject().put("paintedFraction", Double.valueOf(painted)); //$NON-NLS-1$
-				if (fraction() >= 50.0) {
-					return json.put("note", //$NON-NLS-1$
-							"The print covered only %s%% of the requested area; the rest was never painted. THIS IMAGE IS NOT EVIDENCE ABOUT THE UI: most of it is filler, so do not read a layout or a theme off it. A widget print leaves this much unpainted when the target was not laid out, was not visible, or was printed at a scale the canvas does not match." //$NON-NLS-1$
-									.formatted(Double.valueOf(painted)));
-				}
-				if (fraction() >= 10.0) {
-					return json.put("note", //$NON-NLS-1$
-							"The print covered %s%% of the requested area. That is more filler than the sashes and margins between parts account for, so treat anything in the unpainted regions as absent from the capture rather than absent from the UI." //$NON-NLS-1$
-									.formatted(Double.valueOf(painted)));
-				}
-				return json;
-			}
-
-			String fillDescription() {
-				return "%d,%d,%d (the widget's background colour)".formatted(Integer.valueOf(fill().red), //$NON-NLS-1$
-						Integer.valueOf(fill().green), Integer.valueOf(fill().blue));
-			}
-		}
-
-		/**
-		 * Whether the paint covered the image it was given, or only a corner of it.
-		 * <p>
-		 * A print that lands at half the scale of its buffer fills the top left
-		 * quarter and leaves the rest as it was filled, which the metadata cannot
-		 * show: the sizes agree with each other and only the pixels disagree. Sampling
-		 * the far corner catches it, and it has to happen before the filler is
-		 * replaced, or the evidence is gone.
-		 *
-		 * @return the warning, or {@code null} when the far corner holds real content
-		 */
-		private static String paintCoverageWarning(ImageData data) {
-			int fillerPixel = pixelOf(data.palette, FILLER);
-			if (fillerPixel < 0 || data.width < 8 || data.height < 8) {
-				return null;
-			}
-			int sampled = 0;
-			int filler = 0;
-			// the bottom right eighth: far enough from the middle that a real widget
-			// tree covers it, small enough to stay cheap on a 5000 pixel wide capture
-			for (int y = data.height * 7 / 8; y < data.height; y += 4) {
-				for (int x = data.width * 7 / 8; x < data.width; x += 4) {
-					sampled++;
-					if (data.getPixel(x, y) == fillerPixel) {
-						filler++;
-					}
-				}
-			}
-			if (sampled == 0 || filler < sampled) {
-				return null;
-			}
-			return "The far corner of this capture is entirely unpainted while the answer claims the whole area, which means the widget print landed at a different scale than the image it was given: the picture holds the top left part of the widget, enlarged, and the rest is filler. The filler was NOT replaced here, so the image shows the problem rather than hiding it. Known to happen after the window has been resized; a restart of the IDE clears it."; //$NON-NLS-1$
-		}
-
-		private static final org.eclipse.swt.graphics.RGB FILLER = new org.eclipse.swt.graphics.RGB(255, 0, 255);
-
-		/**
-		 * Replaces the pixels the print left untouched with the widget's background
-		 * colour, in the data already fetched at the capture zoom.
-		 * <p>
-		 * The magenta stays in the image while it is being judged: a uniform one means
-		 * nothing painted at all. Only afterwards is it swapped out, so the picture a
-		 * human reads is not screaming pink between the parts while the count still
-		 * says exactly how much of it was never painted.
-		 *
-		 * @return {@code null} when either colour cannot be named in this palette,
-		 *         which leaves the image as printed
-		 */
-		private static Unpainted replaceFiller(ImageData data, Control painted) {
-			org.eclipse.swt.graphics.PaletteData palette = data.palette;
-			int fillerPixel = pixelOf(palette, FILLER);
-			if (fillerPixel < 0) {
-				return null;
-			}
-			org.eclipse.swt.graphics.RGB background = painted.getBackground() == null ? null
-					: painted.getBackground().getRGB();
-			if (background == null) {
-				background = painted.getDisplay().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND).getRGB();
-			}
-			int backgroundPixel = pixelOf(palette, background);
-			if (backgroundPixel < 0 || backgroundPixel == fillerPixel) {
-				return null;
-			}
-			int count = 0;
-			int[] row = new int[data.width];
-			for (int y = 0; y < data.height; y++) {
-				data.getPixels(0, y, data.width, row, 0);
-				boolean touched = false;
-				for (int x = 0; x < data.width; x++) {
-					if (row[x] == fillerPixel) {
-						row[x] = backgroundPixel;
-						count++;
-						touched = true;
-					}
-				}
-				if (touched) {
-					data.setPixels(0, y, data.width, row, 0);
-				}
-			}
-			return new Unpainted(count, data.width, data.height, background);
-		}
-
-		/** The palette value for a colour, or -1 when the palette cannot name it. */
-		private static int pixelOf(org.eclipse.swt.graphics.PaletteData palette, org.eclipse.swt.graphics.RGB rgb) {
-			if (palette.isDirect) {
-				return palette.getPixel(rgb);
-			}
-			org.eclipse.swt.graphics.RGB[] colors = palette.colors;
-			if (colors == null) {
-				return -1;
-			}
-			for (int i = 0; i < colors.length; i++) {
-				if (rgb.equals(colors[i])) {
-					return i;
-				}
-			}
-			return -1;
 		}
 
 		static Shell findShell(Display display, String spec) {
