@@ -13,6 +13,8 @@ import org.eclipse.core.runtime.jobs.JobChangeAdapter;
 import org.eclipse.pde.core.target.ITargetDefinition;
 import org.eclipse.pde.core.target.LoadTargetDefinitionJob;
 
+import com.vogella.eclipse.mcp.core.Deadline;
+import com.vogella.eclipse.mcp.core.Stopwatch;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -28,11 +30,10 @@ final class TargetLoad {
 	private final ITargetDefinition definition;
 	private final boolean resolveOnly;
 	private final JsonObject previous;
-	private final long startedAt = System.currentTimeMillis();
+	private final Stopwatch clock = new Stopwatch();
 	private final CountDownLatch finished = new CountDownLatch(1);
 
 	private volatile String state = "running"; //$NON-NLS-1$
-	private volatile long endedAt;
 	private volatile long resolveMillis;
 	private volatile IStatus resolveStatus;
 	private volatile IStatus loadStatus;
@@ -78,9 +79,9 @@ final class TargetLoad {
 
 	private IStatus run(IProgressMonitor monitor) {
 		try {
-			long resolveStartedAt = System.currentTimeMillis();
+			long resolveStartedAt = Deadline.now();
 			resolveStatus = definition.resolve(monitor);
-			resolveMillis = System.currentTimeMillis() - resolveStartedAt;
+			resolveMillis = Deadline.millisSince(resolveStartedAt);
 			if (monitor.isCanceled()) {
 				return end("cancelled", Status.CANCEL_STATUS); //$NON-NLS-1$
 			}
@@ -140,7 +141,7 @@ final class TargetLoad {
 
 	private IStatus end(String finalState, IStatus jobResult) {
 		state = finalState;
-		endedAt = System.currentTimeMillis();
+		clock.stop();
 		finished.countDown();
 		return jobResult;
 	}
@@ -161,7 +162,7 @@ final class TargetLoad {
 		JsonObject json = new JsonObject().put("target", target) //$NON-NLS-1$
 				.put("state", state) //$NON-NLS-1$
 				.put("resolveOnly", resolveOnly) //$NON-NLS-1$
-				.put("elapsedMillis", (endedAt == 0 ? System.currentTimeMillis() : endedAt) - startedAt) //$NON-NLS-1$
+				.put("elapsedMillis", clock.millis()) //$NON-NLS-1$
 				.put("resolveMillis", resolveMillis == 0 ? null : Long.valueOf(resolveMillis)) //$NON-NLS-1$
 				.put("resolveStatus", TargetPlatforms.status(resolveStatus)) //$NON-NLS-1$
 				.put("loadStatus", TargetPlatforms.status(loadStatus)) //$NON-NLS-1$

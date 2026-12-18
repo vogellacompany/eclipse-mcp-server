@@ -9,6 +9,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.jobs.Job;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -77,7 +78,7 @@ final class WorkspaceJobs {
 	 *
 	 * @return what was waited for, each with its own duration
 	 */
-	static Quiet waitUntilQuiet(long deadline) {
+	static Quiet waitUntilQuiet(Deadline deadline) {
 		JsonArray waited = new JsonArray();
 		// repeated because a job ending in the second phase can schedule a build,
 		// the auto-build after JDT's initialisation for one
@@ -104,9 +105,9 @@ final class WorkspaceJobs {
 		}
 	}
 
-	private static boolean joinFamilies(long deadline, JsonArray waited) {
+	private static boolean joinFamilies(Deadline deadline, JsonArray waited) {
 		for (Object[] family : FAMILIES) {
-			long startedAt = System.currentTimeMillis();
+			long startedAt = Deadline.now();
 			boolean wasBusy = !state(family[1]).equals("none"); //$NON-NLS-1$
 			try {
 				Job.getJobManager().join(family[1], deadlineMonitor(deadline));
@@ -124,12 +125,12 @@ final class WorkspaceJobs {
 		return true;
 	}
 
-	private static boolean waitForOtherJobs(long deadline, JsonArray waited) {
+	private static boolean waitForOtherJobs(Deadline deadline, JsonArray waited) {
 		// the rest is whatever else the restart brought up, and a name is the only
 		// thing that can be said about it from here
-		long startedAt = System.currentTimeMillis();
+		long startedAt = Deadline.now();
 		List<String> last = List.of();
-		while (System.currentTimeMillis() < deadline) {
+		while (!deadline.passed()) {
 			List<String> running = new ArrayList<>();
 			for (Job job : busy()) {
 				if (job.getState() == Job.RUNNING && !belongsToAFamily(job)) {
@@ -156,16 +157,16 @@ final class WorkspaceJobs {
 
 	private static JsonObject entry(String what, long startedAt, String outcome) {
 		return new JsonObject().put("what", what) //$NON-NLS-1$
-				.put("millis", Long.valueOf(System.currentTimeMillis() - startedAt)) //$NON-NLS-1$
+				.put("millis", Long.valueOf(Deadline.millisSince(startedAt))) //$NON-NLS-1$
 				.put("outcome", outcome); //$NON-NLS-1$
 	}
 
 	/** A monitor that reports cancelled once the deadline has passed, which is how join takes a timeout. */
-	private static IProgressMonitor deadlineMonitor(long deadline) {
+	private static IProgressMonitor deadlineMonitor(Deadline deadline) {
 		return new NullProgressMonitor() {
 			@Override
 			public boolean isCanceled() {
-				return System.currentTimeMillis() >= deadline;
+				return deadline.passed();
 			}
 		};
 	}

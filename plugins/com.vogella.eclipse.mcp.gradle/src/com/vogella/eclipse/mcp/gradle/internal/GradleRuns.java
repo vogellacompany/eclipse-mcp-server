@@ -20,6 +20,7 @@ import org.eclipse.core.runtime.jobs.IJobChangeEvent;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.core.runtime.jobs.JobChangeAdapter;
 
+import com.vogella.eclipse.mcp.core.Stopwatch;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -65,7 +66,7 @@ public final class GradleRuns {
 		private final String kind;
 		private final String project;
 		private final List<String> tasks;
-		private final long startedAt = System.currentTimeMillis();
+		private final Stopwatch clock = new Stopwatch();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final Deque<String> lines = new ArrayDeque<>();
 
@@ -73,7 +74,6 @@ public final class GradleRuns {
 		};
 		private volatile boolean cancelRequested;
 		private volatile String state = "running"; //$NON-NLS-1$
-		private volatile long endedAt;
 		private volatile int droppedLines;
 
 		Run(String id, String kind, String project, List<String> tasks) {
@@ -138,7 +138,7 @@ public final class GradleRuns {
 			if (!isRunning()) {
 				return;
 			}
-			endedAt = System.currentTimeMillis();
+			clock.stop();
 			state = outcome;
 			finished.countDown();
 		}
@@ -151,7 +151,7 @@ public final class GradleRuns {
 					.put("project", project) //$NON-NLS-1$
 					.put("tasks", taskList) //$NON-NLS-1$
 					.put("state", state) //$NON-NLS-1$
-					.put("elapsedMillis", Long.valueOf((endedAt == 0 ? System.currentTimeMillis() : endedAt) - startedAt)) //$NON-NLS-1$
+					.put("elapsedMillis", Long.valueOf(clock.millis())) //$NON-NLS-1$
 					.put("droppedLines", Integer.valueOf(droppedLines)) //$NON-NLS-1$
 					.put("output", String.join("\n", tail(tailLines))); //$NON-NLS-1$ //$NON-NLS-2$
 		}

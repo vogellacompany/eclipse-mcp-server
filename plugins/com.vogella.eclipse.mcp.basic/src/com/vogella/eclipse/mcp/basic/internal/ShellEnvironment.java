@@ -43,10 +43,10 @@ public final class ShellEnvironment {
 	/** The environment for commands, read on first use and kept for the life of the IDE; a failed read is retried later. */
 	public static synchronized Snapshot get() {
 		boolean failed = cached != null && cached.source().startsWith("ide, since"); //$NON-NLS-1$
-		if (cached == null || failed && System.currentTimeMillis() - failedAt > RETRY_MILLIS) {
+		if (cached == null || failed && System.nanoTime() - failedAt > TimeUnit.MILLISECONDS.toNanos(RETRY_MILLIS)) {
 			cached = FileLocations.isWindows() ? new Snapshot(System.getenv(), "ide") //$NON-NLS-1$
 					: read(System.getenv().getOrDefault("SHELL", "/bin/sh"), TIMEOUT_MILLIS); //$NON-NLS-1$ //$NON-NLS-2$
-			failedAt = System.currentTimeMillis();
+			failedAt = System.nanoTime();
 		}
 		return cached;
 	}

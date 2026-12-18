@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -24,6 +25,7 @@ import org.eclipse.debug.core.model.IBreakpoint;
 import org.eclipse.debug.core.model.IDebugElement;
 import org.eclipse.debug.core.model.IThread;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchPrompts;
 
@@ -44,6 +46,15 @@ public final class DebugSessionRegistry {
 	 * happened, then are dropped.
 	 */
 	static final long KEEP_TERMINATED_MILLIS = 5 * 60_000L;
+
+	private static final long ORIGIN_NANOS = System.nanoTime();
+
+	/** Milliseconds on a clock that the wall clock does not move, always above 0, which means "not terminated". */
+	static long monotonicMillis() {
+		return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - ORIGIN_NANOS) + 1;
+	}
+
+	private static final long TERMINATE_POLL_MILLIS = 500;
 
 	/** How long a launch that has not registered blocks another launch of its configuration. */
 	static final long STARTING_MILLIS = 2 * 60_000L;
@@ -139,7 +150,7 @@ public final class DebugSessionRegistry {
 
 		void failed(String message) {
 			failure = message;
-			terminatedAt.compareAndSet(0, System.currentTimeMillis());
+			terminatedAt.compareAndSet(0, monotonicMillis());
 			cancelAutoTerminate();
 			releaseQuiet();
 			registered.countDown();
@@ -192,7 +203,7 @@ public final class DebugSessionRegistry {
 		public boolean terminated() {
 			ILaunch current = launch;
 			if (terminatedAt.get() == 0 && current != null && current.isTerminated()
-					&& terminatedAt.compareAndSet(0, System.currentTimeMillis())) {
+					&& terminatedAt.compareAndSet(0, monotonicMillis())) {
 				cancelAutoTerminate();
 				// the one transition point, so the settings go back exactly once
 				releaseQuiet();
@@ -421,25 +432,62 @@ public final class DebugSessionRegistry {
 	 *
 	 * @return whether the process had really ended within the wait
 	 */
-	static boolean terminateAndWait(Session session, int seconds) {
-		terminateQuietly(session);
+	public static boolean terminateAndWait(Session session, int seconds) {
+		Deadline deadline = Deadline.inSeconds(seconds);
 		ILaunch launchValue = session.launch();
 		if (launchValue == null) {
-			return true;
-		}
-		long deadline = System.currentTimeMillis() + seconds * 1000L;
-		while (System.currentTimeMillis() < deadline) {
-			if (allGone(launchValue)) {
-				return true;
-			}
+			// a session still starting gets its launch later, which must not be left running
 			try {
-				Thread.sleep(100);
+				if (!session.registered.await(deadline.leftMillis(), TimeUnit.MILLISECONDS)) {
+					return false;
+				}
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
-				return allGone(launchValue);
+				return false;
+			}
+			launchValue = session.launch();
+			if (launchValue == null) {
+				return true;
 			}
 		}
-		return allGone(launchValue);
+		Semaphore terminated = new Semaphore(0);
+		ILaunch waitedFor = launchValue;
+		IDebugEventSetListener listener = events -> {
+			for (DebugEvent event : events) {
+				// another session ending must not wake this wait
+				if (event.getKind() == DebugEvent.TERMINATE && launchOf(event.getSource()) == waitedFor) {
+					terminated.release();
+				}
+			}
+		};
+		// listening before asking, so a TERMINATE fired during terminate() is not missed
+		DebugPlugin.getDefault().addDebugEventListener(listener);
+		try {
+			terminateQuietly(session);
+			while (!allGone(launchValue)) {
+				long left = deadline.leftMillis();
+				if (left == 0) {
+					return allGone(launchValue);
+				}
+				// the poll interval covers a process that ends without its TERMINATE event reaching us
+				terminated.tryAcquire(Math.min(left, TERMINATE_POLL_MILLIS), TimeUnit.MILLISECONDS);
+			}
+			return true;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return allGone(launchValue);
+		} finally {
+			DebugPlugin.getDefault().removeDebugEventListener(listener);
+		}
+	}
+
+	private static ILaunch launchOf(Object source) {
+		return switch (source) {
+		case org.eclipse.debug.core.model.IProcess process -> process.getLaunch();
+		case IDebugElement element -> element.getLaunch();
+		case ILaunch launch -> launch;
+		case null, default -> null;
+		};
 	}
 
 	/** The launch and every process of it, since the launch can outlive its processes and the reverse. */
@@ -660,7 +708,7 @@ public final class DebugSessionRegistry {
 	}
 
 	private synchronized void prune() {
-		long now = System.currentTimeMillis();
+		long now = monotonicMillis();
 		Iterator<Map.Entry<String, Session>> iterator = sessions.entrySet().iterator();
 		while (iterator.hasNext()) {
 			Session session = iterator.next().getValue();

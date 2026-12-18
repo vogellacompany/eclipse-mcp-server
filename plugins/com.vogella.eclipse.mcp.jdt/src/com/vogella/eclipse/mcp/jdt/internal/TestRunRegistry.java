@@ -28,8 +28,10 @@ import org.eclipse.jdt.junit.model.ITestRunSession;
 
 import org.eclipse.pde.launching.IPDELauncherConstants;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.LaunchAttributes;
 import com.vogella.eclipse.mcp.core.LaunchDialogs;
+import com.vogella.eclipse.mcp.core.Stopwatch;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -73,12 +75,11 @@ public final class TestRunRegistry {
 		private final String id;
 		private final String launchName;
 		private final String scope;
-		private final long startedAt = System.currentTimeMillis();
+		private final Stopwatch clock = new Stopwatch();
 		private final CountDownLatch finished = new CountDownLatch(1);
 		private final List<Case> cases = new ArrayList<>();
 
 		private volatile boolean running = true;
-		private volatile long endedAt;
 		private volatile String state = "running"; //$NON-NLS-1$
 		private volatile String message;
 		private volatile String launchedAs;
@@ -139,7 +140,7 @@ public final class TestRunRegistry {
 			}
 			state = terminalState;
 			message = reason;
-			endedAt = System.currentTimeMillis();
+			clock.stop();
 			running = false;
 			finished.countDown();
 		}
@@ -327,7 +328,7 @@ public final class TestRunRegistry {
 	static void watch(Run run, ILaunch launch, int staleAfterSeconds) {
 		run.launch = launch;
 		Thread watchdog = new Thread(() -> {
-			long deadline = System.currentTimeMillis() + staleAfterSeconds * 1000L;
+			Deadline deadline = Deadline.inSeconds(staleAfterSeconds);
 			while (run.running) {
 				try {
 					if (run.await(2)) {
@@ -346,7 +347,7 @@ public final class TestRunRegistry {
 							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise."); //$NON-NLS-1$
 					return;
 				}
-				if (System.currentTimeMillis() > deadline && !anyResult) {
+				if (deadline.passed() && !anyResult) {
 					// kill it: an abandoned plug-in launch is a second Eclipse holding memory and a port
 					boolean killed = terminate(run);
 					run.finish("abandoned", //$NON-NLS-1$
@@ -469,7 +470,7 @@ public final class TestRunRegistry {
 				.put("scope", run.scope) //$NON-NLS-1$
 				.put("launchedAs", run.launchedAs) //$NON-NLS-1$
 				.put("state", run.state) //$NON-NLS-1$
-				.put("elapsedMillis", (run.endedAt == 0 ? System.currentTimeMillis() : run.endedAt) - run.startedAt)
+				.put("elapsedMillis", run.clock.millis())
 				.put("total", cases.size()) //$NON-NLS-1$
 				.put("passed", passed) //$NON-NLS-1$
 				.put("failed", failed) //$NON-NLS-1$

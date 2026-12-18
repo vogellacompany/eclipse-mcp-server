@@ -15,6 +15,7 @@ import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -66,16 +67,16 @@ public final class SaveWorkspaceTool implements IMcpTool {
 		long[] saveMillis = new long[1];
 		long[] waitedForRule = new long[1];
 		JsonObject before = WorkspaceJobs.snapshot();
-		long requestedAt = System.currentTimeMillis();
+		long requestedAt = Deadline.now();
 		Job job = Job.create("MCP workspace save", progress -> { //$NON-NLS-1$
-			waitedForRule[0] = System.currentTimeMillis() - requestedAt;
-			long startedAt = System.currentTimeMillis();
+			waitedForRule[0] = Deadline.millisSince(requestedAt);
+			long startedAt = Deadline.now();
 			try {
 				outcome[0] = ResourcesPlugin.getWorkspace().save(full, progress);
 			} catch (CoreException e) {
 				outcome[0] = e.getStatus();
 			} finally {
-				saveMillis[0] = System.currentTimeMillis() - startedAt;
+				saveMillis[0] = Deadline.millisSince(startedAt);
 				done.countDown();
 			}
 			return Status.OK_STATUS;

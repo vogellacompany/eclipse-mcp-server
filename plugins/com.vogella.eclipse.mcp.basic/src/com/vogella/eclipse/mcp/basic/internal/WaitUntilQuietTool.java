@@ -5,6 +5,7 @@ import java.util.Map;
 import org.eclipse.core.runtime.IProgressMonitor;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -43,9 +44,9 @@ public final class WaitUntilQuietTool implements IMcpTool {
 		int timeoutSeconds = ToolArguments.of(arguments).getInt("timeoutSeconds", 120, 1, 900); //$NON-NLS-1$
 		int budget = CallBudget.boundedWaitSeconds(timeoutSeconds);
 		JsonObject before = WorkspaceJobs.snapshot();
-		long startedAt = System.currentTimeMillis();
-		WorkspaceJobs.Quiet quiet = WorkspaceJobs.waitUntilQuiet(startedAt + Math.max(1, budget) * 1000L);
-		long elapsed = System.currentTimeMillis() - startedAt;
+		long startedAt = Deadline.now();
+		WorkspaceJobs.Quiet quiet = WorkspaceJobs.waitUntilQuiet(Deadline.inSeconds(Math.max(1, budget)));
+		long elapsed = Deadline.millisSince(startedAt);
 		boolean timedOut = quiet.timedOut();
 		JsonArray waited = quiet.waitedFor();
 		// the caller asked for longer than one call may take, so the wait is not over,

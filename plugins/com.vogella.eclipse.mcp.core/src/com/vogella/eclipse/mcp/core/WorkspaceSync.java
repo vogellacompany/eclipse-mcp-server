@@ -75,14 +75,14 @@ public final class WorkspaceSync {
 		// waiting for the lock outside the job's run is what lets cancel() remove it
 		job.setRule(rule);
 		job.schedule();
-		long deadline = System.currentTimeMillis() + budget;
+		Deadline deadline = Deadline.inMillis(budget);
 		try {
 			while (true) {
 				if (monitor != null && monitor.isCanceled()) {
 					job.cancel();
 					throw new OperationCanceledException();
 				}
-				long left = deadline - System.currentTimeMillis();
+				long left = deadline.leftMillis();
 				if (left <= 0 && !done.isDone()) {
 					break;
 				}
@@ -133,11 +133,11 @@ public final class WorkspaceSync {
 
 	/** {@code monitor}, also cancelled once the call's budget is spent, for a wait that has to end in time. */
 	public static IProgressMonitor untilBudget(IProgressMonitor monitor) {
-		long deadline = System.currentTimeMillis() + CallBudget.leftMillis();
+		Deadline deadline = Deadline.inMillis(CallBudget.leftMillis());
 		return new ProgressMonitorWrapper(monitor == null ? new NullProgressMonitor() : monitor) {
 			@Override
 			public boolean isCanceled() {
-				return super.isCanceled() || System.currentTimeMillis() > deadline;
+				return super.isCanceled() || deadline.passed();
 			}
 		};
 	}

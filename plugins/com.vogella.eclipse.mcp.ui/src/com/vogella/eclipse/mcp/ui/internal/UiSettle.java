@@ -10,6 +10,7 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -78,8 +79,8 @@ final class UiSettle {
 						.formatted(Long.valueOf(timeoutMillis / 1000), Long.valueOf(requested / 1000),
 								Integer.valueOf(CallBudget.callTimeoutSeconds()))
 				: null;
-		long deadline = System.currentTimeMillis() + timeoutMillis;
-		long started = System.currentTimeMillis();
+		Deadline deadline = Deadline.inMillis(timeoutMillis);
+		long started = Deadline.now();
 		int rounds = 0;
 		int consecutive = 0;
 		long slowestFence = 0;
@@ -89,14 +90,14 @@ final class UiSettle {
 		Baseline baseline = new Baseline();
 		Object candidate = null;
 		JsonArray dialogs = null;
-		while (System.currentTimeMillis() < deadline) {
+		while (!deadline.passed()) {
 			if (monitor != null && monitor.isCanceled()) {
 				return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
 						"The call was cancelled before the UI settled.", clamped, dialogs, null); //$NON-NLS-1$
 			}
 			rounds++;
 			// one hop: the fence proves the queue drained, and the reconcilers can only be read on the UI thread
-			Fenced fenced = fence(display, deadline - System.currentTimeMillis(), baseline);
+			Fenced fenced = fence(display, deadline.leftMillis(), baseline);
 			long fence = fenced.millis();
 			reconcilers = fenced.reconcilers();
 			if (fenced.dialogs() != null) {
@@ -152,7 +153,7 @@ final class UiSettle {
 				.put("reconcilers", reconcilers == null ? null : reconcilers.describe()) //$NON-NLS-1$
 				.put("rounds", Integer.valueOf(rounds)) //$NON-NLS-1$
 				.put("consecutiveQuietRounds", Integer.valueOf(consecutive)) //$NON-NLS-1$
-				.put("elapsedMillis", Long.valueOf(System.currentTimeMillis() - started)) //$NON-NLS-1$
+				.put("elapsedMillis", Long.valueOf(Deadline.millisSince(started))) //$NON-NLS-1$
 				.put("slowestFenceMillis", Long.valueOf(slowestFence)) //$NON-NLS-1$
 				.put("slowestProbeMillis", Long.valueOf(slowestProbe)) //$NON-NLS-1$
 				.put("jobs", jobs) //$NON-NLS-1$
@@ -186,9 +187,9 @@ final class UiSettle {
 			return new Fenced(-1, null, null, null);
 		}
 		CompletableFuture<Fenced> ran = new CompletableFuture<>();
-		long posted = System.currentTimeMillis();
+		long posted = Deadline.now();
 		display.asyncExec(() -> {
-			long waited = System.currentTimeMillis() - posted;
+			long waited = Deadline.millisSince(posted);
 			Reconcilers.State state;
 			try {
 				state = Reconcilers.inspect();
@@ -259,14 +260,14 @@ final class UiSettle {
 	}
 
 	private static void sleep(long millis) {
-		long start = System.currentTimeMillis();
+		long start = Deadline.now();
 		// the headless display clock only moves while the display pauses; the rest of the round still waits in real
 		// time, since jobs do and a display clock running ahead of them would put minutes of nothing into a recording
 		if (HeadlessInput.applies()) {
 			HeadlessInput.pauseFromWorker(millis);
 		}
 		try {
-			Thread.sleep(Math.max(0, millis - (System.currentTimeMillis() - start)));
+			Thread.sleep(Math.max(0, millis - Deadline.millisSince(start)));
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}

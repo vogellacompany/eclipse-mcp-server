@@ -2,6 +2,7 @@ package com.vogella.eclipse.mcp.server.internal;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Counts the MCP clients that have been heard from recently.
@@ -31,7 +32,7 @@ public final class ActiveSessions {
 
 	static void seen(String sessionId) {
 		if (sessionId != null && !sessionId.isBlank()) {
-			lastSeen.put(sessionId, Long.valueOf(System.currentTimeMillis()));
+			lastSeen.put(sessionId, Long.valueOf(System.nanoTime()));
 		}
 	}
 
@@ -49,8 +50,9 @@ public final class ActiveSessions {
 
 	/** How many clients may have been heard from inside the window, a stateless one counting twice. */
 	public static int count() {
-		long cutoff = System.currentTimeMillis() - WINDOW_MILLIS;
-		lastSeen.values().removeIf(seen -> seen.longValue() < cutoff);
+		long now = System.nanoTime();
+		// nanoTime values compare only by their difference
+		lastSeen.values().removeIf(seen -> now - seen.longValue() > TimeUnit.MILLISECONDS.toNanos(WINDOW_MILLIS));
 		int stateless = (int) lastSeen.keySet().stream().filter(key -> key.startsWith(STATELESS_PREFIX)).count();
 		return lastSeen.size() + stateless;
 	}

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.json.Json;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 import com.vogella.eclipse.mcp.ui.internal.DialogWatch;
@@ -73,7 +74,7 @@ class DialogWatchTest {
 		});
 		Thread waiter = new Thread(() -> {
 			try {
-				seen.complete(watch.await(work, System.currentTimeMillis() + 10_000));
+				seen.complete(watch.await(work, Deadline.inMillis(10_000)));
 			} catch (Throwable e) {
 				seen.completeExceptionally(e);
 			}
@@ -174,17 +175,17 @@ class DialogWatchTest {
 
 	@Test
 	void anUnmarkedWatchWaitsOutTheDeadlineWithoutProbing() throws Exception {
-		assertNull(new DialogWatch().await(new CompletableFuture<Void>(), System.currentTimeMillis() + 300));
+		assertNull(new DialogWatch().await(new CompletableFuture<Void>(), Deadline.inMillis(300)));
 	}
 
 	@Test
 	void workThatFailedOpensNoDialog() throws Exception {
 		assertNull(new DialogWatch().await(CompletableFuture.failedFuture(new IllegalStateException()),
-				System.currentTimeMillis() + 1_000));
+				Deadline.inMillis(1_000)));
 	}
 
 	@Test
 	void workThatFinishedOpensNoDialog() throws Exception {
-		assertNull(new DialogWatch().await(CompletableFuture.completedFuture(null), System.currentTimeMillis() + 1_000));
+		assertNull(new DialogWatch().await(CompletableFuture.completedFuture(null), Deadline.inMillis(1_000)));
 	}
 }
