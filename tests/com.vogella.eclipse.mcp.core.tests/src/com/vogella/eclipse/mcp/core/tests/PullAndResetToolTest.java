@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.ResetCommand.ResetType;
+import org.eclipse.jgit.lib.ConfigConstants;
+import org.eclipse.jgit.lib.StoredConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +31,18 @@ class PullAndResetToolTest {
 		try (Git git = Git.init().setDirectory(remote.toFile()).setInitialBranch("main").call()) {
 			commit(git, remote, "tracked.txt", "first\n");
 		}
-		Git.cloneRepository().setURI(remote.toUri().toString()).setDirectory(clone.toFile()).call().close();
+		try (Git git = Git.cloneRepository().setURI(remote.toUri().toString()).setDirectory(clone.toFile())
+				.setNoCheckout(true).call()) {
+			// The tests edit tracked files within the second of the checkout and keep their size. A global
+			// core.checkStat=minimal compares whole seconds only, so such an edit would read as clean, and a
+			// global core.autocrlf=true would check out CRLF where the tests compare LF content.
+			StoredConfig config = git.getRepository().getConfig();
+			config.setString(ConfigConstants.CONFIG_CORE_SECTION, null, ConfigConstants.CONFIG_KEY_CHECKSTAT,
+					"default");
+			config.setBoolean(ConfigConstants.CONFIG_CORE_SECTION, null, ConfigConstants.CONFIG_KEY_AUTOCRLF, false);
+			config.save();
+			git.reset().setMode(ResetType.HARD).setRef("HEAD").call();
+		}
 		try (Git git = Git.open(remote.toFile())) {
 			commit(git, remote, "tracked.txt", "second\n");
 		}
