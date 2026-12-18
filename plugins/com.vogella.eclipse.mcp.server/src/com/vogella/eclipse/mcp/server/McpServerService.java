@@ -41,6 +41,7 @@ import com.vogella.eclipse.mcp.server.internal.BoundedCallExecutor;
 import com.vogella.eclipse.mcp.server.internal.JsonRpcErrorFilter;
 import com.vogella.eclipse.mcp.server.internal.BundleJsonSchemaValidator;
 import com.vogella.eclipse.mcp.server.internal.EndpointFile;
+import com.vogella.eclipse.mcp.server.internal.HostCheck;
 import com.vogella.eclipse.mcp.server.internal.LastPortFile;
 import com.vogella.eclipse.mcp.server.internal.McpToolAdapter;
 import com.vogella.eclipse.mcp.server.internal.PendingRequestManager;
@@ -70,7 +71,6 @@ import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
 import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.server.McpSyncServer;
-import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
 import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
 import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
 
@@ -530,8 +530,7 @@ public final class McpServerService {
 	}
 
 	private View buildView(ViewSelection selection) {
-		DefaultServerTransportSecurityValidator hostValidator = DefaultServerTransportSecurityValidator.builder()
-				.allowedHosts(bindAddress.allowedHosts()).build();
+		HostCheck hostValidator = new HostCheck(bindAddress);
 		HttpServletStreamableServerTransportProvider transport = HttpServletStreamableServerTransportProvider
 				.builder().jsonMapper(jsonMapper).mcpEndpoint(ENDPOINT_PATH)
 				.securityValidator(hostValidator).build();

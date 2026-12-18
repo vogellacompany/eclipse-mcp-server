@@ -105,6 +105,11 @@ public record BindAddress(String address) {
 		}
 	}
 
+	/** The spelling a {@code Host} header is compared in: an IPv6 address compressed, in brackets, its zone escaped. */
+	static String canonical(InetAddress address) {
+		return spellings(address).getFirst();
+	}
+
 	/**
 	 * How a client may write the address in its {@code Host} header, the canonical URL form first: Java
 	 * prints IPv6 uncompressed, a client usually compressed, and a zone, if any, either left out or escaped.

@@ -4,14 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import com.vogella.eclipse.mcp.server.McpPreferences;
 import com.vogella.eclipse.mcp.server.internal.BindAddress;
+import com.vogella.eclipse.mcp.server.internal.HostCheck;
+
+import io.modelcontextprotocol.server.transport.ServerTransportSecurityException;
 
 class BindAddressTest {
 
@@ -103,5 +108,18 @@ class BindAddressTest {
 		assertEquals("[fe80::1%251]", linkLocal.urlHost());
 		assertTrue(linkLocal.allowedHosts().contains("[fe80::1%251]:*"), linkLocal.allowedHosts().toString());
 		assertTrue(linkLocal.allowedHosts().contains("[fe80::1]:*"), linkLocal.allowedHosts().toString());
+	}
+
+	@Test
+	void theHostCheckAcceptsEverySpellingOfTheAddress() throws ServerTransportSecurityException {
+		HostCheck check = new HostCheck(new BindAddress("2001:db8:0:1::5"));
+
+		for (String host : List.of("[2001:db8:0:1::5]:8642", "[2001:0DB8:0000:0001::5]:8642", "LOCALHOST:8642")) {
+			check.validateHeaders(Map.of("host", List.of(host)));
+		}
+		assertThrows(ServerTransportSecurityException.class,
+				() -> check.validateHeaders(Map.of("Host", List.of("[2001:db8:0:1::6]:8642"))));
+		assertThrows(ServerTransportSecurityException.class,
+				() -> check.validateHeaders(Map.of("Host", List.of("evil.example:8642"))));
 	}
 }
