@@ -34,16 +34,16 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class OrganizeImportsTool implements IMcpTool {
 
-	private static final String JDT_UI_NODE = "org.eclipse.jdt.ui"; //$NON-NLS-1$
+	private static final String JDT_UI_NODE = "org.eclipse.jdt.ui";
 
 	@Override
 	public String getName() {
-		return "eclipse_organize_imports"; //$NON-NLS-1$
+		return "eclipse_organize_imports";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Organizes the imports of a Java file with the project's settings. MODIFIES AND SAVES the file. Ambiguous types are reported, not guessed."; //$NON-NLS-1$
+		return "Organizes the imports of a Java file with the project's settings. MODIFIES AND SAVES the file. Ambiguous types are reported, not guessed.";
 	}
 
 	@Override
@@ -57,7 +57,7 @@ public final class OrganizeImportsTool implements IMcpTool {
 				    "resolveAmbiguous": {"type":"boolean","default":false,"description":"Take the first candidate for ambiguous names instead of aborting."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	/**
@@ -70,10 +70,10 @@ public final class OrganizeImportsTool implements IMcpTool {
 			JavaManipulation.setPreferenceNodeId(JDT_UI_NODE);
 		}
 		IEclipsePreferences defaults = DefaultScope.INSTANCE.getNode(JavaManipulation.getPreferenceNodeId());
-		putIfAbsent(defaults, CodeStyleConfiguration.ORGIMPORTS_IMPORTORDER, "java;javax;org;com"); //$NON-NLS-1$
-		putIfAbsent(defaults, CodeStyleConfiguration.ORGIMPORTS_ONDEMANDTHRESHOLD, "99"); //$NON-NLS-1$
-		putIfAbsent(defaults, CodeStyleConfiguration.ORGIMPORTS_STATIC_ONDEMANDTHRESHOLD, "99"); //$NON-NLS-1$
-		putIfAbsent(defaults, "org.eclipse.jdt.ui.typefilter.enabled", ""); //$NON-NLS-1$ //$NON-NLS-2$
+		putIfAbsent(defaults, CodeStyleConfiguration.ORGIMPORTS_IMPORTORDER, "java;javax;org;com");
+		putIfAbsent(defaults, CodeStyleConfiguration.ORGIMPORTS_ONDEMANDTHRESHOLD, "99");
+		putIfAbsent(defaults, CodeStyleConfiguration.ORGIMPORTS_STATIC_ONDEMANDTHRESHOLD, "99");
+		putIfAbsent(defaults, "org.eclipse.jdt.ui.typefilter.enabled", "");
 	}
 
 	private static void putIfAbsent(IEclipsePreferences preferences, String key, String value) {
@@ -86,11 +86,11 @@ public final class OrganizeImportsTool implements IMcpTool {
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ensureCodeStylePreferences();
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
-		boolean resolveAmbiguous = args.getBoolean("resolveAmbiguous", false); //$NON-NLS-1$
+		boolean resolveAmbiguous = args.getBoolean("resolveAmbiguous", false);
 
 		ICompilationUnit unit;
 		try {
@@ -99,7 +99,7 @@ public final class OrganizeImportsTool implements IMcpTool {
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh " + path, e);
 		}
 
 		Map<String, Set<String>> ambiguous = new LinkedHashMap<>();
@@ -130,25 +130,25 @@ public final class OrganizeImportsTool implements IMcpTool {
 			if (!ambiguous.isEmpty()) {
 				List<String> described = new ArrayList<>();
 				ambiguous.forEach((name, candidates) -> described
-						.add("%s (%s)".formatted(name, String.join(", ", candidates)))); //$NON-NLS-1$ //$NON-NLS-2$
+						.add("%s (%s)".formatted(name, String.join(", ", candidates))));
 				return McpToolResult.error(
-						"Organize imports was not applied because these names are ambiguous: %s. Qualify them, import them by hand, or call again with resolveAmbiguous set to true." //$NON-NLS-1$
-								.formatted(String.join(", ", described))); //$NON-NLS-1$
+						"Organize imports was not applied because these names are ambiguous: %s. Qualify them, import them by hand, or call again with resolveAmbiguous set to true."
+								.formatted(String.join(", ", described)));
 			}
-			return McpToolResult.error("Organize imports was cancelled."); //$NON-NLS-1$
+			return McpToolResult.error("Organize imports was cancelled.");
 		} catch (CoreException e) {
-			throw new McpToolException("Could not organize the imports of " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not organize the imports of " + path, e);
 		}
 
 		JsonArray reported = new JsonArray();
 		ambiguous.keySet().forEach(reported::add);
-		JsonObject result = new JsonObject().put("path", path) //$NON-NLS-1$
-				.put("importsAdded", operation.getNumberOfImportsAdded()) //$NON-NLS-1$
-				.put("importsRemoved", operation.getNumberOfImportsRemoved()) //$NON-NLS-1$
-				.put("changed", operation.getNumberOfImportsAdded() + operation.getNumberOfImportsRemoved() > 0) //$NON-NLS-1$
-				.put("ambiguous", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("path", path)
+				.put("importsAdded", operation.getNumberOfImportsAdded())
+				.put("importsRemoved", operation.getNumberOfImportsRemoved())
+				.put("changed", operation.getNumberOfImportsAdded() + operation.getNumberOfImportsRemoved() > 0)
+				.put("ambiguous", reported);
 		if (operation.getParseError() != null) {
-			result.put("parseError", operation.getParseError().getMessage()); //$NON-NLS-1$
+			result.put("parseError", operation.getParseError().getMessage());
 		}
 		return McpToolResult.of(result.toString());
 	}

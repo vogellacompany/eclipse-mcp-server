@@ -57,16 +57,16 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 public final class InstallBundleTool implements IMcpTool {
 
 	/** Anything whose bundle starts with this can take this server down when it is refreshed. */
-	private static final String SELF_PREFIX = "com.vogella.eclipse.mcp"; //$NON-NLS-1$
+	private static final String SELF_PREFIX = "com.vogella.eclipse.mcp";
 
 	private static final String P2_NOTE =
-			"A hot install is invisible to p2: eclipse_get_installation does not show it, and Eclipse's simpleconfigurator reconciles the framework against bundles.info at every start, so a restart restores the original bundle and this patch is gone. That is right for a throwaway test and a trap otherwise; use mode dropins, or the p2 tools eclipse_add_repository and eclipse_install, for anything meant to stay."; //$NON-NLS-1$
+			"A hot install is invisible to p2: eclipse_get_installation does not show it, and Eclipse's simpleconfigurator reconciles the framework against bundles.info at every start, so a restart restores the original bundle and this patch is gone. That is right for a throwaway test and a trap otherwise; use mode dropins, or the p2 tools eclipse_add_repository and eclipse_install, for anything meant to stay.";
 
 	private static final String LOADED_CLASSES_NOTE =
-			"Classes already loaded keep running: code that was on the old version, a view that is open among them, keeps the old behaviour until it is closed and reopened or its bundle is restarted."; //$NON-NLS-1$
+			"Classes already loaded keep running: code that was on the old version, a view that is open among them, keeps the old behaviour until it is closed and reopened or its bundle is restarted.";
 
 	private static final String REGISTRY_CAVEAT =
-			"A contribution in the extension registry does not mean the component that consumes it noticed: some readers take the registry once at startup and keep their own list, and the e4 theme engine is believed to be one of those, so what was newly contributed can be in the registry and still invisible until the IDE restarts."; //$NON-NLS-1$
+			"A contribution in the extension registry does not mean the component that consumes it noticed: some readers take the registry once at startup and keep their own list, and the e4 theme engine is believed to be one of those, so what was newly contributed can be in the registry and still invisible until the IDE restarts.";
 
 	/** Long enough for the HTTP response to be on the wire before the refresh stops the server. */
 	private static final int DEFERRED_REFRESH_DELAY_MILLIS = 2000;
@@ -80,12 +80,12 @@ public final class InstallBundleTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_install_bundle"; //$NON-NLS-1$
+		return "eclipse_install_bundle";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Installs or updates one bundle jar in the running IDE. CHANGES THE RUNNING IDE; dryRun is the default and shows what a refresh would restart. A hot install is lost on restart. dropins copies the jar for the next start but is silently ineffective for bundles p2 already provides, which covers most of an SDK. Contributions read only at startup need a restart. Never uninstalls."; //$NON-NLS-1$
+		return "Installs or updates one bundle jar in the running IDE. CHANGES THE RUNNING IDE; dryRun is the default and shows what a refresh would restart. A hot install is lost on restart. dropins copies the jar for the next start but is silently ineffective for bundles p2 already provides, which covers most of an SDK. Contributions read only at startup need a restart. Never uninstalls.";
 	}
 
 	@Override
@@ -103,32 +103,32 @@ public final class InstallBundleTool implements IMcpTool {
 				  },
 				  "required": ["jar"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		if (monitor.isCanceled()) {
-			return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+			return McpToolResult.error("The request was cancelled.");
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String jarArgument = args.getString("jar"); //$NON-NLS-1$
+		String jarArgument = args.getString("jar");
 		if (jarArgument == null) {
-			return McpToolResult.error("The argument 'jar' is required: an absolute path to an OSGi bundle jar."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'jar' is required: an absolute path to an OSGi bundle jar.");
 		}
 		Path jar = Path.of(jarArgument);
 		if (!jar.isAbsolute()) {
-			return McpToolResult.error("'%s' is not an absolute path.".formatted(jarArgument)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not an absolute path.".formatted(jarArgument));
 		}
 		if (!Files.isRegularFile(jar)) {
-			return McpToolResult.error("No file at '%s', or it is not a regular file.".formatted(jar)); //$NON-NLS-1$
+			return McpToolResult.error("No file at '%s', or it is not a regular file.".formatted(jar));
 		}
 		String symbolicName = null;
 		Version version = Version.emptyVersion;
 		try (JarFile opened = new JarFile(jar.toFile())) {
 			Manifest manifest = opened.getManifest();
 			if (manifest == null) {
-				return notABundle(jar, "it carries no manifest at all"); //$NON-NLS-1$
+				return notABundle(jar, "it carries no manifest at all");
 			}
 			Attributes main = manifest.getMainAttributes();
 			symbolicName = symbolOf(main.getValue(Constants.BUNDLE_SYMBOLICNAME));
@@ -136,26 +136,26 @@ public final class InstallBundleTool implements IMcpTool {
 			version = versionHeader == null ? Version.emptyVersion : Version.parseVersion(versionHeader);
 		} catch (IOException e) {
 			return McpToolResult
-					.error("'%s' could not be read as a jar: %s".formatted(jar, rootMessage(e))); //$NON-NLS-1$
+					.error("'%s' could not be read as a jar: %s".formatted(jar, rootMessage(e)));
 		} catch (IllegalArgumentException e) {
-			return notABundle(jar, "its Bundle-Version does not parse: %s".formatted(e.getMessage())); //$NON-NLS-1$
+			return notABundle(jar, "its Bundle-Version does not parse: %s".formatted(e.getMessage()));
 		}
 		if (symbolicName == null || symbolicName.isBlank()) {
-			return notABundle(jar, "its manifest carries no Bundle-SymbolicName"); //$NON-NLS-1$
+			return notABundle(jar, "its manifest carries no Bundle-SymbolicName");
 		}
-		String mode = args.getString("mode", "hot"); //$NON-NLS-1$ //$NON-NLS-2$
-		if (!"hot".equals(mode) && !"dropins".equals(mode)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("Unknown mode '%s', expected 'hot' or 'dropins'.".formatted(mode)); //$NON-NLS-1$
+		String mode = args.getString("mode", "hot");
+		if (!"hot".equals(mode) && !"dropins".equals(mode)) {
+			return McpToolResult.error("Unknown mode '%s', expected 'hot' or 'dropins'.".formatted(mode));
 		}
 		BundleContext context = frameworkContext();
 		if (context == null) {
-			return McpToolResult.error("No OSGi framework is running, so there is nothing to install into."); //$NON-NLS-1$
+			return McpToolResult.error("No OSGi framework is running, so there is nothing to install into.");
 		}
 		List<Bundle> sameName = installedWithName(context, symbolicName);
 		String previousVersion = sameName.isEmpty() ? null : sameName.get(sameName.size() - 1).getVersion()
 				.toString();
 
-		if ("dropins".equals(mode)) { //$NON-NLS-1$
+		if ("dropins".equals(mode)) {
 			return dropins(args, jar, symbolicName, previousVersion, version);
 		}
 		return hot(args, jar, monitor, context, symbolicName, previousVersion, version,
@@ -164,10 +164,10 @@ public final class InstallBundleTool implements IMcpTool {
 
 	private McpToolResult hot(ToolArguments args, Path jar, IProgressMonitor monitor, BundleContext context,
 			String symbolicName, String previousVersion, Version version, Bundle affected) {
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean start = args.getBoolean("start", true); //$NON-NLS-1$
-		boolean allowSelf = args.getBoolean("allowSelf", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean start = args.getBoolean("start", true);
+		boolean allowSelf = args.getBoolean("allowSelf", false);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 		FrameworkWiring wiring = context.getBundle(0).adapt(FrameworkWiring.class);
 
 		List<Bundle> closure = List.of();
@@ -178,47 +178,47 @@ public final class InstallBundleTool implements IMcpTool {
 		if (!selfHits.isEmpty() && !allowSelf) {
 			return McpToolResult.error(
 					"Refused: replacing %s would refresh %d bundle(s), among them this server's own: %s. The refresh stops the very server that owes you this answer, so the response could never be delivered and the call looks like a crash. Pass allowSelf true to go ahead: the install happens immediately, this answer is sent first, and the refresh follows a couple of seconds later, after which reconnecting is your job."
-							.formatted(symbolicName, Integer.valueOf(closure.size()), String.join(", ", selfHits))); //$NON-NLS-1$
+							.formatted(symbolicName, Integer.valueOf(closure.size()), String.join(", ", selfHits)));
 		}
 		if (dryRun) {
 			boolean update = affected != null;
-			JsonObject json = base(symbolicName, previousVersion, version).put("mode", "hot") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("dryRun", Boolean.TRUE) //$NON-NLS-1$
-					.put("wouldBe", update ? "updated" : "installed") //$NON-NLS-1$ //$NON-NLS-2$
+			JsonObject json = base(symbolicName, previousVersion, version).put("mode", "hot")
+					.put("dryRun", Boolean.TRUE)
+					.put("wouldBe", update ? "updated" : "installed")
 					.put("startAfterwards", Boolean.valueOf(start))
 					.put("closureSize", Integer.valueOf(closure.size()));
 			putRefreshed(json, closure, maxResults);
-			json.put("notes", notes(update, update && affected.getVersion().equals(version), false, P2_NOTE)); //$NON-NLS-1$
+			json.put("notes", notes(update, update && affected.getVersion().equals(version), false, P2_NOTE));
 			return McpToolResult.of(json.toString());
 		}
 
 		if (affected != null && affected.getVersion().equals(version) && contentUnchanged(affected, jar)) {
 			return McpToolResult.error(
 					"Refused: %s %s is already installed from %s and the file has not changed. The framework rejects identical content as a duplicate anyway; build the jar again with different content or give it a higher version."
-							.formatted(symbolicName, version, affected.getLocation())); //$NON-NLS-1$
+							.formatted(symbolicName, version, affected.getLocation()));
 		}
 
 		if (monitor.isCanceled()) {
-			return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+			return McpToolResult.error("The request was cancelled.");
 		}
 		Bundle bundle;
 		String outcome;
 		try {
 			if (affected == null) {
-				bundle = context.installBundle("file:" + jar); //$NON-NLS-1$
-				outcome = "installed"; //$NON-NLS-1$
+				bundle = context.installBundle("file:" + jar);
+				outcome = "installed";
 			} else {
 				try (InputStream in = Files.newInputStream(jar)) {
 					affected.update(in);
 				}
 				bundle = affected;
-				outcome = "updated"; //$NON-NLS-1$
+				outcome = "updated";
 			}
 		} catch (BundleException e) {
-			return McpToolResult.error("The framework refused to %s %s: %s" //$NON-NLS-1$
-					.formatted(affected == null ? "install" : "update", symbolicName, rootMessage(e))); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.error("The framework refused to %s %s: %s"
+					.formatted(affected == null ? "install" : "update", symbolicName, rootMessage(e)));
 		} catch (IOException e) {
-			return McpToolResult.error("The jar could not be read back while updating: %s".formatted(rootMessage(e))); //$NON-NLS-1$
+			return McpToolResult.error("The jar could not be read back while updating: %s".formatted(rootMessage(e)));
 		}
 
 		closure = wiring == null ? List.of(bundle) : sorted(wiring.getDependencyClosure(Set.of(bundle)));
@@ -245,69 +245,69 @@ public final class InstallBundleTool implements IMcpTool {
 			}
 		}
 		int state = bundle.getState();
-		FrameworkChanges.markLiveChange("eclipse_install_bundle " + outcome + " " + symbolicName + " " + version); //$NON-NLS-1$ //$NON-NLS-2$
-		JsonObject json = base(symbolicName, previousVersion, version).put("mode", "hot") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("dryRun", Boolean.FALSE) //$NON-NLS-1$
-				.put("outcome", outcome) //$NON-NLS-1$
-				.put("state", stateName(state)) //$NON-NLS-1$
-				.put("resolved", Boolean.valueOf(isResolved(bundle))) //$NON-NLS-1$
-				.put("fragment", Boolean.valueOf(fragment)) //$NON-NLS-1$
-				.put("started", Boolean.valueOf(started)); //$NON-NLS-1$
+		FrameworkChanges.markLiveChange("eclipse_install_bundle " + outcome + " " + symbolicName + " " + version);
+		JsonObject json = base(symbolicName, previousVersion, version).put("mode", "hot")
+				.put("dryRun", Boolean.FALSE)
+				.put("outcome", outcome)
+				.put("state", stateName(state))
+				.put("resolved", Boolean.valueOf(isResolved(bundle)))
+				.put("fragment", Boolean.valueOf(fragment))
+				.put("started", Boolean.valueOf(started));
 		if (resolutionError != null) {
-			json.put("resolutionError", resolutionError); //$NON-NLS-1$
+			json.put("resolutionError", resolutionError);
 		}
 		if (!deferred && start && fragment) {
-			json.put("fragmentNote", "It is a fragment, and fragments cannot be started; it is attached to its host all the same."); //$NON-NLS-1$
+			json.put("fragmentNote", "It is a fragment, and fragments cannot be started; it is attached to its host all the same.");
 		}
 		if (deferred) {
-			json.put("refreshScheduledInMillis", Integer.valueOf(DEFERRED_REFRESH_DELAY_MILLIS)); //$NON-NLS-1$
+			json.put("refreshScheduledInMillis", Integer.valueOf(DEFERRED_REFRESH_DELAY_MILLIS));
 		}
 		if (affected != null && affected.getVersion().equals(version)) {
-			json.put("versionChanged", Boolean.FALSE); //$NON-NLS-1$
+			json.put("versionChanged", Boolean.FALSE);
 		}
 		putRefreshed(json, closure, maxResults);
-		List<String> notes = notes(outcome.equals("updated"), affected != null && affected.getVersion().equals(version), //$NON-NLS-1$
+		List<String> notes = notes(outcome.equals("updated"), affected != null && affected.getVersion().equals(version),
 				deferred, P2_NOTE);
 		if (deferred) {
-			notes.add("The refresh is deferred so this answer could be delivered. IMPORTANT: the connection will drop when it runs, because the server's own bundles are stopped by it. Reconnecting is your job; the effect of the refresh cannot be reported, because nothing will be there to report it."); //$NON-NLS-1$
-			notes.add("The extension registry report is left out, because the refresh that delivers new contributions has not run yet."); //$NON-NLS-1$
+			notes.add("The refresh is deferred so this answer could be delivered. IMPORTANT: the connection will drop when it runs, because the server's own bundles are stopped by it. Reconnecting is your job; the effect of the refresh cannot be reported, because nothing will be there to report it.");
+			notes.add("The extension registry report is left out, because the refresh that delivers new contributions has not run yet.");
 		} else if (refreshTimedOut) {
-			notes.add("The extension registry report is left out, because the refresh that delivers new contributions had not finished within its bounded wait when this answer was written."); //$NON-NLS-1$
+			notes.add("The extension registry report is left out, because the refresh that delivers new contributions had not finished within its bounded wait when this answer was written.");
 		} else {
-			json.put("extensions", extensionReport(bundle, jar, maxResults, notes)); //$NON-NLS-1$
+			json.put("extensions", extensionReport(bundle, jar, maxResults, notes));
 		}
-		json.put("notes", notes); //$NON-NLS-1$
+		json.put("notes", notes);
 		return McpToolResult.of(json.toString());
 	}
 
 	private McpToolResult dropins(ToolArguments args, Path jar, String symbolicName, String previousVersion,
 			Version version) {
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 		var installLocation = Platform.getInstallLocation();
 		if (installLocation == null || installLocation.getURL() == null) {
-			return McpToolResult.error("This IDE has no readable installation location, so there is no dropins directory to copy into."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no readable installation location, so there is no dropins directory to copy into.");
 		}
 		Path installation = FileLocations.pathOf(installLocation.getURL());
 		if (installation == null) {
 			return McpToolResult.error(
-					"The installation location %s is not a local directory.".formatted(installLocation.getURL())); //$NON-NLS-1$
+					"The installation location %s is not a local directory.".formatted(installLocation.getURL()));
 		}
-		Path dropins = installation.resolve("dropins"); //$NON-NLS-1$
+		Path dropins = installation.resolve("dropins");
 		Path target = dropins.resolve(jar.getFileName());
 		boolean directoryExists = Files.isDirectory(dropins);
 		Path writableCheck = directoryExists ? dropins : installation;
 		boolean writable = Files.isWritable(writableCheck);
-		JsonObject json = base(symbolicName, previousVersion, version).put("mode", "dropins") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("target", target.toString()) //$NON-NLS-1$
-				.put("dropinsExisted", Boolean.valueOf(directoryExists)) //$NON-NLS-1$
-				.put("writable", Boolean.valueOf(writable)); //$NON-NLS-1$
+		JsonObject json = base(symbolicName, previousVersion, version).put("mode", "dropins")
+				.put("dryRun", Boolean.valueOf(dryRun))
+				.put("target", target.toString())
+				.put("dropinsExisted", Boolean.valueOf(directoryExists))
+				.put("writable", Boolean.valueOf(writable));
 		if (!dryRun) {
 			if (!writable) {
 				return McpToolResult.error(
 						"Refused: %s is not writable, which is normal for a shared or packaged install. Copying the jar there needs write access; unpacked installations and user installs usually are writable."
-								.formatted(directoryExists ? dropins : installation)); //$NON-NLS-1$
+								.formatted(directoryExists ? dropins : installation));
 			}
 			try {
 				if (!directoryExists) {
@@ -316,25 +316,25 @@ public final class InstallBundleTool implements IMcpTool {
 				Files.copy(jar, target, StandardCopyOption.REPLACE_EXISTING);
 			} catch (IOException e) {
 				return McpToolResult
-						.error("Copying into %s failed: %s".formatted(dropins, rootMessage(e))); //$NON-NLS-1$
+						.error("Copying into %s failed: %s".formatted(dropins, rootMessage(e)));
 			}
-			json.put("outcome", "copied"); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("outcome", "copied");
 		} else {
-			json.put("wouldBe", "copied"); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("wouldBe", "copied");
 		}
 		putRefreshed(json, List.of(), maxResults);
-		json.put("survivesRestart", Boolean.TRUE) //$NON-NLS-1$
-				.put("needsRestart", Boolean.TRUE); //$NON-NLS-1$
-		json.put("notes", List.of(//$NON-NLS-1$
-				"The jar is copied into the installation's dropins directory, which p2's reconciler picks up at the next start, so this one takes effect then and survives the restart.", //$NON-NLS-1$
-				"This is the opposite of mode hot, which acts at once and is undone by a restart.")); //$NON-NLS-1$
+		json.put("survivesRestart", Boolean.TRUE)
+				.put("needsRestart", Boolean.TRUE);
+		json.put("notes", List.of(
+				"The jar is copied into the installation's dropins directory, which p2's reconciler picks up at the next start, so this one takes effect then and survives the restart.",
+				"This is the opposite of mode hot, which acts at once and is undone by a restart."));
 		return McpToolResult.of(json.toString());
 	}
 
 	private static JsonObject base(String symbolicName, String previousVersion, Version version) {
-		return new JsonObject().put("symbolicName", symbolicName) //$NON-NLS-1$
-				.put("previousVersion", previousVersion) //$NON-NLS-1$
-				.put("version", version.toString()); //$NON-NLS-1$
+		return new JsonObject().put("symbolicName", symbolicName)
+				.put("previousVersion", previousVersion)
+				.put("version", version.toString());
 	}
 
 	/**
@@ -350,7 +350,7 @@ public final class InstallBundleTool implements IMcpTool {
 			try {
 				self.start(Bundle.START_TRANSIENT);
 			} catch (BundleException e) {
-				ILog.get().warn("The bundle containing eclipse_install_bundle could not be started: %s" //$NON-NLS-1$
+				ILog.get().warn("The bundle containing eclipse_install_bundle could not be started: %s"
 						.formatted(rootMessage(e)));
 			}
 		}
@@ -361,12 +361,12 @@ public final class InstallBundleTool implements IMcpTool {
 		JsonArray items = new JsonArray();
 		for (int i = 0; i < closure.size() && i < maxResults; i++) {
 			Bundle bundle = closure.get(i);
-			items.add(new JsonObject().put("symbolicName", bundle.getSymbolicName()) //$NON-NLS-1$
-					.put("version", bundle.getVersion().toString())); //$NON-NLS-1$
+			items.add(new JsonObject().put("symbolicName", bundle.getSymbolicName())
+					.put("version", bundle.getVersion().toString()));
 		}
-		json.put("refreshed", items); //$NON-NLS-1$
-		json.put("total", Integer.valueOf(closure.size())); //$NON-NLS-1$
-		json.put("truncated", Boolean.valueOf(closure.size() > items.size())); //$NON-NLS-1$
+		json.put("refreshed", items);
+		json.put("total", Integer.valueOf(closure.size()));
+		json.put("truncated", Boolean.valueOf(closure.size() > items.size()));
 	}
 
 	/**
@@ -391,24 +391,24 @@ public final class InstallBundleTool implements IMcpTool {
 			if (shown >= maxResults) {
 				break;
 			}
-			points.add(new JsonObject().put("extensionPoint", entry.getKey()) //$NON-NLS-1$
-					.put("count", entry.getValue())); //$NON-NLS-1$
+			points.add(new JsonObject().put("extensionPoint", entry.getKey())
+					.put("count", entry.getValue()));
 			shown++;
 		}
 		if (pluginXmlInJar && counts.isEmpty() && registry != null) {
 			if (!isSingleton(bundle)) {
-				notes.add("The jar carries a plugin.xml whose contributions the registry will never read: %s is not a singleton, and the extension registry ignores every non-singleton bundle's contributions. Add 'singleton:=true' to its Bundle-SymbolicName and install again." //$NON-NLS-1$
+				notes.add("The jar carries a plugin.xml whose contributions the registry will never read: %s is not a singleton, and the extension registry ignores every non-singleton bundle's contributions. Add 'singleton:=true' to its Bundle-SymbolicName and install again."
 						.formatted(symbolicName));
 			} else {
-				notes.add("The jar carries a plugin.xml, but the extension registry attributes no extension to %s: the contribution did not take while the IDE runs, and a restart is needed." //$NON-NLS-1$
+				notes.add("The jar carries a plugin.xml, but the extension registry attributes no extension to %s: the contribution did not take while the IDE runs, and a restart is needed."
 						.formatted(symbolicName));
 			}
 		}
 		notes.add(REGISTRY_CAVEAT);
-		return new JsonObject().put("pluginXmlInJar", Boolean.valueOf(pluginXmlInJar)) //$NON-NLS-1$
-				.put("points", points) //$NON-NLS-1$
-				.put("total", Integer.valueOf(counts.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(counts.size() > shown)); //$NON-NLS-1$
+		return new JsonObject().put("pluginXmlInJar", Boolean.valueOf(pluginXmlInJar))
+				.put("points", points)
+				.put("total", Integer.valueOf(counts.size()))
+				.put("truncated", Boolean.valueOf(counts.size() > shown));
 	}
 
 	private static boolean isSingleton(Bundle bundle) {
@@ -417,8 +417,8 @@ public final class InstallBundleTool implements IMcpTool {
 			if (header == null) {
 				return false;
 			}
-			for (String clause : header.split(";")) { //$NON-NLS-1$
-				if ("singleton:=true".equals(clause.trim())) { //$NON-NLS-1$
+			for (String clause : header.split(";")) {
+				if ("singleton:=true".equals(clause.trim())) {
 					return true;
 				}
 			}
@@ -446,7 +446,7 @@ public final class InstallBundleTool implements IMcpTool {
 
 	private static boolean jarHasPluginXml(Path jar) {
 		try (JarFile opened = new JarFile(jar.toFile())) {
-			return opened.getEntry("plugin.xml") != null; //$NON-NLS-1$
+			return opened.getEntry("plugin.xml") != null;
 		} catch (IOException e) {
 			return false;
 		}
@@ -459,7 +459,7 @@ public final class InstallBundleTool implements IMcpTool {
 			notes.add(LOADED_CLASSES_NOTE);
 		}
 		if (sameVersion && !deferred) {
-			notes.add("The version did not change; the content did. Nothing else shows that difference, so compare timestamps rather than versions when checking whether a patch landed."); //$NON-NLS-1$
+			notes.add("The version did not change; the content did. Nothing else shows that difference, so compare timestamps rather than versions when checking whether a patch landed.");
 		}
 		return notes;
 	}
@@ -467,7 +467,7 @@ public final class InstallBundleTool implements IMcpTool {
 	private static void scheduleRefresh(BundleContext context, Bundle bundle, List<Bundle> closure, boolean start) {
 		FrameworkWiring wiring = context.getBundle(0).adapt(FrameworkWiring.class);
 		Set<Bundle> toRefresh = new HashSet<>(closure);
-		Job job = new Job("Deferred refresh after eclipse_install_bundle") { //$NON-NLS-1$
+		Job job = new Job("Deferred refresh after eclipse_install_bundle") {
 			@Override
 			protected IStatus run(IProgressMonitor progress) {
 				CountDownLatch done = new CountDownLatch(1);
@@ -478,12 +478,12 @@ public final class InstallBundleTool implements IMcpTool {
 						try {
 							bundle.start(0);
 						} catch (BundleException e) {
-							ILog.get().warn("The deferred start of %s failed: %s" //$NON-NLS-1$
+							ILog.get().warn("The deferred start of %s failed: %s"
 									.formatted(bundle.getSymbolicName(), rootMessage(e)));
 						}
 					}
-					ILog.get().info("The deferred refresh of %s %s" //$NON-NLS-1$
-							.formatted(bundle.getSymbolicName(), finished ? "finished" : "did not finish within its bounded wait")); //$NON-NLS-1$ //$NON-NLS-2$
+					ILog.get().info("The deferred refresh of %s %s"
+							.formatted(bundle.getSymbolicName(), finished ? "finished" : "did not finish within its bounded wait"));
 				} catch (InterruptedException e) {
 					Thread.currentThread().interrupt();
 				}
@@ -503,7 +503,7 @@ public final class InstallBundleTool implements IMcpTool {
 		try {
 			boolean finished = done.await(CallBudget.boundedWaitSeconds(REFRESH_WAIT_SECONDS), TimeUnit.SECONDS);
 			if (!finished) {
-				ILog.get().warn("The refresh after eclipse_install_bundle did not finish within %d seconds" //$NON-NLS-1$
+				ILog.get().warn("The refresh after eclipse_install_bundle did not finish within %d seconds"
 						.formatted(Integer.valueOf(CallBudget.boundedWaitSeconds(REFRESH_WAIT_SECONDS))));
 			}
 			return finished;
@@ -526,12 +526,12 @@ public final class InstallBundleTool implements IMcpTool {
 
 	static String stateName(int state) {
 		return switch (state) {
-			case Bundle.UNINSTALLED -> "UNINSTALLED"; //$NON-NLS-1$
-			case Bundle.INSTALLED -> "INSTALLED"; //$NON-NLS-1$
-			case Bundle.RESOLVED -> "RESOLVED"; //$NON-NLS-1$
-			case Bundle.STARTING -> "STARTING"; //$NON-NLS-1$
-			case Bundle.STOPPING -> "STOPPING"; //$NON-NLS-1$
-			case Bundle.ACTIVE -> "ACTIVE"; //$NON-NLS-1$
+			case Bundle.UNINSTALLED -> "UNINSTALLED";
+			case Bundle.INSTALLED -> "INSTALLED";
+			case Bundle.RESOLVED -> "RESOLVED";
+			case Bundle.STARTING -> "STARTING";
+			case Bundle.STOPPING -> "STOPPING";
+			case Bundle.ACTIVE -> "ACTIVE";
 			default -> String.valueOf(state);
 		};
 	}
@@ -549,7 +549,7 @@ public final class InstallBundleTool implements IMcpTool {
 
 	private static List<Bundle> sorted(Collection<Bundle> bundles) {
 		List<Bundle> sorted = new ArrayList<>(bundles);
-		sorted.sort(Comparator.comparing(bundle -> bundle.getSymbolicName() == null ? "" : bundle.getSymbolicName(), //$NON-NLS-1$
+		sorted.sort(Comparator.comparing(bundle -> bundle.getSymbolicName() == null ? "" : bundle.getSymbolicName(),
 				Comparator.naturalOrder()));
 		return sorted;
 	}
@@ -595,13 +595,13 @@ public final class InstallBundleTool implements IMcpTool {
 			return null;
 		}
 		String path = location;
-		if (path.startsWith("initial@")) { //$NON-NLS-1$
-			path = path.substring("initial@".length()); //$NON-NLS-1$
+		if (path.startsWith("initial@")) {
+			path = path.substring("initial@".length());
 		}
-		if (path.startsWith("reference:")) { //$NON-NLS-1$
-			path = path.substring("reference:".length()); //$NON-NLS-1$
+		if (path.startsWith("reference:")) {
+			path = path.substring("reference:".length());
 		}
-		if (!path.startsWith("file:")) { //$NON-NLS-1$
+		if (!path.startsWith("file:")) {
 			return null;
 		}
 		Path candidate = FileLocations.pathOf(path);
@@ -611,7 +611,7 @@ public final class InstallBundleTool implements IMcpTool {
 	private static String sha256(Path file) throws IOException {
 		MessageDigest digest;
 		try {
-			digest = MessageDigest.getInstance("SHA-256"); //$NON-NLS-1$
+			digest = MessageDigest.getInstance("SHA-256");
 		} catch (NoSuchAlgorithmException e) {
 			throw new IllegalStateException(e);
 		}
@@ -634,7 +634,7 @@ public final class InstallBundleTool implements IMcpTool {
 	}
 
 	private static McpToolResult notABundle(Path jar, String why) {
-		return McpToolResult.error("Refused: '%s' is not an OSGi bundle, %s.".formatted(jar, why)); //$NON-NLS-1$
+		return McpToolResult.error("Refused: '%s' is not an OSGi bundle, %s.".formatted(jar, why));
 	}
 
 	private static String rootMessage(Throwable throwable) {

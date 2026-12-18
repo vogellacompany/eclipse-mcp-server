@@ -27,7 +27,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class PlatformLogFile {
 
-	private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"); //$NON-NLS-1$
+	private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
 	/**
 	 * One logged status. {@code time} is {@code null} when the entry carried no
@@ -62,32 +62,32 @@ public final class PlatformLogFile {
 
 	/** The answer shape of one entry, children included. */
 	public static JsonObject toJson(Entry entry, boolean includeStackTraces) {
-		JsonObject json = new JsonObject().put("plugin", entry.plugin()) //$NON-NLS-1$
-				.put("severity", severityName(entry.severity())) //$NON-NLS-1$
-				.put("code", entry.code()) //$NON-NLS-1$
-				.put("timestamp", entry.time() == null ? null : entry.time().toString()) //$NON-NLS-1$
-				.put("message", entry.message()) //$NON-NLS-1$
-				.put("exception", entry.exception()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("plugin", entry.plugin())
+				.put("severity", severityName(entry.severity()))
+				.put("code", entry.code())
+				.put("timestamp", entry.time() == null ? null : entry.time().toString())
+				.put("message", entry.message())
+				.put("exception", entry.exception());
 		if (includeStackTraces) {
-			json.put("stackTrace", entry.stackTrace()); //$NON-NLS-1$
+			json.put("stackTrace", entry.stackTrace());
 		}
 		if (!entry.children().isEmpty()) {
 			JsonArray children = new JsonArray();
 			for (Entry child : entry.children()) {
 				children.add(toJson(child, includeStackTraces));
 			}
-			json.put("children", children); //$NON-NLS-1$
+			json.put("children", children);
 		}
 		return json;
 	}
 
 	private static String severityName(int severity) {
 		return switch (severity) {
-		case IStatus.ERROR -> "error"; //$NON-NLS-1$
-		case IStatus.WARNING -> "warning"; //$NON-NLS-1$
-		case IStatus.INFO -> "info"; //$NON-NLS-1$
-		case IStatus.CANCEL -> "cancel"; //$NON-NLS-1$
-		default -> "ok"; //$NON-NLS-1$
+		case IStatus.ERROR -> "error";
+		case IStatus.WARNING -> "warning";
+		case IStatus.INFO -> "info";
+		case IStatus.CANCEL -> "cancel";
+		default -> "ok";
 		};
 	}
 
@@ -102,7 +102,7 @@ public final class PlatformLogFile {
 		byte[] bytes = Files.readAllBytes(file);
 		int from = (int) Math.clamp(fromByte, 0, bytes.length);
 		String text = decoder.decode(ByteBuffer.wrap(bytes, from, bytes.length - from)).toString();
-		return List.of(text.split("\r\n|\n|\r", -1)); //$NON-NLS-1$
+		return List.of(text.split("\r\n|\n|\r", -1));
 	}
 
 	private static List<Entry> parse(List<String> lines) {
@@ -114,26 +114,26 @@ public final class PlatformLogFile {
 		StringBuilder stack = null;
 
 		for (String line : lines) {
-			if (line.startsWith("!ENTRY ")) { //$NON-NLS-1$
+			if (line.startsWith("!ENTRY ")) {
 				current = finishAndStart(entries, open, current, message, stack, 0, header(line, 1));
 				message = null;
 				stack = null;
-			} else if (line.startsWith("!SUBENTRY ")) { //$NON-NLS-1$
+			} else if (line.startsWith("!SUBENTRY ")) {
 				int depth = depthOf(line);
 				current = finishAndStart(entries, open, current, message, stack, depth, header(line, 2));
 				message = null;
 				stack = null;
-			} else if (line.startsWith("!MESSAGE")) { //$NON-NLS-1$
+			} else if (line.startsWith("!MESSAGE")) {
 				closeAccumulators(current, message, stack);
-				message = new StringBuilder(line.length() > "!MESSAGE ".length() //$NON-NLS-1$
-						? line.substring("!MESSAGE ".length()) //$NON-NLS-1$
-						: ""); //$NON-NLS-1$
+				message = new StringBuilder(line.length() > "!MESSAGE ".length()
+						? line.substring("!MESSAGE ".length())
+						: "");
 				stack = null;
-			} else if (line.startsWith("!STACK")) { //$NON-NLS-1$
+			} else if (line.startsWith("!STACK")) {
 				closeAccumulators(current, message, stack);
 				message = null;
 				stack = new StringBuilder();
-			} else if (line.startsWith("!SESSION")) { //$NON-NLS-1$
+			} else if (line.startsWith("!SESSION")) {
 				current = finish(entries, open, current, message, stack);
 				message = null;
 				stack = null;
@@ -210,7 +210,7 @@ public final class PlatformLogFile {
 	}
 
 	private static int depthOf(String line) {
-		String[] parts = line.split(" +"); //$NON-NLS-1$
+		String[] parts = line.split(" +");
 		try {
 			return Math.max(1, Integer.parseInt(parts[1]));
 		} catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -225,7 +225,7 @@ public final class PlatformLogFile {
 	 * when they are numbers.
 	 */
 	private static Builder header(String line, int first) {
-		String[] parts = line.split(" +"); //$NON-NLS-1$
+		String[] parts = line.split(" +");
 		if (parts.length <= first) {
 			return null;
 		}
@@ -238,7 +238,7 @@ public final class PlatformLogFile {
 			next += 2;
 		}
 		if (parts.length > next + 1) {
-			builder.time = timestamp(parts[next] + " " + parts[next + 1]); //$NON-NLS-1$
+			builder.time = timestamp(parts[next] + " " + parts[next + 1]);
 		}
 		return builder;
 	}
@@ -264,11 +264,11 @@ public final class PlatformLogFile {
 	}
 
 	private static final class Builder {
-		private String plugin = ""; //$NON-NLS-1$
+		private String plugin = "";
 		private int severity;
 		private int code;
 		private LocalDateTime time;
-		private String message = ""; //$NON-NLS-1$
+		private String message = "";
 		private String stackTrace;
 		private final List<Builder> children = new ArrayList<>();
 
@@ -287,7 +287,7 @@ public final class PlatformLogFile {
 			}
 			int newline = stackTrace.indexOf('\n');
 			String head = (newline < 0 ? stackTrace : stackTrace.substring(0, newline)).trim();
-			return head.isEmpty() || head.startsWith("at ") ? null : head; //$NON-NLS-1$
+			return head.isEmpty() || head.startsWith("at ") ? null : head;
 		}
 	}
 }

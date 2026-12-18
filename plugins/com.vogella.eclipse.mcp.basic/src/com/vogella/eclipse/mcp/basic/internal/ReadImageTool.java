@@ -26,12 +26,12 @@ public final class ReadImageTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_read_image"; //$NON-NLS-1$
+		return "eclipse_read_image";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns a PNG, JPEG, GIF or WebP workspace file as an image, with its dimensions. Read-only."; //$NON-NLS-1$
+		return "Returns a PNG, JPEG, GIF or WebP workspace file as an image, with its dimensions. Read-only.";
 	}
 
 	@Override
@@ -46,20 +46,20 @@ public final class ReadImageTool implements IMcpTool {
 				    "refresh":  {"type":"boolean","default":true,"description":"Read outside changes first."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
 		IPath workspacePath = IPath.fromPortableString(path);
 		IFile file = workspacePath.segmentCount() < 2 ? null
 				: ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
-		if (file != null && args.getBoolean("refresh", true)) { //$NON-NLS-1$
+		if (file != null && args.getBoolean("refresh", true)) {
 			try {
 				FileSupport.refresh(file, monitor);
 			} catch (CoreException e) {
@@ -69,27 +69,27 @@ public final class ReadImageTool implements IMcpTool {
 		if (file == null || !file.exists()) {
 			return ToolErrors.noFile(path);
 		}
-		int maxBytes = args.getInt("maxBytes", DEFAULT_MAX_BYTES, 1, 20_000_000); //$NON-NLS-1$
+		int maxBytes = args.getInt("maxBytes", DEFAULT_MAX_BYTES, 1, 20_000_000);
 		byte[] bytes;
 		try (InputStream in = file.getContents(true)) {
 			bytes = in.readNBytes(maxBytes + 1);
 		} catch (CoreException | IOException e) {
-			return McpToolResult.error("Could not read '%s': %s".formatted(path, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("Could not read '%s': %s".formatted(path, e.getMessage()));
 		}
 		if (bytes.length > maxBytes) {
-			return McpToolResult.error("'%s' is larger than maxBytes (%d). Raise it if your client accepts larger images." //$NON-NLS-1$
+			return McpToolResult.error("'%s' is larger than maxBytes (%d). Raise it if your client accepts larger images."
 					.formatted(path, Integer.valueOf(maxBytes)));
 		}
 		Format format = Format.of(bytes);
 		if (format == null) {
 			return McpToolResult.error(unsupported(path, bytes));
 		}
-		JsonObject result = new JsonObject().put("path", file.getFullPath().toString()) //$NON-NLS-1$
-				.put("mimeType", format.mimeType) //$NON-NLS-1$
-				.put("bytes", Integer.valueOf(bytes.length)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("path", file.getFullPath().toString())
+				.put("mimeType", format.mimeType)
+				.put("bytes", Integer.valueOf(bytes.length));
 		int[] size = format.dimensions(bytes);
 		if (size != null) {
-			result.put("width", Integer.valueOf(size[0])).put("height", Integer.valueOf(size[1])); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("width", Integer.valueOf(size[0])).put("height", Integer.valueOf(size[1]));
 		}
 		return McpToolResult.of(result.toString()).withImage(bytes, format.mimeType);
 	}
@@ -97,18 +97,18 @@ public final class ReadImageTool implements IMcpTool {
 	private static String unsupported(String path, byte[] bytes) {
 		String start = new String(bytes, 0, Math.min(bytes.length, 256), java.nio.charset.StandardCharsets.ISO_8859_1)
 				.stripLeading();
-		if (start.startsWith("<svg") || start.startsWith("<?xml")) { //$NON-NLS-1$ //$NON-NLS-2$
-			return "'%s' is SVG, which is text: read it with eclipse_read_file.".formatted(path); //$NON-NLS-1$
+		if (start.startsWith("<svg") || start.startsWith("<?xml")) {
+			return "'%s' is SVG, which is text: read it with eclipse_read_file.".formatted(path);
 		}
 		if (bytes.length > 2 && bytes[0] == 'B' && bytes[1] == 'M') {
-			return "'%s' is a BMP, which clients do not accept as an image. Only PNG, JPEG, GIF and WebP are returned." //$NON-NLS-1$
+			return "'%s' is a BMP, which clients do not accept as an image. Only PNG, JPEG, GIF and WebP are returned."
 					.formatted(path);
 		}
-		return "'%s' is not a PNG, JPEG, GIF or WebP image, judging by its content.".formatted(path); //$NON-NLS-1$
+		return "'%s' is not a PNG, JPEG, GIF or WebP image, judging by its content.".formatted(path);
 	}
 
 	enum Format {
-		PNG("image/png"), JPEG("image/jpeg"), GIF("image/gif"), WEBP("image/webp"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		PNG("image/png"), JPEG("image/jpeg"), GIF("image/gif"), WEBP("image/webp");
 
 		final String mimeType;
 
@@ -169,13 +169,13 @@ public final class ReadImageTool implements IMcpTool {
 			}
 			String chunk = new String(b, 12, 4, java.nio.charset.StandardCharsets.US_ASCII);
 			return switch (chunk) {
-			case "VP8X" -> new int[] { 1 + (u8(b, 24) | u8(b, 25) << 8 | u8(b, 26) << 16), //$NON-NLS-1$
+			case "VP8X" -> new int[] { 1 + (u8(b, 24) | u8(b, 25) << 8 | u8(b, 26) << 16),
 					1 + (u8(b, 27) | u8(b, 28) << 8 | u8(b, 29) << 16) };
-			case "VP8L" -> { //$NON-NLS-1$
+			case "VP8L" -> {
 				int bits = u8(b, 21) | u8(b, 22) << 8 | u8(b, 23) << 16 | u8(b, 24) << 24;
 				yield new int[] { 1 + (bits & 0x3FFF), 1 + (bits >>> 14 & 0x3FFF) };
 			}
-			case "VP8 " -> new int[] { (u8(b, 26) | u8(b, 27) << 8) & 0x3FFF, (u8(b, 28) | u8(b, 29) << 8) & 0x3FFF }; //$NON-NLS-1$
+			case "VP8 " -> new int[] { (u8(b, 26) | u8(b, 27) << 8) & 0x3FFF, (u8(b, 28) | u8(b, 29) << 8) & 0x3FFF };
 			default -> null;
 			};
 		}

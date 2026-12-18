@@ -19,12 +19,12 @@ import org.osgi.framework.FrameworkUtil;
  */
 public final class TokenStore {
 
-	private static final String FILE_NAME = "token"; //$NON-NLS-1$
+	private static final String FILE_NAME = "token";
 
-	private static final String BUNDLE_NAME = "com.vogella.eclipse.mcp.server"; //$NON-NLS-1$
+	private static final String BUNDLE_NAME = "com.vogella.eclipse.mcp.server";
 
 	/** Puts the token somewhere else, which is how a test instance stays out of the real one. */
-	private static final String DIRECTORY_PROPERTY = "com.vogella.eclipse.mcp.tokenDirectory"; //$NON-NLS-1$
+	private static final String DIRECTORY_PROPERTY = "com.vogella.eclipse.mcp.tokenDirectory";
 
 	private TokenStore() {
 	}
@@ -41,7 +41,7 @@ public final class TokenStore {
 			return Path.of(override.strip()).resolve(FILE_NAME);
 		}
 		IPath area = UserScope.INSTANCE.getLocation();
-		Path root = area == null ? Path.of(System.getProperty("user.home"), ".eclipse") //$NON-NLS-1$ //$NON-NLS-2$
+		Path root = area == null ? Path.of(System.getProperty("user.home"), ".eclipse")
 				: Path.of(area.toOSString());
 		return root.resolve(BUNDLE_NAME).resolve(FILE_NAME);
 	}
@@ -78,10 +78,10 @@ public final class TokenStore {
 	/** Renames the adopted workspace token to {@code token.migrated}, so it no longer looks like current state. */
 	private static void retire(Path path) {
 		try {
-			Files.move(path, path.resolveSibling(FILE_NAME + ".migrated"), //$NON-NLS-1$
+			Files.move(path, path.resolveSibling(FILE_NAME + ".migrated"),
 					StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
-			ILog.get().warn("Could not rename the migrated workspace token %s".formatted(path), e); //$NON-NLS-1$
+			ILog.get().warn("Could not rename the migrated workspace token %s".formatted(path), e);
 		}
 	}
 
@@ -94,7 +94,7 @@ public final class TokenStore {
 				}
 			}
 		} catch (IOException e) {
-			ILog.get().warn("Could not read the MCP token from %s, generating a new one".formatted(path), e); //$NON-NLS-1$
+			ILog.get().warn("Could not read the MCP token from %s, generating a new one".formatted(path), e);
 		}
 		return null;
 	}
@@ -107,7 +107,7 @@ public final class TokenStore {
 			}
 		} catch (IOException e) {
 			ILog.get().error(
-					"Could not store the MCP token in %s, it will change again on the next restart".formatted(path), e); //$NON-NLS-1$
+					"Could not store the MCP token in %s, it will change again on the next restart".formatted(path), e);
 			return token;
 		}
 		String stored = read(path);
@@ -119,7 +119,7 @@ public final class TokenStore {
 			PrivateFiles.write(path, token);
 		} catch (IOException e) {
 			ILog.get().error(
-					"Could not store the MCP token in %s, it will change again on the next restart".formatted(path), e); //$NON-NLS-1$
+					"Could not store the MCP token in %s, it will change again on the next restart".formatted(path), e);
 		}
 		return token;
 	}

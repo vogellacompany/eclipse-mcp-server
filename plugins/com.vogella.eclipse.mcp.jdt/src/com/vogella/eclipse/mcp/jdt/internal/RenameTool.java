@@ -41,16 +41,16 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class RenameTool implements IMcpTool {
 
-	private static final List<String> KINDS = List.of("auto", "type", "method", "field", "package", "compilationUnit"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+	private static final List<String> KINDS = List.of("auto", "type", "method", "field", "package", "compilationUnit");
 
 	@Override
 	public String getName() {
-		return "eclipse_rename"; //$NON-NLS-1$
+		return "eclipse_rename";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Renames a Java type, method, field, package or compilation unit via JDT refactoring, updating references workspace-wide. MODIFIES SOURCE FILES; a dry run unless dryRun is false."; //$NON-NLS-1$
+		return "Renames a Java type, method, field, package or compilation unit via JDT refactoring, updating references workspace-wide. MODIFIES SOURCE FILES; a dry run unless dryRun is false.";
 	}
 
 	@Override
@@ -72,7 +72,7 @@ public final class RenameTool implements IMcpTool {
 				    "dryRun":      {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -84,27 +84,27 @@ public final class RenameTool implements IMcpTool {
 		}
 		// the rename processors read jdt.ui preferences, which are unregistered headless
 		if (JavaManipulation.getPreferenceNodeId() == null) {
-			JavaManipulation.setPreferenceNodeId("org.eclipse.jdt.ui"); //$NON-NLS-1$
+			JavaManipulation.setPreferenceNodeId("org.eclipse.jdt.ui");
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
-		String newName = args.getString("newName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
+		String newName = args.getString("newName");
 		if (typeName == null || newName == null) {
-			return McpToolResult.error("The arguments 'typeName' and 'newName' are both required."); //$NON-NLS-1$
+			return McpToolResult.error("The arguments 'typeName' and 'newName' are both required.");
 		}
-		String memberName = args.getString("memberName"); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
+		String memberName = args.getString("memberName");
+		String projectName = args.getString("project");
+		boolean dryRun = args.getBoolean("dryRun", true);
 
 		IJavaElement element;
 		try {
 			List<IJavaProject> projects = JavaModelSupport.javaProjects(projectName);
 			if (projects.isEmpty()) {
-				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+				return McpToolResult.error("The workspace contains no open Java project.");
 			}
 			JavaModelSupport.refresh(projectName, monitor);
 			element = resolve(typeName, memberName, JavaModelSupport.paramTypes(arguments),
-					args.getString("kind", "auto"), projects); //$NON-NLS-1$ //$NON-NLS-2$
+					args.getString("kind", "auto"), projects);
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}
@@ -115,17 +115,17 @@ public final class RenameTool implements IMcpTool {
 		}
 		String refactoringId = refactoringIdOf(element);
 		if (refactoringId == null) {
-			return McpToolResult.error("Renaming %s is not supported.".formatted(element.getClass().getSimpleName())); //$NON-NLS-1$
+			return McpToolResult.error("Renaming %s is not supported.".formatted(element.getClass().getSimpleName()));
 		}
 
 		RenameJavaElementDescriptor descriptor = (RenameJavaElementDescriptor) RefactoringCore
 				.getRefactoringContribution(refactoringId).createDescriptor();
 		descriptor.setJavaElement(element);
 		descriptor.setNewName(newName);
-		descriptor.setUpdateReferences(args.getBoolean("updateReferences", true)); //$NON-NLS-1$
-		descriptor.setUpdateQualifiedNames(args.getBoolean("updateQualifiedNames", false)); //$NON-NLS-1$
+		descriptor.setUpdateReferences(args.getBoolean("updateReferences", true));
+		descriptor.setUpdateQualifiedNames(args.getBoolean("updateQualifiedNames", false));
 		if (element instanceof IField) {
-			boolean accessors = args.getBoolean("renameGettersAndSetters", false); //$NON-NLS-1$
+			boolean accessors = args.getBoolean("renameGettersAndSetters", false);
 			descriptor.setRenameGetters(accessors);
 			descriptor.setRenameSetters(accessors);
 		}
@@ -137,28 +137,28 @@ public final class RenameTool implements IMcpTool {
 			RefactoringStatus status = new RefactoringStatus();
 			Refactoring refactoring = descriptor.createRefactoring(status);
 			if (refactoring == null) {
-				return McpToolResult.error("The refactoring could not be created: " + describe(status)); //$NON-NLS-1$
+				return McpToolResult.error("The refactoring could not be created: " + describe(status));
 			}
 			// conditions first: a rename that would break compilation must not be applied
 			status.merge(refactoring.checkAllConditions(monitor));
 			if (status.hasError()) {
-				return McpToolResult.error("Refused: %s".formatted(describe(status))); //$NON-NLS-1$
+				return McpToolResult.error("Refused: %s".formatted(describe(status)));
 			}
 
 			Change change = refactoring.createChange(monitor);
-			JsonObject result = new JsonObject().put("element", JavaModelSupport.describe(element)) //$NON-NLS-1$
-					.put("newName", newName) //$NON-NLS-1$
-					.put("refactoring", refactoringId) //$NON-NLS-1$
-					.put("dryRun", dryRun) //$NON-NLS-1$
-					.put("warnings", warnings(status)); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("element", JavaModelSupport.describe(element))
+					.put("newName", newName)
+					.put("refactoring", refactoringId)
+					.put("dryRun", dryRun)
+					.put("warnings", warnings(status));
 			Set<String> files = new LinkedHashSet<>();
 			collectFiles(change, files);
 			JsonArray affected = new JsonArray();
 			files.forEach(affected::add);
-			result.put("affectedFiles", affected).put("affectedFileCount", files.size()); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("affectedFiles", affected).put("affectedFileCount", files.size());
 
 			if (dryRun) {
-				return McpToolResult.of(result.put("applied", Boolean.FALSE).toString()); //$NON-NLS-1$
+				return McpToolResult.of(result.put("applied", Boolean.FALSE).toString());
 			}
 			// without this the change refuses with "has not been initialialized"
 			IProgressMonitor progress = monitor;
@@ -166,11 +166,11 @@ public final class RenameTool implements IMcpTool {
 			PerformChangeOperation operation = new PerformChangeOperation(change);
 			ResourcesPlugin.getWorkspace().run(operation, progress);
 			if (!operation.changeExecuted()) {
-				return McpToolResult.error("The rename was not applied: %s".formatted(operation.getValidationStatus())); //$NON-NLS-1$
+				return McpToolResult.error("The rename was not applied: %s".formatted(operation.getValidationStatus()));
 			}
-			return McpToolResult.of(result.put("applied", Boolean.TRUE).toString()); //$NON-NLS-1$
+			return McpToolResult.of(result.put("applied", Boolean.TRUE).toString());
 		} catch (CoreException e) {
-			throw new McpToolException("The rename failed", e); //$NON-NLS-1$
+			throw new McpToolException("The rename failed", e);
 		}
 	}
 
@@ -198,9 +198,9 @@ public final class RenameTool implements IMcpTool {
 			List<IJavaProject> projects)
 			throws ToolInputException, McpToolException {
 		if (!KINDS.contains(kind)) {
-			throw new ToolInputException("Unknown kind '%s', expected one of %s.".formatted(kind, String.join(", ", KINDS))); //$NON-NLS-1$ //$NON-NLS-2$
+			throw new ToolInputException("Unknown kind '%s', expected one of %s.".formatted(kind, String.join(", ", KINDS)));
 		}
-		if ("package".equals(kind)) { //$NON-NLS-1$
+		if ("package".equals(kind)) {
 			for (IJavaProject project : projects) {
 				try {
 					for (IPackageFragmentRoot root : project.getPackageFragmentRoots()) {
@@ -210,21 +210,21 @@ public final class RenameTool implements IMcpTool {
 						}
 					}
 				} catch (CoreException e) {
-					throw new McpToolException("Could not read the package fragments of " + project.getElementName(), e); //$NON-NLS-1$
+					throw new McpToolException("Could not read the package fragments of " + project.getElementName(), e);
 				}
 			}
 			throw new ToolInputException("No source package named '%s' in the workspace.".formatted(typeName));
 		}
 		IType type = JavaModelSupport.findType(typeName, projects);
 		if (memberName == null) {
-			if ("method".equals(kind) || "field".equals(kind)) { //$NON-NLS-1$ //$NON-NLS-2$
-				throw new ToolInputException("kind '%s' needs a memberName.".formatted(kind)); //$NON-NLS-1$
+			if ("method".equals(kind) || "field".equals(kind)) {
+				throw new ToolInputException("kind '%s' needs a memberName.".formatted(kind));
 			}
-			return "compilationUnit".equals(kind) ? type.getCompilationUnit() : type; //$NON-NLS-1$
+			return "compilationUnit".equals(kind) ? type.getCompilationUnit() : type;
 		}
 		List<IMember> members = JavaModelSupport.findMembers(type, memberName);
 		if (paramTypes != null) {
-			members = JavaModelSupport.withParameters(members, paramTypes, typeName + "#" + memberName); //$NON-NLS-1$
+			members = JavaModelSupport.withParameters(members, paramTypes, typeName + "#" + memberName);
 		}
 		if (members.size() > 1) {
 			throw new ToolInputException(
@@ -232,9 +232,9 @@ public final class RenameTool implements IMcpTool {
 							.formatted(typeName, memberName, members.size()));
 		}
 		IMember member = members.get(0);
-		if ("method".equals(kind) && !(member instanceof IMethod) || "field".equals(kind) && !(member instanceof IField) //$NON-NLS-1$ //$NON-NLS-2$
-				|| "type".equals(kind)) { //$NON-NLS-1$
-			throw new ToolInputException("'%s#%s' is not a %s.".formatted(typeName, memberName, kind)); //$NON-NLS-1$
+		if ("method".equals(kind) && !(member instanceof IMethod) || "field".equals(kind) && !(member instanceof IField)
+				|| "type".equals(kind)) {
+			throw new ToolInputException("'%s#%s' is not a %s.".formatted(typeName, memberName, kind));
 		}
 		return member;
 	}
@@ -286,7 +286,7 @@ public final class RenameTool implements IMcpTool {
 		for (RefactoringStatusEntry entry : status.getEntries()) {
 			if (entry.isFatalError() || entry.isError()) {
 				if (text.length() > 0) {
-					text.append("; "); //$NON-NLS-1$
+					text.append("; ");
 				}
 				text.append(entry.getMessage());
 			}

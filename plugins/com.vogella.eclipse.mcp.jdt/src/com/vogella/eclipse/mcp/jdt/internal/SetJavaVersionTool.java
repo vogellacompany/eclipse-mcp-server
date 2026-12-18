@@ -33,12 +33,12 @@ public final class SetJavaVersionTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_java_version"; //$NON-NLS-1$
+		return "eclipse_set_java_version";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Sets compiler compliance and optionally the workspace default JDK. MODIFIES THE IDE CONFIGURATION; a dry run unless dryRun is false. Activating a target platform that names a JRE overwrites defaultVm."; //$NON-NLS-1$
+		return "Sets compiler compliance and optionally the workspace default JDK. MODIFIES THE IDE CONFIGURATION; a dry run unless dryRun is false. Activating a target platform that names a JRE overwrites defaultVm.";
 	}
 
 	@Override
@@ -56,20 +56,20 @@ public final class SetJavaVersionTool implements IMcpTool {
 				    "dryRun":    {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String version = args.getString("version"); //$NON-NLS-1$
+		String version = args.getString("version");
 		if (version == null) {
-			return McpToolResult.error("The argument 'version' is required, for instance 25 or 1.8."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'version' is required, for instance 25 or 1.8.");
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		boolean compliance = args.getBoolean("compliance", true); //$NON-NLS-1$
-		boolean defaultVm = args.getBoolean("defaultVm", false); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		boolean compliance = args.getBoolean("compliance", true);
+		boolean defaultVm = args.getBoolean("defaultVm", false);
+		boolean dryRun = args.getBoolean("dryRun", true);
 
 		IJavaProject javaProject = null;
 		if (projectName != null) {
@@ -79,24 +79,24 @@ public final class SetJavaVersionTool implements IMcpTool {
 			}
 			javaProject = JavaCore.create(project);
 			if (javaProject == null || !javaProject.exists()) {
-				return McpToolResult.error("'%s' is not a Java project.".formatted(projectName)); //$NON-NLS-1$
+				return McpToolResult.error("'%s' is not a Java project.".formatted(projectName));
 			}
 		}
 
 		if (compliance && !knownVersion(version)) {
-			return McpToolResult.error("'%s' is not a Java version JDT knows, for instance 25, 21 or 1.8.".formatted(version)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a Java version JDT knows, for instance 25, 21 or 1.8.".formatted(version));
 		}
 
-		JsonObject result = new JsonObject().put("version", version) //$NON-NLS-1$
-				.put("scope", javaProject == null ? "workspace" : projectName) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("version", version)
+				.put("scope", javaProject == null ? "workspace" : projectName)
+				.put("dryRun", Boolean.valueOf(dryRun));
 		if (compliance) {
-			result.put("compliance", compliance(javaProject, version, args, dryRun)); //$NON-NLS-1$
+			result.put("compliance", compliance(javaProject, version, args, dryRun));
 		}
 		if (defaultVm) {
-			result.put("defaultVm", defaultVm(version, dryRun, monitor)); //$NON-NLS-1$
+			result.put("defaultVm", defaultVm(version, dryRun, monitor));
 		}
-		result.put("note", note(dryRun, defaultVm)); //$NON-NLS-1$
+		result.put("note", note(dryRun, defaultVm));
 		return McpToolResult.of(result.toString());
 	}
 
@@ -109,14 +109,14 @@ public final class SetJavaVersionTool implements IMcpTool {
 	private static String note(boolean dryRun, boolean defaultVm) {
 		StringBuilder note = new StringBuilder();
 		if (dryRun) {
-			note.append("Nothing was changed. Pass dryRun false to apply it. "); //$NON-NLS-1$
+			note.append("Nothing was changed. Pass dryRun false to apply it. ");
 		} else {
 			note.append(
-					"Changing compliance does not rebuild by itself: run eclipse_build with kind full, since the markers of an unbuilt project describe the old settings. "); //$NON-NLS-1$
+					"Changing compliance does not rebuild by itself: run eclipse_build with kind full, since the markers of an unbuilt project describe the old settings. ");
 		}
 		if (defaultVm) {
 			note.append(
-					"The workspace default VM is shared, and activating a target platform that names a JRE overwrites it again."); //$NON-NLS-1$
+					"The workspace default VM is shared, and activating a target platform that names a JRE overwrites it again.");
 		}
 		return note.toString();
 	}
@@ -128,16 +128,16 @@ public final class SetJavaVersionTool implements IMcpTool {
 	private static JsonObject compliance(IJavaProject javaProject, String version, ToolArguments args, boolean dryRun) {
 		Map<String, String> after = read(javaProject, List.of(KEYS));
 		JavaCore.setComplianceOptions(version, after);
-		if (args.has("release")) { //$NON-NLS-1$
-			after.put(JavaCore.COMPILER_RELEASE, args.getBoolean("release", false) ? JavaCore.ENABLED //$NON-NLS-1$
+		if (args.has("release")) {
+			after.put(JavaCore.COMPILER_RELEASE, args.getBoolean("release", false) ? JavaCore.ENABLED
 					: JavaCore.DISABLED);
 		}
 		// setComplianceOptions also sets keys such as assertIdentifier, which the comparison has to see too
 		Map<String, String> before = read(javaProject, after.keySet());
-		JsonObject json = new JsonObject().put("previous", of(before)).put("applied", of(after)); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject json = new JsonObject().put("previous", of(before)).put("applied", of(after));
 		if (before.equals(after)) {
-			return json.put("changed", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", "Already set to this, so nothing would change."); //$NON-NLS-1$ //$NON-NLS-2$
+			return json.put("changed", Boolean.FALSE)
+					.put("note", "Already set to this, so nothing would change.");
 		}
 		if (!dryRun) {
 			if (javaProject == null) {
@@ -153,7 +153,7 @@ public final class SetJavaVersionTool implements IMcpTool {
 				});
 			}
 		}
-		return json.put("changed", Boolean.TRUE); //$NON-NLS-1$
+		return json.put("changed", Boolean.TRUE);
 	}
 
 	private static final String[] KEYS = { JavaCore.COMPILER_SOURCE, JavaCore.COMPILER_CODEGEN_TARGET_PLATFORM,
@@ -173,7 +173,7 @@ public final class SetJavaVersionTool implements IMcpTool {
 	/** Points the workspace default VM at an installed JDK of this version. */
 	private static JsonObject defaultVm(String version, boolean dryRun, IProgressMonitor monitor) {
 		IVMInstall current = JavaRuntime.getDefaultVMInstall();
-		JsonObject json = new JsonObject().put("previous", describe(current)); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("previous", describe(current));
 		JsonArray candidates = new JsonArray();
 		IVMInstall best = null;
 		for (IVMInstallType type : JavaRuntime.getVMInstallTypes()) {
@@ -188,25 +188,25 @@ public final class SetJavaVersionTool implements IMcpTool {
 				}
 			}
 		}
-		json.put("candidates", candidates); //$NON-NLS-1$
+		json.put("candidates", candidates);
 		if (best == null) {
-			return json.put("changed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", candidates.size() == 0 //$NON-NLS-1$
-							? "No installed VM reports version %s. Add one in Preferences > Java > Installed JREs.".formatted(version) //$NON-NLS-1$
-							: "Every installed VM of version %s failed the usability check, so none was chosen; the candidates say why.".formatted(version)); //$NON-NLS-1$
+			return json.put("changed", Boolean.FALSE)
+					.put("reason", candidates.size() == 0
+							? "No installed VM reports version %s. Add one in Preferences > Java > Installed JREs.".formatted(version)
+							: "Every installed VM of version %s failed the usability check, so none was chosen; the candidates say why.".formatted(version));
 		}
-		json.put("chosen", describe(best)); //$NON-NLS-1$
+		json.put("chosen", describe(best));
 		if (current == best) {
-			return json.put("changed", Boolean.FALSE).put("reason", "It is already the default."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return json.put("changed", Boolean.FALSE).put("reason", "It is already the default.");
 		}
 		if (!dryRun) {
 			try {
 				JavaRuntime.setDefaultVMInstall(best, monitor);
 			} catch (CoreException e) {
-				return json.put("changed", Boolean.FALSE).put("error", e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+				return json.put("changed", Boolean.FALSE).put("error", e.getMessage());
 			}
 		}
-		return json.put("changed", Boolean.TRUE); //$NON-NLS-1$
+		return json.put("changed", Boolean.TRUE);
 	}
 
 	private static boolean matches(IVMInstall vm, String version) {
@@ -214,7 +214,7 @@ public final class SetJavaVersionTool implements IMcpTool {
 		if (installed == null) {
 			return false;
 		}
-		String wanted = version.startsWith("1.") ? version : version + "."; //$NON-NLS-1$ //$NON-NLS-2$
+		String wanted = version.startsWith("1.") ? version : version + ".";
 		return installed.equals(version) || installed.startsWith(wanted);
 	}
 
@@ -222,13 +222,13 @@ public final class SetJavaVersionTool implements IMcpTool {
 		if (vm == null) {
 			return null;
 		}
-		JsonObject json = new JsonObject().put("name", vm.getName()) //$NON-NLS-1$
-				.put("javaVersion", vm instanceof IVMInstall2 two ? two.getJavaVersion() : null) //$NON-NLS-1$
-				.put("location", vm.getInstallLocation() == null ? null //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("name", vm.getName())
+				.put("javaVersion", vm instanceof IVMInstall2 two ? two.getJavaVersion() : null)
+				.put("location", vm.getInstallLocation() == null ? null
 						: vm.getInstallLocation().getAbsolutePath());
 		String unusable = JreUsability.reason(vm.getInstallLocation());
-		return unusable == null ? json.put("usable", Boolean.TRUE) //$NON-NLS-1$
-				: json.put("usable", Boolean.FALSE).put("warning", unusable); //$NON-NLS-1$ //$NON-NLS-2$
+		return unusable == null ? json.put("usable", Boolean.TRUE)
+				: json.put("usable", Boolean.FALSE).put("warning", unusable);
 	}
 
 	private static JsonObject of(Map<String, String> values) {

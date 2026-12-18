@@ -20,7 +20,7 @@ import org.eclipse.core.runtime.ILog;
  */
 public record BindAddress(String address) {
 
-	public static final String LOOPBACK = "127.0.0.1"; //$NON-NLS-1$
+	public static final String LOOPBACK = "127.0.0.1";
 
 	/** Whether this is the wildcard address, which listens on every interface. */
 	public boolean isWildcard() {
@@ -63,14 +63,14 @@ public record BindAddress(String address) {
 			return address;
 		}
 		if (resolved.isAnyLocalAddress()) {
-			return resolved instanceof Inet6Address ? "[::1]" : LOOPBACK; //$NON-NLS-1$
+			return resolved instanceof Inet6Address ? "[::1]" : LOOPBACK;
 		}
 		// an IPv4-mapped IPv6 literal resolves to IPv4, and a host name stays a name
 		return isLiteral() ? spellings(resolved).getFirst() : address;
 	}
 
 	private boolean isLiteral() {
-		return address.indexOf(':') >= 0 || address.matches("\\d+(\\.\\d+){3}"); //$NON-NLS-1$
+		return address.indexOf(':') >= 0 || address.matches("\\d+(\\.\\d+){3}");
 	}
 
 	/**
@@ -78,7 +78,7 @@ public record BindAddress(String address) {
 	 * configured address, or every local interface address for the wildcard.
 	 */
 	public List<String> allowedHosts() {
-		Set<String> hosts = new LinkedHashSet<>(List.of(LOOPBACK, "localhost", "[::1]", urlHost())); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		Set<String> hosts = new LinkedHashSet<>(List.of(LOOPBACK, "localhost", "[::1]", urlHost()));
 		if (!isLiteral()) {
 			hosts.add(address.toLowerCase(Locale.ROOT));
 		}
@@ -89,12 +89,12 @@ public record BindAddress(String address) {
 					network.inetAddresses().forEach(local -> hosts.addAll(spellings(local)));
 				}
 			} catch (SocketException e) {
-				ILog.get().warn("Could not list the network interfaces, so only loopback clients pass the Host check", e); //$NON-NLS-1$
+				ILog.get().warn("Could not list the network interfaces, so only loopback clients pass the Host check", e);
 			}
 		} else if (resolved != null) {
 			hosts.addAll(spellings(resolved));
 		}
-		return hosts.stream().map(host -> host + ":*").toList(); //$NON-NLS-1$
+		return hosts.stream().map(host -> host + ":*").toList();
 	}
 
 	private InetAddress resolve() {
@@ -125,21 +125,21 @@ public record BindAddress(String address) {
 		Set<String> spellings = new LinkedHashSet<>();
 		for (String literal : literals) {
 			if (percent >= 0) {
-				spellings.add("[" + literal + "%25" + host.substring(percent + 1) + "]"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				spellings.add("[" + literal + "%25" + host.substring(percent + 1) + "]");
 			}
-			spellings.add("[" + literal + "]"); //$NON-NLS-1$ //$NON-NLS-2$
+			spellings.add("[" + literal + "]");
 		}
 		return List.copyOf(spellings);
 	}
 
 	/** The RFC 5952 form of an uncompressed IPv6 address: the longest run of two or more zero groups becomes {@code ::}. */
 	private static String compress(String full) {
-		String[] groups = full.split(":"); //$NON-NLS-1$
+		String[] groups = full.split(":");
 		int bestStart = -1;
 		int bestLength = 1;
 		for (int i = 0; i < groups.length; i++) {
 			int length = 0;
-			while (i + length < groups.length && "0".equals(groups[i + length])) { //$NON-NLS-1$
+			while (i + length < groups.length && "0".equals(groups[i + length])) {
 				length++;
 			}
 			if (length > bestLength) {
@@ -150,8 +150,8 @@ public record BindAddress(String address) {
 		if (bestStart < 0) {
 			return full;
 		}
-		String head = String.join(":", Arrays.copyOfRange(groups, 0, bestStart)); //$NON-NLS-1$
-		String tail = String.join(":", Arrays.copyOfRange(groups, bestStart + bestLength, groups.length)); //$NON-NLS-1$
-		return head + "::" + tail; //$NON-NLS-1$
+		String head = String.join(":", Arrays.copyOfRange(groups, 0, bestStart));
+		String tail = String.join(":", Arrays.copyOfRange(groups, bestStart + bestLength, groups.length));
+		return head + "::" + tail;
 	}
 }

@@ -77,14 +77,14 @@ public final class ProjectOptionsChange extends Change {
 	public RefactoringStatus isValid(IProgressMonitor monitor) {
 		// a closed project still exists, but its options cannot be written
 		if (!project.getProject().isAccessible()) {
-			return RefactoringStatus.createFatalErrorStatus("The project " + project.getElementName() + " is closed or no longer exists."); //$NON-NLS-1$ //$NON-NLS-2$
+			return RefactoringStatus.createFatalErrorStatus("The project " + project.getElementName() + " is closed or no longer exists.");
 		}
 		String target = updates.get(JavaCore.COMPILER_COMPLIANCE);
 		String current = project.getOption(JavaCore.COMPILER_COMPLIANCE, true);
 		if (!replace && higher(current, target)) {
 			// raised since the problem was found: writing the fix's level now would lower it
-			return RefactoringStatus.createFatalErrorStatus("The project " + project.getElementName() //$NON-NLS-1$
-					+ " is already at compliance " + current + ", above the fix's " + target + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return RefactoringStatus.createFatalErrorStatus("The project " + project.getElementName()
+					+ " is already at compliance " + current + ", above the fix's " + target + ".");
 		}
 		return new RefactoringStatus();
 	}

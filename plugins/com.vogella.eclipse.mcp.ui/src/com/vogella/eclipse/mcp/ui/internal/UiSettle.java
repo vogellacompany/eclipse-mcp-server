@@ -65,8 +65,8 @@ final class UiSettle {
 	static JsonObject settle(int quietPasses, long timeoutMillis, long pauseMillis, IProgressMonitor monitor) {
 		if (UiThread.onUiThread()) {
 			// a fence posted from the UI thread runs on the waiting thread and proves nothing
-			return new JsonObject().put("settled", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
+			return new JsonObject().put("settled", Boolean.FALSE)
+					.put("reason",
 							"This call is already on the UI thread, as when a batch of tools runs in one UI turn. Nothing can drain the display queue from inside it, because the runnables waiting there are behind this one. Settle before the batch starts.");
 		}
 		Display display = Workbenches.display();
@@ -75,7 +75,7 @@ final class UiSettle {
 		// without anyone to answer, posting fences into an IDE nobody is waiting on
 		timeoutMillis = Math.min(timeoutMillis, CallBudget.maxWaitSeconds() * 1000L);
 		String clamped = timeoutMillis < requested
-				? "Waited %d of the %d seconds asked for, because the server aborts any call that outlasts its %d second tool call timeout, which is set in Preferences > General > MCP Server. Call again to keep waiting." //$NON-NLS-1$
+				? "Waited %d of the %d seconds asked for, because the server aborts any call that outlasts its %d second tool call timeout, which is set in Preferences > General > MCP Server. Call again to keep waiting."
 						.formatted(Long.valueOf(timeoutMillis / 1000), Long.valueOf(requested / 1000),
 								Integer.valueOf(CallBudget.callTimeoutSeconds()))
 				: null;
@@ -93,7 +93,7 @@ final class UiSettle {
 		while (!deadline.passed()) {
 			if (monitor != null && monitor.isCanceled()) {
 				return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
-						"The call was cancelled before the UI settled.", clamped, dialogs, null); //$NON-NLS-1$
+						"The call was cancelled before the UI settled.", clamped, dialogs, null);
 			}
 			rounds++;
 			// one hop: the fence proves the queue drained, and the reconcilers can only be read on the UI thread
@@ -108,7 +108,7 @@ final class UiSettle {
 			slowestProbe = Math.max(slowestProbe, probe);
 			jobs = jobSnapshot();
 			boolean uiBusy = fence < 0 || fence > FENCE_BUDGET_MILLIS;
-			boolean jobsBusy = Boolean.TRUE.equals(jobs.remove("busy")); //$NON-NLS-1$
+			boolean jobsBusy = Boolean.TRUE.equals(jobs.remove("busy"));
 			boolean reconciling = reconcilers != null && reconcilers.isBusy();
 			if (uiBusy || jobsBusy || reconciling) {
 				consecutive = 0;
@@ -116,7 +116,7 @@ final class UiSettle {
 				DialogWatch.Seen opened = fenced.opened();
 				if (opened != null && opened.key().equals(candidate)) {
 					return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
-							"The dialog '%s' opened during the wait and is likely what the busy work waits on; answer it with eclipse_dismiss_dialog and settle again." //$NON-NLS-1$
+							"The dialog '%s' opened during the wait and is likely what the busy work waits on; answer it with eclipse_dismiss_dialog and settle again."
 									.formatted(opened.title()),
 							clamped, dialogs, opened);
 				}
@@ -141,25 +141,25 @@ final class UiSettle {
 	private static JsonObject answer(boolean settled, int rounds, int consecutive, long started, long slowestFence,
 			long slowestProbe, JsonObject jobs, Reconcilers.State reconcilers, String reason, String clamped,
 			JsonArray dialogs, DialogWatch.Seen opened) {
-		JsonObject answer = new JsonObject().put("settled", Boolean.valueOf(settled)); //$NON-NLS-1$
+		JsonObject answer = new JsonObject().put("settled", Boolean.valueOf(settled));
 		if (opened != null) {
-			answer.put("dialogOpen", Boolean.TRUE).put("dialog", opened.title()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("nativeDialog", Boolean.valueOf(opened.nativeDialog())); //$NON-NLS-1$
+			answer.put("dialogOpen", Boolean.TRUE).put("dialog", opened.title())
+					.put("nativeDialog", Boolean.valueOf(opened.nativeDialog()));
 		}
 		if (dialogs != null && dialogs.size() > 0) {
-			answer.put("modalDialogs", dialogs); //$NON-NLS-1$
+			answer.put("modalDialogs", dialogs);
 		}
 		return answer
-				.put("reconcilers", reconcilers == null ? null : reconcilers.describe()) //$NON-NLS-1$
-				.put("rounds", Integer.valueOf(rounds)) //$NON-NLS-1$
-				.put("consecutiveQuietRounds", Integer.valueOf(consecutive)) //$NON-NLS-1$
-				.put("elapsedMillis", Long.valueOf(Deadline.millisSince(started))) //$NON-NLS-1$
-				.put("slowestFenceMillis", Long.valueOf(slowestFence)) //$NON-NLS-1$
-				.put("slowestProbeMillis", Long.valueOf(slowestProbe)) //$NON-NLS-1$
-				.put("jobs", jobs) //$NON-NLS-1$
-				.put("reason", reason) //$NON-NLS-1$
-				.put("clamped", clamped) //$NON-NLS-1$
-				.put("cannotSee", //$NON-NLS-1$
+				.put("reconcilers", reconcilers == null ? null : reconcilers.describe())
+				.put("rounds", Integer.valueOf(rounds))
+				.put("consecutiveQuietRounds", Integer.valueOf(consecutive))
+				.put("elapsedMillis", Long.valueOf(Deadline.millisSince(started)))
+				.put("slowestFenceMillis", Long.valueOf(slowestFence))
+				.put("slowestProbeMillis", Long.valueOf(slowestProbe))
+				.put("jobs", jobs)
+				.put("reason", reason)
+				.put("clamped", clamped)
+				.put("cannotSee",
 						"A native dialog holding a handler, such as a file picker, which eclipse_list_ui_targets reports under nativeDialogs. Any plain background thread other than a text editor's reconciler, and work that has not been scheduled yet. The reconcilers ARE checked, through internal fields that can change in any release, and an unreadable one counts as busy rather than idle; see the reconcilers block above. THIS IS STILL A HEURISTIC: assert what you actually need rather than trusting it.");
 	}
 
@@ -252,11 +252,11 @@ final class UiSettle {
 			// the decoration-after-the-build case that a pixel comparison misses
 			busy = true;
 			if (running.size() < 20) {
-				running.add(new JsonObject().put("name", job.getName()) //$NON-NLS-1$
-						.put("state", state == Job.RUNNING ? "running" : state == Job.WAITING ? "waiting" : "sleeping")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				running.add(new JsonObject().put("name", job.getName())
+						.put("state", state == Job.RUNNING ? "running" : state == Job.WAITING ? "waiting" : "sleeping"));
 			}
 		}
-		return new JsonObject().put("busy", Boolean.valueOf(busy)).put("nonSystemJobs", running); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("busy", Boolean.valueOf(busy)).put("nonSystemJobs", running);
 	}
 
 	private static void sleep(long millis) {

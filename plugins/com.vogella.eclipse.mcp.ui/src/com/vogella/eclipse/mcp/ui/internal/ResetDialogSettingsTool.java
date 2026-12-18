@@ -31,20 +31,20 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class ResetDialogSettingsTool implements IMcpTool {
 
-	private static final String FILE_NAME = "dialog_settings.xml"; //$NON-NLS-1$
+	private static final String FILE_NAME = "dialog_settings.xml";
 
-	private static final String PROVIDER_BUNDLE = "org.eclipse.e4.ui.workbench.swt"; //$NON-NLS-1$
+	private static final String PROVIDER_BUNDLE = "org.eclipse.e4.ui.workbench.swt";
 
-	private static final String PROVIDER_SERVICE = "org.eclipse.e4.ui.internal.workbench.swt.DialogSettingsProviderService"; //$NON-NLS-1$
+	private static final String PROVIDER_SERVICE = "org.eclipse.e4.ui.internal.workbench.swt.DialogSettingsProviderService";
 
 	@Override
 	public String getName() {
-		return "eclipse_reset_dialog_settings"; //$NON-NLS-1$
+		return "eclipse_reset_dialog_settings";
 	}
 
 	@Override
 	public String getDescription() {
-		return "RESETS remembered wizard and dialog answers (IDialogSettings) by DELETING each bundle's dialog_settings.xml and reloading. Dry run by default. Dialogs listed under openDialogs save the old answers back when they close."; //$NON-NLS-1$
+		return "RESETS remembered wizard and dialog answers (IDialogSettings) by DELETING each bundle's dialog_settings.xml and reloading. Dry run by default. Dialogs listed under openDialogs save the old answers back when they close.";
 	}
 
 	@Override
@@ -58,21 +58,21 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 				    "maxResults":{"type":"integer","minimum":1,"default":200}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, Integer.MAX_VALUE); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 200, 1, Integer.MAX_VALUE);
 		Path pluginStateArea = pluginStateArea();
 		if (pluginStateArea == null) {
-			return McpToolResult.error("The IDE has no workspace, so there are no dialog settings to reset."); //$NON-NLS-1$
+			return McpToolResult.error("The IDE has no workspace, so there are no dialog settings to reset.");
 		}
-		Object requestedBundles = arguments == null ? null : arguments.get("bundles"); //$NON-NLS-1$
+		Object requestedBundles = arguments == null ? null : arguments.get("bundles");
 		if (requestedBundles != null && !(requestedBundles instanceof List<?>)) {
-			return McpToolResult.error("bundles must be an array of bundle symbolic names."); //$NON-NLS-1$
+			return McpToolResult.error("bundles must be an array of bundle symbolic names.");
 		}
 		Set<Bundle> loaded = loadedBundles();
 
@@ -81,7 +81,7 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 		if (requestedBundles instanceof List<?> requested) {
 			for (Object item : requested) {
 				if (!(item instanceof String name) || name.isBlank()) {
-					return McpToolResult.error("bundles must be an array of bundle symbolic names."); //$NON-NLS-1$
+					return McpToolResult.error("bundles must be an array of bundle symbolic names.");
 				}
 				name = name.trim();
 				Bundle bundle = Platform.getBundle(name);
@@ -120,24 +120,24 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 				nothingToReset.add(bundle.getSymbolicName());
 				continue;
 			}
-			JsonObject entry = new JsonObject().put("bundle", bundle.getSymbolicName()).put("onDisk", onDisk); //$NON-NLS-1$ //$NON-NLS-2$
+			JsonObject entry = new JsonObject().put("bundle", bundle.getSymbolicName()).put("onDisk", onDisk);
 			if (loaded != null) {
-				entry.put("inMemory", inMemory); //$NON-NLS-1$
+				entry.put("inMemory", inMemory);
 			}
-			entry.put("reload", inMemory); //$NON-NLS-1$
+			entry.put("reload", inMemory);
 			if (!dryRun) {
-				String step = "delete"; //$NON-NLS-1$
+				String step = "delete";
 				try {
 					// the file goes first, or the reload reads the old answers back
 					Files.deleteIfExists(file);
-					step = "reload"; //$NON-NLS-1$
+					step = "reload";
 					if (inMemory) {
 						PlatformUI.getDialogSettingsProvider(bundle).loadDialogSettings();
 					}
 				} catch (IOException | RuntimeException | LinkageError e) {
 					// after a failed reload the old answers are still in memory and come back on the next save
-					failures.add(entry.put("failedAt", step).put("fileDeleted", !"delete".equals(step)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							.put("error", String.valueOf(e))); //$NON-NLS-1$
+					failures.add(entry.put("failedAt", step).put("fileDeleted", !"delete".equals(step))
+							.put("error", String.valueOf(e)));
 					continue;
 				}
 			}
@@ -149,26 +149,26 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 
 		boolean truncated = total > maxResults || unknown.size() > maxResults || nothingToReset.size() > maxResults
 				|| failures.size() > maxResults;
-		JsonObject result = new JsonObject().put("dryRun", dryRun).put("bundles", reset) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("total", total).put("truncated", truncated) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("inMemoryKnown", loaded != null); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("dryRun", dryRun).put("bundles", reset)
+				.put("total", total).put("truncated", truncated)
+				.put("inMemoryKnown", loaded != null);
 		if (loaded == null) {
-			result.put("note", //$NON-NLS-1$
-					"The platform's list of loaded dialog settings could not be read, so only bundles with a settings file were reset; settings that exist only in memory were left alone."); //$NON-NLS-1$
+			result.put("note",
+					"The platform's list of loaded dialog settings could not be read, so only bundles with a settings file were reset; settings that exist only in memory were left alone.");
 		}
 		if (!unknown.isEmpty()) {
-			result.put("unknownBundles", capped(unknown, maxResults)); //$NON-NLS-1$
+			result.put("unknownBundles", capped(unknown, maxResults));
 		}
 		if (!nothingToReset.isEmpty()) {
-			result.put("nothingToReset", capped(nothingToReset, maxResults)); //$NON-NLS-1$
+			result.put("nothingToReset", capped(nothingToReset, maxResults));
 		}
 		if (!failures.isEmpty()) {
-			result.put("failures", capped(failures, maxResults)).put("failuresTotal", failures.size()); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("failures", capped(failures, maxResults)).put("failuresTotal", failures.size());
 		}
 		JsonArray openDialogs = openDialogs();
 		if (openDialogs.size() > 0) {
-			result.put("openDialogs", openDialogs).put("openDialogsNote", //$NON-NLS-1$ //$NON-NLS-2$
-					"These dialogs may have read their settings before the reset and save them when they close, which writes the old answers back. Close them and reset again."); //$NON-NLS-1$
+			result.put("openDialogs", openDialogs).put("openDialogsNote",
+					"These dialogs may have read their settings before the reset and save them when they close, which writes the old answers back. Close them and reset again.");
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -191,9 +191,9 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 					titles.add(shell.getText());
 				}
 			}
-			return new JsonObject().put("titles", titles); //$NON-NLS-1$
+			return new JsonObject().put("titles", titles);
 		});
-		return outcome.value() != null && outcome.value().remove("titles") instanceof JsonArray titles ? titles //$NON-NLS-1$
+		return outcome.value() != null && outcome.value().remove("titles") instanceof JsonArray titles ? titles
 				: new JsonArray();
 	}
 
@@ -203,7 +203,7 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 			return null;
 		}
 		Path workspace = FileLocations.pathOf(location.getURL());
-		return workspace == null ? null : workspace.resolve(".metadata").resolve(".plugins"); //$NON-NLS-1$ //$NON-NLS-2$
+		return workspace == null ? null : workspace.resolve(".metadata").resolve(".plugins");
 	}
 
 	/**
@@ -216,7 +216,7 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 			if (owner == null) {
 				return null;
 			}
-			Field field = owner.loadClass(PROVIDER_SERVICE).getDeclaredField("fTrackedBundles"); //$NON-NLS-1$
+			Field field = owner.loadClass(PROVIDER_SERVICE).getDeclaredField("fTrackedBundles");
 			field.setAccessible(true);
 			Map<?, ?> tracked = (Map<?, ?>) field.get(null);
 			synchronized (tracked) {

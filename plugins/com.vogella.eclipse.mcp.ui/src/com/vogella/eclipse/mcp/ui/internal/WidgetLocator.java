@@ -32,7 +32,7 @@ public final class WidgetLocator {
 
 	/** What the calling tool can act on. */
 	public enum Target {
-		PRESSABLE("button, tool item, column header or row"), TAB("tab item"), TREE_ROW("tree row"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		PRESSABLE("button, tool item, column header or row"), TAB("tab item"), TREE_ROW("tree row");
 
 		private final String description;
 
@@ -48,15 +48,15 @@ public final class WidgetLocator {
 		/** Adds the resolved path, or the candidates, and the rows expanded on the way. */
 		public JsonObject describe(JsonObject answer) {
 			if (widget != null) {
-				answer.put("path", path); //$NON-NLS-1$
+				answer.put("path", path);
 			} else {
-				answer.put("reason", reason).put("candidates", candidates).put("total", Integer.valueOf(total)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-						.put("truncated", Boolean.valueOf(total > candidates.size())); //$NON-NLS-1$
+				answer.put("reason", reason).put("candidates", candidates).put("total", Integer.valueOf(total))
+						.put("truncated", Boolean.valueOf(total > candidates.size()));
 			}
 			if (!expanded.isEmpty()) {
 				JsonArray rows = new JsonArray();
 				expanded.forEach(rows::add);
-				answer.put("expandedOnTheWay", rows); //$NON-NLS-1$
+				answer.put("expandedOnTheWay", rows);
 			}
 			return answer;
 		}
@@ -68,7 +68,7 @@ public final class WidgetLocator {
 
 	private static final int MAX_CANDIDATES = 20;
 
-	private static final Pattern SEPARATOR = Pattern.compile("(?<!\\\\)/"); //$NON-NLS-1$
+	private static final Pattern SEPARATOR = Pattern.compile("(?<!\\\\)/");
 
 	private final Target target;
 	private final String text;
@@ -90,11 +90,11 @@ public final class WidgetLocator {
 	public static Located locate(Control root, String scope, String find, Target target) {
 		Widget start = WidgetTools.resolve(root, scope);
 		if (start == null) {
-			return new Located(null, null, "The path '%s' does not resolve under this part or shell.".formatted(scope), //$NON-NLS-1$
+			return new Located(null, null, "The path '%s' does not resolve under this part or shell.".formatted(scope),
 					List.of(), new JsonArray(), 0);
 		}
 		WidgetLocator locator = new WidgetLocator(target, find);
-		String base = scope == null || "/".equals(scope.strip()) ? "" : scope.strip(); //$NON-NLS-1$ //$NON-NLS-2$
+		String base = scope == null || "/".equals(scope.strip()) ? "" : scope.strip();
 		if (start instanceof TreeItem row) {
 			if (target != Target.TAB && !locator.labels.isEmpty() && row.getParent().isVisible()
 					&& locator.expand(row, base)) {
@@ -119,14 +119,14 @@ public final class WidgetLocator {
 		candidates.removeIf(hit -> hit.widget().isDisposed());
 		JsonArray listed = new JsonArray();
 		for (Hit hit : candidates.subList(0, Math.min(candidates.size(), MAX_CANDIDATES))) {
-			listed.add(new JsonObject().put("path", hit.path()) //$NON-NLS-1$
-					.put("widget", hit.widget().getClass().getSimpleName()) //$NON-NLS-1$
-					.put("text", name(hit.widget()))); //$NON-NLS-1$
+			listed.add(new JsonObject().put("path", hit.path())
+					.put("widget", hit.widget().getClass().getSimpleName())
+					.put("text", name(hit.widget())));
 		}
 		String reason = candidates.isEmpty()
-				? "No visible %s matches '%s'. A tree row is named by its label path from the top level; rows a viewer loads in the background may only be there on a second call." //$NON-NLS-1$
+				? "No visible %s matches '%s'. A tree row is named by its label path from the top level; rows a viewer loads in the background may only be there on a second call."
 						.formatted(target.description, find)
-				: "'%s' is ambiguous; pass one candidate's path, or a path to search below.".formatted(find); //$NON-NLS-1$
+				: "'%s' is ambiguous; pass one candidate's path, or a path to search below.".formatted(find);
 		return new Located(null, null, reason, expanded, listed, candidates.size());
 	}
 
@@ -145,7 +145,7 @@ public final class WidgetLocator {
 				if (!WaitCondition.WidgetCondition.unmaterialized(rows[i])) {
 					Boolean match = match(text, rows[i].getText());
 					if (match != null) {
-						hits.add(new Hit(rows[i], join(path, "r" + i), match.booleanValue(), null)); //$NON-NLS-1$
+						hits.add(new Hit(rows[i], join(path, "r" + i), match.booleanValue(), null));
 					}
 				}
 			}
@@ -158,7 +158,7 @@ public final class WidgetLocator {
 		if (!headerless) {
 			Widget[] items = WidgetTools.itemsOf(widget);
 			for (int i = 0; i < items.length; i++) {
-				offer(items[i], join(path, "i" + i)); //$NON-NLS-1$
+				offer(items[i], join(path, "i" + i));
 			}
 		}
 		if (widget instanceof Composite composite && !composite.isDisposed()) {
@@ -197,7 +197,7 @@ public final class WidgetLocator {
 			Boolean match = match(labels.get(depth), rows[i].getText());
 			if (match != null) {
 				(match.booleanValue() ? exact : partial)
-						.add(new Hit(rows[i], join(path, "r" + i), exactSoFar && match.booleanValue(), null)); //$NON-NLS-1$
+						.add(new Hit(rows[i], join(path, "r" + i), exactSoFar && match.booleanValue(), null));
 			}
 		}
 		List<Hit> best = exact.isEmpty() ? partial : exact;
@@ -256,14 +256,14 @@ public final class WidgetLocator {
 	}
 
 	private static String strip(String text) {
-		return text == null ? null : WaitCondition.WidgetCondition.MNEMONIC.matcher(text).replaceAll("$1"); //$NON-NLS-1$
+		return text == null ? null : WaitCondition.WidgetCondition.MNEMONIC.matcher(text).replaceAll("$1");
 	}
 
 	private static String unescape(String text) {
-		return text.replace("\\/", "/"); //$NON-NLS-1$ //$NON-NLS-2$
+		return text.replace("\\/", "/");
 	}
 
 	private static String join(String path, String segment) {
-		return path.isEmpty() ? segment : path + "/" + segment; //$NON-NLS-1$
+		return path.isEmpty() ? segment : path + "/" + segment;
 	}
 }

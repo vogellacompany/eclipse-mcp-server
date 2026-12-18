@@ -36,16 +36,16 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class GetCallHierarchyTool implements IMcpTool {
 
-	private static final Set<String> DIRECTIONS = Set.of("callers", "callees", "both"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final Set<String> DIRECTIONS = Set.of("callers", "callees", "both");
 
 	@Override
 	public String getName() {
-		return "eclipse_get_call_hierarchy"; //$NON-NLS-1$
+		return "eclipse_get_call_hierarchy";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns callers or callees of a Java method to a given depth, resolved by JDT. Callees name the declared target, not runtime implementations."; //$NON-NLS-1$
+		return "Returns callers or callees of a Java method to a given depth, resolved by JDT. Callees name the declared target, not runtime implementations.";
 	}
 
 	@Override
@@ -67,7 +67,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -78,16 +78,16 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
 		// memberName matches eclipse_find_references; methodName stays accepted
-		String methodName = args.getString("memberName", args.getString("methodName")); //$NON-NLS-1$ //$NON-NLS-2$
+		String methodName = args.getString("memberName", args.getString("methodName"));
 		if (typeName == null || methodName == null) {
-			return McpToolResult.error("The arguments 'typeName' and 'memberName' are both required."); //$NON-NLS-1$
+			return McpToolResult.error("The arguments 'typeName' and 'memberName' are both required.");
 		}
-		String direction = args.getString("direction", "callers"); //$NON-NLS-1$ //$NON-NLS-2$
+		String direction = args.getString("direction", "callers");
 		if (!DIRECTIONS.contains(direction)) {
 			return McpToolResult
-					.error("Unknown direction '%s', expected one of callers, callees, both.".formatted(direction)); //$NON-NLS-1$
+					.error("Unknown direction '%s', expected one of callers, callees, both.".formatted(direction));
 		}
 		List<String> paramTypes;
 		try {
@@ -95,19 +95,19 @@ public final class GetCallHierarchyTool implements IMcpTool {
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}
-		int depth = args.getInt("depth", 2, 1, 5); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		int depth = args.getInt("depth", 2, 1, 5);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 
 		List<IJavaProject> projects;
 		IType type;
 		List<IMember> methods;
 		JavaModelSupport.Refreshed refreshed;
 		try {
-			projects = JavaModelSupport.javaProjects(args.getString("project")); //$NON-NLS-1$
+			projects = JavaModelSupport.javaProjects(args.getString("project"));
 			if (projects.isEmpty()) {
-				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+				return McpToolResult.error("The workspace contains no open Java project.");
 			}
-			refreshed = JavaModelSupport.refreshUnlessSkipped(args, args.getString("project"), monitor); //$NON-NLS-1$
+			refreshed = JavaModelSupport.refreshUnlessSkipped(args, args.getString("project"), monitor);
 			type = JavaModelSupport.findType(typeName, projects, monitor);
 			methods = JavaModelSupport.findMembers(type, methodName).stream().filter(IMethod.class::isInstance)
 					.filter(m -> paramTypes == null || JavaModelSupport.takesParameters((IMethod) m, paramTypes))
@@ -116,30 +116,30 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		if (methods.isEmpty()) {
-			return McpToolResult.error((paramTypes == null ? "'%s' has no method named '%s'." //$NON-NLS-1$
-					: "'%s' has no overload of '%s' taking the given paramTypes.").formatted(typeName, methodName)); //$NON-NLS-1$
+			return McpToolResult.error((paramTypes == null ? "'%s' has no method named '%s'."
+					: "'%s' has no overload of '%s' taking the given paramTypes.").formatted(typeName, methodName));
 		}
 
-		IJavaSearchScope scope = args.getString("project") == null ? SearchEngine.createWorkspaceScope() //$NON-NLS-1$
+		IJavaSearchScope scope = args.getString("project") == null ? SearchEngine.createWorkspaceScope()
 				: SearchEngine.createJavaSearchScope(new IJavaElement[] { projects.get(0) }, true);
 		Counter counter = new Counter(maxResults);
-		JsonObject result = new JsonObject().put("resolved", type.getFullyQualifiedName() + '#' //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("resolved", type.getFullyQualifiedName() + '#'
 				+ (methods.size() == 1 ? JavaModelSupport.signatureOf(methods.get(0)) : methodName))
-				.put("direction", direction) //$NON-NLS-1$
-				.put("depth", depth); //$NON-NLS-1$
-		if (!"callees".equals(direction)) { //$NON-NLS-1$
-			result.put("callers", callersOf(methods, scope, depth, new LinkedHashSet<>(), new HashMap<>(), counter, monitor)); //$NON-NLS-1$
+				.put("direction", direction)
+				.put("depth", depth);
+		if (!"callees".equals(direction)) {
+			result.put("callers", callersOf(methods, scope, depth, new LinkedHashSet<>(), new HashMap<>(), counter, monitor));
 		}
-		if (!"callers".equals(direction)) { //$NON-NLS-1$
-			Callees callees = new Callees(args.getBoolean("includeJdk", false), counter, monitor); //$NON-NLS-1$
-			result.put("callees", callees.of(methods, depth)); //$NON-NLS-1$
-			result.put("jdkCallsHidden", callees.jdkCallsHidden()); //$NON-NLS-1$
+		if (!"callers".equals(direction)) {
+			Callees callees = new Callees(args.getBoolean("includeJdk", false), counter, monitor);
+			result.put("callees", callees.of(methods, depth));
+			result.put("jdkCallsHidden", callees.jdkCallsHidden());
 			if (callees.withoutBody().size() > 0) {
-				result.put("withoutBody", callees.withoutBody()); //$NON-NLS-1$
+				result.put("withoutBody", callees.withoutBody());
 			}
 		}
-		result.put("total", counter.used()) //$NON-NLS-1$
-				.put("truncated", counter.exhausted()); //$NON-NLS-1$
+		result.put("total", counter.used())
+				.put("truncated", counter.exhausted());
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
 
@@ -195,17 +195,17 @@ public final class GetCallHierarchyTool implements IMcpTool {
 				return nodes;
 			}
 			JsonObject node = new JsonObject()
-					.put("caller", JavaModelSupport.describe(enclosing == null ? element : enclosing)); //$NON-NLS-1$
+					.put("caller", JavaModelSupport.describe(enclosing == null ? element : enclosing));
 			JavaModelSupport.describeLocation(match, node);
-			node.put("offset", match.getOffset()); //$NON-NLS-1$
+			node.put("offset", match.getOffset());
 			int line = lineOf(element, match.getOffset(), texts);
 			if (line > 0) {
-				node.put("line", line); //$NON-NLS-1$
+				node.put("line", line);
 			}
 			if (enclosing != null && depth > 1) {
 				JsonArray deeper = callersOf(List.of(enclosing), scope, depth - 1, seen, texts, counter, monitor);
 				if (deeper.size() > 0) {
-					node.put("callers", deeper); //$NON-NLS-1$
+					node.put("callers", deeper);
 				}
 			}
 			nodes.add(node);
@@ -258,7 +258,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			new SearchEngine().search(combined, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
 					scope, requestor, monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("The JDT search for callers failed", e); //$NON-NLS-1$
+			throw new McpToolException("The JDT search for callers failed", e);
 		}
 		return matches;
 	}

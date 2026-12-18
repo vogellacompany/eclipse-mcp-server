@@ -37,7 +37,7 @@ public final class ReadyGate implements Filter {
 
 	/** Answers every held and future request as unavailable, for a server that stops before it was ready. */
 	public void close() {
-		ready.completeExceptionally(new IllegalStateException("The MCP server stopped")); //$NON-NLS-1$
+		ready.completeExceptionally(new IllegalStateException("The MCP server stopped"));
 	}
 
 	@Override
@@ -47,13 +47,13 @@ public final class ReadyGate implements Filter {
 			ready.get(waitMillis, TimeUnit.MILLISECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			unavailable(response, "The MCP server is shutting down."); //$NON-NLS-1$
+			unavailable(response, "The MCP server is shutting down.");
 			return;
 		} catch (ExecutionException e) {
-			unavailable(response, "The MCP server failed to start or was stopped; the Error Log of the IDE says why."); //$NON-NLS-1$
+			unavailable(response, "The MCP server failed to start or was stopped; the Error Log of the IDE says why.");
 			return;
 		} catch (TimeoutException e) {
-			unavailable(response, "The MCP server is still loading its tools. Retry in a few seconds."); //$NON-NLS-1$
+			unavailable(response, "The MCP server is still loading its tools. Retry in a few seconds.");
 			return;
 		}
 		chain.doFilter(request, response);
@@ -61,7 +61,7 @@ public final class ReadyGate implements Filter {
 
 	private static void unavailable(ServletResponse response, String message) throws IOException {
 		if (response instanceof HttpServletResponse httpResponse) {
-			httpResponse.setHeader("Retry-After", "5"); //$NON-NLS-1$ //$NON-NLS-2$
+			httpResponse.setHeader("Retry-After", "5");
 			httpResponse.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, message);
 		}
 	}

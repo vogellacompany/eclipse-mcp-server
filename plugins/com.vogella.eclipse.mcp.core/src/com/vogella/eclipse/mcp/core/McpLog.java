@@ -6,7 +6,7 @@ import org.eclipse.core.runtime.ILog;
 public final class McpLog {
 
 	/** System property that, set to true, drops these entries and quiets the server's libraries on the console. */
-	public static final String QUIET = "com.vogella.eclipse.mcp.server.quiet"; //$NON-NLS-1$
+	public static final String QUIET = "com.vogella.eclipse.mcp.server.quiet";
 
 	private McpLog() {
 	}

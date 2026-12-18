@@ -26,12 +26,12 @@ public final class AccessibleNames {
 		}
 		try {
 			// the field, since getAccessible would create a native object for every control asked
-			Field field = Control.class.getDeclaredField("accessible"); //$NON-NLS-1$
+			Field field = Control.class.getDeclaredField("accessible");
 			field.setAccessible(true);
 			if (!(field.get(control) instanceof Accessible accessible)) {
 				return null;
 			}
-			Field listeners = Accessible.class.getDeclaredField("accessibleListeners"); //$NON-NLS-1$
+			Field listeners = Accessible.class.getDeclaredField("accessibleListeners");
 			listeners.setAccessible(true);
 			if (!(listeners.get(accessible) instanceof List<?> list)) {
 				return null;

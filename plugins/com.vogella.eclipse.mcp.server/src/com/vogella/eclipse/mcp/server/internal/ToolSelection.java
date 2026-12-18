@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 /** Which tools a server restricted to some tool sets publishes, and what its instructions may still say. */
 public final class ToolSelection {
 
-	private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?]) +"); //$NON-NLS-1$
+	private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?]) +");
 
 	private ToolSelection() {
 	}
@@ -27,9 +27,9 @@ public final class ToolSelection {
 		return text.lines().map(line -> {
 			String kept = Arrays.stream(SENTENCE_END.split(line))
 					.filter(sentence -> Collections.disjoint(ToolReferences.named(sentence), hidden))
-					.collect(Collectors.joining(" ")); //$NON-NLS-1$
+					.collect(Collectors.joining(" "));
 			return kept.isBlank() && !line.isBlank() ? null : kept;
-		}).filter(line -> line != null).collect(Collectors.joining("\n")) //$NON-NLS-1$
-				.replaceAll("\n{3,}", "\n\n").strip(); //$NON-NLS-1$ //$NON-NLS-2$
+		}).filter(line -> line != null).collect(Collectors.joining("\n"))
+				.replaceAll("\n{3,}", "\n\n").strip();
 	}
 }

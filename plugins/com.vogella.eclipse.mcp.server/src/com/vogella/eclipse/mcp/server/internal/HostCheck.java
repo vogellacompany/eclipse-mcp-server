@@ -60,7 +60,7 @@ public final class HostCheck implements ServerTransportSecurityValidator, Server
 			@Override
 			public List<String> getHeader(String name) {
 				List<String> values = headers.getHeader(name);
-				return "Host".equalsIgnoreCase(name) && values != null //$NON-NLS-1$
+				return "Host".equalsIgnoreCase(name) && values != null
 						? values.stream().map(HostCheck::normalize).toList() : values;
 			}
 
@@ -96,10 +96,10 @@ public final class HostCheck implements ServerTransportSecurityValidator, Server
 	static String normalize(String host) {
 		String lower = host.toLowerCase(Locale.ROOT);
 		int close = lower.indexOf(']');
-		if (!lower.startsWith("[") || close < 0) { //$NON-NLS-1$
+		if (!lower.startsWith("[") || close < 0) {
 			return lower;
 		}
-		String literal = lower.substring(0, close + 1).replace("%25", "%"); //$NON-NLS-1$ //$NON-NLS-2$
+		String literal = lower.substring(0, close + 1).replace("%25", "%");
 		try {
 			return BindAddress.canonical(InetAddress.getByName(literal)) + lower.substring(close + 1);
 		} catch (UnknownHostException e) {

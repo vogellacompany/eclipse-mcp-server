@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 final class ProblemBaselines {
 
-	static final String MARKER_PREFIX = "mcpproblems"; //$NON-NLS-1$
+	static final String MARKER_PREFIX = "mcpproblems";
 
 	private static final int KEEP = 10;
 
@@ -40,7 +40,7 @@ final class ProblemBaselines {
 	}
 
 	static synchronized String take(Set<String> problems, long builds) {
-		String id = "%s-%d".formatted(MARKER_PREFIX, Long.valueOf(IDS.incrementAndGet())); //$NON-NLS-1$
+		String id = "%s-%d".formatted(MARKER_PREFIX, Long.valueOf(IDS.incrementAndGet()));
 		BASELINES.put(id, new Baseline(new LinkedHashSet<>(problems), builds));
 		return id;
 	}

@@ -32,10 +32,10 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 final class LaunchedApplicationLog {
 
 	/** PDE's workspace location attributes, the second one from old configurations. */
-	private static final String[] PDE_LOCATIONS = { "location", "location0" }; //$NON-NLS-1$ //$NON-NLS-2$
+	private static final String[] PDE_LOCATIONS = { "location", "location0" };
 
 	/** Variables such as ${string_prompt} open a dialog when substituted. */
-	private static final Pattern PROMPT = Pattern.compile("\\$\\{\\w*prompt\\b"); //$NON-NLS-1$
+	private static final Pattern PROMPT = Pattern.compile("\\$\\{\\w*prompt\\b");
 
 	/** The workspace directory, or why there is none. */
 	record Workspace(Path path, String problem) {
@@ -45,7 +45,7 @@ final class LaunchedApplicationLog {
 		}
 
 		Path logFile() {
-			return path.resolve(".metadata").resolve(".log"); //$NON-NLS-1$ //$NON-NLS-2$
+			return path.resolve(".metadata").resolve(".log");
 		}
 	}
 
@@ -56,49 +56,49 @@ final class LaunchedApplicationLog {
 	static Workspace workspaceOf(ILaunch launch) {
 		ILaunchConfiguration configuration = launch == null ? null : launch.getLaunchConfiguration();
 		if (configuration == null) {
-			return Workspace.unknown("The launch has no launch configuration to read the workspace from."); //$NON-NLS-1$
+			return Workspace.unknown("The launch has no launch configuration to read the workspace from.");
 		}
 		try {
 			String location = dataArgument(
-					configuration.getAttribute(IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS, "")); //$NON-NLS-1$
+					configuration.getAttribute(IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS, ""));
 			for (int i = 0; location == null && i < PDE_LOCATIONS.length; i++) {
-				String value = configuration.getAttribute(PDE_LOCATIONS[i], ""); //$NON-NLS-1$
+				String value = configuration.getAttribute(PDE_LOCATIONS[i], "");
 				location = value.isBlank() ? null : substitute(value);
 			}
-			if (location == null || location.startsWith("@no")) { //$NON-NLS-1$
+			if (location == null || location.startsWith("@no")) {
 				return Workspace.unknown(
-						"The launch configuration names no workspace, neither as a -data program argument nor as a PDE workspace location."); //$NON-NLS-1$
+						"The launch configuration names no workspace, neither as a -data program argument nor as a PDE workspace location.");
 			}
-			for (String property : new String[] { "user.home", "user.dir" }) { //$NON-NLS-1$ //$NON-NLS-2$
-				if (location.startsWith("@" + property)) { //$NON-NLS-1$
+			for (String property : new String[] { "user.home", "user.dir" }) {
+				if (location.startsWith("@" + property)) {
 					location = System.getProperty(property) + location.substring(property.length() + 1);
 				}
 			}
 			Path path = FileLocations.pathOf(location);
-			if (location.contains("${")) { //$NON-NLS-1$
+			if (location.contains("${")) {
 				path = null;
 			} else if (path != null && !path.isAbsolute()) {
 				String directory = configuration
-						.getAttribute(IJavaLaunchConfigurationConstants.ATTR_WORKING_DIRECTORY, ""); //$NON-NLS-1$
+						.getAttribute(IJavaLaunchConfigurationConstants.ATTR_WORKING_DIRECTORY, "");
 				path = directory.isBlank() ? null : Path.of(substitute(directory)).resolve(path);
 			}
 			if (path == null || !path.isAbsolute()) {
-				return Workspace.unknown("Cannot resolve the workspace location '%s' to a directory.".formatted(location)); //$NON-NLS-1$
+				return Workspace.unknown("Cannot resolve the workspace location '%s' to a directory.".formatted(location));
 			}
 			return new Workspace(path.normalize(), null);
 		} catch (CoreException | InvalidPathException e) {
-			return Workspace.unknown("Cannot resolve the workspace location: " + e.getMessage()); //$NON-NLS-1$
+			return Workspace.unknown("Cannot resolve the workspace location: " + e.getMessage());
 		}
 	}
 
 	private static String dataArgument(String arguments) throws CoreException {
-		if (!arguments.contains("-data")) { //$NON-NLS-1$
+		if (!arguments.contains("-data")) {
 			return null;
 		}
 		String[] parsed = DebugPlugin.parseArguments(substitute(arguments));
 		String found = null;
 		for (int i = 0; i + 1 < parsed.length; i++) {
-			if (parsed[i].equalsIgnoreCase("-data")) { //$NON-NLS-1$
+			if (parsed[i].equalsIgnoreCase("-data")) {
 				found = parsed[i + 1];
 			}
 		}
@@ -107,7 +107,7 @@ final class LaunchedApplicationLog {
 
 	private static String substitute(String value) throws CoreException {
 		// left unresolved: a prompt variable must not open its dialog
-		String safe = PROMPT.matcher(value).replaceAll("\\$\\{mcp_unanswered"); //$NON-NLS-1$
+		String safe = PROMPT.matcher(value).replaceAll("\\$\\{mcp_unanswered");
 		return VariablesPlugin.getDefault().getStringVariableManager().performStringSubstitution(safe, false);
 	}
 
@@ -119,21 +119,21 @@ final class LaunchedApplicationLog {
 			boolean includeStackTraces) {
 		Workspace workspace = workspaceOf(launch);
 		if (workspace.path() == null) {
-			return new JsonObject().put("note", workspace.problem()); //$NON-NLS-1$
+			return new JsonObject().put("note", workspace.problem());
 		}
 		Path logFile = workspace.logFile();
-		JsonObject json = new JsonObject().put("workspace", workspace.path().toString()) //$NON-NLS-1$
-				.put("logFile", logFile.toString()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("workspace", workspace.path().toString())
+				.put("logFile", logFile.toString());
 		LocalDateTime from = null;
 		LocalDateTime to = null;
 		if (!allRuns) {
 			from = time(launch, DebugPlugin.ATTR_LAUNCH_TIMESTAMP);
 			if (from == null) {
-				return json.put("note", //$NON-NLS-1$
-						"The launch records no start time, so its entries cannot be told from earlier runs. Pass logAllRuns to read the whole log."); //$NON-NLS-1$
+				return json.put("note",
+						"The launch records no start time, so its entries cannot be told from earlier runs. Pass logAllRuns to read the whole log.");
 			}
 			to = time(launch, DebugPlugin.ATTR_TERMINATE_TIMESTAMP);
-			json.put("since", from.toString()); //$NON-NLS-1$
+			json.put("since", from.toString());
 		}
 		List<PlatformLogFile.Entry> matching = new ArrayList<>();
 		try {
@@ -145,19 +145,19 @@ final class LaunchedApplicationLog {
 				}
 			}
 		} catch (IOException e) {
-			return json.put("note", "Could not read the log: " + e); //$NON-NLS-1$ //$NON-NLS-2$
+			return json.put("note", "Could not read the log: " + e);
 		}
 		Collections.reverse(matching);
 		JsonArray entries = new JsonArray();
 		for (PlatformLogFile.Entry entry : matching.subList(0, Math.min(maxResults, matching.size()))) {
 			entries.add(PlatformLogFile.toJson(entry, includeStackTraces));
 		}
-		json.put("total", Integer.valueOf(matching.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(matching.size() > entries.size())) //$NON-NLS-1$
-				.put("entries", entries); //$NON-NLS-1$
+		json.put("total", Integer.valueOf(matching.size()))
+				.put("truncated", Boolean.valueOf(matching.size() > entries.size()))
+				.put("entries", entries);
 		if (!Files.exists(logFile)) {
-			json.put("note", //$NON-NLS-1$
-					"There is no log file: nothing was logged yet, or the application failed before it opened the workspace, which is logged in its configuration area instead."); //$NON-NLS-1$
+			json.put("note",
+					"There is no log file: nothing was logged yet, or the application failed before it opened the workspace, which is logged in its configuration area instead.");
 		}
 		return json;
 	}
@@ -166,7 +166,7 @@ final class LaunchedApplicationLog {
 	private static List<Path> logFiles(Path logFile) throws IOException {
 		List<Path> files = new ArrayList<>();
 		if (Files.isDirectory(logFile.getParent())) {
-			try (DirectoryStream<Path> backups = Files.newDirectoryStream(logFile.getParent(), ".bak_*.log")) { //$NON-NLS-1$
+			try (DirectoryStream<Path> backups = Files.newDirectoryStream(logFile.getParent(), ".bak_*.log")) {
 				backups.forEach(files::add);
 			}
 		}

@@ -34,12 +34,12 @@ public final class SetWidgetTextTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_widget_text"; //$NON-NLS-1$
+		return "eclipse_set_widget_text";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Types into a Text, StyledText, Combo or CCombo, or selects a combo item, without OS focus, also in modal dialogs. CHANGES THE WIDGET, AND WHATEVER ITS LISTENERS DO. Answers the resulting text and the events delivered."; //$NON-NLS-1$
+		return "Types into a Text, StyledText, Combo or CCombo, or selects a combo item, without OS focus, also in modal dialogs. CHANGES THE WIDGET, AND WHATEVER ITS LISTENERS DO. Answers the resulting text and the events delivered.";
 	}
 
 	@Override
@@ -63,7 +63,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 				  },
 				  "required": ["path"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	private record Request(String partId, String shell, String path, String text, boolean replace,
@@ -73,79 +73,79 @@ public final class SetWidgetTextTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return McpToolResult.error("The argument 'path' is required; eclipse_get_widget_tree reports the paths."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'path' is required; eclipse_get_widget_tree reports the paths.");
 		}
-		String mode = args.getString("mode", "replace").toLowerCase(Locale.ROOT); //$NON-NLS-1$ //$NON-NLS-2$
-		if (!"replace".equals(mode) && !"insert".equals(mode)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("Unknown mode '%s'; use replace or insert.".formatted(mode)); //$NON-NLS-1$
+		String mode = args.getString("mode", "replace").toLowerCase(Locale.ROOT);
+		if (!"replace".equals(mode) && !"insert".equals(mode)) {
+			return McpToolResult.error("Unknown mode '%s'; use replace or insert.".formatted(mode));
 		}
-		Object raw = arguments == null ? null : arguments.get("text"); //$NON-NLS-1$
+		Object raw = arguments == null ? null : arguments.get("text");
 		String text = raw == null ? null : raw.toString();
-		String item = args.getString("item"); //$NON-NLS-1$
-		Integer itemIndex = args.has("itemIndex") ? Integer.valueOf(args.getInt("itemIndex", 0, 0, 100_000)) : null; //$NON-NLS-1$ //$NON-NLS-2$
+		String item = args.getString("item");
+		Integer itemIndex = args.has("itemIndex") ? Integer.valueOf(args.getInt("itemIndex", 0, 0, 100_000)) : null;
 		boolean selecting = item != null || itemIndex != null;
 		if (item != null && itemIndex != null) {
-			return McpToolResult.error("Give either 'item' or 'itemIndex', not both."); //$NON-NLS-1$
+			return McpToolResult.error("Give either 'item' or 'itemIndex', not both.");
 		}
 		if (selecting && text != null) {
-			return McpToolResult.error("Give either 'text' or an item to select, not both."); //$NON-NLS-1$
+			return McpToolResult.error("Give either 'text' or an item to select, not both.");
 		}
 		if (!selecting && text == null) {
-			return McpToolResult.error("The argument 'text' is required, or 'item' or 'itemIndex' for a combo."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'text' is required, or 'item' or 'itemIndex' for a combo.");
 		}
 		if (text != null && text.length() > MAX_TEXT) {
-			return McpToolResult.error("The text is %d characters; at most %d are accepted." //$NON-NLS-1$
+			return McpToolResult.error("The text is %d characters; at most %d are accepted."
 					.formatted(Integer.valueOf(text.length()), Integer.valueOf(MAX_TEXT)));
 		}
 		String shell = Shells.spec(args);
-		Request request = new Request(args.getString("part"), shell, path, text, "replace".equals(mode), //$NON-NLS-1$ //$NON-NLS-2$
-				args.getBoolean("perCharacter", true), args.getBoolean("pressEnter", false), args.getBoolean("commit", false), item, itemIndex, //$NON-NLS-1$ //$NON-NLS-2$
-				args.getBoolean("focus", false)); //$NON-NLS-1$
+		Request request = new Request(args.getString("part"), shell, path, text, "replace".equals(mode),
+				args.getBoolean("perCharacter", true), args.getBoolean("pressEnter", false), args.getBoolean("commit", false), item, itemIndex,
+				args.getBoolean("focus", false));
 		return UiThread.call(15, () -> apply(request));
 	}
 
 	private static JsonObject apply(Request request) {
 		Control root = WidgetTools.rootOf(request.partId(), request.shell(), false);
 		if (root == null) {
-			return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$
+			return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 		}
 		Widget target = WidgetTools.resolve(root, request.path());
 		if (target == null) {
-			return refusal("The path '%s' does not resolve under this part or shell.".formatted(request.path())); //$NON-NLS-1$
+			return refusal("The path '%s' does not resolve under this part or shell.".formatted(request.path()));
 		}
 		if (!(target instanceof Text || target instanceof StyledText || target instanceof Combo
 				|| target instanceof CCombo)) {
-			return refusal("'%s' is a %s, not a Text, StyledText, Combo or CCombo." //$NON-NLS-1$
+			return refusal("'%s' is a %s, not a Text, StyledText, Combo or CCombo."
 					.formatted(request.path(), target.getClass().getSimpleName()));
 		}
 		Control control = (Control) target;
 		if (!control.isEnabled()) {
-			return refusal("The %s at '%s' is disabled.".formatted(kind(control), request.path())); //$NON-NLS-1$
+			return refusal("The %s at '%s' is disabled.".formatted(kind(control), request.path()));
 		}
 		boolean selecting = request.item() != null || request.itemIndex() != null;
 		if (selecting && !(control instanceof Combo || control instanceof CCombo)) {
-			return refusal("'item' and 'itemIndex' apply to a Combo or CCombo, and this is a %s." //$NON-NLS-1$
+			return refusal("'item' and 'itemIndex' apply to a Combo or CCombo, and this is a %s."
 					.formatted(kind(control)));
 		}
 		if (!selecting && !editable(control)) {
-			return refusal("The %s at '%s' is read-only.%s".formatted(kind(control), request.path(), //$NON-NLS-1$
+			return refusal("The %s at '%s' is read-only.%s".formatted(kind(control), request.path(),
 					control instanceof Combo || control instanceof CCombo
-							? " Select an entry with 'item' or 'itemIndex' instead." //$NON-NLS-1$
-							: "")); //$NON-NLS-1$
+							? " Select an entry with 'item' or 'itemIndex' instead."
+							: ""));
 		}
 		String before = textOf(control);
 		EventCounter counter = new EventCounter(control);
-		JsonObject result = new JsonObject().put("widget", kind(control)).put("previousText", before); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject result = new JsonObject().put("widget", kind(control)).put("previousText", before);
 		try {
 			if (request.focus()) {
-				result.put("focused", Boolean.valueOf(control.setFocus())); //$NON-NLS-1$
+				result.put("focused", Boolean.valueOf(control.setFocus()));
 			}
 			if (selecting) {
 				String error = select(control, request, result);
 				if (error != null) {
-					return refusal(error).put("items", items(control)); //$NON-NLS-1$
+					return refusal(error).put("items", items(control));
 				}
 			} else {
 				int vetoed = 0;
@@ -155,38 +155,38 @@ public final class SetWidgetTextTool implements IMcpTool {
 					enterAtOnce(control, request);
 				}
 				if (vetoed > 0) {
-					result.put("charactersVetoedByKeyDown", Integer.valueOf(vetoed)); //$NON-NLS-1$
+					result.put("charactersVetoedByKeyDown", Integer.valueOf(vetoed));
 				}
 			}
 			if (control.isDisposed()) {
-				result.put("widgetDisposed", Boolean.TRUE); //$NON-NLS-1$
+				result.put("widgetDisposed", Boolean.TRUE);
 			} else if (!request.pressEnter()) {
-				result.put("text", textOf(control)); //$NON-NLS-1$
+				result.put("text", textOf(control));
 				addCaret(control, result);
 			} else {
-				result.put("text", textOf(control)); //$NON-NLS-1$
+				result.put("text", textOf(control));
 				pressEnter(control);
 				boolean disposed = control.isDisposed();
-				result.put("enterPressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed)); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("enterPressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed));
 				if (!disposed) {
-					result.put("text", textOf(control)); //$NON-NLS-1$
+					result.put("text", textOf(control));
 					addCaret(control, result);
 				}
 			}
 			if (request.commit() && !control.isDisposed()) {
 				leave(control);
-				result.put("focusOutSent", Boolean.TRUE); //$NON-NLS-1$
+				result.put("focusOutSent", Boolean.TRUE);
 			}
 		} finally {
 			counter.dispose();
 		}
-		result.put("events", counter.toJson()); //$NON-NLS-1$
+		result.put("events", counter.toJson());
 		if (request.text() != null && request.replace() && !request.pressEnter() && !control.isDisposed()
 				&& !request.text().equals(textOf(control))) {
-			result.put("note", //$NON-NLS-1$
-					"The widget holds different text than was entered: a Verify listener changed or vetoed characters, the widget has a text limit, or a listener rewrote it."); //$NON-NLS-1$
+			result.put("note",
+					"The widget holds different text than was entered: a Verify listener changed or vetoed characters, the widget has a text limit, or a listener rewrote it.");
 		}
-		return result.put("changed", Boolean.TRUE); //$NON-NLS-1$
+		return result.put("changed", Boolean.TRUE);
 	}
 
 	/** Types each character: KeyDown, an insert through the widget, KeyUp. Answers how many KeyDown listeners vetoed. */
@@ -199,7 +199,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 		if (replace) {
 			selectAll(control);
 			if (text.isEmpty()) {
-				insertKeyed(control, "", SWT.BS); //$NON-NLS-1$
+				insertKeyed(control, "", SWT.BS);
 				return 0;
 			}
 		}
@@ -318,13 +318,13 @@ public final class SetWidgetTextTool implements IMcpTool {
 		String[] items = control instanceof Combo combo ? combo.getItems() : ((CCombo) control).getItems();
 		int index = request.itemIndex() != null ? request.itemIndex().intValue() : indexOf(items, request.item());
 		if (index == -2) {
-			return "More than one entry contains '%s'; give the full label or 'itemIndex'.".formatted(request.item()); //$NON-NLS-1$
+			return "More than one entry contains '%s'; give the full label or 'itemIndex'.".formatted(request.item());
 		}
 		if (index < 0) {
-			return "No entry labelled '%s'.".formatted(request.item()); //$NON-NLS-1$
+			return "No entry labelled '%s'.".formatted(request.item());
 		}
 		if (index >= items.length) {
-			return "The combo has %d entries, so index %d is out of range." //$NON-NLS-1$
+			return "The combo has %d entries, so index %d is out of range."
 					.formatted(Integer.valueOf(items.length), Integer.valueOf(index));
 		}
 		if (control instanceof Combo combo) {
@@ -336,7 +336,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 		Event event = new Event();
 		event.widget = control;
 		control.notifyListeners(SWT.Selection, event);
-		result.put("selectedIndex", Integer.valueOf(index)).put("selectedItem", items[index]); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("selectedIndex", Integer.valueOf(index)).put("selectedItem", items[index]);
 		return null;
 	}
 
@@ -412,7 +412,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 		default -> null;
 		};
 		if (selection != null) {
-			result.put("caret", Integer.valueOf(selection.y)); //$NON-NLS-1$
+			result.put("caret", Integer.valueOf(selection.y));
 		}
 	}
 
@@ -432,7 +432,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 		case StyledText styled -> styled.getText();
 		case Combo combo -> combo.getText();
 		case CCombo combo -> combo.getText();
-		default -> ""; //$NON-NLS-1$
+		default -> "";
 		};
 	}
 
@@ -441,7 +441,7 @@ public final class SetWidgetTextTool implements IMcpTool {
 	}
 
 	private static JsonObject refusal(String reason) {
-		return new JsonObject().put("changed", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("changed", Boolean.FALSE).put("reason", reason);
 	}
 
 	/**
@@ -486,12 +486,12 @@ public final class SetWidgetTextTool implements IMcpTool {
 		}
 
 		JsonObject toJson() {
-			return new JsonObject().put("verify", Integer.valueOf(counts[0])) //$NON-NLS-1$
-					.put("verifyVetoed", Integer.valueOf(verifyVetoed)) //$NON-NLS-1$
-					.put("modify", Integer.valueOf(counts[1])) //$NON-NLS-1$
-					.put("selection", Integer.valueOf(counts[2])) //$NON-NLS-1$
-					.put("defaultSelection", Integer.valueOf(counts[3])) //$NON-NLS-1$
-					.put("keyDown", Integer.valueOf(counts[4])); //$NON-NLS-1$
+			return new JsonObject().put("verify", Integer.valueOf(counts[0]))
+					.put("verifyVetoed", Integer.valueOf(verifyVetoed))
+					.put("modify", Integer.valueOf(counts[1]))
+					.put("selection", Integer.valueOf(counts[2]))
+					.put("defaultSelection", Integer.valueOf(counts[3]))
+					.put("keyDown", Integer.valueOf(counts[4]));
 		}
 	}
 }

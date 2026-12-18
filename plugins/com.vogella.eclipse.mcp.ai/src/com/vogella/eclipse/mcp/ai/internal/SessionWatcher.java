@@ -42,7 +42,7 @@ public final class SessionWatcher {
 		if (thread != null) {
 			return;
 		}
-		thread = new Thread(this::run, "Claude Code session watcher"); //$NON-NLS-1$
+		thread = new Thread(this::run, "Claude Code session watcher");
 		thread.setDaemon(true);
 		thread.start();
 	}
@@ -102,7 +102,7 @@ public final class SessionWatcher {
 			}
 			return service;
 		} catch (IOException e) {
-			ILog.of(SessionWatcher.class).warn("Cannot watch " + directory.directory() + ", rescanning instead", e); //$NON-NLS-1$ //$NON-NLS-2$
+			ILog.of(SessionWatcher.class).warn("Cannot watch " + directory.directory() + ", rescanning instead", e);
 			return null;
 		}
 	}
@@ -116,7 +116,7 @@ public final class SessionWatcher {
 		try {
 			listener.accept(sessions);
 		} catch (RuntimeException e) {
-			ILog.of(SessionWatcher.class).error("Session listener failed", e); //$NON-NLS-1$
+			ILog.of(SessionWatcher.class).error("Session listener failed", e);
 		}
 	}
 

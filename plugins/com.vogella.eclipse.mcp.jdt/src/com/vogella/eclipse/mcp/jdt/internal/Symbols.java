@@ -25,7 +25,7 @@ import com.vogella.eclipse.mcp.core.McpToolException;
  */
 final class Symbols {
 
-	static final String ARGUMENT = "symbol"; //$NON-NLS-1$
+	static final String ARGUMENT = "symbol";
 
 	private static final int MAX_CANDIDATES = 10;
 
@@ -42,16 +42,16 @@ final class Symbols {
 		if (!(arguments.get(ARGUMENT) instanceof String symbol) || symbol.isBlank()) {
 			return arguments;
 		}
-		for (String spelled : List.of("typeName", "memberName", "paramTypes", "typeNames", "queries")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+		for (String spelled : List.of("typeName", "memberName", "paramTypes", "typeNames", "queries")) {
 			if (arguments.get(spelled) != null) {
-				throw new ToolInputException("Give either 'symbol' or '%s', not both.".formatted(spelled)); //$NON-NLS-1$
+				throw new ToolInputException("Give either 'symbol' or '%s', not both.".formatted(spelled));
 			}
 		}
 		Parsed parsed = parse(symbol);
 		if (!takesMember && parsed.member() != null) {
-			throw new ToolInputException("This tool takes a type, so '%s' names a member it cannot use.".formatted(symbol)); //$NON-NLS-1$
+			throw new ToolInputException("This tool takes a type, so '%s' names a member it cannot use.".formatted(symbol));
 		}
-		Object project = arguments.get("project"); //$NON-NLS-1$
+		Object project = arguments.get("project");
 		String projectName = project instanceof String name ? name : null;
 		String typeName = resolveType(parsed.type(), projectName, monitor);
 		if (typeName == null) {
@@ -60,17 +60,17 @@ final class Symbols {
 			typeName = resolveType(parsed.type(), projectName, monitor);
 		}
 		if (typeName == null) {
-			throw new ToolInputException("No type named '%s'%s.".formatted(parsed.type(), //$NON-NLS-1$
-					projectName == null ? " in the workspace" : " visible from project '%s'".formatted(projectName))); //$NON-NLS-1$ //$NON-NLS-2$
+			throw new ToolInputException("No type named '%s'%s.".formatted(parsed.type(),
+					projectName == null ? " in the workspace" : " visible from project '%s'".formatted(projectName)));
 		}
 		Map<String, Object> expanded = new HashMap<>(arguments);
 		expanded.remove(ARGUMENT);
-		expanded.put("typeName", typeName); //$NON-NLS-1$
+		expanded.put("typeName", typeName);
 		if (parsed.member() != null) {
-			expanded.put("memberName", parsed.member()); //$NON-NLS-1$
+			expanded.put("memberName", parsed.member());
 		}
 		if (parsed.paramTypes() != null) {
-			expanded.put("paramTypes", parsed.paramTypes()); //$NON-NLS-1$
+			expanded.put("paramTypes", parsed.paramTypes());
 		}
 		return expanded;
 	}
@@ -80,8 +80,8 @@ final class Symbols {
 		List<String> paramTypes = null;
 		int open = text.indexOf('(');
 		if (open >= 0) {
-			if (!text.endsWith(")")) { //$NON-NLS-1$
-				throw new ToolInputException("'%s' opens a parameter list it does not close.".formatted(symbol)); //$NON-NLS-1$
+			if (!text.endsWith(")")) {
+				throw new ToolInputException("'%s' opens a parameter list it does not close.".formatted(symbol));
 			}
 			String inside = text.substring(open + 1, text.length() - 1).strip();
 			paramTypes = inside.isEmpty() ? List.of() : splitParameters(inside);
@@ -89,7 +89,7 @@ final class Symbols {
 		}
 		int separator = -1;
 		int width = 1;
-		for (String candidate : List.of("::", "#", "/")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		for (String candidate : List.of("::", "#", "/")) {
 			int at = text.lastIndexOf(candidate);
 			if (at > separator) {
 				separator = at;
@@ -105,10 +105,10 @@ final class Symbols {
 		String member = separator < 0 ? null : text.substring(separator + width).strip();
 		if (type.isEmpty() || (member != null && member.isEmpty())) {
 			throw new ToolInputException(
-					"'%s' is no symbol: give a type, optionally followed by #member, /member or ::member and (parameter types).".formatted(symbol)); //$NON-NLS-1$
+					"'%s' is no symbol: give a type, optionally followed by #member, /member or ::member and (parameter types).".formatted(symbol));
 		}
 		if (member == null && paramTypes != null) {
-			throw new ToolInputException("'%s' has parameter types but no member.".formatted(symbol)); //$NON-NLS-1$
+			throw new ToolInputException("'%s' has parameter types but no member.".formatted(symbol));
 		}
 		return new Parsed(type, member, paramTypes);
 	}
@@ -146,11 +146,11 @@ final class Symbols {
 		List<TypeNameMatch> matches = search(simple, projectName, monitor);
 		List<Set<String>> tiers = List.of(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>());
 		List<Set<String>> sourceTiers = List.of(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>());
-		boolean qualified = dotted.contains("."); //$NON-NLS-1$
+		boolean qualified = dotted.contains(".");
 		for (TypeNameMatch match : matches) {
 			String fullName = match.getFullyQualifiedName().replace('$', '.');
 			int tier;
-			if (qualified && (fullName.equals(dotted) || fullName.endsWith("." + dotted))) { //$NON-NLS-1$
+			if (qualified && (fullName.equals(dotted) || fullName.endsWith("." + dotted))) {
 				tier = 0;
 			} else if (match.getSimpleTypeName().equals(simple)) {
 				tier = 1;
@@ -165,8 +165,8 @@ final class Symbols {
 			}
 		}
 		if (qualified && tiers.get(0).isEmpty() && !tiers.get(1).isEmpty()) {
-			throw new ToolInputException("No type named '%s'; types called '%s': %s.".formatted(name, simple, //$NON-NLS-1$
-					String.join(", ", tiers.get(1).stream().sorted().limit(MAX_CANDIDATES).toList()))); //$NON-NLS-1$
+			throw new ToolInputException("No type named '%s'; types called '%s': %s.".formatted(name, simple,
+					String.join(", ", tiers.get(1).stream().sorted().limit(MAX_CANDIDATES).toList())));
 		}
 		for (int tier = 0; tier < tiers.size(); tier++) {
 			Set<String> found = sourceTiers.get(tier).isEmpty() ? tiers.get(tier) : sourceTiers.get(tier);
@@ -175,9 +175,9 @@ final class Symbols {
 			}
 			if (found.size() > 1) {
 				List<String> candidates = found.stream().sorted().limit(MAX_CANDIDATES).toList();
-				throw new ToolInputException("'%s' is ambiguous%s: %s. Give one of them as symbol or typeName." //$NON-NLS-1$
-						.formatted(name, found.size() > MAX_CANDIDATES ? " (%d types)".formatted(found.size()) : "", //$NON-NLS-1$ //$NON-NLS-2$
-								String.join(", ", candidates))); //$NON-NLS-1$
+				throw new ToolInputException("'%s' is ambiguous%s: %s. Give one of them as symbol or typeName."
+						.formatted(name, found.size() > MAX_CANDIDATES ? " (%d types)".formatted(found.size()) : "",
+								String.join(", ", candidates)));
 			}
 		}
 		return null;
@@ -198,7 +198,7 @@ final class Symbols {
 						}
 					}, IJavaSearchConstants.WAIT_UNTIL_READY_TO_SEARCH, monitor);
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not search the type names of the workspace", e); //$NON-NLS-1$
+			throw new McpToolException("Could not search the type names of the workspace", e);
 		}
 		return matches;
 	}

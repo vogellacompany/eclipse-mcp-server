@@ -23,9 +23,9 @@ import org.osgi.framework.Bundle;
  */
 public record McpSkill(String contributor, String directory, SortedMap<String, byte[]> files) {
 
-	public static final String EXTENSION_POINT_ID = "com.vogella.eclipse.mcp.core.skills"; //$NON-NLS-1$
+	public static final String EXTENSION_POINT_ID = "com.vogella.eclipse.mcp.core.skills";
 
-	public static final String SKILL_FILE = "SKILL.md"; //$NON-NLS-1$
+	public static final String SKILL_FILE = "SKILL.md";
 
 	/** The limits the Skills extension asks a server to stay within. */
 	public static final int MAX_FILES = 512;
@@ -38,7 +38,7 @@ public record McpSkill(String contributor, String directory, SortedMap<String, b
 
 	/** The last segment of the directory, which the Skills extension requires to be the skill's name. */
 	public String directoryName() {
-		String trimmed = directory.endsWith("/") ? directory.substring(0, directory.length() - 1) : directory; //$NON-NLS-1$
+		String trimmed = directory.endsWith("/") ? directory.substring(0, directory.length() - 1) : directory;
 		return trimmed.substring(trimmed.lastIndexOf('/') + 1);
 	}
 
@@ -55,17 +55,17 @@ public record McpSkill(String contributor, String directory, SortedMap<String, b
 		for (IConfigurationElement element : registry.getConfigurationElementsFor(EXTENSION_POINT_ID)) {
 			String contributor = element.getContributor().getName();
 			try {
-				if (!"skill".equals(element.getName())) { //$NON-NLS-1$
-					ILog.get().warn("Unknown element <%s> contributed by %s to %s".formatted(element.getName(), //$NON-NLS-1$
+				if (!"skill".equals(element.getName())) {
+					ILog.get().warn("Unknown element <%s> contributed by %s to %s".formatted(element.getName(),
 							contributor, EXTENSION_POINT_ID));
 					continue;
 				}
-				McpSkill skill = load(Platform.getBundle(contributor), element.getAttribute("path")); //$NON-NLS-1$
+				McpSkill skill = load(Platform.getBundle(contributor), element.getAttribute("path"));
 				if (skill != null) {
 					skills.add(skill);
 				}
 			} catch (IOException | RuntimeException e) {
-				ILog.get().error("Could not read a skill %s contributes to %s".formatted(contributor, EXTENSION_POINT_ID), //$NON-NLS-1$
+				ILog.get().error("Could not read a skill %s contributes to %s".formatted(contributor, EXTENSION_POINT_ID),
 						e);
 			}
 		}
@@ -76,21 +76,21 @@ public record McpSkill(String contributor, String directory, SortedMap<String, b
 	/** The skill in {@code directory} of {@code bundle}, or {@code null} with a warning when it is not usable. */
 	public static McpSkill load(Bundle bundle, String directory) throws IOException {
 		if (bundle == null || directory == null || directory.isBlank()) {
-			ILog.get().warn("A contribution to %s names no bundle directory".formatted(EXTENSION_POINT_ID)); //$NON-NLS-1$
+			ILog.get().warn("A contribution to %s names no bundle directory".formatted(EXTENSION_POINT_ID));
 			return null;
 		}
 		String root = strip(directory);
 		SortedMap<String, byte[]> files = new TreeMap<>();
 		long bytes = 0;
-		Enumeration<URL> entries = bundle.findEntries(root, "*", true); //$NON-NLS-1$
+		Enumeration<URL> entries = bundle.findEntries(root, "*", true);
 		while (entries != null && entries.hasMoreElements()) {
 			URL entry = entries.nextElement();
 			String path = entry.getPath();
-			if (path.endsWith("/")) { //$NON-NLS-1$
+			if (path.endsWith("/")) {
 				continue;
 			}
 			String relative = path.substring(path.indexOf(root) + root.length() + 1);
-			if (relative.startsWith(".") || relative.contains("/.")) { //$NON-NLS-1$ //$NON-NLS-2$
+			if (relative.startsWith(".") || relative.contains("/.")) {
 				continue;
 			}
 			try (InputStream in = entry.openStream()) {
@@ -99,13 +99,13 @@ public record McpSkill(String contributor, String directory, SortedMap<String, b
 				files.put(relative, content);
 			}
 		}
-		String where = "%s/%s".formatted(bundle.getSymbolicName(), root); //$NON-NLS-1$
+		String where = "%s/%s".formatted(bundle.getSymbolicName(), root);
 		if (!files.containsKey(SKILL_FILE)) {
-			ILog.get().warn("The skill %s has no %s and is not published".formatted(where, SKILL_FILE)); //$NON-NLS-1$
+			ILog.get().warn("The skill %s has no %s and is not published".formatted(where, SKILL_FILE));
 			return null;
 		}
 		if (files.size() > MAX_FILES || bytes > MAX_BYTES) {
-			ILog.get().warn("The skill %s has %d files and %d bytes, more than the %d files and %d bytes a client has to accept, and is not published" //$NON-NLS-1$
+			ILog.get().warn("The skill %s has %d files and %d bytes, more than the %d files and %d bytes a client has to accept, and is not published"
 					.formatted(where, Integer.valueOf(files.size()), Long.valueOf(bytes), Integer.valueOf(MAX_FILES),
 							Long.valueOf(MAX_BYTES)));
 			return null;
@@ -115,10 +115,10 @@ public record McpSkill(String contributor, String directory, SortedMap<String, b
 
 	private static String strip(String directory) {
 		String path = directory.strip();
-		while (path.startsWith("/")) { //$NON-NLS-1$
+		while (path.startsWith("/")) {
 			path = path.substring(1);
 		}
-		while (path.endsWith("/")) { //$NON-NLS-1$
+		while (path.endsWith("/")) {
 			path = path.substring(0, path.length() - 1);
 		}
 		return path;

@@ -37,12 +37,12 @@ public final class ApplyQuickFixTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_apply_quick_fix"; //$NON-NLS-1$
+		return "eclipse_apply_quick_fix";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Applies one JDT quick fix as listed by eclipse_get_quick_fixes. MODIFIES SOURCE FILES, possibly other files or project settings; a dry run unless dryRun is false. Choices the editor would ask for take JDT's first suggestion."; //$NON-NLS-1$
+		return "Applies one JDT quick fix as listed by eclipse_get_quick_fixes. MODIFIES SOURCE FILES, possibly other files or project settings; a dry run unless dryRun is false. Choices the editor would ask for take JDT's first suggestion.";
 	}
 
 	@Override
@@ -62,34 +62,34 @@ public final class ApplyQuickFixTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Max remaining errors listed after applying."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String label = args.getString("fix"); //$NON-NLS-1$
-		String message = args.getString("message"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String label = args.getString("fix");
+		String message = args.getString("message");
 		// a value that is not a number answers the default; no JDT id is Integer.MIN_VALUE, which is the Javadoc bit alone
-		int problemId = args.getInt("problemId", Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE); //$NON-NLS-1$
-		int offset = args.getInt("offset", -1, -1, Integer.MAX_VALUE); //$NON-NLS-1$
-		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 50, 1, 500); //$NON-NLS-1$
-		if (path == null || label == null || !args.has("problemId")) { //$NON-NLS-1$
-			return McpToolResult.error("The arguments 'path', 'problemId' and 'fix' are required."); //$NON-NLS-1$
+		int problemId = args.getInt("problemId", Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE);
+		int offset = args.getInt("offset", -1, -1, Integer.MAX_VALUE);
+		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE);
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 50, 1, 500);
+		if (path == null || label == null || !args.has("problemId")) {
+			return McpToolResult.error("The arguments 'path', 'problemId' and 'fix' are required.");
 		}
-		if (problemId == Integer.MIN_VALUE || QuickFixSupport.notAnInt(arguments, "problemId")) { //$NON-NLS-1$
+		if (problemId == Integer.MIN_VALUE || QuickFixSupport.notAnInt(arguments, "problemId")) {
 			// a malformed argument, not a changed file
-			return McpToolResult.error("'problemId' must be a problem id as eclipse_get_quick_fixes lists it."); //$NON-NLS-1$
+			return McpToolResult.error("'problemId' must be a problem id as eclipse_get_quick_fixes lists it.");
 		}
-		if ((args.has("offset") && offset < 0) || (args.has("line") && line < 1) || QuickFixSupport.notAnInt(arguments, "offset") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				|| QuickFixSupport.notAnInt(arguments, "line")) { //$NON-NLS-1$
-			return McpToolResult.error("'offset' must be a whole number, 0 or more, and 'line' a whole number, 1 or more."); //$NON-NLS-1$
+		if ((args.has("offset") && offset < 0) || (args.has("line") && line < 1) || QuickFixSupport.notAnInt(arguments, "offset")
+				|| QuickFixSupport.notAnInt(arguments, "line")) {
+			return McpToolResult.error("'offset' must be a whole number, 0 or more, and 'line' a whole number, 1 or more.");
 		}
 		if (offset < 0 && line < 1) {
-			return McpToolResult.error("Give the problem's 'offset', or its 'line'."); //$NON-NLS-1$
+			return McpToolResult.error("Give the problem's 'offset', or its 'line'.");
 		}
 
 		ICompilationUnit unit;
@@ -99,12 +99,12 @@ public final class ApplyQuickFixTool implements IMcpTool {
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh " + path, e);
 		}
 
 		CompilationUnit astRoot = QuickFixSupport.parse(unit, monitor);
 		if (astRoot == null) {
-			return McpToolResult.error("The call ran out of time before the file was parsed."); //$NON-NLS-1$
+			return McpToolResult.error("The call ran out of time before the file was parsed.");
 		}
 		List<IProblem> matching = QuickFixSupport.problems(astRoot, true).stream()
 				.filter(problem -> problem.getID() == problemId)
@@ -113,8 +113,8 @@ public final class ApplyQuickFixTool implements IMcpTool {
 				.filter(problem -> message == null || message.equals(problem.getMessage()))
 				.toList();
 		if (matching.isEmpty()) {
-			String where = offset >= 0 && line >= 1 ? "offset " + offset + " on line " + line //$NON-NLS-1$ //$NON-NLS-2$
-					: offset >= 0 ? "offset " + offset : "line " + line; //$NON-NLS-1$ //$NON-NLS-2$
+			String where = offset >= 0 && line >= 1 ? "offset " + offset + " on line " + line
+					: offset >= 0 ? "offset " + offset : "line " + line;
 			if (message != null) {
 				List<String> there = QuickFixSupport.problems(astRoot, true).stream()
 						.filter(problem -> problem.getID() == problemId)
@@ -122,24 +122,24 @@ public final class ApplyQuickFixTool implements IMcpTool {
 						.filter(problem -> line < 1 || problem.getSourceLineNumber() == line)
 						.map(IProblem::getMessage).distinct().toList();
 				if (!there.isEmpty()) {
-					return McpToolResult.error("No problem %d at %s has that message. Its messages are: %s".formatted( //$NON-NLS-1$
+					return McpToolResult.error("No problem %d at %s has that message. Its messages are: %s".formatted(
 							Integer.valueOf(problemId), where, there));
 				}
 			}
-			return McpToolResult.error(("The file has no problem %d at %s. It may already be fixed, or the file changed; " //$NON-NLS-1$
-					+ "list the current ones with eclipse_get_quick_fixes.").formatted(Integer.valueOf(problemId), where)); //$NON-NLS-1$
+			return McpToolResult.error(("The file has no problem %d at %s. It may already be fixed, or the file changed; "
+					+ "list the current ones with eclipse_get_quick_fixes.").formatted(Integer.valueOf(problemId), where));
 		}
 		List<String> offsets = matching.stream().map(problem -> String.valueOf(problem.getSourceStart())).distinct()
 				.toList();
 		if (offset < 0 && offsets.size() > 1) {
 			// several problems at one offset differ only by message, so count the places the caller can name
-			return McpToolResult.error("Line %d has problems with id %d at %d offsets. Name one by its 'offset': %s".formatted( //$NON-NLS-1$
+			return McpToolResult.error("Line %d has problems with id %d at %d offsets. Name one by its 'offset': %s".formatted(
 					Integer.valueOf(line), Integer.valueOf(problemId), Integer.valueOf(offsets.size()), offsets));
 		}
 		// JDT reports one problem per exception type at the same node, told apart only by the message
 		List<String> messages = matching.stream().map(IProblem::getMessage).distinct().toList();
 		if (messages.size() > 1) {
-			return McpToolResult.error("%d problems with id %d are at offset %d. Name one by its 'message': %s".formatted( //$NON-NLS-1$
+			return McpToolResult.error("%d problems with id %d are at offset %d. Name one by its 'message': %s".formatted(
 					Integer.valueOf(matching.size()), Integer.valueOf(problemId),
 					Integer.valueOf(matching.get(0).getSourceStart()), messages));
 		}
@@ -147,7 +147,7 @@ public final class ApplyQuickFixTool implements IMcpTool {
 		// differ only in their end are the same problem to the caller, who cannot name them apart, so the first is taken
 		IProblem problem = matching.get(0);
 		if (problem.getSourceStart() < 0) {
-			return McpToolResult.error("JDT reports this problem without a position in the file, so it has no quick fix here."); //$NON-NLS-1$
+			return McpToolResult.error("JDT reports this problem without a position in the file, so it has no quick fix here.");
 		}
 
 		List<ChangeCorrectionProposalCore> fixes;
@@ -157,31 +157,31 @@ public final class ApplyQuickFixTool implements IMcpTool {
 			fixes = found.proposals();
 			partialFailure = found.partialFailure();
 		} catch (CoreException e) {
-			throw new McpToolException("Could not compute the quick fixes", e); //$NON-NLS-1$
+			throw new McpToolException("Could not compute the quick fixes", e);
 		} catch (OperationCanceledException e) {
 			// the monitor is cancelled only by the server's call timeout
-			return McpToolResult.error("The call ran out of time while the fixes were computed, so nothing was changed."); //$NON-NLS-1$
+			return McpToolResult.error("The call ran out of time while the fixes were computed, so nothing was changed.");
 		} catch (RuntimeException e) {
-			return failed("compute the quick fixes", e); //$NON-NLS-1$
+			return failed("compute the quick fixes", e);
 		}
 		ChangeCorrectionProposalCore fix = fixes.stream().filter(candidate -> label.equals(candidate.getName()))
 				.findFirst().orElse(null);
 		if (fix == null) {
 			// a failed computation, not a wrong label, may be why the fix is missing
-			return McpToolResult.error("No fix labelled '%s' for this problem. Offered: %s%s".formatted(label, //$NON-NLS-1$
-					fixes.isEmpty() ? "none" : fixes.stream().map(ChangeCorrectionProposalCore::getName).toList(), //$NON-NLS-1$
-					partialFailure == null ? "" : ". " + partialFailure)); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.error("No fix labelled '%s' for this problem. Offered: %s%s".formatted(label,
+					fixes.isEmpty() ? "none" : fixes.stream().map(ChangeCorrectionProposalCore::getName).toList(),
+					partialFailure == null ? "" : ". " + partialFailure));
 		}
 
-		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("problem", QuickFixSupport.describe(problem)) //$NON-NLS-1$
-				.put("fix", fix.getName()); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+				.put("problem", QuickFixSupport.describe(problem))
+				.put("fix", fix.getName());
 		Change change = null;
 		List<IPath> textFiles = List.of();
 		try {
 			change = fix.getChange();
 			if (change == null) {
-				return McpToolResult.error("JDT produced no change for '%s'.".formatted(label)); //$NON-NLS-1$
+				return McpToolResult.error("JDT produced no change for '%s'.".formatted(label));
 			}
 			// validate first, in the dry run too, so that a fix the apply would refuse is refused for its reason
 			QuickFixSupport.saveFiles(change);
@@ -189,12 +189,12 @@ public final class ApplyQuickFixTool implements IMcpTool {
 			RefactoringStatus status = change.isValid(monitor);
 			if (status.hasFatalError()) {
 				change.dispose();
-				return McpToolResult.error("The fix can no longer be applied: " //$NON-NLS-1$
+				return McpToolResult.error("The fix can no longer be applied: "
 						+ status.getMessageMatchingSeverity(RefactoringStatus.FATAL));
 			}
-			result.put("changes", QuickFixSupport.describe(change, monitor)); //$NON-NLS-1$
+			result.put("changes", QuickFixSupport.describe(change, monitor));
 			if (dryRun) {
-				result.put("note", "Nothing was changed. Pass dryRun false to apply it."); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("note", "Nothing was changed. Pass dryRun false to apply it.");
 				// releases the validation state; performing the change disposes it on the other path
 				change.dispose();
 				return McpToolResult.of(result.toString());
@@ -203,7 +203,7 @@ public final class ApplyQuickFixTool implements IMcpTool {
 			// could be cut off after writing part of the change, with its answer never heard
 			if (monitor.isCanceled() || CallBudget.leftMillis() < reserveMillis()) {
 				change.dispose();
-				return McpToolResult.error("The call ran out of time before the fix was applied, so nothing was changed."); //$NON-NLS-1$
+				return McpToolResult.error("The call ran out of time before the fix was applied, so nothing was changed.");
 			}
 			// a performed composite change drops its children, so read the files first
 			List<String> touched = QuickFixSupport.files(change);
@@ -215,7 +215,7 @@ public final class ApplyQuickFixTool implements IMcpTool {
 				// a cancel or failure while performing, a missing internal JDT class included, does not undo the edits
 				// already written; LTK disposes the change only after a perform that returned, so release it here
 				disposeQuietly(change);
-				return McpToolResult.error("JDT could not finish '%s' (%s), and may have applied part of it. Check %s.".formatted( //$NON-NLS-1$
+				return McpToolResult.error("JDT could not finish '%s' (%s), and may have applied part of it. Check %s.".formatted(
 						label, Objects.requireNonNullElse(e.getMessage(), e.getClass().getName()),
 						touched));
 			}
@@ -225,27 +225,27 @@ public final class ApplyQuickFixTool implements IMcpTool {
 				RefactoringStatus late = operation.getValidationStatus();
 				// LTK disposes only a change it ran
 				change.dispose();
-				return McpToolResult.error("JDT did not apply '%s', and nothing was changed%s".formatted(label, //$NON-NLS-1$
+				return McpToolResult.error("JDT did not apply '%s', and nothing was changed%s".formatted(label,
 						late != null && late.hasFatalError()
-								? ": " + late.getMessageMatchingSeverity(RefactoringStatus.FATAL) //$NON-NLS-1$
-								: ".")); //$NON-NLS-1$
+								? ": " + late.getMessageMatchingSeverity(RefactoringStatus.FATAL)
+								: "."));
 			}
 		} catch (LinkageError e) {
 			// performing reports its own failures above, so this is before anything was written
 			disposeQuietly(change);
-			return failed("apply the quick fix", new IllegalStateException(QuickFixSupport.mismatch(e), e)); //$NON-NLS-1$
+			return failed("apply the quick fix", new IllegalStateException(QuickFixSupport.mismatch(e), e));
 		} catch (CoreException e) {
 			// performing reports its own failures above, so this is before anything was written
 			disposeQuietly(change);
-			throw new McpToolException("Could not prepare the quick fix's change; nothing was changed", e); //$NON-NLS-1$
+			throw new McpToolException("Could not prepare the quick fix's change; nothing was changed", e);
 		} catch (OperationCanceledException e) {
 			// the monitor is cancelled by the server's call timeout, not by a failure of JDT
 			disposeQuietly(change);
-			return McpToolResult.error("The call ran out of time before the fix was applied, so nothing was changed."); //$NON-NLS-1$
+			return McpToolResult.error("The call ran out of time before the fix was applied, so nothing was changed.");
 		} catch (RuntimeException e) {
 			// performing reports its own failures above, so this is before anything was written
 			disposeQuietly(change);
-			return failed("prepare the quick fix's change, and nothing was changed", e); //$NON-NLS-1$
+			return failed("prepare the quick fix's change, and nothing was changed", e);
 		}
 
 		// the fix is applied: whatever fails from here on must not read as a failed apply
@@ -254,8 +254,8 @@ public final class ApplyQuickFixTool implements IMcpTool {
 			if (!unsaved.isEmpty()) {
 				JsonArray files = new JsonArray();
 				unsaved.forEach(files::add);
-				result.put("unsavedFiles", files).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-						"These files had unsaved edits in an open editor, so the fix is in the editor and not yet on disk; the remaining errors are those of the editor's content."); //$NON-NLS-1$
+				result.put("unsavedFiles", files).put("note",
+						"These files had unsaved edits in an open editor, so the fix is in the editor and not yet on disk; the remaining errors are those of the editor's content.");
 			}
 			// what is left tells the caller whether to look for another fix; a move leaves the old unit behind
 			// with the call's time used up, report the applied fix rather than let the check turn it into a timeout
@@ -264,18 +264,18 @@ public final class ApplyQuickFixTool implements IMcpTool {
 			CompilationUnit after = unit.exists() && !outOfTime ? QuickFixSupport.parse(unit, monitor) : null;
 			if (after == null) {
 				// no parse, no claim about what is left
-				result.put("checkSkipped", !unit.exists() ? "The fix moved or renamed the file, so it was not checked again." //$NON-NLS-1$ //$NON-NLS-2$
-						: "The call ran out of time, so the file was not checked again."); //$NON-NLS-1$
+				result.put("checkSkipped", !unit.exists() ? "The fix moved or renamed the file, so it was not checked again."
+						: "The call ran out of time, so the file was not checked again.");
 			} else {
 				List<IProblem> left = QuickFixSupport.problems(after, false);
 				JsonArray remaining = new JsonArray();
 				left.stream().limit(maxResults).forEach(error -> remaining.add(QuickFixSupport.describe(error)));
-				result.put("remainingErrors", remaining) //$NON-NLS-1$
-						.put("remainingErrorsTotal", Integer.valueOf(left.size())) //$NON-NLS-1$
-						.put("truncated", Boolean.valueOf(left.size() > remaining.size())); //$NON-NLS-1$
+				result.put("remainingErrors", remaining)
+						.put("remainingErrorsTotal", Integer.valueOf(left.size()))
+						.put("truncated", Boolean.valueOf(left.size() > remaining.size()));
 			}
 		} catch (RuntimeException e) {
-			result.put("checkError", "The fix was applied, but the file could not be checked again: " //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("checkError", "The fix was applied, but the file could not be checked again: "
 					+ Objects.requireNonNullElse(e.getMessage(), e.getClass().getName()));
 		}
 		return McpToolResult.of(result.toString());
@@ -295,13 +295,13 @@ public final class ApplyQuickFixTool implements IMcpTool {
 			change.dispose();
 		} catch (RuntimeException | LinkageError e) {
 			// a change built from JDT internals that failed to link can fail the same way when released
-			ILog.get().warn("Could not dispose a quick fix's change", e); //$NON-NLS-1$
+			ILog.get().warn("Could not dispose a quick fix's change", e);
 		}
 	}
 
 	/** JDT's correction code throws unchecked exceptions for setups it does not expect; answer them rather than fail. */
 	private static McpToolResult failed(String what, RuntimeException e) {
-		return McpToolResult.error("JDT failed to %s: %s".formatted(what, //$NON-NLS-1$
+		return McpToolResult.error("JDT failed to %s: %s".formatted(what,
 				Objects.requireNonNullElse(e.getMessage(), e.getClass().getName())));
 	}
 }

@@ -20,10 +20,10 @@ public record TmuxPane(String socket, String paneId) {
 	public static TmuxPane fromEnvironment(byte[] environ) {
 		String tmux = null;
 		String pane = null;
-		for (String variable : new String(environ, StandardCharsets.UTF_8).split("\0")) { //$NON-NLS-1$
-			if (variable.startsWith("TMUX=")) { //$NON-NLS-1$
+		for (String variable : new String(environ, StandardCharsets.UTF_8).split("\0")) {
+			if (variable.startsWith("TMUX=")) {
 				tmux = variable.substring(5);
-			} else if (variable.startsWith("TMUX_PANE=")) { //$NON-NLS-1$
+			} else if (variable.startsWith("TMUX_PANE=")) {
 				pane = variable.substring(10);
 			}
 		}
@@ -37,7 +37,7 @@ public record TmuxPane(String socket, String paneId) {
 
 	/** The pane of a running process, or {@code null}; only Linux exposes another process's environment this way. */
 	public static TmuxPane of(long pid) {
-		Path environ = Path.of("/proc", Long.toString(pid), "environ"); //$NON-NLS-1$ //$NON-NLS-2$
+		Path environ = Path.of("/proc", Long.toString(pid), "environ");
 		if (!Files.isReadable(environ)) {
 			return null;
 		}
@@ -53,24 +53,24 @@ public record TmuxPane(String socket, String paneId) {
 	 * server no longer knows the pane.
 	 */
 	public List<String> attachCommand() {
-		String session = query("#{session_name}"); //$NON-NLS-1$
+		String session = query("#{session_name}");
 		if (session == null) {
 			return null;
 		}
-		List<String> command = new ArrayList<>(List.of("tmux", "-S", socket, "attach-session", "-t", session)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-		command.addAll(List.of(";", "select-window", "-t", paneId, ";", "select-pane", "-t", paneId)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$
+		List<String> command = new ArrayList<>(List.of("tmux", "-S", socket, "attach-session", "-t", session));
+		command.addAll(List.of(";", "select-window", "-t", paneId, ";", "select-pane", "-t", paneId));
 		return command;
 	}
 
 	/** A short description such as {@code swt-team:2.0}, or the pane id when tmux cannot be asked. */
 	public String describe() {
-		String target = query("#{session_name}:#{window_index}.#{pane_index}"); //$NON-NLS-1$
+		String target = query("#{session_name}:#{window_index}.#{pane_index}");
 		return target != null ? target : paneId;
 	}
 
 	private String query(String format) {
 		try {
-			Process process = new ProcessBuilder("tmux", "-S", socket, "display-message", "-p", "-t", paneId, format) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+			Process process = new ProcessBuilder("tmux", "-S", socket, "display-message", "-p", "-t", paneId, format)
 					.redirectErrorStream(true).start();
 			if (!process.waitFor(3, TimeUnit.SECONDS)) {
 				process.destroyForcibly();

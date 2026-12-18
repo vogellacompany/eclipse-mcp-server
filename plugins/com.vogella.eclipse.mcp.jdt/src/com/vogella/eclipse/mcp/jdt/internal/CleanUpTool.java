@@ -82,12 +82,12 @@ public final class CleanUpTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_clean_up"; //$NON-NLS-1$
+		return "eclipse_clean_up";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Applies JDT clean-ups (Source > Clean Up). MODIFIES SOURCE FILES; a dry run unless dryRun is false. An unknown key is refused with the list of offered ones. A file with no edits means the pattern did not apply."; //$NON-NLS-1$
+		return "Applies JDT clean-ups (Source > Clean Up). MODIFIES SOURCE FILES; a dry run unless dryRun is false. An unknown key is refused with the list of offered ones. A file with no edits means the pattern did not apply.";
 	}
 
 	@Override
@@ -104,7 +104,7 @@ public final class CleanUpTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -113,31 +113,31 @@ public final class CleanUpTool implements IMcpTool {
 		OrganizeImportsTool.ensureCodeStylePreferences();
 		ToolArguments args = ToolArguments.of(arguments);
 		List<String> requested = new ArrayList<>();
-		if (arguments.get("cleanUps") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments.get("cleanUps") instanceof List<?> list) {
 			list.forEach(value -> requested.add(String.valueOf(value).trim()));
 		}
 		if (requested.isEmpty()) {
 			return McpToolResult
-					.error("Name at least one clean-up in 'cleanUps'. Offered: " + String.join(", ", CLEAN_UPS.keySet())); //$NON-NLS-1$
+					.error("Name at least one clean-up in 'cleanUps'. Offered: " + String.join(", ", CLEAN_UPS.keySet()));
 		}
 		for (String id : requested) {
 			if (!CLEAN_UPS.containsKey(id)) {
-				return McpToolResult.error("Unknown clean-up '%s'. Offered: %s".formatted(id, //$NON-NLS-1$
-						String.join(", ", CLEAN_UPS.keySet()))); //$NON-NLS-1$
+				return McpToolResult.error("Unknown clean-up '%s'. Offered: %s".formatted(id,
+						String.join(", ", CLEAN_UPS.keySet())));
 			}
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 
 		List<ICompilationUnit> units = new ArrayList<>();
 		IProgressMonitor progress = monitor;
-		String path = args.getString("path"); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String projectName = args.getString("project");
 		try {
 			if (path != null) {
 				IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(IPath.fromPortableString(path));
 				if (!file.exists() || !(JavaCore.create(file) instanceof ICompilationUnit unit)) {
-					return McpToolResult.error("No Java compilation unit at '%s'.".formatted(path)); //$NON-NLS-1$
+					return McpToolResult.error("No Java compilation unit at '%s'.".formatted(path));
 				}
 				WorkspaceSync.refresh(file, progress);
 				units.add(unit);
@@ -149,10 +149,10 @@ public final class CleanUpTool implements IMcpTool {
 				WorkspaceSync.refresh(project, progress);
 				collect(JavaCore.create(project), units);
 			} else {
-				return McpToolResult.error("Give 'path' for one file or 'project' for all of them."); //$NON-NLS-1$
+				return McpToolResult.error("Give 'path' for one file or 'project' for all of them.");
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not collect the files to clean up", e); //$NON-NLS-1$
+			throw new McpToolException("Could not collect the files to clean up", e);
 		}
 
 		Map<String, String> options = new LinkedHashMap<>();
@@ -169,7 +169,7 @@ public final class CleanUpTool implements IMcpTool {
 		int totalEdits = 0;
 		for (ICompilationUnit unit : units) {
 			if (progress.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			int edits = 0;
 			JsonArray applied = new JsonArray();
@@ -177,16 +177,16 @@ public final class CleanUpTool implements IMcpTool {
 				try {
 					int count = run(CLEAN_UPS.get(id).factory().apply(options), unit, dryRun, progress);
 					if (count > 0) {
-						applied.add(new JsonObject().put("cleanUp", id).put("edits", Integer.valueOf(count))); //$NON-NLS-1$ //$NON-NLS-2$
+						applied.add(new JsonObject().put("cleanUp", id).put("edits", Integer.valueOf(count)));
 						edits += count;
 					}
 				} catch (CoreException e) {
-					applied.add(new JsonObject().put("cleanUp", id).put("error", errorOf(e))); //$NON-NLS-1$ //$NON-NLS-2$
+					applied.add(new JsonObject().put("cleanUp", id).put("error", errorOf(e)));
 					failed++;
 					if (failures.size() < maxResults) {
 						failures.add(new JsonObject()
-								.put("file", fileOf(unit)) //$NON-NLS-1$
-								.put("cleanUp", id).put("error", errorOf(e))); //$NON-NLS-1$ //$NON-NLS-2$
+								.put("file", fileOf(unit))
+								.put("cleanUp", id).put("error", errorOf(e)));
 					}
 				}
 			}
@@ -197,23 +197,23 @@ public final class CleanUpTool implements IMcpTool {
 			totalEdits += edits;
 			if (files.size() < maxResults) {
 				files.add(new JsonObject()
-						.put("file", fileOf(unit)) //$NON-NLS-1$
-						.put("edits", Integer.valueOf(edits)).put("cleanUps", applied)); //$NON-NLS-1$ //$NON-NLS-2$
+						.put("file", fileOf(unit))
+						.put("edits", Integer.valueOf(edits)).put("cleanUps", applied));
 			}
 		}
 
-		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("cleanUps", array(requested)) //$NON-NLS-1$
-				.put("filesConsidered", Integer.valueOf(units.size())) //$NON-NLS-1$
-				.put("filesChanged", Integer.valueOf(changedFiles)) //$NON-NLS-1$
-				.put("edits", Integer.valueOf(totalEdits)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(changedFiles > files.size() || failed > failures.size())) //$NON-NLS-1$
-				.put("files", files); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
+				.put("cleanUps", array(requested))
+				.put("filesConsidered", Integer.valueOf(units.size()))
+				.put("filesChanged", Integer.valueOf(changedFiles))
+				.put("edits", Integer.valueOf(totalEdits))
+				.put("truncated", Boolean.valueOf(changedFiles > files.size() || failed > failures.size()))
+				.put("files", files);
 		if (failed > 0) {
-			result.put("failed", Integer.valueOf(failed)).put("failures", failures); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("failed", Integer.valueOf(failed)).put("failures", failures);
 		}
 		if (dryRun) {
-			result.put("note", "Nothing was changed. Pass dryRun false to apply it."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "Nothing was changed. Pass dryRun false to apply it.");
 		}
 		return McpToolResult.of(result.toString());
 	}

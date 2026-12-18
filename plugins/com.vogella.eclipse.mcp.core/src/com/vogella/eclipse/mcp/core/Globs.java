@@ -20,7 +20,7 @@ public final class Globs {
 		for (int i = 0; i < glob.length(); i++) {
 			char c = glob.charAt(i);
 			switch (c) {
-			case '*' -> regex.append(".*"); //$NON-NLS-1$
+			case '*' -> regex.append(".*");
 			case '?' -> regex.append('.');
 			default -> regex.append(Pattern.quote(String.valueOf(c)));
 			}

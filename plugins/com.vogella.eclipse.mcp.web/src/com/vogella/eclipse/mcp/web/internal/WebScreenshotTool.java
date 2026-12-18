@@ -32,17 +32,17 @@ public final class WebScreenshotTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_web_screenshot"; //$NON-NLS-1$
+		return "eclipse_web_screenshot";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Captures the open web page as PNG: viewport, fullPage, or one element by ref or selector (scrolls to it)."; //$NON-NLS-1$
+		return "Captures the open web page as PNG: viewport, fullPage, or one element by ref or selector (scrolls to it).";
 	}
 
 	@Override
 	public String getInputSchema() {
-		return inputSchema(""); //$NON-NLS-1$
+		return inputSchema("");
 	}
 
 	/** The schema with more members of {@code properties}, each followed by a comma, for a tool that builds on this one. */
@@ -55,7 +55,7 @@ public final class WebScreenshotTool implements IMcpTool {
 				%s    "fullPage": {"type":"boolean","default":false,"description":"Whole page; very large pages are cut (cutAtHeight, cutAtWidth)."}
 				  },
 				  "additionalProperties": false
-				}""".formatted(WebPage.TARGET_PROPERTIES.indent(4).stripTrailing(), extraProperties); //$NON-NLS-1$
+				}""".formatted(WebPage.TARGET_PROPERTIES.indent(4).stripTrailing(), extraProperties);
 	}
 
 	/**
@@ -83,13 +83,13 @@ public final class WebScreenshotTool implements IMcpTool {
 			return McpToolResult.error(WebPage.NO_PAGE);
 		}
 		try {
-			JsonObject params = new JsonObject().put("format", "png"); //$NON-NLS-1$ //$NON-NLS-2$
+			JsonObject params = new JsonObject().put("format", "png");
 			double originX = 0;
 			double originY = 0;
 			double sizeX;
 			double sizeY;
 			JsonObject answer = browser.describe();
-			boolean element = args.has("ref") || args.has("selector"); //$NON-NLS-1$ //$NON-NLS-2$
+			boolean element = args.has("ref") || args.has("selector");
 			if (element) {
 				WebPage.Target target = WebPage.locate(browser, args, true);
 				if (target.error() != null) {
@@ -101,66 +101,66 @@ public final class WebScreenshotTool implements IMcpTool {
 				double captured = Math.min(target.height(), maxHeight(wide));
 				originX = left;
 				originY = top;
-				params.put("clip", clip(left, top, wide, captured)); //$NON-NLS-1$
-				params.put("captureBeyondViewport", Boolean.TRUE); //$NON-NLS-1$
-				answer.put("element", target.tag()); //$NON-NLS-1$
+				params.put("clip", clip(left, top, wide, captured));
+				params.put("captureBeyondViewport", Boolean.TRUE);
+				answer.put("element", target.tag());
 				if (target.matches() > 1) {
-					answer.put("matches", Integer.valueOf(target.matches())); //$NON-NLS-1$
+					answer.put("matches", Integer.valueOf(target.matches()));
 				}
 				size(answer, wide, captured);
 				sizeX = wide;
 				sizeY = captured;
 				if (captured < target.height()) {
-					answer.put("cutAtHeight", Double.valueOf(captured)).put("elementHeight", Double.valueOf(target.height())); //$NON-NLS-1$ //$NON-NLS-2$
+					answer.put("cutAtHeight", Double.valueOf(captured)).put("elementHeight", Double.valueOf(target.height()));
 				}
 				if (wide < target.width()) {
-					answer.put("cutAtWidth", Double.valueOf(wide)).put("elementWidth", Double.valueOf(target.width())); //$NON-NLS-1$ //$NON-NLS-2$
+					answer.put("cutAtWidth", Double.valueOf(wide)).put("elementWidth", Double.valueOf(target.width()));
 				}
-			} else if (args.getBoolean("fullPage", false)) { //$NON-NLS-1$
-				Map<String, Object> metrics = browser.send("Page.getLayoutMetrics", null); //$NON-NLS-1$
+			} else if (args.getBoolean("fullPage", false)) {
+				Map<String, Object> metrics = browser.send("Page.getLayoutMetrics", null);
 				// contentSize is the older name of the same value
-				Map<?, ?> content = metrics.get("cssContentSize") instanceof Map<?, ?> map ? map //$NON-NLS-1$
-						: metrics.get("contentSize") instanceof Map<?, ?> old ? old : Map.of(); //$NON-NLS-1$
+				Map<?, ?> content = metrics.get("cssContentSize") instanceof Map<?, ?> map ? map
+						: metrics.get("contentSize") instanceof Map<?, ?> old ? old : Map.of();
 				if (content.isEmpty()) {
-					return WebPage.refused("The browser did not report the size of the page, so a full-page capture is not possible; capture the viewport instead."); //$NON-NLS-1$
+					return WebPage.refused("The browser did not report the size of the page, so a full-page capture is not possible; capture the viewport instead.");
 				}
-				double width = WebPage.number(content.get("width")); //$NON-NLS-1$
-				double height = WebPage.number(content.get("height")); //$NON-NLS-1$
+				double width = WebPage.number(content.get("width"));
+				double height = WebPage.number(content.get("height"));
 				double wide = Math.min(width, MAX_WIDTH);
 				double captured = Math.min(height, maxHeight(wide));
-				params.put("clip", clip(0, 0, wide, captured)); //$NON-NLS-1$
-				params.put("captureBeyondViewport", Boolean.TRUE); //$NON-NLS-1$
+				params.put("clip", clip(0, 0, wide, captured));
+				params.put("captureBeyondViewport", Boolean.TRUE);
 				size(answer, wide, captured);
 				sizeX = wide;
 				sizeY = captured;
 				if (captured < height) {
-					answer.put("cutAtHeight", Double.valueOf(captured)).put("pageHeight", Double.valueOf(height)); //$NON-NLS-1$ //$NON-NLS-2$
+					answer.put("cutAtHeight", Double.valueOf(captured)).put("pageHeight", Double.valueOf(height));
 				}
 				if (wide < width) {
-					answer.put("cutAtWidth", Double.valueOf(wide)).put("pageWidth", Double.valueOf(width)); //$NON-NLS-1$ //$NON-NLS-2$
+					answer.put("cutAtWidth", Double.valueOf(wide)).put("pageWidth", Double.valueOf(width));
 				}
 			} else {
 				Object viewport = browser.evaluate(
-						"JSON.stringify({width: innerWidth, height: innerHeight, x: scrollX, y: scrollY})"); //$NON-NLS-1$
+						"JSON.stringify({width: innerWidth, height: innerHeight, x: scrollX, y: scrollY})");
 				Map<String, Object> view = WebPage.parse(viewport);
-				double width = WebPage.number(view.get("width")); //$NON-NLS-1$
-				double height = WebPage.number(view.get("height")); //$NON-NLS-1$
+				double width = WebPage.number(view.get("width"));
+				double height = WebPage.number(view.get("height"));
 				// a clip at scale 1, so a window on a HiDPI display answers the CSS pixels the answer reports
-				originX = WebPage.number(view.get("x")); //$NON-NLS-1$
-				originY = WebPage.number(view.get("y")); //$NON-NLS-1$
-				params.put("clip", clip(originX, originY, width, height)); //$NON-NLS-1$
+				originX = WebPage.number(view.get("x"));
+				originY = WebPage.number(view.get("y"));
+				params.put("clip", clip(originX, originY, width, height));
 				size(answer, width, height);
 				sizeX = width;
 				sizeY = height;
 			}
 			if (element) {
-				answer.put("hiddenOverlays", Long.valueOf(Math.round(WebPage.number(browser.evaluate(PageScripts.HIDE_OVERLAYS))))); //$NON-NLS-1$
+				answer.put("hiddenOverlays", Long.valueOf(Math.round(WebPage.number(browser.evaluate(PageScripts.HIDE_OVERLAYS)))));
 			}
 			Map<String, Object> shot;
 			byte[] image = null;
 			try {
-				shot = browser.send("Page.captureScreenshot", params); //$NON-NLS-1$
-				if (marker != null && shot.get("data") instanceof String data) { //$NON-NLS-1$
+				shot = browser.send("Page.captureScreenshot", params);
+				if (marker != null && shot.get("data") instanceof String data) {
 					image = marker.mark(browser, Base64.getDecoder().decode(data), originX, originY, sizeX, sizeY,
 							answer);
 				}
@@ -170,28 +170,28 @@ public final class WebScreenshotTool implements IMcpTool {
 						browser.evaluate(PageScripts.RESTORE_OVERLAYS);
 					} catch (IOException e) {
 						// the capture is still good; say the page may keep its overlays hidden rather than fail
-						answer.put("overlaysRestored", Boolean.FALSE); //$NON-NLS-1$
+						answer.put("overlaysRestored", Boolean.FALSE);
 					}
 				}
 			}
-			if (!(shot.get("data") instanceof String data)) { //$NON-NLS-1$
-				return WebPage.refused("The browser answered no image."); //$NON-NLS-1$
+			if (!(shot.get("data") instanceof String data)) {
+				return WebPage.refused("The browser answered no image.");
 			}
 			WebPage.addDialogs(browser, answer);
 			return McpToolResult.of(answer.toString())
-					.withImage(image != null ? image : Base64.getDecoder().decode(data), "image/png"); //$NON-NLS-1$
+					.withImage(image != null ? image : Base64.getDecoder().decode(data), "image/png");
 		} catch (IOException e) {
 			return WebPage.failure(e);
 		}
 	}
 
 	private static JsonObject clip(double x, double y, double width, double height) {
-		return new JsonObject().put("x", Double.valueOf(x)).put("y", Double.valueOf(y)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("width", Double.valueOf(Math.max(1, width))).put("height", Double.valueOf(Math.max(1, height))) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("scale", Integer.valueOf(1)); //$NON-NLS-1$
+		return new JsonObject().put("x", Double.valueOf(x)).put("y", Double.valueOf(y))
+				.put("width", Double.valueOf(Math.max(1, width))).put("height", Double.valueOf(Math.max(1, height)))
+				.put("scale", Integer.valueOf(1));
 	}
 
 	private static void size(JsonObject answer, double width, double height) {
-		answer.put("width", Long.valueOf(Math.round(width))).put("height", Long.valueOf(Math.round(height))); //$NON-NLS-1$ //$NON-NLS-2$
+		answer.put("width", Long.valueOf(Math.round(width))).put("height", Long.valueOf(Math.round(height)));
 	}
 }

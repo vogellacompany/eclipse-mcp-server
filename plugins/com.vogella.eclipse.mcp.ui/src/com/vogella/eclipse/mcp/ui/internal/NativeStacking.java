@@ -14,7 +14,7 @@ import com.vogella.eclipse.mcp.core.FileLocations;
 /** The stacking order of shells on Windows, which {@code Display.getShells} does not follow. */
 final class NativeStacking {
 
-	private static final String OS = "org.eclipse.swt.internal.win32.OS"; //$NON-NLS-1$
+	private static final String OS = "org.eclipse.swt.internal.win32.OS";
 
 	/** Stops a walk over a window list that changes under it. */
 	private static final int MAX_WINDOWS = 20_000;
@@ -33,9 +33,9 @@ final class NativeStacking {
 		}
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
-			Method getWindow = os.getMethod("GetWindow", long.class, int.class); //$NON-NLS-1$
-			Integer above = Integer.valueOf(os.getField("GW_HWNDPREV").getInt(null)); //$NON-NLS-1$
-			Field handle = Control.class.getField("handle"); //$NON-NLS-1$
+			Method getWindow = os.getMethod("GetWindow", long.class, int.class);
+			Integer above = Integer.valueOf(os.getField("GW_HWNDPREV").getInt(null));
+			Field handle = Control.class.getField("handle");
 			Map<Long, Shell> byWindow = new HashMap<>();
 			for (Shell shell : shells) {
 				byWindow.put(Long.valueOf(handle.getLong(shell)), shell);

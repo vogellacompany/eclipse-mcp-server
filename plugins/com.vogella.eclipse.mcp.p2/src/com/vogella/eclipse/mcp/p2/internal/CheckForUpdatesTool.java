@@ -25,12 +25,12 @@ public final class CheckForUpdatesTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_check_for_updates"; //$NON-NLS-1$
+		return "eclipse_check_for_updates";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports installed units with an available update, versions and repository. Changes nothing."; //$NON-NLS-1$
+		return "Reports installed units with an available update, versions and repository. Changes nothing.";
 	}
 
 	@Override
@@ -44,7 +44,7 @@ public final class CheckForUpdatesTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -52,15 +52,15 @@ public final class CheckForUpdatesTool implements IMcpTool {
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
 			return McpToolResult.error(
-					"No p2 provisioning agent is available. This IDE was probably not installed through p2, so it cannot update itself."); //$NON-NLS-1$
+					"No p2 provisioning agent is available. This IDE was probably not installed through p2, so it cannot update itself.");
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean refresh = args.getBoolean("refresh", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
-		List<String> unitIds = Provisioning.stringList(arguments, "units"); //$NON-NLS-1$
+		boolean refresh = args.getBoolean("refresh", true);
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
+		List<String> unitIds = Provisioning.stringList(arguments, "units");
 		var units = Provisioning.installedUnits(agent, unitIds);
 		if (!unitIds.isEmpty() && units.isEmpty()) {
-			return McpToolResult.error("None of %s is installed, so there is nothing to check.".formatted(unitIds)); //$NON-NLS-1$
+			return McpToolResult.error("None of %s is installed, so there is nothing to check.".formatted(unitIds));
 		}
 		// scoped only when units were named: narrowing a broad question silently would
 		// be the same class of mistake as reporting a stale cache as up to date
@@ -70,7 +70,7 @@ public final class CheckForUpdatesTool implements IMcpTool {
 				: new UpdateOperation(new ProvisioningSession(agent), units);
 		operation.setProvisioningContext(Provisioning.scope(agent, locations));
 		IStatus status = operation.resolveModal(monitor);
-		JsonObject result = new JsonObject().put("resolution", status.isOK() ? "ok" : status.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject result = new JsonObject().put("resolution", status.isOK() ? "ok" : status.getMessage());
 		List<JsonObject> entries = new ArrayList<>();
 		Update[] possible = operation.getPossibleUpdates();
 		boolean widened = false;
@@ -79,35 +79,35 @@ public final class CheckForUpdatesTool implements IMcpTool {
 			// update lives somewhere else by definition
 			operation = Provisioning.widenToAllRepositories(agent, units, monitor);
 			status = operation.resolveModal(monitor);
-			result.put("resolution", status.isOK() ? "ok" : status.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("resolution", status.isOK() ? "ok" : status.getMessage());
 			widened = true;
 			possible = operation.getPossibleUpdates();
 		}
 		if (possible != null) {
 			for (Update update : possible) {
-				entries.add(new JsonObject().put("unit", update.toUpdate.getId()) //$NON-NLS-1$
-						.put("fromVersion", update.toUpdate.getVersion().toString()) //$NON-NLS-1$
-						.put("toVersion", update.replacement.getVersion().toString()) //$NON-NLS-1$
-						.put("name", update.replacement.getProperty("org.eclipse.equinox.p2.name", null))); //$NON-NLS-1$ //$NON-NLS-2$
+				entries.add(new JsonObject().put("unit", update.toUpdate.getId())
+						.put("fromVersion", update.toUpdate.getVersion().toString())
+						.put("toVersion", update.replacement.getVersion().toString())
+						.put("name", update.replacement.getProperty("org.eclipse.equinox.p2.name", null)));
 			}
 		}
 		CappedList capped = CappedList.cap(entries, maxResults);
 		JsonArray updates = capped.listed();
-		result.put("metadataRefreshed", refresh) //$NON-NLS-1$
-				.put("scopedToUnits", unitIds.isEmpty() ? null : String.join(", ", unitIds)) //$NON-NLS-1$
-				.put("widenedToAllRepositories", Boolean.valueOf(widened)); //$NON-NLS-1$
+		result.put("metadataRefreshed", refresh)
+				.put("scopedToUnits", unitIds.isEmpty() ? null : String.join(", ", unitIds))
+				.put("widenedToAllRepositories", Boolean.valueOf(widened));
 		if (widened) {
-			result.put("scopeNote", //$NON-NLS-1$
-					"Scoping to the repositories that can supply the named units found nothing, so every enabled repository was searched instead. That scope is where the INSTALLED version lives, and an update is published somewhere else: with a composite whose child location changes per release, the child the current version came from is the one that will never hold a newer one."); //$NON-NLS-1$
+			result.put("scopeNote",
+					"Scoping to the repositories that can supply the named units found nothing, so every enabled repository was searched instead. That scope is where the INSTALLED version lives, and an update is published somewhere else: with a composite whose child location changes per release, the child the current version came from is the one that will never hold a newer one.");
 		}
 		if (capped.total() == 0 && !refresh) {
-			result.put("caveat", //$NON-NLS-1$
-					"Nothing was found, but the repository metadata was read from p2's cache rather than from the network, so a newly published build would not be visible. Run again with refresh true before concluding that this IDE is current."); //$NON-NLS-1$
+			result.put("caveat",
+					"Nothing was found, but the repository metadata was read from p2's cache rather than from the network, so a newly published build would not be visible. Run again with refresh true before concluding that this IDE is current.");
 		}
-		return McpToolResult.of(result.put("total", Integer.valueOf(capped.total())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(capped.truncated())) //$NON-NLS-1$
-				.put("updates", updates) //$NON-NLS-1$
-				.put("configuredRepositories", repositories) //$NON-NLS-1$
+		return McpToolResult.of(result.put("total", Integer.valueOf(capped.total()))
+				.put("truncated", Boolean.valueOf(capped.truncated()))
+				.put("updates", updates)
+				.put("configuredRepositories", repositories)
 				.toString());
 	}
 }

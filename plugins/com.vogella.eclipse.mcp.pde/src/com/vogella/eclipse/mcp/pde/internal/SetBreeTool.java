@@ -36,7 +36,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class SetBreeTool implements IMcpTool {
 
-	private static final String PLUGIN_NATURE = "org.eclipse.pde.PluginNature"; //$NON-NLS-1$
+	private static final String PLUGIN_NATURE = "org.eclipse.pde.PluginNature";
 
 	/** The compiler options compared to decide whether a project is up to date. */
 	private static final List<String> COMPLIANCE_KEYS = List.of(JavaCore.COMPILER_COMPLIANCE,
@@ -44,12 +44,12 @@ public final class SetBreeTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_bree"; //$NON-NLS-1$
+		return "eclipse_set_bree";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Sets the Bundle-RequiredExecutionEnvironment of plug-in projects with matching JRE container and compiler settings. MODIFIES THE WORKSPACE (MANIFEST.MF, .classpath, compiler options); DRY RUN unless dryRun is false."; //$NON-NLS-1$
+		return "Sets the Bundle-RequiredExecutionEnvironment of plug-in projects with matching JRE container and compiler settings. MODIFIES THE WORKSPACE (MANIFEST.MF, .classpath, compiler options); DRY RUN unless dryRun is false.";
 	}
 
 	@Override
@@ -68,33 +68,33 @@ public final class SetBreeTool implements IMcpTool {
 				  },
 				  "required": ["bree"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String bree = args.getString("bree"); //$NON-NLS-1$
+		String bree = args.getString("bree");
 		if (bree == null) {
-			return ToolErrors.missingArgument("bree"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("bree");
 		}
 		IExecutionEnvironment environment = JavaRuntime.getExecutionEnvironmentsManager().getEnvironment(bree);
 		if (environment == null) {
-			return McpToolResult.error("Unknown execution environment '%s'. Known ones are %s.".formatted(bree, //$NON-NLS-1$
-					String.join(", ", knownEnvironments()))); //$NON-NLS-1$
+			return McpToolResult.error("Unknown execution environment '%s'. Known ones are %s.".formatted(bree,
+					String.join(", ", knownEnvironments())));
 		}
-		Pattern namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
+		Pattern namePattern = Globs.compile(args.getString("namePattern"));
 		Set<String> named = names(arguments);
 		if (named.isEmpty() && namePattern == null) {
 			return McpToolResult
-					.error("Select projects with 'projects' or 'namePattern'; refusing to act on every plug-in."); //$NON-NLS-1$
+					.error("Select projects with 'projects' or 'namePattern'; refusing to act on every plug-in.");
 		}
-		String currentBree = args.getString("currentBree"); //$NON-NLS-1$
-		boolean updateCompliance = args.getBoolean("updateCompliance", true); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		String currentBree = args.getString("currentBree");
+		boolean updateCompliance = args.getBoolean("updateCompliance", true);
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 
-		return PdeServices.with(IBundleProjectService.class, "bundle project service", //$NON-NLS-1$
+		return PdeServices.with(IBundleProjectService.class, "bundle project service",
 				service -> run(service, environment, named, namePattern, currentBree, updateCompliance, dryRun,
 						maxResults, monitor));
 	}
@@ -110,12 +110,12 @@ public final class SetBreeTool implements IMcpTool {
 		// checked before anything is written, so a typo cannot fail the call after other projects changed
 		for (String name : named) {
 			if (!ResourcesPlugin.getWorkspace().getRoot().getProject(name).exists()) {
-				return McpToolResult.error("No project named '%s' in this workspace.".formatted(name)); //$NON-NLS-1$
+				return McpToolResult.error("No project named '%s' in this workspace.".formatted(name));
 			}
 		}
 		for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			if (!named.isEmpty() && !named.contains(project.getName())) {
 				continue;
@@ -127,7 +127,7 @@ public final class SetBreeTool implements IMcpTool {
 			try {
 				outcome = act(service, project, environment, currentBree, updateCompliance, dryRun, monitor);
 			} catch (McpToolException e) {
-				outcome = skip(new JsonObject().put("name", project.getName()), e.getMessage()); //$NON-NLS-1$
+				outcome = skip(new JsonObject().put("name", project.getName()), e.getMessage());
 			}
 			if (outcome == null) {
 				continue;
@@ -142,13 +142,13 @@ public final class SetBreeTool implements IMcpTool {
 				reported.add(outcome.json());
 			}
 		}
-		JsonObject result = new JsonObject().put("bree", environment.getId()) //$NON-NLS-1$
-				.put("dryRun", dryRun) //$NON-NLS-1$
-				.put("total", considered) //$NON-NLS-1$
-				.put("changed", changed) //$NON-NLS-1$
-				.put("skipped", skipped) //$NON-NLS-1$
-				.put("truncated", considered > reported.size()) //$NON-NLS-1$
-				.put("projects", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("bree", environment.getId())
+				.put("dryRun", dryRun)
+				.put("total", considered)
+				.put("changed", changed)
+				.put("skipped", skipped)
+				.put("truncated", considered > reported.size())
+				.put("projects", reported);
 		return McpToolResult.of(result.toString());
 	}
 
@@ -157,11 +157,11 @@ public final class SetBreeTool implements IMcpTool {
 	}
 
 	private static Outcome done(JsonObject entry) {
-		return new Outcome(entry.put("changed", Boolean.TRUE).put("skippedBecause", null), true); //$NON-NLS-1$ //$NON-NLS-2$
+		return new Outcome(entry.put("changed", Boolean.TRUE).put("skippedBecause", null), true);
 	}
 
 	private static Outcome skip(JsonObject entry, String because) {
-		return new Outcome(entry.put("changed", Boolean.FALSE).put("skippedBecause", because), false); //$NON-NLS-1$ //$NON-NLS-2$
+		return new Outcome(entry.put("changed", Boolean.FALSE).put("skippedBecause", because), false);
 	}
 
 	/** Returns {@code null} when the project is not a plug-in at all, or was filtered out. */
@@ -179,7 +179,7 @@ public final class SetBreeTool implements IMcpTool {
 		try {
 			description = service.getDescription(project);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the bundle description of " + project.getName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the bundle description of " + project.getName(), e);
 		}
 		String[] previous = description.getExecutionEnvironments();
 		String previousBree = previous == null || previous.length == 0 ? null : previous[0];
@@ -189,10 +189,10 @@ public final class SetBreeTool implements IMcpTool {
 
 		IJavaProject javaProject = JavaCore.create(project);
 		String previousContainer = jreContainer(javaProject);
-		JsonObject entry = new JsonObject().put("name", project.getName()) //$NON-NLS-1$
-				.put("previousBree", previousBree) //$NON-NLS-1$
-				.put("bree", environment.getId()) //$NON-NLS-1$
-				.put("previousJreContainer", previousContainer); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("name", project.getName())
+				.put("previousBree", previousBree)
+				.put("bree", environment.getId())
+				.put("previousJreContainer", previousContainer);
 
 		Map<String, String> complianceBefore = optionsOf(javaProject);
 		Map<String, String> complianceAfter = environment.getComplianceOptions();
@@ -203,13 +203,13 @@ public final class SetBreeTool implements IMcpTool {
 				&& !agrees(complianceBefore, complianceAfter);
 
 		if (!breeDiffers && !containerDiffers && !complianceDiffers) {
-			return skip(entry, "It already declares %s, its JRE container follows it and its compiler settings agree." //$NON-NLS-1$
+			return skip(entry, "It already declares %s, its JRE container follows it and its compiler settings agree."
 					.formatted(environment.getId()));
 		}
-		entry.put("compliance", complianceReport(complianceBefore, complianceAfter, updateCompliance)); //$NON-NLS-1$
+		entry.put("compliance", complianceReport(complianceBefore, complianceAfter, updateCompliance));
 
 		if (dryRun) {
-			return done(entry.put("jreContainer", javaProject.exists() ? wantedContainer : null)); //$NON-NLS-1$
+			return done(entry.put("jreContainer", javaProject.exists() ? wantedContainer : null));
 		}
 		try {
 			if (breeDiffers) {
@@ -226,9 +226,9 @@ public final class SetBreeTool implements IMcpTool {
 				javaProject.setOptions(options);
 			}
 		} catch (CoreException e) {
-			return skip(entry, "Eclipse refused: " + e.getMessage()); //$NON-NLS-1$
+			return skip(entry, "Eclipse refused: " + e.getMessage());
 		}
-		return done(entry.put("jreContainer", jreContainer(javaProject))); //$NON-NLS-1$
+		return done(entry.put("jreContainer", jreContainer(javaProject)));
 	}
 
 	/**
@@ -304,8 +304,8 @@ public final class SetBreeTool implements IMcpTool {
 		for (String key : COMPLIANCE_KEYS) {
 			String from = before.get(key);
 			String to = after == null ? null : after.get(key);
-			report.put(shortName(key), new JsonObject().put("from", from) //$NON-NLS-1$
-					.put("to", updateCompliance && to != null ? to : from)); //$NON-NLS-1$
+			report.put(shortName(key), new JsonObject().put("from", from)
+					.put("to", updateCompliance && to != null ? to : from));
 		}
 		return report;
 	}
@@ -313,9 +313,9 @@ public final class SetBreeTool implements IMcpTool {
 	/** The option keys are long and all share a prefix, which reads badly in a result. */
 	private static String shortName(String option) {
 		return switch (option) {
-		case JavaCore.COMPILER_COMPLIANCE -> "compliance"; //$NON-NLS-1$
-		case JavaCore.COMPILER_SOURCE -> "source"; //$NON-NLS-1$
-		default -> "target"; //$NON-NLS-1$
+		case JavaCore.COMPILER_COMPLIANCE -> "compliance";
+		case JavaCore.COMPILER_SOURCE -> "source";
+		default -> "target";
 		};
 	}
 
@@ -331,7 +331,7 @@ public final class SetBreeTool implements IMcpTool {
 
 	private static Set<String> names(Map<String, Object> arguments) {
 		Set<String> names = new LinkedHashSet<>();
-		if (arguments != null && arguments.get("projects") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments != null && arguments.get("projects") instanceof List<?> list) {
 			for (Object entry : list) {
 				String name = String.valueOf(entry).trim();
 				if (!name.isEmpty()) {

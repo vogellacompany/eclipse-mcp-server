@@ -58,12 +58,12 @@ public final class DebugLaunchTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_debug_launch"; //$NON-NLS-1$
+		return "eclipse_debug_launch";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Starts a launch configuration, or project plus mainType, under the debugger and returns a sessionId. STARTS A PROCESS THAT RUNS PROJECT CODE. Sessions are terminated after autoTerminateAfterSeconds. A blocking dialog fails the call and is reported under dialogs; the launch continues once it is answered."; //$NON-NLS-1$
+		return "Starts a launch configuration, or project plus mainType, under the debugger and returns a sessionId. STARTS A PROCESS THAT RUNS PROJECT CODE. Sessions are terminated after autoTerminateAfterSeconds. A blocking dialog fails the call and is reported under dialogs; the launch continues once it is answered.";
 	}
 
 	@Override
@@ -93,7 +93,7 @@ public final class DebugLaunchTool implements IMcpTool {
 				    "allowAdvancedOptions":{"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	/** Refuses agents and code-loading environment variables, whether the call or the saved configuration brings them. */
@@ -104,24 +104,24 @@ public final class DebugLaunchTool implements IMcpTool {
 					configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()),
 					allowed);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the launch configuration: %s".formatted(e.getMessage()), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the launch configuration: %s".formatted(e.getMessage()), e);
 		}
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String outputPattern = args.getString("waitForOutput"); //$NON-NLS-1$
-		int readyPort = args.getInt("waitForPort", 0, 0, 65535); //$NON-NLS-1$
+		String outputPattern = args.getString("waitForOutput");
+		int readyPort = args.getInt("waitForPort", 0, 0, 65535);
 		boolean wantsReady = outputPattern != null || readyPort > 0;
 		java.util.regex.Pattern ready;
 		try {
 			ready = outputPattern == null ? null : java.util.regex.Pattern.compile(outputPattern);
 		} catch (java.util.regex.PatternSyntaxException e) {
-			throw new McpToolException("waitForOutput is not a valid regular expression: %s".formatted(e.getDescription())); //$NON-NLS-1$
+			throw new McpToolException("waitForOutput is not a valid regular expression: %s".formatted(e.getDescription()));
 		}
 		// a readiness wait replaces the default suspend wait, which would only delay a running program
-		int waitForSuspend = args.getInt("waitForSuspendSeconds", wantsReady ? 0 : 20, 0, 25); //$NON-NLS-1$
+		int waitForSuspend = args.getInt("waitForSuspendSeconds", wantsReady ? 0 : 20, 0, 25);
 		ILaunchConfigurationWorkingCopy configuration;
 		try {
 			configuration = configuration(args);
@@ -130,10 +130,10 @@ public final class DebugLaunchTool implements IMcpTool {
 		}
 		applyEnvironment(configuration, arguments);
 		checkOptions(configuration, args.getBoolean(LaunchOptions.ALLOW, false));
-		int recordingSeconds = args.getInt("flightRecordingSeconds", 0, 0, 3600); //$NON-NLS-1$
-		Path recordingFile = record(configuration, args.getString("flightRecording", "off"), //$NON-NLS-1$ //$NON-NLS-2$
+		int recordingSeconds = args.getInt("flightRecordingSeconds", 0, 0, 3600);
+		Path recordingFile = record(configuration, args.getString("flightRecording", "off"),
 				recordingSeconds);
-		String mode = "run".equals(args.getString("mode", "debug")) ? ILaunchManager.RUN_MODE //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		String mode = "run".equals(args.getString("mode", "debug")) ? ILaunchManager.RUN_MODE
 				: ILaunchManager.DEBUG_MODE;
 		try {
 			long started = System.nanoTime();
@@ -141,30 +141,30 @@ public final class DebugLaunchTool implements IMcpTool {
 			// refused before replaceExisting, which would otherwise end the running program for a call that fails
 			DebugSessionRegistry.Session blocking = registry.starting(configuration.getName());
 			if (blocking != null) {
-				return starting(configuration.getName(), blocking, args.getInt("maxResults", 50, 1, 500)); //$NON-NLS-1$
+				return starting(configuration.getName(), blocking, args.getInt("maxResults", 50, 1, 500));
 			}
-			JsonObject replaced = args.getBoolean("replaceExisting", true) //$NON-NLS-1$
+			JsonObject replaced = args.getBoolean("replaceExisting", true)
 					? replaceExisting(registry, configuration.getName())
 					: null;
 			DebugSessionRegistry.Session session = registry.prepare(configuration.getName());
 			if (session == null) {
 				return starting(configuration.getName(), registry.starting(configuration.getName()),
-						args.getInt("maxResults", 50, 1, 500)); //$NON-NLS-1$
+						args.getInt("maxResults", 50, 1, 500));
 			}
-			if (args.getBoolean("quiet", true)) { //$NON-NLS-1$
+			if (args.getBoolean("quiet", true)) {
 				session.holdQuiet();
 			}
-			int idle = args.getInt("autoTerminateAfterSeconds", 900, 0, 86_400); //$NON-NLS-1$
+			int idle = args.getInt("autoTerminateAfterSeconds", 900, 0, 86_400);
 			if (idle > 0) {
 				registry.scheduleAutoTerminate(session, idle);
 			}
-			int maxResults = args.getInt("maxResults", 50, 1, 500); //$NON-NLS-1$
+			int maxResults = args.getInt("maxResults", 50, 1, 500);
 			LaunchDialogs.Watch dialogs = LaunchDialogs.watch();
 			AtomicBoolean launchReturned = new AtomicBoolean();
 			// launching happens in a job: creating the JVM takes seconds, and doing it on
 			// the calling thread would hold the request open for all of it; it is named as
 			// Eclipse names its own, since the progress area shows it to whoever watches the IDE
-			org.eclipse.core.runtime.jobs.Job.create("Launching " + configuration.getName(), progress -> { //$NON-NLS-1$
+			org.eclipse.core.runtime.jobs.Job.create("Launching " + configuration.getName(), progress -> {
 				// the same prompt eclipse_run_tests answers: launching a project with
 				// compile errors otherwise opens a modal dialog and the launch waits for
 				// a person who does not know they are being asked
@@ -182,7 +182,7 @@ public final class DebugLaunchTool implements IMcpTool {
 					CompileErrorPrompt.restore();
 					// an uncaught Error or a missing launch must not leave the name pending forever
 					if (!session.registered()) {
-						registry.fail(session, "The launch produced no debug session."); //$NON-NLS-1$
+						registry.fail(session, "The launch produced no debug session.");
 					}
 				}
 				return org.eclipse.core.runtime.Status.OK_STATUS;
@@ -198,27 +198,27 @@ public final class DebugLaunchTool implements IMcpTool {
 				return blocked(session, holding);
 			}
 			if (!session.awaitRegistration(dialogs.active() ? 0 : registrationWait)) {
-				String message = ("The JVM of session %s did not come up within %d seconds. %s") //$NON-NLS-1$
+				String message = ("The JVM of session %s did not come up within %d seconds. %s")
 						.formatted(session.id(), Long.valueOf(registrationWait),
 								session.failure() == null
-										? "It may still be starting, and a second launch of this configuration is refused until it comes up or fails." //$NON-NLS-1$
+										? "It may still be starting, and a second launch of this configuration is refused until it comes up or fails."
 										: session.failure());
 				List<LaunchDialogs.Dialog> open = LaunchDialogs.modal(maxResults);
 				if (open.isEmpty()) {
 					return McpToolResult.error(message);
 				}
-				return McpToolResult.error(new JsonObject().put("message", //$NON-NLS-1$
-						message + " A modal dialog that was already open may be what holds it.") //$NON-NLS-1$
-						.put("sessionId", session.id()) //$NON-NLS-1$
-						.put("dialogs", LaunchDialogs.describe(open)).toString()); //$NON-NLS-1$
+				return McpToolResult.error(new JsonObject().put("message",
+						message + " A modal dialog that was already open may be what holds it.")
+						.put("sessionId", session.id())
+						.put("dialogs", LaunchDialogs.describe(open)).toString());
 			}
 			if (session.failure() != null && session.launch() == null) {
 				return McpToolResult
-						.error("The launch failed: %s".formatted(session.failure())); //$NON-NLS-1$
+						.error("The launch failed: %s".formatted(session.failure()));
 			}
-			int maxThreads = args.getInt("maxResults", 50, 1, 500); //$NON-NLS-1$
+			int maxThreads = args.getInt("maxResults", 50, 1, 500);
 			JsonObject readiness = wantsReady
-					? awaitReady(session, ready, readyPort, args.getInt("readyTimeoutSeconds", 20, 1, 25), started) //$NON-NLS-1$
+					? awaitReady(session, ready, readyPort, args.getInt("readyTimeoutSeconds", 20, 1, 25), started)
 					: null;
 			JsonObject json;
 			if (waitForSuspend > 0 && !session.suspended()) {
@@ -229,11 +229,11 @@ public final class DebugLaunchTool implements IMcpTool {
 				json = DebugSupport.sessionJson(session, maxThreads);
 				if (!arrived && !session.suspended()) {
 					String note = waited < waitForSuspend
-							? "No suspend within the %d seconds the call timeout left after the launch; the program is probably still running. Poll eclipse_debug_status with waitForSuspendSeconds to keep waiting." //$NON-NLS-1$
-							: "No suspend within %d seconds; the program is probably still running. Poll eclipse_debug_status with waitForSuspendSeconds to keep waiting."; //$NON-NLS-1$
-					json.put("timedOut", Boolean.TRUE).put("waitNote", note.formatted(Long.valueOf(waited))); //$NON-NLS-1$ //$NON-NLS-2$
+							? "No suspend within the %d seconds the call timeout left after the launch; the program is probably still running. Poll eclipse_debug_status with waitForSuspendSeconds to keep waiting."
+							: "No suspend within %d seconds; the program is probably still running. Poll eclipse_debug_status with waitForSuspendSeconds to keep waiting.";
+					json.put("timedOut", Boolean.TRUE).put("waitNote", note.formatted(Long.valueOf(waited)));
 				} else {
-					json.put("timedOut", Boolean.FALSE); //$NON-NLS-1$
+					json.put("timedOut", Boolean.FALSE);
 				}
 			} else {
 				json = DebugSupport.sessionJson(session, maxThreads);
@@ -244,28 +244,28 @@ public final class DebugLaunchTool implements IMcpTool {
 					return blocked(session, holding);
 				}
 			}
-			json.put("note", "The session ends with eclipse_debug_control action terminate; it also terminates by itself after autoTerminateAfterSeconds."); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("note", "The session ends with eclipse_debug_control action terminate; it also terminates by itself after autoTerminateAfterSeconds.");
 			if (recordingFile != null) {
-				json.put("flightRecordingFile", recordingFile.toString()) //$NON-NLS-1$
-						.put("flightRecordingNote", //$NON-NLS-1$
+				json.put("flightRecordingFile", recordingFile.toString())
+						.put("flightRecordingNote",
 								LaunchRecording.note(recordingFile, recordingSeconds));
 			}
 			if (readiness != null) {
-				json.put("ready", readiness.remove("ready")).put("readiness", readiness); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				json.put("ready", readiness.remove("ready")).put("readiness", readiness);
 			}
-			json.put("mode", mode); //$NON-NLS-1$
+			json.put("mode", mode);
 			if (replaced != null) {
-				json.put("replaced", replaced); //$NON-NLS-1$
+				json.put("replaced", replaced);
 			}
-			if (args.getBoolean("quiet", true)) { //$NON-NLS-1$
-				json.put("quiet", new JsonObject().put("applied", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("note", //$NON-NLS-1$
-								"Suspend on uncaught exceptions, suspend on compilation errors and the perspective switch question are off while this launch runs, and go back to their previous values when it ends. They are not breakpoints, so eclipse_list_breakpoints never showed them.")); //$NON-NLS-1$
+			if (args.getBoolean("quiet", true)) {
+				json.put("quiet", new JsonObject().put("applied", Boolean.TRUE)
+						.put("note",
+								"Suspend on uncaught exceptions, suspend on compilation errors and the perspective switch question are off while this launch runs, and go back to their previous values when it ends. They are not breakpoints, so eclipse_list_breakpoints never showed them."));
 			}
 			DebugSupport.describeProcesses(json, session);
 			if (session.terminated()) {
-				json.put("outputNote", //$NON-NLS-1$
-						"The program has already ended; read its console and exit code with eclipse_get_launch_output for this sessionId, with includeLog for the log of a launched Eclipse application."); //$NON-NLS-1$
+				json.put("outputNote",
+						"The program has already ended; read its console and exit code with eclipse_get_launch_output for this sessionId, with includeLog for the log of a launched Eclipse application.");
 			}
 			return McpToolResult.of(json.toString());
 		} catch (InterruptedException e) {
@@ -298,11 +298,11 @@ public final class DebugLaunchTool implements IMcpTool {
 
 	private static McpToolResult blocked(DebugSessionRegistry.Session session, List<LaunchDialogs.Dialog> holding) {
 		return McpToolResult.error(new JsonObject()
-				.put("message", LaunchDialogs.blockedBy(holding) //$NON-NLS-1$
-						+ " Then poll eclipse_debug_status with this sessionId.") //$NON-NLS-1$
-				.put("sessionId", session.id()) //$NON-NLS-1$
-				.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-				.put("dialogs", LaunchDialogs.describe(holding)).toString()); //$NON-NLS-1$
+				.put("message", LaunchDialogs.blockedBy(holding)
+						+ " Then poll eclipse_debug_status with this sessionId.")
+				.put("sessionId", session.id())
+				.put("dialogOpen", Boolean.TRUE)
+				.put("dialogs", LaunchDialogs.describe(holding)).toString());
 	}
 
 	/**
@@ -315,15 +315,15 @@ public final class DebugLaunchTool implements IMcpTool {
 		for (DebugSessionRegistry.Session previous : registry.liveStartedByMcp(configName)) {
 			boolean gone = DebugSessionRegistry.terminateAndWait(previous, 10);
 			allGone &= gone;
-			ended.add(new JsonObject().put("sessionId", previous.id()).put("processGone", Boolean.valueOf(gone))); //$NON-NLS-1$ //$NON-NLS-2$
+			ended.add(new JsonObject().put("sessionId", previous.id()).put("processGone", Boolean.valueOf(gone)));
 		}
 		if (ended.size() == 0) {
 			return null;
 		}
-		JsonObject json = new JsonObject().put("sessions", ended); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("sessions", ended);
 		if (!allGone) {
-			json.put("warning", //$NON-NLS-1$
-					"One of them had not actually ended within ten seconds. It may still hold the workspace lock, in which case this launch stops inside its own process with a dialog no tool here can reach."); //$NON-NLS-1$
+			json.put("warning",
+					"One of them had not actually ended within ten seconds. It may still hold the workspace lock, in which case this launch stops inside its own process with a dialog no tool here can reach.");
 		}
 		return json;
 	}
@@ -340,35 +340,35 @@ public final class DebugLaunchTool implements IMcpTool {
 		boolean suspendSeen = false;
 		while (true) {
 			if (pattern != null && pattern.matcher(GetLaunchOutputTool.contents(session.launch())).find()) {
-				return result.put("ready", Boolean.TRUE).put("by", "output"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				return result.put("ready", Boolean.TRUE).put("by", "output");
 			}
 			if (port > 0 && accepts(port)) {
-				return result.put("ready", Boolean.TRUE).put("by", "port"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				return result.put("ready", Boolean.TRUE).put("by", "port");
 			}
 			if (session.terminated()) {
-				return result.put("ready", Boolean.FALSE).put("terminated", Boolean.TRUE).put("note", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-						"The program ended before it was ready; exit code and the last output are in processes and processOutputTail, and eclipse_get_launch_output has the rest."); //$NON-NLS-1$
+				return result.put("ready", Boolean.FALSE).put("terminated", Boolean.TRUE).put("note",
+						"The program ended before it was ready; exit code and the last output are in processes and processOutputTail, and eclipse_get_launch_output has the rest.");
 			}
 			if (session.suspended()) {
 				// a program calling System.exit shows its threads suspended for a moment while the VM dies
 				if (suspendSeen) {
-					return result.put("ready", Boolean.FALSE).put("suspended", Boolean.TRUE).put("note", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							"The program suspended before it was ready."); //$NON-NLS-1$
+					return result.put("ready", Boolean.FALSE).put("suspended", Boolean.TRUE).put("note",
+							"The program suspended before it was ready.");
 				}
 				suspendSeen = true;
 			} else {
 				suspendSeen = false;
 			}
 			if (System.nanoTime() >= deadline) {
-				return result.put("ready", Boolean.FALSE).put("timedOut", Boolean.TRUE).put("note", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-						"Not ready within the wait; the program is still running. Poll eclipse_get_launch_output."); //$NON-NLS-1$
+				return result.put("ready", Boolean.FALSE).put("timedOut", Boolean.TRUE).put("note",
+						"Not ready within the wait; the program is still running. Poll eclipse_get_launch_output.");
 			}
 			Thread.sleep(200);
 		}
 	}
 
 	private static boolean accepts(int port) {
-		for (String host : new String[] { "127.0.0.1", "::1" }) { //$NON-NLS-1$ //$NON-NLS-2$
+		for (String host : new String[] { "127.0.0.1", "::1" }) {
 			try (java.net.Socket socket = new java.net.Socket()) {
 				socket.connect(new java.net.InetSocketAddress(host, port), 200);
 				return true;
@@ -382,7 +382,7 @@ public final class DebugLaunchTool implements IMcpTool {
 	/** Merges the variables over the configuration's own; the working copy is launched, never saved. */
 	private static void applyEnvironment(ILaunchConfigurationWorkingCopy configuration, Map<String, Object> arguments)
 			throws McpToolException {
-		if (arguments == null || !(arguments.get("environment") instanceof Map<?, ?> extra) || extra.isEmpty()) { //$NON-NLS-1$
+		if (arguments == null || !(arguments.get("environment") instanceof Map<?, ?> extra) || extra.isEmpty()) {
 			return;
 		}
 		try {
@@ -392,7 +392,7 @@ public final class DebugLaunchTool implements IMcpTool {
 			configuration.setAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, merged);
 			configuration.setAttribute(ILaunchManager.ATTR_APPEND_ENVIRONMENT_VARIABLES, true);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the environment of the launch configuration: %s" //$NON-NLS-1$
+			throw new McpToolException("Could not read the environment of the launch configuration: %s"
 					.formatted(e.getMessage()), e);
 		}
 	}
@@ -422,16 +422,16 @@ public final class DebugLaunchTool implements IMcpTool {
 	}
 
 	private static McpToolResult starting(String name, DebugSessionRegistry.Session session, int maxResults) {
-		String message = ("A launch of '%s' started through MCP is still starting as session %s. " //$NON-NLS-1$
-				+ "Poll eclipse_debug_status with that sessionId, or launch again once it has come up or failed.") //$NON-NLS-1$
-				.formatted(name, session == null ? "(unknown)" : session.id()); //$NON-NLS-1$
+		String message = ("A launch of '%s' started through MCP is still starting as session %s. "
+				+ "Poll eclipse_debug_status with that sessionId, or launch again once it has come up or failed.")
+				.formatted(name, session == null ? "(unknown)" : session.id());
 		List<LaunchDialogs.Dialog> open = LaunchDialogs.modal(maxResults);
 		if (open.isEmpty()) {
 			return McpToolResult.error(message);
 		}
 		return McpToolResult.error(new JsonObject()
-				.put("message", message + " A modal dialog is open and may be what holds it.") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("dialogs", LaunchDialogs.describe(open)).toString()); //$NON-NLS-1$
+				.put("message", message + " A modal dialog is open and may be what holds it.")
+				.put("dialogs", LaunchDialogs.describe(open)).toString());
 	}
 
 	/**
@@ -449,23 +449,23 @@ public final class DebugLaunchTool implements IMcpTool {
 			if (inProject.size() == 1) {
 				return inProject.get(0);
 			}
-			throw new McpToolException("None of the launch configurations named '%s' is stored in project '%s'. They are stored at: %s" //$NON-NLS-1$
+			throw new McpToolException("None of the launch configurations named '%s' is stored in project '%s'. They are stored at: %s"
 					.formatted(name, projectName, locations(matches)));
 		}
 		throw new McpToolException(
-				"%d launch configurations are named '%s', stored at: %s. Pass 'project' to say which one to start." //$NON-NLS-1$
+				"%d launch configurations are named '%s', stored at: %s. Pass 'project' to say which one to start."
 						.formatted(Integer.valueOf(matches.size()), name, locations(matches)));
 	}
 
 	private static String locations(List<ILaunchConfiguration> configurations) {
-		return String.join(", ", configurations.stream().map(configuration -> configuration.getFile() != null //$NON-NLS-1$
+		return String.join(", ", configurations.stream().map(configuration -> configuration.getFile() != null
 				? configuration.getFile().getFullPath().toString()
-				: "(local to the workspace metadata)").toList()); //$NON-NLS-1$
+				: "(local to the workspace metadata)").toList());
 	}
 
 	private ILaunchConfigurationWorkingCopy configuration(ToolArguments args)
 			throws McpToolException, CoreException {
-		String name = args.getString("configuration"); //$NON-NLS-1$
+		String name = args.getString("configuration");
 		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
 		if (name != null) {
 			List<String> names = new ArrayList<>();
@@ -478,15 +478,15 @@ public final class DebugLaunchTool implements IMcpTool {
 			}
 			if (matches.isEmpty()) {
 				throw new McpToolException(
-						"No launch configuration named '%s'. Existing ones: %s".formatted(name, String.join(", ", names))); //$NON-NLS-1$ //$NON-NLS-2$
+						"No launch configuration named '%s'. Existing ones: %s".formatted(name, String.join(", ", names)));
 			}
-			return pick(name, matches, args.getString("project")).getWorkingCopy(); //$NON-NLS-1$
+			return pick(name, matches, args.getString("project")).getWorkingCopy();
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		String mainType = args.getString("mainType"); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		String mainType = args.getString("mainType");
 		if (projectName == null || mainType == null) {
 			throw new McpToolException(
-					"Give 'configuration', or both 'project' and 'mainType'."); //$NON-NLS-1$
+					"Give 'configuration', or both 'project' and 'mainType'.");
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.isAccessible()) {
@@ -494,30 +494,30 @@ public final class DebugLaunchTool implements IMcpTool {
 		}
 		IJavaProject javaProject = JavaCore.create(project);
 		if (javaProject == null || !javaProject.exists()) {
-			throw new McpToolException("'%s' is not a Java project.".formatted(projectName)); //$NON-NLS-1$
+			throw new McpToolException("'%s' is not a Java project.".formatted(projectName));
 		}
 		IType type = javaProject.findType(mainType);
 		if (type == null) {
-			throw new McpToolException("No type '%s' resolvable from project '%s'.".formatted(mainType, projectName)); //$NON-NLS-1$
+			throw new McpToolException("No type '%s' resolvable from project '%s'.".formatted(mainType, projectName));
 		}
 		ILaunchConfigurationType launchType = manager.getLaunchConfigurationType(JAVA_APPLICATION);
 		if (launchType == null) {
-			throw new McpToolException("This IDE has no Java Application launch configuration type."); //$NON-NLS-1$
+			throw new McpToolException("This IDE has no Java Application launch configuration type.");
 		}
-		ILaunchConfigurationWorkingCopy configuration = launchType.newInstance(null, "MCP debug " + mainType + " " + System.nanoTime()); //$NON-NLS-1$ //$NON-NLS-2$
+		ILaunchConfigurationWorkingCopy configuration = launchType.newInstance(null, "MCP debug " + mainType + " " + System.nanoTime());
 		configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, projectName);
 		configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_MAIN_TYPE_NAME, mainType);
 		unattended(configuration);
-		if (args.getBoolean("stopInMain", false)) { //$NON-NLS-1$
+		if (args.getBoolean("stopInMain", false)) {
 			configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_STOP_IN_MAIN, true);
 		}
-		if (args.getString("arguments") != null) { //$NON-NLS-1$
+		if (args.getString("arguments") != null) {
 			configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS,
-					args.getString("arguments")); //$NON-NLS-1$
+					args.getString("arguments"));
 		}
-		if (args.getString("vmArguments") != null) { //$NON-NLS-1$
+		if (args.getString("vmArguments") != null) {
 			configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS,
-					args.getString("vmArguments")); //$NON-NLS-1$
+					args.getString("vmArguments"));
 		}
 		return configuration;
 	}

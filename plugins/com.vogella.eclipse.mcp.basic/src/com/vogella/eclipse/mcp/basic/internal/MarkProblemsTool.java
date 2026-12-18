@@ -17,18 +17,18 @@ public final class MarkProblemsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_mark_problems"; //$NON-NLS-1$
+		return "eclipse_mark_problems";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns a marker of the current problems. Changes nothing. Passed to eclipse_get_problems it limits the answer to what appeared or went away since. Build, mark, edit, build again, then compare. Only the last few markers are kept."; //$NON-NLS-1$
+		return "Returns a marker of the current problems. Changes nothing. Passed to eclipse_get_problems it limits the answer to what appeared or went away since. Build, mark, edit, build again, then compare. Only the last few markers are kept.";
 	}
 
 	@Override
 	public String getInputSchema() {
 		return """
-				{"type":"object","properties":{},"additionalProperties":false}"""; //$NON-NLS-1$
+				{"type":"object","properties":{},"additionalProperties":false}""";
 	}
 
 	@Override
@@ -43,12 +43,12 @@ public final class MarkProblemsTool implements IMcpTool {
 		// staleness warning rather than towards a clean diff
 		long builds = BuildCounter.finished();
 		String marker = ProblemBaselines.take(problems, builds);
-		return McpToolResult.of(new JsonObject().put("marker", marker) //$NON-NLS-1$
-				.put("problems", Integer.valueOf(problems.size())) //$NON-NLS-1$
-				.put("waitedForBuild", Boolean.valueOf(waited)) //$NON-NLS-1$
-				.put("note", !waited //$NON-NLS-1$
-						? "A build was still pending when the call's time ran out, so this baseline may lack some of its problems; take a new marker once it has finished." //$NON-NLS-1$
-						: "Pass this as 'marker' to eclipse_get_problems to see only what changed since. Nothing was built or refreshed, so the baseline is the state as it stands once a running build finished.") //$NON-NLS-1$
+		return McpToolResult.of(new JsonObject().put("marker", marker)
+				.put("problems", Integer.valueOf(problems.size()))
+				.put("waitedForBuild", Boolean.valueOf(waited))
+				.put("note", !waited
+						? "A build was still pending when the call's time ran out, so this baseline may lack some of its problems; take a new marker once it has finished."
+						: "Pass this as 'marker' to eclipse_get_problems to see only what changed since. Nothing was built or refreshed, so the baseline is the state as it stands once a running build finished.")
 				.toString());
 	}
 }

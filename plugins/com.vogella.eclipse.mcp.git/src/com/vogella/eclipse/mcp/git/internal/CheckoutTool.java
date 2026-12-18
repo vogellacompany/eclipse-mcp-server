@@ -25,12 +25,12 @@ public final class CheckoutTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_checkout"; //$NON-NLS-1$
+		return "eclipse_checkout";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Switches a repository to a branch, tag or commit through EGit, refreshing the projects; a conflicting switch is refused. CHANGES THE WORKING TREE; DRY RUN unless dryRun is false."; //$NON-NLS-1$
+		return "Switches a repository to a branch, tag or commit through EGit, refreshing the projects; a conflicting switch is refused. CHANGES THE WORKING TREE; DRY RUN unless dryRun is false.";
 	}
 
 	@Override
@@ -46,7 +46,7 @@ public final class CheckoutTool implements IMcpTool {
 				  },
 				  "required": ["target"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -55,12 +55,12 @@ public final class CheckoutTool implements IMcpTool {
 			return McpToolResult.error(EGit.unavailable());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String target = args.getString("target"); //$NON-NLS-1$
+		String target = args.getString("target");
 		if (target == null || target.isBlank()) {
-			return McpToolResult.error("Give the 'target' branch, tag or commit to switch to."); //$NON-NLS-1$
+			return McpToolResult.error("Give the 'target' branch, tag or commit to switch to.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory")); //$NON-NLS-1$ //$NON-NLS-2$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory"));
 		if (found.failed()) {
 			return found.error();
 		}
@@ -72,33 +72,33 @@ public final class CheckoutTool implements IMcpTool {
 		boolean clean;
 		try (Git git = new Git(repository)) {
 			fromBranch = repository.getBranch();
-			ObjectId head = repository.resolve("HEAD"); //$NON-NLS-1$
+			ObjectId head = repository.resolve("HEAD");
 			fromHead = head == null ? null : head.name();
 			ObjectId targetId = repository.resolve(target.strip());
 			resolved = targetId == null ? null : targetId.name();
 			clean = git.status().call().isClean();
 		} catch (Exception e) {
-			throw new McpToolException("Could not read the repository", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the repository", e);
 		}
 		if (resolved == null) {
 			return McpToolResult
-					.error("'%s' does not resolve to a branch, tag or commit in this repository.".formatted(target)); //$NON-NLS-1$
+					.error("'%s' does not resolve to a branch, tag or commit in this repository.".formatted(target));
 		}
 
 		JsonObject result = new JsonObject()
-				.put("directory", repository.getWorkTree() == null ? null //$NON-NLS-1$
+				.put("directory", repository.getWorkTree() == null ? null
 						: repository.getWorkTree().getAbsolutePath())
-				.put("target", target) //$NON-NLS-1$
-				.put("resolved", resolved) //$NON-NLS-1$
-				.put("fromBranch", fromBranch) //$NON-NLS-1$
-				.put("fromHead", fromHead) //$NON-NLS-1$
-				.put("wasClean", Boolean.valueOf(clean)) //$NON-NLS-1$
-				.put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$
+				.put("target", target)
+				.put("resolved", resolved)
+				.put("fromBranch", fromBranch)
+				.put("fromHead", fromHead)
+				.put("wasClean", Boolean.valueOf(clean))
+				.put("dryRun", Boolean.valueOf(dryRun));
 		if (dryRun) {
-			return McpToolResult.of(result.put("switched", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", clean //$NON-NLS-1$
-							? "Nothing was changed. Call again with dryRun false to switch." //$NON-NLS-1$
-							: "The working tree is not clean. A checkout carries uncommitted changes across or refuses; read eclipse_get_git_status before switching.") //$NON-NLS-1$
+			return McpToolResult.of(result.put("switched", Boolean.FALSE)
+					.put("note", clean
+							? "Nothing was changed. Call again with dryRun false to switch."
+							: "The working tree is not clean. A checkout carries uncommitted changes across or refuses; read eclipse_get_git_status before switching.")
 					.toString());
 		}
 
@@ -106,7 +106,7 @@ public final class CheckoutTool implements IMcpTool {
 		try {
 			operation.execute(monitor);
 		} catch (CoreException e) {
-			return McpToolResult.error("The checkout of '%s' failed: %s".formatted(target, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("The checkout of '%s' failed: %s".formatted(target, e.getMessage()));
 		}
 		CheckoutResult outcome = operation.getResult(repository);
 		JsonArray conflicts = new JsonArray();
@@ -116,18 +116,18 @@ public final class CheckoutTool implements IMcpTool {
 		String status = outcome == null ? null : outcome.getStatus().name();
 		boolean ok = outcome == null || outcome.getStatus() == CheckoutResult.Status.OK;
 		try {
-			result.put("toBranch", repository.getBranch()) //$NON-NLS-1$
-					.put("toHead", String.valueOf(repository.resolve("HEAD"))); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("toBranch", repository.getBranch())
+					.put("toHead", String.valueOf(repository.resolve("HEAD")));
 		} catch (IOException e) {
 			// the switch already happened; not being able to read it back afterwards
 			// is worth reporting as unknown rather than as a failure
 		}
-		return McpToolResult.of(result.put("switched", Boolean.valueOf(ok)) //$NON-NLS-1$
-				.put("checkoutStatus", status) //$NON-NLS-1$
-				.put("conflicts", conflicts) //$NON-NLS-1$
-				.put("note", ok //$NON-NLS-1$
-						? "The affected projects were refreshed as part of the switch, so problem markers describe the new tree once a build has run." //$NON-NLS-1$
-						: "The switch did not complete. The working tree is as it was, and the conflicting paths are listed.") //$NON-NLS-1$
+		return McpToolResult.of(result.put("switched", Boolean.valueOf(ok))
+				.put("checkoutStatus", status)
+				.put("conflicts", conflicts)
+				.put("note", ok
+						? "The affected projects were refreshed as part of the switch, so problem markers describe the new tree once a build has run."
+						: "The switch did not complete. The working tree is as it was, and the conflicting paths are listed.")
 				.toString());
 	}
 }

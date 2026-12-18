@@ -12,7 +12,7 @@ import org.eclipse.swt.widgets.Display;
  */
 final class CocoaKeys {
 
-	static final boolean COCOA = "cocoa".equals(SWT.getPlatform()); //$NON-NLS-1$
+	static final boolean COCOA = "cocoa".equals(SWT.getPlatform());
 
 	private static final int SHIFT_STATE = (1 << 9) >> 8 & 0xFF;
 
@@ -25,11 +25,11 @@ final class CocoaKeys {
 	/** {@code getCurrentKeyLayout}, {@code LMGetKbdType} and {@code UCKeyTranslate}, or {@code null}. */
 	private static Method[] lookUp() {
 		try {
-			Class<?> os = Class.forName("org.eclipse.swt.internal.cocoa.OS", true, Display.class.getClassLoader()); //$NON-NLS-1$
-			Method layoutOf = Display.class.getDeclaredMethod("getCurrentKeyLayout"); //$NON-NLS-1$
+			Class<?> os = Class.forName("org.eclipse.swt.internal.cocoa.OS", true, Display.class.getClassLoader());
+			Method layoutOf = Display.class.getDeclaredMethod("getCurrentKeyLayout");
 			layoutOf.setAccessible(true);
-			return new Method[] { layoutOf, os.getMethod("LMGetKbdType"), //$NON-NLS-1$
-					os.getMethod("UCKeyTranslate", long.class, short.class, short.class, int.class, int.class, //$NON-NLS-1$
+			return new Method[] { layoutOf, os.getMethod("LMGetKbdType"),
+					os.getMethod("UCKeyTranslate", long.class, short.class, short.class, int.class, int.class,
 							int.class, int[].class, int.class, long[].class, char[].class) };
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 			return null;

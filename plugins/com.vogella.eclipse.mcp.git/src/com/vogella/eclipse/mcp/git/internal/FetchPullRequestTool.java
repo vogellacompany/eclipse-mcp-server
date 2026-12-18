@@ -46,12 +46,12 @@ public final class FetchPullRequestTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_fetch_pull_request"; //$NON-NLS-1$
+		return "eclipse_fetch_pull_request";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Fetches a GitHub pull request (refs/pull/N/head) into a local branch and checks it out, through EGit. CHANGES THE REPOSITORY AND THE WORKING TREE; DRY RUN unless dryRun is false. The branch is named after the pull request's head branch, else pr-N; an existing one is only fast-forwarded and refused if it has own commits. Nothing is merged or pushed."; //$NON-NLS-1$
+		return "Fetches a GitHub pull request (refs/pull/N/head) into a local branch and checks it out, through EGit. CHANGES THE REPOSITORY AND THE WORKING TREE; DRY RUN unless dryRun is false. The branch is named after the pull request's head branch, else pr-N; an existing one is only fast-forwarded and refused if it has own commits. Nothing is merged or pushed.";
 	}
 
 	@Override
@@ -70,7 +70,7 @@ public final class FetchPullRequestTool implements IMcpTool {
 				  },
 				  "required": ["number"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -86,48 +86,48 @@ public final class FetchPullRequestTool implements IMcpTool {
 
 		static McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 			ToolArguments args = ToolArguments.of(arguments);
-			int number = args.getInt("number", 0, 0, Integer.MAX_VALUE); //$NON-NLS-1$
+			int number = args.getInt("number", 0, 0, Integer.MAX_VALUE);
 			if (number < 1) {
-				return McpToolResult.error("Give the pull request 'number', a positive integer."); //$NON-NLS-1$
+				return McpToolResult.error("Give the pull request 'number', a positive integer.");
 			}
-			RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory")); //$NON-NLS-1$ //$NON-NLS-2$
+			RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory"));
 			if (found.failed()) {
 				return found.error();
 			}
 			Repository repository = found.repository();
-			String remoteName = args.getString("remote", Constants.DEFAULT_REMOTE_NAME); //$NON-NLS-1$
+			String remoteName = args.getString("remote", Constants.DEFAULT_REMOTE_NAME);
 			URIish uri;
 			try {
 				RemoteConfig remote = new RemoteConfig(repository.getConfig(), remoteName);
 				if (remote.getURIs().isEmpty()) {
-					return McpToolResult.error("The repository has no remote '%s'. Configured remotes: %s." //$NON-NLS-1$
+					return McpToolResult.error("The repository has no remote '%s'. Configured remotes: %s."
 							.formatted(remoteName, remoteNames(repository)));
 				}
 				uri = remote.getURIs().get(0);
 			} catch (URISyntaxException e) {
-				throw new McpToolException("Could not read the remote configuration", e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the remote configuration", e);
 			}
 
-			String ref = "refs/pull/" + number + "/head"; //$NON-NLS-1$ //$NON-NLS-2$
+			String ref = "refs/pull/" + number + "/head";
 			GitHubPullRequests.Answer api = GitHubPullRequests.read(uri, number, API_TIMEOUT_SECONDS);
-			String branch = args.getString("branch"); //$NON-NLS-1$
+			String branch = args.getString("branch");
 			String branchSource;
 			if (branch != null && !branch.isBlank()) {
 				branch = branch.strip();
-				branchSource = "argument"; //$NON-NLS-1$
+				branchSource = "argument";
 			} else if (api.pullRequest() != null && api.pullRequest().headBranch() != null) {
 				branch = api.pullRequest().headBranch();
-				branchSource = "pullRequest"; //$NON-NLS-1$
+				branchSource = "pullRequest";
 			} else {
-				branch = "pr-" + number; //$NON-NLS-1$
-				branchSource = "fallback"; //$NON-NLS-1$
+				branch = "pr-" + number;
+				branchSource = "fallback";
 			}
 			String branchRef = Constants.R_HEADS + branch;
 			if (!Repository.isValidRefName(branchRef)) {
-				return McpToolResult.error("'%s' is not a valid branch name.".formatted(branch)); //$NON-NLS-1$
+				return McpToolResult.error("'%s' is not a valid branch name.".formatted(branch));
 			}
-			boolean checkout = args.getBoolean("checkout", true); //$NON-NLS-1$
-			boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
+			boolean checkout = args.getBoolean("checkout", true);
+			boolean dryRun = args.getBoolean("dryRun", true);
 
 			Ref existing;
 			String fromBranch;
@@ -138,25 +138,25 @@ public final class FetchPullRequestTool implements IMcpTool {
 				ObjectId head = repository.resolve(Constants.HEAD);
 				fromHead = head == null ? null : head.name();
 			} catch (IOException e) {
-				throw new McpToolException("Could not read the repository", e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the repository", e);
 			}
 			boolean onBranch = branchRef.equals(fullBranch(repository));
 
 			JsonObject result = new JsonObject()
-					.put("directory", repository.getWorkTree() == null ? null : repository.getWorkTree().getAbsolutePath()) //$NON-NLS-1$
-					.put("number", Integer.valueOf(number)) //$NON-NLS-1$
-					.put("remote", remoteName) //$NON-NLS-1$
-					.put("remoteUrl", uri.toString()) //$NON-NLS-1$
-					.put("ref", ref) //$NON-NLS-1$
-					.put("branch", branch) //$NON-NLS-1$
-					.put("branchSource", branchSource) //$NON-NLS-1$
-					.put("branchExists", Boolean.valueOf(existing != null)) //$NON-NLS-1$
-					.put("fromBranch", fromBranch) //$NON-NLS-1$
-					.put("fromHead", fromHead) //$NON-NLS-1$
-					.put("pullRequest", describe(api.pullRequest())) //$NON-NLS-1$
-					.put("apiError", api.error()) //$NON-NLS-1$
-					.put("apiAuthenticated", Boolean.valueOf(api.authenticated())) //$NON-NLS-1$
-					.put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$
+					.put("directory", repository.getWorkTree() == null ? null : repository.getWorkTree().getAbsolutePath())
+					.put("number", Integer.valueOf(number))
+					.put("remote", remoteName)
+					.put("remoteUrl", uri.toString())
+					.put("ref", ref)
+					.put("branch", branch)
+					.put("branchSource", branchSource)
+					.put("branchExists", Boolean.valueOf(existing != null))
+					.put("fromBranch", fromBranch)
+					.put("fromHead", fromHead)
+					.put("pullRequest", describe(api.pullRequest()))
+					.put("apiError", api.error())
+					.put("apiAuthenticated", Boolean.valueOf(api.authenticated()))
+					.put("dryRun", Boolean.valueOf(dryRun));
 
 			if (dryRun) {
 				return dryRun(result, uri, ref, existing, onBranch, checkout);
@@ -169,17 +169,17 @@ public final class FetchPullRequestTool implements IMcpTool {
 				fetch.run(monitor);
 			} catch (InvocationTargetException e) {
 				Throwable cause = e.getCause() == null ? e : e.getCause();
-				return McpToolResult.error("The fetch of %s from '%s' failed: %s".formatted(ref, uri, cause.getMessage())); //$NON-NLS-1$
+				return McpToolResult.error("The fetch of %s from '%s' failed: %s".formatted(ref, uri, cause.getMessage()));
 			}
 			FetchResult fetched = fetch.getOperationResult();
 			Ref advertised = fetched == null ? null : fetched.getAdvertisedRef(ref);
 			if (advertised == null || advertised.getObjectId() == null) {
 				return McpToolResult.error(
-						"'%s' does not advertise %s, so there is no pull request %d there. Check the number and that '%s' points at the repository the pull request was opened against." //$NON-NLS-1$
+						"'%s' does not advertise %s, so there is no pull request %d there. Check the number and that '%s' points at the repository the pull request was opened against."
 								.formatted(uri, ref, Integer.valueOf(number), remoteName));
 			}
 			ObjectId commitId = advertised.getObjectId();
-			result.put("headSha", commitId.name()); //$NON-NLS-1$
+			result.put("headSha", commitId.name());
 
 			String branchAction;
 			try {
@@ -189,36 +189,36 @@ public final class FetchPullRequestTool implements IMcpTool {
 						commit = walk.parseCommit(commitId);
 					}
 					new CreateLocalBranchOperation(repository, branch, commit).execute(monitor);
-					branchAction = "created"; //$NON-NLS-1$
+					branchAction = "created";
 				} else if (commitId.equals(existing.getObjectId())) {
-					branchAction = "unchanged"; //$NON-NLS-1$
+					branchAction = "unchanged";
 				} else if (onBranch) {
 					branchAction = fastForwardCheckedOut(repository, branch, number, monitor);
 				} else {
 					branchAction = fastForward(repository, branchRef, existing, commitId, number);
 				}
 			} catch (CoreException | IOException e) {
-				throw new McpToolException("The commits were fetched, but the branch '%s' could not be updated" //$NON-NLS-1$
+				throw new McpToolException("The commits were fetched, but the branch '%s' could not be updated"
 						.formatted(branch), e);
 			}
 			if (branchAction == null) {
 				return McpToolResult.error(
-						"The commits were fetched, but the local branch '%s' has commits that are not in the pull request, so it was left alone. Pass 'branch' to use another name." //$NON-NLS-1$
+						"The commits were fetched, but the local branch '%s' has commits that are not in the pull request, so it was left alone. Pass 'branch' to use another name."
 								.formatted(branch));
 			}
-			result.put("branchAction", branchAction); //$NON-NLS-1$
+			result.put("branchAction", branchAction);
 
 			if (!checkout || onBranch) {
-				return McpToolResult.of(result.put("checkedOut", Boolean.valueOf(onBranch)) //$NON-NLS-1$
-						.put("note", onBranch ? "The working tree was already on the branch and now has the pull request's commits." //$NON-NLS-1$ //$NON-NLS-2$
-								: "The branch was fetched and not checked out. Switch with eclipse_checkout when needed.") //$NON-NLS-1$
+				return McpToolResult.of(result.put("checkedOut", Boolean.valueOf(onBranch))
+						.put("note", onBranch ? "The working tree was already on the branch and now has the pull request's commits."
+								: "The branch was fetched and not checked out. Switch with eclipse_checkout when needed.")
 						.toString());
 			}
 			BranchOperation switchTo = new BranchOperation(repository, branch);
 			try {
 				switchTo.execute(monitor);
 			} catch (CoreException e) {
-				return McpToolResult.error("The branch '%s' was %s, but checking it out failed: %s" //$NON-NLS-1$
+				return McpToolResult.error("The branch '%s' was %s, but checking it out failed: %s"
 						.formatted(branch, branchAction, e.getMessage()));
 			}
 			CheckoutResult outcome = switchTo.getResult(repository);
@@ -227,12 +227,12 @@ public final class FetchPullRequestTool implements IMcpTool {
 				outcome.getConflictList().forEach(conflicts::add);
 			}
 			boolean ok = outcome == null || outcome.getStatus() == CheckoutResult.Status.OK;
-			return McpToolResult.of(result.put("checkedOut", Boolean.valueOf(ok)) //$NON-NLS-1$
-					.put("checkoutStatus", outcome == null ? null : outcome.getStatus().name()) //$NON-NLS-1$
-					.put("conflicts", conflicts) //$NON-NLS-1$
-					.put("note", ok //$NON-NLS-1$
-							? "The affected projects were refreshed as part of the switch, so problem markers describe the pull request once a build has run." //$NON-NLS-1$
-							: "The branch holds the pull request, but the switch did not complete. The working tree is as it was, and the conflicting paths are listed.") //$NON-NLS-1$
+			return McpToolResult.of(result.put("checkedOut", Boolean.valueOf(ok))
+					.put("checkoutStatus", outcome == null ? null : outcome.getStatus().name())
+					.put("conflicts", conflicts)
+					.put("note", ok
+							? "The affected projects were refreshed as part of the switch, so problem markers describe the pull request once a build has run."
+							: "The branch holds the pull request, but the switch did not complete. The working tree is as it was, and the conflicting paths are listed.")
 					.toString());
 		}
 
@@ -249,27 +249,27 @@ public final class FetchPullRequestTool implements IMcpTool {
 			}
 			String branchAction;
 			if (existing == null) {
-				branchAction = "create"; //$NON-NLS-1$
+				branchAction = "create";
 			} else if (headSha != null && headSha.equals(existing.getObjectId().name())) {
-				branchAction = "unchanged"; //$NON-NLS-1$
+				branchAction = "unchanged";
 			} else {
-				branchAction = "fastForwardIfPossible"; //$NON-NLS-1$
+				branchAction = "fastForwardIfPossible";
 			}
 			String note;
 			if (remoteError != null) {
-				note = "Nothing was fetched. The remote could not be asked whether it advertises the pull request; the fetch would fail the same way."; //$NON-NLS-1$
+				note = "Nothing was fetched. The remote could not be asked whether it advertises the pull request; the fetch would fail the same way.";
 			} else if (headSha == null) {
-				note = "Nothing was fetched. The remote does not advertise %s, so the fetch would fail; check the number and the remote." //$NON-NLS-1$
+				note = "Nothing was fetched. The remote does not advertise %s, so the fetch would fail; check the number and the remote."
 						.formatted(ref);
 			} else {
-				note = "Nothing was fetched. Pass dryRun false to fetch the pull request into the branch."; //$NON-NLS-1$
+				note = "Nothing was fetched. Pass dryRun false to fetch the pull request into the branch.";
 			}
-			return McpToolResult.of(result.put("headSha", headSha) //$NON-NLS-1$
-					.put("advertised", Boolean.valueOf(headSha != null)) //$NON-NLS-1$
-					.put("remoteError", remoteError) //$NON-NLS-1$
-					.put("branchAction", branchAction) //$NON-NLS-1$
-					.put("wouldCheckout", Boolean.valueOf(checkout && !onBranch)) //$NON-NLS-1$
-					.put("note", note) //$NON-NLS-1$
+			return McpToolResult.of(result.put("headSha", headSha)
+					.put("advertised", Boolean.valueOf(headSha != null))
+					.put("remoteError", remoteError)
+					.put("branchAction", branchAction)
+					.put("wouldCheckout", Boolean.valueOf(checkout && !onBranch))
+					.put("note", note)
 					.toString());
 		}
 
@@ -279,12 +279,12 @@ public final class FetchPullRequestTool implements IMcpTool {
 			RefUpdate update = repository.updateRef(branchRef);
 			update.setNewObjectId(commitId);
 			update.setExpectedOldObjectId(existing.getObjectId());
-			update.setRefLogMessage("fetch pull request " + number, false); //$NON-NLS-1$
+			update.setRefLogMessage("fetch pull request " + number, false);
 			return switch (update.update()) {
-			case FAST_FORWARD -> "fastForwarded"; //$NON-NLS-1$
-			case NO_CHANGE -> "unchanged"; //$NON-NLS-1$
+			case FAST_FORWARD -> "fastForwarded";
+			case NO_CHANGE -> "unchanged";
 			case REJECTED -> null;
-			default -> throw new IOException("Updating the branch answered " + update.getResult()); //$NON-NLS-1$
+			default -> throw new IOException("Updating the branch answered " + update.getResult());
 			};
 		}
 
@@ -293,15 +293,15 @@ public final class FetchPullRequestTool implements IMcpTool {
 				IProgressMonitor monitor) throws CoreException {
 			MergeOperation merge = new MergeOperation(repository, Constants.FETCH_HEAD);
 			merge.setFastForwardMode(FastForwardMode.FF_ONLY);
-			merge.setMessage("fetch pull request " + number + " into " + branch); //$NON-NLS-1$ //$NON-NLS-2$
+			merge.setMessage("fetch pull request " + number + " into " + branch);
 			merge.execute(monitor);
 			MergeResult result = merge.getResult();
 			if (result == null) {
 				return null;
 			}
 			return switch (result.getMergeStatus()) {
-			case FAST_FORWARD -> "fastForwarded"; //$NON-NLS-1$
-			case ALREADY_UP_TO_DATE -> "unchanged"; //$NON-NLS-1$
+			case FAST_FORWARD -> "fastForwarded";
+			case ALREADY_UP_TO_DATE -> "unchanged";
 			default -> null;
 			};
 		}
@@ -310,10 +310,10 @@ public final class FetchPullRequestTool implements IMcpTool {
 			if (pr == null) {
 				return null;
 			}
-			return new JsonObject().put("title", pr.title()).put("state", pr.state()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("draft", Boolean.valueOf(pr.draft())).put("author", pr.author()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("headRepository", pr.headRepository()).put("headBranch", pr.headBranch()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("headSha", pr.headSha()).put("baseBranch", pr.baseBranch()).put("url", pr.url()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return new JsonObject().put("title", pr.title()).put("state", pr.state())
+					.put("draft", Boolean.valueOf(pr.draft())).put("author", pr.author())
+					.put("headRepository", pr.headRepository()).put("headBranch", pr.headBranch())
+					.put("headSha", pr.headSha()).put("baseBranch", pr.baseBranch()).put("url", pr.url());
 		}
 
 		private static String fullBranch(Repository repository) {
@@ -329,7 +329,7 @@ public final class FetchPullRequestTool implements IMcpTool {
 				return RemoteConfig.getAllRemoteConfigs(repository.getConfig()).stream().map(RemoteConfig::getName)
 						.toList().toString();
 			} catch (URISyntaxException e) {
-				return "unreadable"; //$NON-NLS-1$
+				return "unreadable";
 			}
 		}
 	}

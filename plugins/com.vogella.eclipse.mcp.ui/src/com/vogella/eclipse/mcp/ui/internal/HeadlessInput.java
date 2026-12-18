@@ -14,8 +14,8 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class HeadlessInput {
 
-	static final String METHOD = "headless"; //$NON-NLS-1$
-	private static final String RECORDING_INPUT = "org.eclipse.swt.internal.headless.RecordingInput"; //$NON-NLS-1$
+	static final String METHOD = "headless";
+	private static final String RECORDING_INPUT = "org.eclipse.swt.internal.headless.RecordingInput";
 
 	private HeadlessInput() {
 	}
@@ -27,18 +27,18 @@ public final class HeadlessInput {
 
 	/** Moves the pointer to a display point. */
 	public static String mouseMove(int x, int y) {
-		return invoke("mouseMove", new Class<?>[] { int.class, int.class }, Integer.valueOf(x), Integer.valueOf(y)); //$NON-NLS-1$
+		return invoke("mouseMove", new Class<?>[] { int.class, int.class }, Integer.valueOf(x), Integer.valueOf(y));
 	}
 
 	/** Presses or releases a button where the pointer is. */
 	static String mouseButton(int button, boolean down) {
-		return invoke("mouseButton", new Class<?>[] { int.class, boolean.class }, Integer.valueOf(button), //$NON-NLS-1$
+		return invoke("mouseButton", new Class<?>[] { int.class, boolean.class }, Integer.valueOf(button),
 				Boolean.valueOf(down));
 	}
 
 	/** Turns the wheel at the pointer, SWT's way round: positive lines scroll up, positive columns left. */
 	static String wheel(boolean horizontal, int count) {
-		return invoke(horizontal ? "horizontalWheel" : "wheel", new Class<?>[] { int.class }, Integer.valueOf(count)); //$NON-NLS-1$ //$NON-NLS-2$
+		return invoke(horizontal ? "horizontalWheel" : "wheel", new Class<?>[] { int.class }, Integer.valueOf(count));
 	}
 
 	/**
@@ -46,7 +46,7 @@ public final class HeadlessInput {
 	 * display clock to each deadline instead of sleeping, so the recording shows the whole pause at little wall time.
 	 */
 	static String pause(long millis) {
-		return invoke("pause", new Class<?>[] { long.class }, Long.valueOf(millis)); //$NON-NLS-1$
+		return invoke("pause", new Class<?>[] { long.class }, Long.valueOf(millis));
 	}
 
 	/**
@@ -56,12 +56,12 @@ public final class HeadlessInput {
 	static String pauseFromWorker(long millis) {
 		UiThread.Outcome outcome = UiThread.run(millis / 1000 + 2, () -> {
 			String failure = pause(millis);
-			return new JsonObject().put("failure", failure); //$NON-NLS-1$
+			return new JsonObject().put("failure", failure);
 		});
 		if (outcome.error() != null) {
 			return outcome.error();
 		}
-		Object failure = outcome.value().remove("failure"); //$NON-NLS-1$
+		Object failure = outcome.value().remove("failure");
 		return failure == null ? null : failure.toString();
 	}
 
@@ -72,9 +72,9 @@ public final class HeadlessInput {
 			return null;
 		} catch (InvocationTargetException e) {
 			Throwable cause = e.getCause();
-			return "the headless backend refused %s: %s".formatted(name, cause == null ? e : cause); //$NON-NLS-1$
+			return "the headless backend refused %s: %s".formatted(name, cause == null ? e : cause);
 		} catch (ReflectiveOperationException | LinkageError e) {
-			return "this SWT has no %s.%s, which the headless backend needs for input".formatted(RECORDING_INPUT, //$NON-NLS-1$
+			return "this SWT has no %s.%s, which the headless backend needs for input".formatted(RECORDING_INPUT,
 					name);
 		}
 	}

@@ -73,7 +73,7 @@ public final class GradleRuns {
 		private volatile Runnable cancelAction = () -> {
 		};
 		private volatile boolean cancelRequested;
-		private volatile String state = "running"; //$NON-NLS-1$
+		private volatile String state = "running";
 		private volatile int droppedLines;
 
 		Run(String id, String kind, String project, List<String> tasks) {
@@ -88,7 +88,7 @@ public final class GradleRuns {
 		}
 
 		public boolean isRunning() {
-			return "running".equals(state); //$NON-NLS-1$
+			return "running".equals(state);
 		}
 
 		/** Replaces what {@link #cancel} does, once the run has something better than cancelling its job. */
@@ -146,35 +146,35 @@ public final class GradleRuns {
 		public JsonObject describe(int tailLines) {
 			JsonArray taskList = new JsonArray();
 			tasks.forEach(taskList::add);
-			return new JsonObject().put("runId", id) //$NON-NLS-1$
-					.put("kind", kind) //$NON-NLS-1$
-					.put("project", project) //$NON-NLS-1$
-					.put("tasks", taskList) //$NON-NLS-1$
-					.put("state", state) //$NON-NLS-1$
-					.put("elapsedMillis", Long.valueOf(clock.millis())) //$NON-NLS-1$
-					.put("droppedLines", Integer.valueOf(droppedLines)) //$NON-NLS-1$
-					.put("output", String.join("\n", tail(tailLines))); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("runId", id)
+					.put("kind", kind)
+					.put("project", project)
+					.put("tasks", taskList)
+					.put("state", state)
+					.put("elapsedMillis", Long.valueOf(clock.millis()))
+					.put("droppedLines", Integer.valueOf(droppedLines))
+					.put("output", String.join("\n", tail(tailLines)));
 		}
 	}
 
 	/** Starts {@code body} as a job and hands back its handle at once. */
 	public synchronized Run start(String kind, String project, List<String> tasks, Body body) {
-		String id = "gradle-" + ids.incrementAndGet(); //$NON-NLS-1$
+		String id = "gradle-" + ids.incrementAndGet();
 		Run run = new Run(id, kind, project, List.copyOf(tasks));
 		runs.put(id, run);
 		evictFinished();
 		lastId = id;
 
-		Job job = Job.create("Gradle " + kind + " " + project, (IProgressMonitor monitor) -> { //$NON-NLS-1$ //$NON-NLS-2$
+		Job job = Job.create("Gradle " + kind + " " + project, (IProgressMonitor monitor) -> {
 			try {
 				boolean ok = body.run(run, monitor);
-				run.finish(run.cancelRequested || monitor.isCanceled() ? "cancelled" : ok ? "done" : "failed"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				run.finish(run.cancelRequested || monitor.isCanceled() ? "cancelled" : ok ? "done" : "failed");
 			} catch (Exception | LinkageError e) {
 				if (!run.cancelRequested) {
-					run.append("Gradle %s failed: %s".formatted(kind, describe(e))); //$NON-NLS-1$
-					ILog.get().warn("The MCP Gradle run %s failed".formatted(id), e); //$NON-NLS-1$
+					run.append("Gradle %s failed: %s".formatted(kind, describe(e)));
+					ILog.get().warn("The MCP Gradle run %s failed".formatted(id), e);
 				}
-				run.finish(run.cancelRequested ? "cancelled" : "failed"); //$NON-NLS-1$ //$NON-NLS-2$
+				run.finish(run.cancelRequested ? "cancelled" : "failed");
 			}
 			return Status.OK_STATUS;
 		});
@@ -183,7 +183,7 @@ public final class GradleRuns {
 		job.addJobChangeListener(new JobChangeAdapter() {
 			@Override
 			public void done(IJobChangeEvent event) {
-				run.finish(run.cancelRequested || event.getResult().matches(IStatus.CANCEL) ? "cancelled" : "failed"); //$NON-NLS-1$ //$NON-NLS-2$
+				run.finish(run.cancelRequested || event.getResult().matches(IStatus.CANCEL) ? "cancelled" : "failed");
 			}
 		});
 		job.setPriority(Job.LONG);
@@ -196,7 +196,7 @@ public final class GradleRuns {
 		StringBuilder text = new StringBuilder();
 		for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
 			if (t.getMessage() != null && !text.toString().contains(t.getMessage())) {
-				text.append(text.isEmpty() ? "" : "\nCaused by: ").append(t.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+				text.append(text.isEmpty() ? "" : "\nCaused by: ").append(t.getMessage());
 			}
 		}
 		return text.isEmpty() ? e.getClass().getName() : text.toString();
@@ -268,7 +268,7 @@ public final class GradleRuns {
 		private void emit() {
 			String text = line.toString(StandardCharsets.UTF_8);
 			line.reset();
-			run.append(text.endsWith("\r") ? text.substring(0, text.length() - 1) : text); //$NON-NLS-1$
+			run.append(text.endsWith("\r") ? text.substring(0, text.length() - 1) : text);
 		}
 	}
 }

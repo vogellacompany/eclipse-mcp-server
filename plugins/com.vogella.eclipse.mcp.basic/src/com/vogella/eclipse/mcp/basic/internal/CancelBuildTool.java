@@ -24,12 +24,12 @@ public final class CancelBuildTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_cancel_build"; //$NON-NLS-1$
+		return "eclipse_cancel_build";
 	}
 
 	@Override
 	public String getDescription() {
-		return "CANCELS WORK IN PROGRESS: running tool builds, auto-build and manual builds, which can leave the workspace partly built. Cancelling is only a request; the answer says per job whether it ended. Auto-build starts again on the next change while enabled."; //$NON-NLS-1$
+		return "CANCELS WORK IN PROGRESS: running tool builds, auto-build and manual builds, which can leave the workspace partly built. Cancelling is only a request; the answer says per job whether it ended. Auto-build starts again on the next change while enabled.";
 	}
 
 	@Override
@@ -41,42 +41,42 @@ public final class CancelBuildTool implements IMcpTool {
 				    "waitSeconds": {"type":"integer","default":5,"minimum":0,"maximum":20,"description":"How long to watch for the jobs to end."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-		int waitSeconds = ToolArguments.of(arguments).getInt("waitSeconds", DEFAULT_WAIT, 0, 20); //$NON-NLS-1$
+		int waitSeconds = ToolArguments.of(arguments).getInt("waitSeconds", DEFAULT_WAIT, 0, 20);
 		JsonArray cancelled = new JsonArray();
 
 		for (BuildRegistry.Build build : BuildRegistry.getInstance().running()) {
 			if (build.cancel()) {
-				cancelled.add(new JsonObject().put("what", "eclipse_build") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("buildId", build.id()) //$NON-NLS-1$
-						.put("kind", build.kind())); //$NON-NLS-1$
+				cancelled.add(new JsonObject().put("what", "eclipse_build")
+						.put("buildId", build.id())
+						.put("kind", build.kind()));
 			}
 		}
 		IJobManager jobs = Job.getJobManager();
-		int platformJobs = cancelFamily(jobs, ResourcesPlugin.FAMILY_MANUAL_BUILD, "manual build", cancelled) //$NON-NLS-1$
-				+ cancelFamily(jobs, ResourcesPlugin.FAMILY_AUTO_BUILD, "auto-build", cancelled); //$NON-NLS-1$
+		int platformJobs = cancelFamily(jobs, ResourcesPlugin.FAMILY_MANUAL_BUILD, "manual build", cancelled)
+				+ cancelFamily(jobs, ResourcesPlugin.FAMILY_AUTO_BUILD, "auto-build", cancelled);
 
 		boolean autoBuilding = ResourcesPlugin.getWorkspace().isAutoBuilding();
-		JsonObject result = new JsonObject().put("cancelled", cancelled) //$NON-NLS-1$
-				.put("autoBuildEnabled", Boolean.valueOf(autoBuilding)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("cancelled", cancelled)
+				.put("autoBuildEnabled", Boolean.valueOf(autoBuilding));
 		if (cancelled.size() == 0) {
 			return McpToolResult.of(result
-					.put("note", autoBuilding //$NON-NLS-1$
-							? "Nothing was building, so nothing was cancelled. Auto-build is on, so a build starts by itself at the next change." //$NON-NLS-1$
-							: "Nothing was building, so nothing was cancelled.") //$NON-NLS-1$
+					.put("note", autoBuilding
+							? "Nothing was building, so nothing was cancelled. Auto-build is on, so a build starts by itself at the next change."
+							: "Nothing was building, so nothing was cancelled.")
 					.toString());
 		}
 		if (waitSeconds > 0) {
 			awaitEnd(jobs, waitSeconds);
 		}
 		int stillRunning = activeBuilds(jobs);
-		result.put("waitedSeconds", Integer.valueOf(waitSeconds)) //$NON-NLS-1$
-				.put("stillRunning", Integer.valueOf(stillRunning)) //$NON-NLS-1$
-				.put("note", note(stillRunning, platformJobs, autoBuilding)); //$NON-NLS-1$
+		result.put("waitedSeconds", Integer.valueOf(waitSeconds))
+				.put("stillRunning", Integer.valueOf(stillRunning))
+				.put("note", note(stillRunning, platformJobs, autoBuilding));
 		return McpToolResult.of(result.toString());
 	}
 
@@ -87,15 +87,15 @@ public final class CancelBuildTool implements IMcpTool {
 					"%d build job had not ended when the wait was up. Cancelling only takes effect where a builder checks its monitor, so one that does not check runs to the end of its current work; ask again to see whether it stopped. "
 							.formatted(Integer.valueOf(stillRunning)));
 		} else if (platformJobs > 0) {
-			note.append("The workspace build jobs had ended by the time of answering. "); //$NON-NLS-1$
+			note.append("The workspace build jobs had ended by the time of answering. ");
 		}
 		note.append(
-				"A cancelled build leaves the workspace partly built, so error and warning counts mean nothing until something builds again. "); //$NON-NLS-1$
+				"A cancelled build leaves the workspace partly built, so error and warning counts mean nothing until something builds again. ");
 		if (autoBuilding) {
 			note.append(
-					"Auto-build is ON, so the next change starts a build again. To stop that, set description.autobuilding to false under org.eclipse.core.resources through eclipse_set_preference, which applies it through the workspace description."); //$NON-NLS-1$
+					"Auto-build is ON, so the next change starts a build again. To stop that, set description.autobuilding to false under org.eclipse.core.resources through eclipse_set_preference, which applies it through the workspace description.");
 		} else {
-			note.append("Auto-build is off, so nothing starts a build by itself."); //$NON-NLS-1$
+			note.append("Auto-build is off, so nothing starts a build by itself.");
 		}
 		return note.toString();
 	}
@@ -104,8 +104,8 @@ public final class CancelBuildTool implements IMcpTool {
 		Job[] found = jobs.find(family);
 		for (Job job : found) {
 			job.cancel();
-			cancelled.add(new JsonObject().put("what", what) //$NON-NLS-1$
-					.put("job", job.getName())); //$NON-NLS-1$
+			cancelled.add(new JsonObject().put("what", what)
+					.put("job", job.getName()));
 		}
 		return found.length;
 	}

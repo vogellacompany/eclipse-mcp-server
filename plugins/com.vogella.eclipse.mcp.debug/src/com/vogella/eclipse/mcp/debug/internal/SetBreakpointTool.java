@@ -29,12 +29,12 @@ public final class SetBreakpointTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_breakpoint"; //$NON-NLS-1$
+		return "eclipse_set_breakpoint";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Creates, updates or removes a Java line breakpoint (type plus line) or exception breakpoint (exception). CHANGES THE IDE'S BREAKPOINT LIST. installed false means it will not be hit (yet), e.g. no executable code on that line."; //$NON-NLS-1$
+		return "Creates, updates or removes a Java line breakpoint (type plus line) or exception breakpoint (exception). CHANGES THE IDE'S BREAKPOINT LIST. installed false means it will not be hit (yet), e.g. no executable code on that line.";
 	}
 
 	@Override
@@ -56,33 +56,33 @@ public final class SetBreakpointTool implements IMcpTool {
 				    "id":           {"type":"string","description":"Id of an existing breakpoint."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String id = args.getString("id"); //$NON-NLS-1$
-		boolean remove = args.getBoolean("remove", false); //$NON-NLS-1$
-		String typeName = args.getString("type"); //$NON-NLS-1$
-		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE); //$NON-NLS-1$
-		String exception = args.getString("exception"); //$NON-NLS-1$
+		String id = args.getString("id");
+		boolean remove = args.getBoolean("remove", false);
+		String typeName = args.getString("type");
+		int line = args.getInt("line", -1, -1, Integer.MAX_VALUE);
+		String exception = args.getString("exception");
 
 		if (exception != null && line > 0) {
 			return McpToolResult
-					.error("'line' and 'exception' are mutually exclusive: one call sets one kind of breakpoint."); //$NON-NLS-1$
+					.error("'line' and 'exception' are mutually exclusive: one call sets one kind of breakpoint.");
 		}
 		if (remove && id == null && exception == null && (typeName == null || line <= 0)) {
-			return McpToolResult.error("Removal needs 'id', 'type' with 'line', or 'exception'."); //$NON-NLS-1$
+			return McpToolResult.error("Removal needs 'id', 'type' with 'line', or 'exception'.");
 		}
-		String policy = args.getString("suspendPolicy"); //$NON-NLS-1$
-		if (policy != null && !"thread".equals(policy) && !"vm".equals(policy)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("'suspendPolicy' is 'thread' or 'vm', not '%s'.".formatted(policy)); //$NON-NLS-1$
+		String policy = args.getString("suspendPolicy");
+		if (policy != null && !"thread".equals(policy) && !"vm".equals(policy)) {
+			return McpToolResult.error("'suspendPolicy' is 'thread' or 'vm', not '%s'.".formatted(policy));
 		}
 		if (!remove) {
 			if (id == null && exception == null && (typeName == null || line <= 0)) {
 				return McpToolResult.error(
-						"A line breakpoint needs 'type' and 'line'; an exception breakpoint needs 'exception'; an existing one can be named with 'id'."); //$NON-NLS-1$
+						"A line breakpoint needs 'type' and 'line'; an exception breakpoint needs 'exception'; an existing one can be named with 'id'.");
 			}
 		}
 
@@ -90,17 +90,17 @@ public final class SetBreakpointTool implements IMcpTool {
 			IJavaBreakpoint existing = findExisting(id, exception != null ? exception : typeName,
 					line > 0 && exception == null ? line : -1, exception != null);
 			if (existing == null && id != null) {
-				return McpToolResult.error("No breakpoint with id '%s'. Known ids come from eclipse_list_breakpoints." //$NON-NLS-1$
+				return McpToolResult.error("No breakpoint with id '%s'. Known ids come from eclipse_list_breakpoints."
 						.formatted(id));
 			}
 			String targetTypeName = exception != null ? exception : typeName;
 			if (remove) {
 				if (existing == null) {
-					return McpToolResult.error("No breakpoint matches %s. Nothing was removed.".formatted(where(targetTypeName, Math.max(line, 0)))); //$NON-NLS-1$
+					return McpToolResult.error("No breakpoint matches %s. Nothing was removed.".formatted(where(targetTypeName, Math.max(line, 0))));
 				}
 				existing.delete();
-				return McpToolResult.of(new JsonObject().put("removed", Boolean.TRUE) //$NON-NLS-1$
-						.put("id", ListBreakpointsTool.idOf(existing)).put("typeName", targetTypeName).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.of(new JsonObject().put("removed", Boolean.TRUE)
+						.put("id", ListBreakpointsTool.idOf(existing)).put("typeName", targetTypeName).toString());
 			}
 			if (existing != null) {
 				update(existing, args, line);
@@ -108,13 +108,13 @@ public final class SetBreakpointTool implements IMcpTool {
 			}
 			IResource resource = resourceForType(targetTypeName);
 			IJavaBreakpoint created = exception != null
-					? JDIDebugModel.createExceptionBreakpoint(resource, exception, args.getBoolean("caught", false), //$NON-NLS-1$
+					? JDIDebugModel.createExceptionBreakpoint(resource, exception, args.getBoolean("caught", false),
 							args.getBoolean("uncaught", true), true, true, null)
 					: JDIDebugModel.createLineBreakpoint(resource, targetTypeName, line, -1, -1,
-							args.getInt("hitCount", 0, 0, 1_000_000), true, null); //$NON-NLS-1$
+							args.getInt("hitCount", 0, 0, 1_000_000), true, null);
 			applyCommon(created, args, true);
-			if (created instanceof IJavaLineBreakpoint lineBp && args.getString("condition") != null) { //$NON-NLS-1$
-				setCondition(lineBp, args.getString("condition")); //$NON-NLS-1$
+			if (created instanceof IJavaLineBreakpoint lineBp && args.getString("condition") != null) {
+				setCondition(lineBp, args.getString("condition"));
 			}
 			return answer(Boolean.TRUE, Boolean.FALSE, created, targetTypeName);
 		} catch (DebugSupport.Refusal e) {
@@ -125,7 +125,7 @@ public final class SetBreakpointTool implements IMcpTool {
 	}
 
 	private static String where(String typeName, int line) {
-		return line > 0 ? "%s:%d".formatted(typeName, Integer.valueOf(line)) : typeName; //$NON-NLS-1$
+		return line > 0 ? "%s:%d".formatted(typeName, Integer.valueOf(line)) : typeName;
 	}
 
 	private static IJavaBreakpoint findExisting(String id, String typeName, int line, boolean exceptionKind)
@@ -154,23 +154,23 @@ public final class SetBreakpointTool implements IMcpTool {
 	private void update(IJavaBreakpoint existing, ToolArguments args, int line) throws CoreException {
 		// a move to another line is a different breakpoint: refuse it rather than guess,
 		// because updating would silently leave the old position armed as well
-		if (existing instanceof ILineBreakpoint lineBp && args.has("line") //$NON-NLS-1$
+		if (existing instanceof ILineBreakpoint lineBp && args.has("line")
 				&& lineBp.getLineNumber() != line) {
 			throw new DebugSupport.Refusal(
-					"Breakpoint %s sits on line %d, not %d. Remove it and set the new line, so no stale position is left behind." //$NON-NLS-1$
+					"Breakpoint %s sits on line %d, not %d. Remove it and set the new line, so no stale position is left behind."
 							.formatted(ListBreakpointsTool.idOf(existing), Integer.valueOf(lineBp.getLineNumber()),
 									Integer.valueOf(line)));
 		}
-		applyCommon(existing, args, args.has("enabled")); //$NON-NLS-1$
-		if (existing instanceof IJavaLineBreakpoint lineBp && args.getString("condition") != null) { //$NON-NLS-1$
-			setCondition(lineBp, args.getString("condition")); //$NON-NLS-1$
+		applyCommon(existing, args, args.has("enabled"));
+		if (existing instanceof IJavaLineBreakpoint lineBp && args.getString("condition") != null) {
+			setCondition(lineBp, args.getString("condition"));
 		}
 		if (existing instanceof IJavaExceptionBreakpoint exception) {
-			if (args.has("caught")) { //$NON-NLS-1$
-				exception.setCaught(args.getBoolean("caught", false)); //$NON-NLS-1$
+			if (args.has("caught")) {
+				exception.setCaught(args.getBoolean("caught", false));
 			}
-			if (args.has("uncaught")) { //$NON-NLS-1$
-				exception.setUncaught(args.getBoolean("uncaught", true)); //$NON-NLS-1$
+			if (args.has("uncaught")) {
+				exception.setUncaught(args.getBoolean("uncaught", true));
 			}
 		}
 	}
@@ -190,15 +190,15 @@ public final class SetBreakpointTool implements IMcpTool {
 	private void applyCommon(IJavaBreakpoint breakpoint, ToolArguments args, boolean applyDefaults)
 			throws CoreException {
 		if (applyDefaults) {
-			breakpoint.setEnabled(args.getBoolean("enabled", true)); //$NON-NLS-1$
+			breakpoint.setEnabled(args.getBoolean("enabled", true));
 		}
-		if (args.has("hitCount")) { //$NON-NLS-1$
-			breakpoint.setHitCount(args.getInt("hitCount", 0, 0, 1_000_000)); //$NON-NLS-1$
+		if (args.has("hitCount")) {
+			breakpoint.setHitCount(args.getInt("hitCount", 0, 0, 1_000_000));
 		}
-		String policy = args.getString("suspendPolicy"); //$NON-NLS-1$
-		if ("vm".equals(policy)) { //$NON-NLS-1$
+		String policy = args.getString("suspendPolicy");
+		if ("vm".equals(policy)) {
 			breakpoint.setSuspendPolicy(IJavaBreakpoint.SUSPEND_VM);
-		} else if ("thread".equals(policy)) { //$NON-NLS-1$
+		} else if ("thread".equals(policy)) {
 			breakpoint.setSuspendPolicy(IJavaBreakpoint.SUSPEND_THREAD);
 		}
 	}
@@ -206,15 +206,15 @@ public final class SetBreakpointTool implements IMcpTool {
 	private McpToolResult answer(Boolean created, Boolean updated, IJavaBreakpoint breakpoint, String askedFor)
 			throws CoreException, McpToolException {
 		JsonObject json = ListBreakpointsTool.toJson(breakpoint);
-		json.put("created", created).put("updated", updated); //$NON-NLS-1$ //$NON-NLS-2$
+		json.put("created", created).put("updated", updated);
 		if (askedFor != null) {
-			json.put("askedFor", askedFor); //$NON-NLS-1$
+			json.put("askedFor", askedFor);
 		}
 		if (!breakpoint.isInstalled()) {
 			boolean sessionRunning = DebugSupport.anyLiveTarget();
-			json.put("note", sessionRunning //$NON-NLS-1$
-					? "The breakpoint is NOT installed although a debug session is running. For a line breakpoint this almost always means the chosen line carries no executable code, so it will never be hit. Move it to a statement." //$NON-NLS-1$
-					: "The breakpoint is NOT installed yet because no debug session is running; that is expected and it will install when one starts. If it is still not installed then, the chosen line probably carries no executable code, and it will never be hit."); //$NON-NLS-1$
+			json.put("note", sessionRunning
+					? "The breakpoint is NOT installed although a debug session is running. For a line breakpoint this almost always means the chosen line carries no executable code, so it will never be hit. Move it to a statement."
+					: "The breakpoint is NOT installed yet because no debug session is running; that is expected and it will install when one starts. If it is still not installed then, the chosen line probably carries no executable code, and it will never be hit.");
 		}
 		return McpToolResult.of(json.toString());
 	}

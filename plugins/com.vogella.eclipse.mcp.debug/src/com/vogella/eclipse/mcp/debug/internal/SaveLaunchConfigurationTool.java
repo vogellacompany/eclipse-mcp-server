@@ -35,12 +35,12 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_save_launch_configuration"; //$NON-NLS-1$
+		return "eclipse_save_launch_configuration";
 	}
 
 	@Override
 	public String getDescription() {
-		return "CREATES OR UPDATES A SAVED LAUNCH CONFIGURATION; DRY RUN unless dryRun is false. Only passed attributes change; environment is merged. A new one defaults to Java Application. Without storage, the one configuration of this name is updated wherever it is stored."; //$NON-NLS-1$
+		return "CREATES OR UPDATES A SAVED LAUNCH CONFIGURATION; DRY RUN unless dryRun is false. Only passed attributes change; environment is merged. A new one defaults to Java Application. Without storage, the one configuration of this name is updated wherever it is stored.";
 	}
 
 	@Override
@@ -67,23 +67,23 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 				  },
 				  "required": ["name"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String name = args.getString("name"); //$NON-NLS-1$
+		String name = args.getString("name");
 		if (name == null || name.isBlank()) {
-			throw new McpToolException(ToolErrors.missingArgumentMessage("name")); //$NON-NLS-1$
+			throw new McpToolException(ToolErrors.missingArgumentMessage("name"));
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		String storage = args.getString("storage"); //$NON-NLS-1$
-		if (storage != null && !"workspace".equals(storage) && !"project".equals(storage)) { //$NON-NLS-1$ //$NON-NLS-2$
-			throw new McpToolException("storage must be 'workspace' or 'project'."); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		String storage = args.getString("storage");
+		if (storage != null && !"workspace".equals(storage) && !"project".equals(storage)) {
+			throw new McpToolException("storage must be 'workspace' or 'project'.");
 		}
-		boolean inProject = "project".equals(storage); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		boolean inProject = "project".equals(storage);
+		String projectName = args.getString("project");
 		ILaunchManager manager = DebugPlugin.getDefault().getLaunchManager();
 		IProject project = null;
 		if (projectName != null) {
@@ -93,7 +93,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			}
 		}
 		if (inProject && project == null) {
-			throw new McpToolException("storage 'project' needs 'project'."); //$NON-NLS-1$
+			throw new McpToolException("storage 'project' needs 'project'.");
 		}
 		try {
 			ILaunchConfiguration existing = storage != null ? find(manager, name, project, inProject)
@@ -103,15 +103,15 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 				inProject = true;
 				container = existing.getFile().getParent();
 			}
-			String typeId = args.getString("type", existing != null ? existing.getType().getIdentifier() //$NON-NLS-1$
+			String typeId = args.getString("type", existing != null ? existing.getType().getIdentifier()
 					: IJavaLaunchConfigurationConstants.ID_JAVA_APPLICATION);
 			ILaunchConfigurationType type = manager.getLaunchConfigurationType(typeId);
 			if (type == null) {
-				throw new McpToolException("No launch configuration type '%s' is installed.".formatted(typeId)); //$NON-NLS-1$
+				throw new McpToolException("No launch configuration type '%s' is installed.".formatted(typeId));
 			}
-			if (existing != null && !args.getBoolean("allowTypeChange", false) //$NON-NLS-1$
+			if (existing != null && !args.getBoolean("allowTypeChange", false)
 					&& !existing.getType().getIdentifier().equals(typeId)) {
-				throw new McpToolException(("A configuration named '%s' exists with type %s. Pass allowTypeChange true to replace it.") //$NON-NLS-1$
+				throw new McpToolException(("A configuration named '%s' exists with type %s. Pass allowTypeChange true to replace it.")
 						.formatted(name, existing.getType().getIdentifier()));
 			}
 			boolean update = existing != null && existing.getType().getIdentifier().equals(typeId);
@@ -124,11 +124,11 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			Map<String, Object> before = new LinkedHashMap<>(copy.getAttributes());
 			Map<String, Object> set = new LinkedHashMap<>();
 			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, projectName);
-			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_MAIN_TYPE_NAME, args.getString("mainType")); //$NON-NLS-1$
-			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, args.getString("vmArguments")); //$NON-NLS-1$
-			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS, args.getString("programArguments")); //$NON-NLS-1$
-			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_CLASSPATH_PROVIDER, args.getString("classpathProvider")); //$NON-NLS-1$
-			if (arguments.get("environment") instanceof Map<?, ?> extra && !extra.isEmpty()) { //$NON-NLS-1$
+			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_MAIN_TYPE_NAME, args.getString("mainType"));
+			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, args.getString("vmArguments"));
+			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS, args.getString("programArguments"));
+			put(copy, set, IJavaLaunchConfigurationConstants.ATTR_CLASSPATH_PROVIDER, args.getString("classpathProvider"));
+			if (arguments.get("environment") instanceof Map<?, ?> extra && !extra.isEmpty()) {
 				Map<String, String> merged = new LinkedHashMap<>(
 						copy.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()));
 				extra.forEach((key, value) -> merged.put(String.valueOf(key), String.valueOf(value)));
@@ -140,7 +140,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			Set<String> clash = new LinkedHashSet<>(set.keySet());
 			clash.retainAll(changes.keys());
 			if (!clash.isEmpty()) {
-				throw new McpToolException("Given both as a named argument and as an attribute: %s".formatted(clash)); //$NON-NLS-1$
+				throw new McpToolException("Given both as a named argument and as an attribute: %s".formatted(clash));
 			}
 			changes.values().forEach((key, value) -> {
 				setAny(copy, key, value);
@@ -170,29 +170,29 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 					previous.put(key, AttributeChanges.json(value));
 				}
 			});
-			JsonObject json = new JsonObject().put("name", name).put("type", typeId) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("storage", inProject ? "project" : "workspace") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("action", update ? "update" : existing != null ? "replace" : "create") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-					.put("attributes", attributes) //$NON-NLS-1$
-					.put("removed", removed) //$NON-NLS-1$
-					.put("previous", previous) //$NON-NLS-1$
-					.put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("name", name).put("type", typeId)
+					.put("storage", inProject ? "project" : "workspace")
+					.put("action", update ? "update" : existing != null ? "replace" : "create")
+					.put("attributes", attributes)
+					.put("removed", removed)
+					.put("previous", previous)
+					.put("dryRun", Boolean.valueOf(dryRun));
 			String elsewhere = elsewhere(manager, name, existing);
 			if (elsewhere != null) {
-				json.put("warning", elsewhere); //$NON-NLS-1$
+				json.put("warning", elsewhere);
 			}
 			if (dryRun) {
-				return McpToolResult.of(json.put("note", "Nothing was written. Pass dryRun false to save.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.of(json.put("note", "Nothing was written. Pass dryRun false to save.").toString());
 			}
 			if (existing != null && !update) {
 				existing.delete();
 			}
 			ILaunchConfiguration saved = copy.doSave();
-			json.put("saved", Boolean.TRUE).put("file", //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("saved", Boolean.TRUE).put("file",
 					saved.getFile() == null ? null : saved.getFile().getFullPath().toString());
 			return McpToolResult.of(json.toString());
 		} catch (CoreException e) {
-			throw new McpToolException("Could not save the launch configuration: %s".formatted(e.getMessage()), e); //$NON-NLS-1$
+			throw new McpToolException("Could not save the launch configuration: %s".formatted(e.getMessage()), e);
 		}
 	}
 
@@ -220,7 +220,7 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 			throws CoreException {
 		for (ILaunchConfiguration candidate : manager.getLaunchConfigurations()) {
 			if (candidate.getName().equals(name) && !candidate.equals(target)) {
-				return "Another launch configuration named '%s' is stored elsewhere, so launching by name needs 'project' to tell them apart." //$NON-NLS-1$
+				return "Another launch configuration named '%s' is stored elsewhere, so launching by name needs 'project' to tell them apart."
 						.formatted(name);
 			}
 		}
@@ -239,10 +239,10 @@ public final class SaveLaunchConfigurationTool implements IMcpTool {
 		if (matches.size() > 1) {
 			List<String> places = new ArrayList<>();
 			for (ILaunchConfiguration match : matches) {
-				places.add(match.getFile() == null ? "workspace" : match.getFile().getFullPath().toString()); //$NON-NLS-1$
+				places.add(match.getFile() == null ? "workspace" : match.getFile().getFullPath().toString());
 			}
-			throw new McpToolException("%d launch configurations are named '%s' (%s). Pass storage, and project for one stored in a project." //$NON-NLS-1$
-					.formatted(Integer.valueOf(matches.size()), name, String.join(", ", places))); //$NON-NLS-1$
+			throw new McpToolException("%d launch configurations are named '%s' (%s). Pass storage, and project for one stored in a project."
+					.formatted(Integer.valueOf(matches.size()), name, String.join(", ", places)));
 		}
 		return matches.isEmpty() ? null : matches.get(0);
 	}

@@ -47,12 +47,12 @@ public final class MovePartTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_move_part"; //$NON-NLS-1$
+		return "eclipse_move_part";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Moves a view into another stack, beside one, or into a detached window; editors move only within the editor area. CHANGES THE PERSPECTIVE LAYOUT, remembered across restarts. Every answer lists the stacks under layout; previousStack and previousIndex allow moving back."; //$NON-NLS-1$
+		return "Moves a view into another stack, beside one, or into a detached window; editors move only within the editor area. CHANGES THE PERSPECTIVE LAYOUT, remembered across restarts. Every answer lists the stacks under layout; previousStack and previousIndex allow moving back.";
 	}
 
 	@Override
@@ -72,31 +72,31 @@ public final class MovePartTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":50,"minimum":1,"maximum":200}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String partId = args.getString("part"); //$NON-NLS-1$
+		String partId = args.getString("part");
 		if (partId == null) {
-			return McpToolResult.error("The argument 'part' is required. Use eclipse_list_ui_targets."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'part' is required. Use eclipse_list_ui_targets.");
 		}
-		String position = args.getString("position", "stack"); //$NON-NLS-1$ //$NON-NLS-2$
-		if (!List.of("stack", "left", "right", "above", "below", "detached").contains(position)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+		String position = args.getString("position", "stack");
+		if (!List.of("stack", "left", "right", "above", "below", "detached").contains(position)) {
 			return McpToolResult.error(
-					"Unknown position '%s'. Use stack, left, right, above, below or detached.".formatted(position)); //$NON-NLS-1$
+					"Unknown position '%s'. Use stack, left, right, above, below or detached.".formatted(position));
 		}
-		String target = args.getString("target"); //$NON-NLS-1$
-		if (target == null && !"detached".equals(position)) { //$NON-NLS-1$
-			return McpToolResult.error("The argument 'target' is required unless position is detached."); //$NON-NLS-1$
+		String target = args.getString("target");
+		if (target == null && !"detached".equals(position)) {
+			return McpToolResult.error("The argument 'target' is required unless position is detached.");
 		}
 		Request request = new Request(partId, target, position, //
-				args.getInt("index", -1, -1, 100), //$NON-NLS-1$
-				args.getInt("ratio", 50, 10, 90) / 100f, //$NON-NLS-1$
-				args.getString("bounds"), //$NON-NLS-1$
-				args.getBoolean("activate", true), //$NON-NLS-1$
-				args.getInt("maxResults", MAX_STACKS, 1, 200)); //$NON-NLS-1$
+				args.getInt("index", -1, -1, 100),
+				args.getInt("ratio", 50, 10, 90) / 100f,
+				args.getString("bounds"),
+				args.getBoolean("activate", true),
+				args.getInt("maxResults", MAX_STACKS, 1, 200));
 		return UiThread.call(UI_TIMEOUT_SECONDS, () -> move(request));
 	}
 
@@ -112,25 +112,25 @@ public final class MovePartTool implements IMcpTool {
 		EPartService partService = service(windowContext, applicationContext, EPartService.class);
 		MWindow modelWindow = modelWindow(windowContext, applicationContext);
 		if (modelService == null || partService == null || modelWindow == null) {
-			return refused("This window has no e4 model to move parts in."); //$NON-NLS-1$
+			return refused("This window has no e4 model to move parts in.");
 		}
 
 		MPart part;
 		try {
 			part = resolvePart(partService, request.partId());
 		} catch (IllegalStateException e) {
-			return refused(e.getMessage()).put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+			return refused(e.getMessage()).put("layout", layout(modelService, modelWindow, request.maxResults()));
 		}
 		if (part == null) {
-			return refused("No open part '%s'. Use eclipse_list_ui_targets.".formatted(request.partId())) //$NON-NLS-1$
-					.put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+			return refused("No open part '%s'. Use eclipse_list_ui_targets.".formatted(request.partId()))
+					.put("layout", layout(modelService, modelWindow, request.maxResults()));
 		}
 		boolean editor = inEditorArea(part);
 		// a view sits in the stack as a placeholder; moving the part itself would remove it from every perspective
 		MUIElement placed = part.getCurSharedRef() == null ? part : part.getCurSharedRef();
 		MElementContainer<MUIElement> oldParent = placed.getParent();
 		if (!(placed instanceof MStackElement toMove) || oldParent == null) {
-			return refused("'%s' is not placed in a stack, so it cannot be moved.".formatted(request.partId())); //$NON-NLS-1$
+			return refused("'%s' is not placed in a stack, so it cannot be moved.".formatted(request.partId()));
 		}
 		// the parent has to be read as a plain element: MElementContainer<MUIElement>
 		// and MPartStack are different parameterizations of the same interface
@@ -138,61 +138,61 @@ public final class MovePartTool implements IMcpTool {
 		String previousStack = oldParentElement instanceof MPartStack stack ? stack.getElementId() : null;
 		int previousIndex = oldParent.getChildren().indexOf(placed);
 
-		JsonObject result = new JsonObject().put("moved", Boolean.TRUE) //$NON-NLS-1$
-				.put("part", request.partId()) //$NON-NLS-1$
-				.put("position", request.position()) //$NON-NLS-1$
-				.put("target", request.target()) //$NON-NLS-1$
-				.put("previousStack", previousStack) //$NON-NLS-1$
-				.put("previousIndex", Integer.valueOf(previousIndex)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("moved", Boolean.TRUE)
+				.put("part", request.partId())
+				.put("position", request.position())
+				.put("target", request.target())
+				.put("previousStack", previousStack)
+				.put("previousIndex", Integer.valueOf(previousIndex));
 
-		if ("detached".equals(request.position())) { //$NON-NLS-1$
+		if ("detached".equals(request.position())) {
 			if (editor) {
-				return refused("An editor cannot be detached; it stays inside the editor area.") //$NON-NLS-1$
-						.put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+				return refused("An editor cannot be detached; it stays inside the editor area.")
+						.put("layout", layout(modelService, modelWindow, request.maxResults()));
 			}
 			if (!(placed instanceof MPartSashContainerElement detachable)) {
-				return refused("'%s' cannot be detached.".formatted(request.partId())); //$NON-NLS-1$
+				return refused("'%s' cannot be detached.".formatted(request.partId()));
 			}
 			int[] bounds = parseBounds(request.bounds());
 			modelService.detach(detachable, bounds[0], bounds[1], bounds[2], bounds[3]);
-			result.put("bounds", "%d,%d %dx%d".formatted(Integer.valueOf(bounds[0]), Integer.valueOf(bounds[1]), //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("bounds", "%d,%d %dx%d".formatted(Integer.valueOf(bounds[0]), Integer.valueOf(bounds[1]),
 					Integer.valueOf(bounds[2]), Integer.valueOf(bounds[3])));
 		} else {
 			MPartStack targetStack;
 			try {
 				targetStack = findStack(modelService, modelWindow, partService, request.target());
 			} catch (IllegalStateException e) {
-				return refused(e.getMessage()).put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+				return refused(e.getMessage()).put("layout", layout(modelService, modelWindow, request.maxResults()));
 			}
 			if (targetStack == null) {
-				return refused("No part or stack '%s' in the active perspective.".formatted(request.target())) //$NON-NLS-1$
-						.put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+				return refused("No part or stack '%s' in the active perspective.".formatted(request.target()))
+						.put("layout", layout(modelService, modelWindow, request.maxResults()));
 			}
 			// the editor area is a shared MArea; editors outside it and views inside it are not rendered, so the boundary is refused
 			if (editor != inEditorArea(targetStack)) {
 				return refused(editor
-						? "'%s' is an editor and can only be placed within the editor area; name another editor or an editor stack as target." //$NON-NLS-1$
+						? "'%s' is an editor and can only be placed within the editor area; name another editor or an editor stack as target."
 								.formatted(request.partId())
-						: "'%s' is a view and cannot be placed in the editor area.".formatted(request.partId())) //$NON-NLS-1$
-						.put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+						: "'%s' is a view and cannot be placed in the editor area.".formatted(request.partId()))
+						.put("layout", layout(modelService, modelWindow, request.maxResults()));
 			}
-			if (targetStack == oldParentElement && "stack".equals(request.position()) && request.index() < 0) { //$NON-NLS-1$
-				result.put("moved", Boolean.FALSE).put("reason", //$NON-NLS-1$ //$NON-NLS-2$
-						"'%s' is already in that stack.".formatted(request.partId())); //$NON-NLS-1$
-			} else if ("stack".equals(request.position())) { //$NON-NLS-1$
+			if (targetStack == oldParentElement && "stack".equals(request.position()) && request.index() < 0) {
+				result.put("moved", Boolean.FALSE).put("reason",
+						"'%s' is already in that stack.".formatted(request.partId()));
+			} else if ("stack".equals(request.position())) {
 				modelService.move(toMove, targetStack, clamp(request.index(), targetStack));
-				result.put("stack", targetStack.getElementId()); //$NON-NLS-1$
+				result.put("stack", targetStack.getElementId());
 			} else {
 				MPartStack newStack = modelService.createModelElement(MPartStack.class);
-				newStack.setElementId("com.vogella.eclipse.mcp.stack.%d".formatted(STACK_IDS.incrementAndGet())); //$NON-NLS-1$
+				newStack.setElementId("com.vogella.eclipse.mcp.stack.%d".formatted(STACK_IDS.incrementAndGet()));
 				newStack.setToBeRendered(true);
 				newStack.setVisible(true);
 				// into the new stack first, then insert it: an empty stack that is already
 				// in the model is a container the cleanup addon takes straight back out
 				modelService.move(toMove, newStack, -1);
 				modelService.insert(newStack, targetStack, where(request.position()), request.ratio());
-				result.put("stack", newStack.getElementId()) //$NON-NLS-1$
-						.put("splitFrom", targetStack.getElementId()); //$NON-NLS-1$
+				result.put("stack", newStack.getElementId())
+						.put("splitFrom", targetStack.getElementId());
 			}
 			// whichever stack it ended in, including the freshly created one: a stack
 			// with no selected element renders as a tab row with nothing under it
@@ -205,9 +205,9 @@ public final class MovePartTool implements IMcpTool {
 			partService.activate(part);
 		}
 		return result
-				.put("note", //$NON-NLS-1$
-						"Pass previousStack as target with position stack and index previousIndex to put it back, or use eclipse_reset_perspective to put the whole perspective back.") //$NON-NLS-1$
-				.put("layout", layout(modelService, modelWindow, request.maxResults())); //$NON-NLS-1$
+				.put("note",
+						"Pass previousStack as target with position stack and index previousIndex to put it back, or use eclipse_reset_perspective to put the whole perspective back.")
+				.put("layout", layout(modelService, modelWindow, request.maxResults()));
 	}
 
 	/**
@@ -233,7 +233,7 @@ public final class MovePartTool implements IMcpTool {
 	}
 
 	private static JsonObject refused(String reason) {
-		return new JsonObject().put("moved", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("moved", Boolean.FALSE).put("reason", reason);
 	}
 
 	private static int clamp(int index, MPartStack stack) {
@@ -242,9 +242,9 @@ public final class MovePartTool implements IMcpTool {
 
 	private static int where(String position) {
 		return switch (position) {
-		case "left" -> EModelService.LEFT_OF; //$NON-NLS-1$
-		case "right" -> EModelService.RIGHT_OF; //$NON-NLS-1$
-		case "above" -> EModelService.ABOVE; //$NON-NLS-1$
+		case "left" -> EModelService.LEFT_OF;
+		case "right" -> EModelService.RIGHT_OF;
+		case "above" -> EModelService.ABOVE;
 		default -> EModelService.BELOW;
 		};
 	}
@@ -256,7 +256,7 @@ public final class MovePartTool implements IMcpTool {
 			return fallback;
 		}
 		try {
-			String[] parts = bounds.trim().split("[ ,x]+"); //$NON-NLS-1$
+			String[] parts = bounds.trim().split("[ ,x]+");
 			if (parts.length != 4) {
 				return fallback;
 			}
@@ -362,13 +362,13 @@ public final class MovePartTool implements IMcpTool {
 			for (MStackElement child : stack.getChildren()) {
 				parts.add(idOf(child));
 			}
-			stacks.add(new JsonObject().put("id", stack.getElementId()) //$NON-NLS-1$
-					.put("visible", Boolean.valueOf(stack.isVisible())) //$NON-NLS-1$
-					.put("parts", parts)); //$NON-NLS-1$
+			stacks.add(new JsonObject().put("id", stack.getElementId())
+					.put("visible", Boolean.valueOf(stack.isVisible()))
+					.put("parts", parts));
 		}
-		return new JsonObject().put("stacks", stacks) //$NON-NLS-1$
-				.put("total", Integer.valueOf(all.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(all.size() > maxResults)); //$NON-NLS-1$
+		return new JsonObject().put("stacks", stacks)
+				.put("total", Integer.valueOf(all.size()))
+				.put("truncated", Boolean.valueOf(all.size() > maxResults));
 	}
 
 	/** The id a caller can address, which for a placeholder is the part it stands for. */
@@ -378,8 +378,8 @@ public final class MovePartTool implements IMcpTool {
 		}
 		// every compatibility editor has the same element id, so the tab title is
 		// the only thing that tells them apart in a layout listing
-		if (element instanceof MPart part && part.getTags().contains("Editor") && part.getLabel() != null) { //$NON-NLS-1$
-			return "editor '" + part.getLabel() + "'"; //$NON-NLS-1$ //$NON-NLS-2$
+		if (element instanceof MPart part && part.getTags().contains("Editor") && part.getLabel() != null) {
+			return "editor '" + part.getLabel() + "'";
 		}
 		return element.getElementId();
 	}

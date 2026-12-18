@@ -67,7 +67,7 @@ final class Provisioning {
 		private boolean cleanedUp;
 
 		private volatile boolean running = true;
-		private volatile String state = "running"; //$NON-NLS-1$
+		private volatile String state = "running";
 		private volatile String message;
 		private volatile JsonArray changes = new JsonArray();
 		private volatile int changesTotal = -1;
@@ -91,44 +91,44 @@ final class Provisioning {
 		}
 
 		JsonObject toJson() {
-			JsonObject json = new JsonObject().put("operationId", id) //$NON-NLS-1$
-					.put("kind", kind) //$NON-NLS-1$
-					.put("state", state) //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("operationId", id)
+					.put("kind", kind)
+					.put("state", state)
 					.put("elapsedMillis", clock.millis())
-					.put("changes", changes) //$NON-NLS-1$
-					.put("message", message) //$NON-NLS-1$
-					.put("previousConfiguration", previousConfiguration) //$NON-NLS-1$
-					.put("trustedUnsigned", trustedUnsigned) //$NON-NLS-1$
+					.put("changes", changes)
+					.put("message", message)
+					.put("previousConfiguration", previousConfiguration)
+					.put("trustedUnsigned", trustedUnsigned)
 					// one key whatever happened: naming it after the intention hid what
 					// p2 had actually asked about when the operation then failed on trust
-					.put("trustPrompts", trustPrompts) //$NON-NLS-1$
-					.put("trustPromptsTotal", Integer.valueOf(trustPromptCount)) //$NON-NLS-1$
-					.put("trustPromptsTruncated", Boolean.valueOf(trustPromptCount > trustPrompts.size())); //$NON-NLS-1$
+					.put("trustPrompts", trustPrompts)
+					.put("trustPromptsTotal", Integer.valueOf(trustPromptCount))
+					.put("trustPromptsTruncated", Boolean.valueOf(trustPromptCount > trustPrompts.size()));
 			if (plan != null) {
-				json.put("plan", plan); //$NON-NLS-1$
+				json.put("plan", plan);
 			}
 			if (changesTotal >= 0) {
-				json.put("total", Integer.valueOf(changesTotal)).put("truncated", Boolean.valueOf(changesTruncated)); //$NON-NLS-1$ //$NON-NLS-2$
+				json.put("total", Integer.valueOf(changesTotal)).put("truncated", Boolean.valueOf(changesTruncated));
 			}
 			if (trustPrompts.size() > 0 && trustedUnsigned) {
-				json.put("trustNote", //$NON-NLS-1$
-						"p2 asked whether to trust content that is unsigned or signed by a certificate this IDE does not trust, and this server accepted it, because an install it performs is unattended and there is nobody to answer a dialog. A client can configure a new repository through eclipse_add_repository, so which sites are configured does not bound this. Nothing was added to the IDE's permanent trust store. Pass trustUnsigned false to refuse instead."); //$NON-NLS-1$
+				json.put("trustNote",
+						"p2 asked whether to trust content that is unsigned or signed by a certificate this IDE does not trust, and this server accepted it, because an install it performs is unattended and there is nobody to answer a dialog. A client can configure a new repository through eclipse_add_repository, so which sites are configured does not bound this. Nothing was added to the IDE's permanent trust store. Pass trustUnsigned false to refuse instead.");
 			}
 			if (trustPrompts.size() > 0 && !trustedUnsigned) {
-				json.put("blockedBy", //$NON-NLS-1$
-						"trustUnsigned was false, so this server refused content that is unsigned or signed by an untrusted certificate rather than installing it."); //$NON-NLS-1$
+				json.put("blockedBy",
+						"trustUnsigned was false, so this server refused content that is unsigned or signed by an untrusted certificate rather than installing it.");
 			}
-			if ("done".equals(state)) { //$NON-NLS-1$
-				json.put("restartRequired", true) //$NON-NLS-1$
-						.put("note", //$NON-NLS-1$
-								"The new code is not active until the IDE restarts. Use eclipse_restart, which works independently of this tool, so a half applied update can still be recovered. If the update turns out to be bad, revert from Help > About > Installation Details > Installation History using the previousConfiguration timestamp above."); //$NON-NLS-1$
+			if ("done".equals(state)) {
+				json.put("restartRequired", true)
+						.put("note",
+								"The new code is not active until the IDE restarts. Use eclipse_restart, which works independently of this tool, so a half applied update can still be recovered. If the update turns out to be bad, revert from Help > About > Installation Details > Installation History using the previousConfiguration timestamp above.");
 			}
 			return json;
 		}
 	}
 
 	static synchronized Operation start(String kind, Function<Operation, Job> jobFactory) {
-		String id = "provisioning-" + IDS.incrementAndGet(); //$NON-NLS-1$
+		String id = "provisioning-" + IDS.incrementAndGet();
 		Operation operation = new Operation(id, kind);
 		operation.previousConfiguration = currentConfiguration();
 		OPERATIONS.put(id, operation);
@@ -163,7 +163,7 @@ final class Provisioning {
 	/** Records a finished operation with the count behind a {@code maxResults} cap, set before anyone can see it. */
 	static synchronized Operation record(String kind, String state, String message, JsonArray changes, int total,
 			boolean truncated) {
-		String id = "provisioning-" + IDS.incrementAndGet(); //$NON-NLS-1$
+		String id = "provisioning-" + IDS.incrementAndGet();
 		Operation operation = new Operation(id, kind);
 		operation.previousConfiguration = currentConfiguration();
 		operation.state = state;
@@ -207,7 +207,7 @@ final class Provisioning {
 			try {
 				step.run();
 			} catch (RuntimeException e) {
-				ILog.of(Provisioning.class).error("Cleanup after " + operation.id + " failed", e); //$NON-NLS-1$ //$NON-NLS-2$
+				ILog.of(Provisioning.class).error("Cleanup after " + operation.id + " failed", e);
 			}
 		}
 	}
@@ -219,7 +219,7 @@ final class Provisioning {
 			return false;
 		}
 		// before the cancel, so the done listener's final state overwrites it and never the reverse
-		operation.state = "cancelling"; //$NON-NLS-1$
+		operation.state = "cancelling";
 		job.cancel();
 		return true;
 	}
@@ -302,20 +302,20 @@ final class Provisioning {
 			return reported;
 		}
 		for (URI uri : locations) {
-			JsonObject entry = new JsonObject().put("uri", uri.toString()); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("uri", uri.toString());
 			if (refresh) {
 				try {
 					manager.refreshRepository(uri, monitor);
 					refreshArtifacts(agent, uri, monitor);
-					entry.put("refreshed", Boolean.TRUE); //$NON-NLS-1$
+					entry.put("refreshed", Boolean.TRUE);
 				} catch (org.eclipse.equinox.p2.core.ProvisionException | OperationCanceledException e) {
-					entry.put("refreshed", Boolean.FALSE).put("error", e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+					entry.put("refreshed", Boolean.FALSE).put("error", e.getMessage());
 				}
 			} else {
-				entry.put("refreshed", Boolean.FALSE); //$NON-NLS-1$
+				entry.put("refreshed", Boolean.FALSE);
 			}
 			String timestamp = manager.getRepositoryProperty(uri, org.eclipse.equinox.p2.repository.IRepository.PROP_TIMESTAMP);
-			entry.put("timestamp", timestamp == null ? null : stamp(timestamp)); //$NON-NLS-1$
+			entry.put("timestamp", timestamp == null ? null : stamp(timestamp));
 			reported.add(entry);
 		}
 		return reported;
@@ -323,7 +323,7 @@ final class Provisioning {
 
 	private static String stamp(String millis) {
 		try {
-			return millis + " (" + new Date(Long.parseLong(millis)) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+			return millis + " (" + new Date(Long.parseLong(millis)) + ")";
 		} catch (NumberFormatException e) {
 			return millis;
 		}
@@ -448,6 +448,6 @@ final class Provisioning {
 			return null;
 		}
 		long latest = timestamps[timestamps.length - 1];
-		return latest + " (" + new Date(latest) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+		return latest + " (" + new Date(latest) + ")";
 	}
 }

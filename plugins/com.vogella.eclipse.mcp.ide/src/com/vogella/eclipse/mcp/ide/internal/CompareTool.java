@@ -49,18 +49,18 @@ public final class CompareTool implements IMcpTool {
 
 	private static final int MAX_BYTES = 10 * 1024 * 1024;
 
-	private static final String COMPARE_QUALIFIER = "org.eclipse.compare"; //$NON-NLS-1$
+	private static final String COMPARE_QUALIFIER = "org.eclipse.compare";
 
-	private static final String UNIFIED_DIFF_KEY = "org.eclipse.compare.UnifiedDiff"; //$NON-NLS-1$
+	private static final String UNIFIED_DIFF_KEY = "org.eclipse.compare.UnifiedDiff";
 
 	@Override
 	public String getName() {
-		return "eclipse_open_compare"; //$NON-NLS-1$
+		return "eclipse_open_compare";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Opens the compare editor for a workspace file against another file, supplied content (e.g. a proposed edit), a Git revision or a local history version. CHANGES WHAT THE IDE SHOWS but never modifies a file."; //$NON-NLS-1$
+		return "Opens the compare editor for a workspace file against another file, supplied content (e.g. a proposed edit), a Git revision or a local history version. CHANGES WHAT THE IDE SHOWS but never modifies a file.";
 	}
 
 	@Override
@@ -80,25 +80,25 @@ public final class CompareTool implements IMcpTool {
 				    "activate":   {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String leftPath = args.getString("left"); //$NON-NLS-1$
+		String leftPath = args.getString("left");
 		if (leftPath == null) {
-			return ToolErrors.missingArgument("left"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("left");
 		}
-		String rightPath = args.getString("right"); //$NON-NLS-1$
-		String content = args.getText("content"); //$NON-NLS-1$
-		String revision = args.getString("revision"); //$NON-NLS-1$
-		Object historyTimestamp = arguments.get("historyTimestamp"); //$NON-NLS-1$
+		String rightPath = args.getString("right");
+		String content = args.getText("content");
+		String revision = args.getString("revision");
+		Object historyTimestamp = arguments.get("historyTimestamp");
 		int given = (rightPath == null ? 0 : 1) + (content == null ? 0 : 1) + (revision == null ? 0 : 1)
 				+ (historyTimestamp == null ? 0 : 1);
 		if (given != 1) {
 			return McpToolResult.error(
-					"Give exactly one of 'right', 'content', 'revision' or 'historyTimestamp' to compare '%s' against." //$NON-NLS-1$
+					"Give exactly one of 'right', 'content', 'revision' or 'historyTimestamp' to compare '%s' against."
 							.formatted(leftPath));
 		}
 
@@ -111,10 +111,10 @@ public final class CompareTool implements IMcpTool {
 		try {
 			leftBytes = read(left);
 		} catch (CoreException | IOException e) {
-			return McpToolResult.error("Could not read '%s': %s".formatted(leftPath, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("Could not read '%s': %s".formatted(leftPath, e.getMessage()));
 		}
 
-		JsonObject report = new JsonObject().put("left", left.getFullPath().toString()); //$NON-NLS-1$
+		JsonObject report = new JsonObject().put("left", left.getFullPath().toString());
 		ITypedElement rightElement;
 		byte[] rightBytes;
 		String rightDescription;
@@ -127,61 +127,61 @@ public final class CompareTool implements IMcpTool {
 			try {
 				rightBytes = read(right);
 			} catch (CoreException | IOException e) {
-				return McpToolResult.error("Could not read '%s': %s".formatted(rightPath, e.getMessage())); //$NON-NLS-1$
+				return McpToolResult.error("Could not read '%s': %s".formatted(rightPath, e.getMessage()));
 			}
 			rightElement = new FileNode(right);
 			rightDescription = right.getFullPath().toString();
 		} else if (content != null) {
 			rightBytes = content.getBytes(StandardCharsets.UTF_8);
 			rightElement = new TextElement(left.getName(), left.getFileExtension(), rightBytes);
-			rightDescription = "supplied content"; //$NON-NLS-1$
+			rightDescription = "supplied content";
 		} else if (historyTimestamp instanceof Number timestamp) {
 			IFileState state = historyState(left, timestamp.longValue(), monitor);
 			if (state == null) {
 				return McpToolResult.error(
-						"'%s' has no local history version with timestamp %d. List the versions with eclipse_get_local_history." //$NON-NLS-1$
+						"'%s' has no local history version with timestamp %d. List the versions with eclipse_get_local_history."
 								.formatted(leftPath, Long.valueOf(timestamp.longValue())));
 			}
 			try (InputStream stream = state.getContents()) {
 				rightBytes = stream.readAllBytes();
 			} catch (CoreException | IOException e) {
-				return McpToolResult.error("Could not read the local history of '%s': %s".formatted(leftPath, //$NON-NLS-1$
+				return McpToolResult.error("Could not read the local history of '%s': %s".formatted(leftPath,
 						e.getMessage()));
 			}
 			String when = Instant.ofEpochMilli(state.getModificationTime()).toString();
-			rightElement = new TextElement(left.getName() + " " + when, left.getFileExtension(), rightBytes); //$NON-NLS-1$
-			rightDescription = "local history %s".formatted(when); //$NON-NLS-1$
+			rightElement = new TextElement(left.getName() + " " + when, left.getFileExtension(), rightBytes);
+			rightDescription = "local history %s".formatted(when);
 		} else if (historyTimestamp != null) {
-			return McpToolResult.error("'historyTimestamp' has to be a number."); //$NON-NLS-1$
+			return McpToolResult.error("'historyTimestamp' has to be a number.");
 		} else {
 			GitContent.Blob blob;
 			try {
 				blob = GitContent.read(left, revision, MAX_BYTES);
 			} catch (LinkageError e) {
 				return McpToolResult.error(
-						"Comparing against a Git revision needs the org.eclipse.jgit bundle in version 7.0.0 or newer, which this IDE does not provide. Install EGit, or pass 'content' with the text to compare against."); //$NON-NLS-1$
+						"Comparing against a Git revision needs the org.eclipse.jgit bundle in version 7.0.0 or newer, which this IDE does not provide. Install EGit, or pass 'content' with the text to compare against.");
 			} catch (IOException | RuntimeException e) {
-				return McpToolResult.error("Could not read '%s' at '%s': %s".formatted(leftPath, revision, //$NON-NLS-1$
+				return McpToolResult.error("Could not read '%s' at '%s': %s".formatted(leftPath, revision,
 						e.getMessage() == null ? e.toString() : e.getMessage()));
 			}
 			rightBytes = blob.content();
-			rightElement = new TextElement(left.getName() + " " + revision, left.getFileExtension(), rightBytes); //$NON-NLS-1$
-			rightDescription = "%s:%s".formatted(revision, blob.path()); //$NON-NLS-1$
-			report.put("repository", blob.repository()).put("commit", blob.commit()); //$NON-NLS-1$ //$NON-NLS-2$
+			rightElement = new TextElement(left.getName() + " " + revision, left.getFileExtension(), rightBytes);
+			rightDescription = "%s:%s".formatted(revision, blob.path());
+			report.put("repository", blob.repository()).put("commit", blob.commit());
 		}
-		report.put("right", rightDescription); //$NON-NLS-1$
+		report.put("right", rightDescription);
 
-		String leftLabel = args.getString("leftLabel", left.getFullPath().toString()); //$NON-NLS-1$
-		String rightLabel = args.getString("rightLabel", rightDescription); //$NON-NLS-1$
-		boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
+		String leftLabel = args.getString("leftLabel", left.getFullPath().toString());
+		String rightLabel = args.getString("rightLabel", rightDescription);
+		boolean activate = args.getBoolean("activate", true);
 		boolean identical = Arrays.equals(leftBytes, rightBytes);
-		report.put("identical", Boolean.valueOf(identical)) //$NON-NLS-1$
-				.put("leftBytes", Integer.valueOf(leftBytes.length)) //$NON-NLS-1$
-				.put("rightBytes", Integer.valueOf(rightBytes.length)); //$NON-NLS-1$
+		report.put("identical", Boolean.valueOf(identical))
+				.put("leftBytes", Integer.valueOf(leftBytes.length))
+				.put("rightBytes", Integer.valueOf(rightBytes.length));
 		if (identical) {
 			// the editor opens anyway and shows nothing; saying so is cheaper than
 			// having the caller wonder why the person reports an empty compare
-			report.put("note", "The two sides are byte for byte identical, so the compare editor shows no differences."); //$NON-NLS-1$ //$NON-NLS-2$
+			report.put("note", "The two sides are byte for byte identical, so the compare editor shows no differences.");
 		}
 
 		ITypedElement rightSide = rightElement;
@@ -197,14 +197,14 @@ public final class CompareTool implements IMcpTool {
 		configuration.setLeftEditable(false);
 		configuration.setRightEditable(false);
 		Input input = new Input(configuration, left, right);
-		input.setTitle("Compare %s and %s".formatted(left.getName(), rightLabel)); //$NON-NLS-1$
+		input.setTitle("Compare %s and %s".formatted(left.getName(), rightLabel));
 		// the compare framework decides between the two presentations from this
 		// preference, and the answer says which one the caller is going to find
 		boolean unifiedDiff = Platform.getPreferencesService().getBoolean(COMPARE_QUALIFIER, UNIFIED_DIFF_KEY, false,
 				null);
 		CompareUI.openCompareEditor(input, activate);
-		return report.put("opened", Boolean.TRUE).put("editor", input.getTitle()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("unifiedDiff", Boolean.valueOf(unifiedDiff)); //$NON-NLS-1$
+		return report.put("opened", Boolean.TRUE).put("editor", input.getTitle())
+				.put("unifiedDiff", Boolean.valueOf(unifiedDiff));
 	}
 
 	private static IFileState historyState(IFile file, long timestamp, IProgressMonitor monitor) {
@@ -239,7 +239,7 @@ public final class CompareTool implements IMcpTool {
 		try (InputStream stream = file.getContents(true)) {
 			byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
 			if (bytes.length > MAX_BYTES) {
-				throw new IOException("the file is larger than the " + MAX_BYTES + " bytes this tool reads"); //$NON-NLS-1$ //$NON-NLS-2$
+				throw new IOException("the file is larger than the " + MAX_BYTES + " bytes this tool reads");
 			}
 			return bytes;
 		}

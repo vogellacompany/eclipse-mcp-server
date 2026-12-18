@@ -125,10 +125,10 @@ public final class DialogContents {
 				if (viewer != null && viewer.getContentProvider() instanceof ITreeContentProvider content
 						&& viewer.getLabelProvider() instanceof ILabelProvider labels) {
 					for (Object element : content.getElements(viewer.getInput())) {
-						walk(content, labels, element, "", 1, rows); //$NON-NLS-1$
+						walk(content, labels, element, "", 1, rows);
 					}
 				} else {
-					walk(tree.getItems(), "", rows); //$NON-NLS-1$
+					walk(tree.getItems(), "", rows);
 				}
 			} else if (child instanceof Table table) {
 				for (TableItem item : table.getItems()) {
@@ -198,7 +198,7 @@ public final class DialogContents {
 	}
 
 	private static String join(String path, String text) {
-		return path.isEmpty() ? String.valueOf(text) : path + " > " + text; //$NON-NLS-1$
+		return path.isEmpty() ? String.valueOf(text) : path + " > " + text;
 	}
 
 	private static void add(Lines lines, String text) {

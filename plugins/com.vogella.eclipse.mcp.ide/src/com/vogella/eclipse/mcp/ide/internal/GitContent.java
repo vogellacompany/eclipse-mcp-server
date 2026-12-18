@@ -46,7 +46,7 @@ final class GitContent {
 		}
 		try (Repository repository = builder.build()) {
 			String path = relativize(repository, onDisk);
-			ObjectId blob = repository.resolve(revision + ":" + path); //$NON-NLS-1$
+			ObjectId blob = repository.resolve(revision + ":" + path);
 			if (blob == null) {
 				ObjectId commit = repository.resolve(revision);
 				if (commit == null) {

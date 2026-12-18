@@ -18,15 +18,15 @@ import org.eclipse.core.resources.IProject;
 final class PackageExports {
 
 	/** The tiers, from the one a search can settle to the one it cannot. */
-	static final String NOT_EXPORTED = "not-exported"; //$NON-NLS-1$
+	static final String NOT_EXPORTED = "not-exported";
 
-	static final String INTERNAL = "internal-api"; //$NON-NLS-1$
+	static final String INTERNAL = "internal-api";
 
-	static final String FRIENDS = "internal-api-friends"; //$NON-NLS-1$
+	static final String FRIENDS = "internal-api-friends";
 
-	static final String PUBLIC = "public-api"; //$NON-NLS-1$
+	static final String PUBLIC = "public-api";
 
-	static final String NOT_A_BUNDLE = "not-a-bundle"; //$NON-NLS-1$
+	static final String NOT_A_BUNDLE = "not-a-bundle";
 
 	record Export(String tier, List<String> friends) {
 	}
@@ -47,13 +47,13 @@ final class PackageExports {
 	}
 
 	private Map<String, Export> read(IProject project) {
-		IFile manifest = project.getFile("META-INF/MANIFEST.MF"); //$NON-NLS-1$
+		IFile manifest = project.getFile("META-INF/MANIFEST.MF");
 		isBundle.put(project.getName(), Boolean.valueOf(manifest.exists()));
 		Map<String, Export> exports = new HashMap<>();
 		if (!manifest.exists()) {
 			return exports;
 		}
-		String header = FileText.manifestHeader(manifest, "Export-Package"); //$NON-NLS-1$
+		String header = FileText.manifestHeader(manifest, "Export-Package");
 		if (header == null) {
 			return exports;
 		}
@@ -72,14 +72,14 @@ final class PackageExports {
 					packages.add(trimmed);
 					continue;
 				}
-				String key = trimmed.substring(0, assignment).replace(":", "").trim(); //$NON-NLS-1$ //$NON-NLS-2$
+				String key = trimmed.substring(0, assignment).replace(":", "").trim();
 				String value = unquote(trimmed.substring(assignment + 1).trim());
-				if ("x-internal".equals(key) && Boolean.parseBoolean(value)) { //$NON-NLS-1$
+				if ("x-internal".equals(key) && Boolean.parseBoolean(value)) {
 					tier = INTERNAL;
-				} else if ("x-friends".equals(key)) { //$NON-NLS-1$
+				} else if ("x-friends".equals(key)) {
 					tier = FRIENDS;
 					friends = new ArrayList<>();
-					for (String friend : value.split(",")) { //$NON-NLS-1$
+					for (String friend : value.split(",")) {
 						if (!friend.isBlank()) {
 							friends.add(friend.trim());
 						}
@@ -117,7 +117,7 @@ final class PackageExports {
 	}
 
 	private static String unquote(String value) {
-		return value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"") //$NON-NLS-1$ //$NON-NLS-2$
+		return value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")
 				? value.substring(1, value.length() - 1)
 				: value;
 	}

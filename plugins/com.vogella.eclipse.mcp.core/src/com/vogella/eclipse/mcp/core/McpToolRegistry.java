@@ -25,13 +25,13 @@ import org.eclipse.core.runtime.Platform;
  */
 public final class McpToolRegistry {
 
-	public static final String EXTENSION_POINT_ID = "com.vogella.eclipse.mcp.core.tools"; //$NON-NLS-1$
+	public static final String EXTENSION_POINT_ID = "com.vogella.eclipse.mcp.core.tools";
 
-	private static final String ATTRIBUTE_CLASS = "class"; //$NON-NLS-1$
+	private static final String ATTRIBUTE_CLASS = "class";
 
-	private static final String ATTRIBUTE_PRIORITY = "priority"; //$NON-NLS-1$
+	private static final String ATTRIBUTE_PRIORITY = "priority";
 
-	private static final String ATTRIBUTE_TOOL_SET = "toolSet"; //$NON-NLS-1$
+	private static final String ATTRIBUTE_TOOL_SET = "toolSet";
 
 	private static final McpToolRegistry INSTANCE = new McpToolRegistry();
 
@@ -97,7 +97,7 @@ public final class McpToolRegistry {
 		annotations.clear();
 		IExtensionRegistry registry = Platform.getExtensionRegistry();
 		if (registry == null) {
-			ILog.get().warn("No extension registry available, no MCP tools contributed"); //$NON-NLS-1$
+			ILog.get().warn("No extension registry available, no MCP tools contributed");
 			tools = new LinkedHashMap<>();
 			return tools;
 		}
@@ -106,12 +106,12 @@ public final class McpToolRegistry {
 			try {
 				Object extension = element.createExecutableExtension(ATTRIBUTE_CLASS);
 				if (!(extension instanceof IMcpTool tool)) {
-					ILog.get().error("Tool contributed by %s does not implement IMcpTool".formatted(contributor)); //$NON-NLS-1$
+					ILog.get().error("Tool contributed by %s does not implement IMcpTool".formatted(contributor));
 					continue;
 				}
 				String name = tool.getName();
 				if (name == null || name.isBlank()) {
-					ILog.get().error("Tool contributed by %s has no name".formatted(contributor)); //$NON-NLS-1$
+					ILog.get().error("Tool contributed by %s has no name".formatted(contributor));
 					continue;
 				}
 				int priority = priorityOf(element);
@@ -129,18 +129,18 @@ public final class McpToolRegistry {
 					McpToolAnnotations.of(element).ifPresentOrElse(declared -> annotations.put(name, declared),
 							() -> annotations.remove(name));
 					if (replaced != null) {
-						McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s replaces %s, which has a lower priority".formatted(name, //$NON-NLS-1$
+						McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s replaces %s, which has a lower priority".formatted(name,
 								tool.getClass().getName(), replaced.getClass().getName()));
 					}
 				} else if (priority < previous.intValue()) {
-					McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s is replaced by %s, which has a higher priority".formatted(name, //$NON-NLS-1$
+					McpLog.info(McpToolRegistry.class, "MCP tool '%s' of %s is replaced by %s, which has a higher priority".formatted(name,
 							tool.getClass().getName(), discovered.get(name).getClass().getName()));
 				} else if (priority == previous.intValue()) {
-					ILog.get().error("Duplicate MCP tool name '%s' contributed by %s, ignoring it".formatted(name, //$NON-NLS-1$
+					ILog.get().error("Duplicate MCP tool name '%s' contributed by %s, ignoring it".formatted(name,
 							contributor));
 				}
 			} catch (CoreException e) {
-				ILog.get().error("Could not create MCP tool contributed by %s".formatted(contributor), e); //$NON-NLS-1$
+				ILog.get().error("Could not create MCP tool contributed by %s".formatted(contributor), e);
 			}
 		}
 		tools = discovered;
@@ -152,7 +152,7 @@ public final class McpToolRegistry {
 		if (value == null) {
 			return Set.of();
 		}
-		return Set.copyOf(Arrays.stream(value.split(",")).map(set -> set.strip().toLowerCase(Locale.ROOT)).filter(set -> !set.isEmpty()).toList()); //$NON-NLS-1$
+		return Set.copyOf(Arrays.stream(value.split(",")).map(set -> set.strip().toLowerCase(Locale.ROOT)).filter(set -> !set.isEmpty()).toList());
 	}
 
 	/** The priority a contribution declares, 0 when it declares none or one that is not a number. */
@@ -164,7 +164,7 @@ public final class McpToolRegistry {
 		try {
 			return Integer.parseInt(value.trim());
 		} catch (NumberFormatException e) {
-			ILog.get().warn("Tool contributed by %s has a priority that is not a number: %s" //$NON-NLS-1$
+			ILog.get().warn("Tool contributed by %s has a priority that is not a number: %s"
 					.formatted(element.getContributor().getName(), value));
 			return 0;
 		}

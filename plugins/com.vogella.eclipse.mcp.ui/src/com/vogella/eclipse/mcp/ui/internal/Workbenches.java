@@ -28,7 +28,7 @@ import org.osgi.framework.ServiceReference;
 public final class Workbenches {
 
 	/** The refusal of a tool that needs the IDE's workbench when only an E4 one is running. */
-	static final String NEEDS_IDE = "This tool needs the Eclipse IDE workbench (org.eclipse.ui), and this application runs a pure E4 workbench. The widget, screenshot, keyboard, menu, dialog and part tools work there; the ones built on editors, views, perspectives and the command list do not."; //$NON-NLS-1$
+	static final String NEEDS_IDE = "This tool needs the Eclipse IDE workbench (org.eclipse.ui), and this application runs a pure E4 workbench. The widget, screenshot, keyboard, menu, dialog and part tools work there; the ones built on editors, views, perspectives and the command list do not.";
 
 	private Workbenches() {
 	}
@@ -73,14 +73,14 @@ public final class Workbenches {
 		if (e instanceof IllegalStateException && fromPlatformUi(e) && !ide() && running()) {
 			return NEEDS_IDE;
 		}
-		return isRefusal(e) ? e.getMessage() : "The request failed: " + e; //$NON-NLS-1$
+		return isRefusal(e) ? e.getMessage() : "The request failed: " + e;
 	}
 
 	/** Whether a tool threw it to say why it will not act, so its message is the whole answer. */
 	private static boolean isRefusal(Throwable e) {
 		StackTraceElement[] stack = e.getStackTrace();
 		return e.getClass() == IllegalStateException.class && e.getMessage() != null && e.getCause() == null
-				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp."); //$NON-NLS-1$
+				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp.");
 	}
 
 	/** Whether PlatformUI threw it, since a tool's own IllegalStateException carries its own explanation. */

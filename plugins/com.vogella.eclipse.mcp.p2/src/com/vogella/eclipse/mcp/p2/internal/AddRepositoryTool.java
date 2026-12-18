@@ -30,12 +30,12 @@ public final class AddRepositoryTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_add_repository"; //$NON-NLS-1$
+		return "eclipse_add_repository";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Adds a p2 repository (or refreshes a configured one) and reports its units. CHANGES IDE CONFIGURATION AND MAKES CODE FROM A NEW SOURCE INSTALLABLE; DRY RUN unless dryRun is false."; //$NON-NLS-1$
+		return "Adds a p2 repository (or refreshes a configured one) and reports its units. CHANGES IDE CONFIGURATION AND MAKES CODE FROM A NEW SOURCE INSTALLABLE; DRY RUN unless dryRun is false.";
 	}
 
 	@Override
@@ -51,37 +51,37 @@ public final class AddRepositoryTool implements IMcpTool {
 				  },
 				  "required": ["url"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String url = args.getString("url"); //$NON-NLS-1$
+		String url = args.getString("url");
 		if (url == null || url.isBlank()) {
-			return McpToolResult.error("Give the repository 'url' to add."); //$NON-NLS-1$
+			return McpToolResult.error("Give the repository 'url' to add.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean refresh = args.getBoolean("refresh", true); //$NON-NLS-1$
-		int maxUnits = args.getInt("maxUnits", SAMPLE, 1, 200); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean refresh = args.getBoolean("refresh", true);
+		int maxUnits = args.getInt("maxUnits", SAMPLE, 1, 200);
 		URI uri;
 		try {
 			uri = new URI(url.strip());
 		} catch (URISyntaxException e) {
-			return McpToolResult.error("'%s' is not a valid URL: %s".formatted(url, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a valid URL: %s".formatted(url, e.getMessage()));
 		}
 		if (!uri.isAbsolute()) {
 			return McpToolResult.error(
-					"'%s' has no scheme. Give an absolute URL, such as file:/path/to/repository.".formatted(url)); //$NON-NLS-1$
+					"'%s' has no scheme. Give an absolute URL, such as file:/path/to/repository.".formatted(url));
 		}
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
-			return McpToolResult.error("This IDE has no provisioning agent, so it cannot manage repositories."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no provisioning agent, so it cannot manage repositories.");
 		}
 		IMetadataRepositoryManager metadata = agent.getService(IMetadataRepositoryManager.class);
 		IArtifactRepositoryManager artifacts = agent.getService(IArtifactRepositoryManager.class);
 		if (metadata == null) {
-			return McpToolResult.error("This IDE has no metadata repository manager."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no metadata repository manager.");
 		}
 		boolean alreadyKnown = metadata.contains(uri);
 
@@ -108,7 +108,7 @@ public final class AddRepositoryTool implements IMcpTool {
 					artifacts.removeRepository(uri);
 				}
 			}
-			return McpToolResult.error("Could not read a p2 repository at '%s': %s".formatted(uri, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("Could not read a p2 repository at '%s': %s".formatted(uri, e.getMessage()));
 		}
 		IQueryResult<IInstallableUnit> units = repository.query(QueryUtil.createIUGroupQuery(), monitor);
 		JsonArray groups = new JsonArray();
@@ -116,8 +116,8 @@ public final class AddRepositoryTool implements IMcpTool {
 		for (IInstallableUnit unit : units) {
 			total++;
 			if (groups.size() < maxUnits) {
-				groups.add(new JsonObject().put("id", unit.getId()) //$NON-NLS-1$
-						.put("version", unit.getVersion().toString())); //$NON-NLS-1$
+				groups.add(new JsonObject().put("id", unit.getId())
+						.put("version", unit.getVersion().toString()));
 			}
 		}
 		if (dryRun && !alreadyKnown) {
@@ -126,18 +126,18 @@ public final class AddRepositoryTool implements IMcpTool {
 				artifacts.removeRepository(uri);
 			}
 		}
-		return McpToolResult.of(new JsonObject().put("url", uri.toString()) //$NON-NLS-1$
-				.put("name", repository.getName()) //$NON-NLS-1$
-				.put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("added", Boolean.valueOf(!dryRun && !alreadyKnown)) //$NON-NLS-1$
-				.put("alreadyConfigured", Boolean.valueOf(alreadyKnown)) //$NON-NLS-1$
-				.put("refreshed", Boolean.valueOf(refresh && alreadyKnown)) //$NON-NLS-1$
-				.put("groupCount", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(total > groups.size())) //$NON-NLS-1$
-				.put("groups", groups) //$NON-NLS-1$
-				.put("note", dryRun //$NON-NLS-1$
-						? "Nothing was changed. Call again with dryRun false to add it, then eclipse_install the unit you want." //$NON-NLS-1$
-						: "Installable now. The installed code is not active until the IDE restarts.") //$NON-NLS-1$
+		return McpToolResult.of(new JsonObject().put("url", uri.toString())
+				.put("name", repository.getName())
+				.put("dryRun", Boolean.valueOf(dryRun))
+				.put("added", Boolean.valueOf(!dryRun && !alreadyKnown))
+				.put("alreadyConfigured", Boolean.valueOf(alreadyKnown))
+				.put("refreshed", Boolean.valueOf(refresh && alreadyKnown))
+				.put("groupCount", Integer.valueOf(total))
+				.put("truncated", Boolean.valueOf(total > groups.size()))
+				.put("groups", groups)
+				.put("note", dryRun
+						? "Nothing was changed. Call again with dryRun false to add it, then eclipse_install the unit you want."
+						: "Installable now. The installed code is not active until the IDE restarts.")
 				.toString());
 	}
 }

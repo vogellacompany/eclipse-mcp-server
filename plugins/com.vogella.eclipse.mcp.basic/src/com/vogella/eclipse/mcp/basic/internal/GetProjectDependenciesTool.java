@@ -26,16 +26,16 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class GetProjectDependenciesTool implements IMcpTool {
 
-	private static final Set<String> DIRECTIONS = Set.of("references", "referencedBy", "both"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final Set<String> DIRECTIONS = Set.of("references", "referencedBy", "both");
 
 	@Override
 	public String getName() {
-		return "eclipse_get_project_dependencies"; //$NON-NLS-1$
+		return "eclipse_get_project_dependencies";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports the projects a project references and the open projects referencing it, including PDE Require-Bundle references."; //$NON-NLS-1$
+		return "Reports the projects a project references and the open projects referencing it, including PDE Require-Bundle references.";
 	}
 
 	@Override
@@ -50,20 +50,20 @@ public final class GetProjectDependenciesTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String direction = args.getString("direction", "both"); //$NON-NLS-1$ //$NON-NLS-2$
+		String direction = args.getString("direction", "both");
 		if (!DIRECTIONS.contains(direction)) {
 			return McpToolResult.error(
-					"Unknown direction '%s', expected one of references, referencedBy, both.".formatted(direction)); //$NON-NLS-1$
+					"Unknown direction '%s', expected one of references, referencedBy, both.".formatted(direction));
 		}
-		boolean transitive = args.getBoolean("transitive", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		boolean transitive = args.getBoolean("transitive", false);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
+		String projectName = args.getString("project");
 
 		List<IProject> roots = new ArrayList<>();
 		if (projectName == null) {
@@ -83,29 +83,29 @@ public final class GetProjectDependenciesTool implements IMcpTool {
 		JsonArray reported = new JsonArray();
 		for (IProject project : roots) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			if (reported.size() >= maxResults) {
 				break;
 			}
-			JsonObject entry = new JsonObject().put("name", project.getName()); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("name", project.getName());
 			try {
-				if (!"referencedBy".equals(direction)) { //$NON-NLS-1$
-					entry.put("references", names(walk(project, true, transitive))); //$NON-NLS-1$
+				if (!"referencedBy".equals(direction)) {
+					entry.put("references", names(walk(project, true, transitive)));
 				}
-				if (!"references".equals(direction)) { //$NON-NLS-1$
-					entry.put("referencedBy", names(walk(project, false, transitive))); //$NON-NLS-1$
+				if (!"references".equals(direction)) {
+					entry.put("referencedBy", names(walk(project, false, transitive)));
 				}
 			} catch (CoreException e) {
-				throw new McpToolException("Could not read the references of " + project.getName(), e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the references of " + project.getName(), e);
 			}
 			reported.add(entry);
 		}
-		JsonObject result = new JsonObject().put("direction", direction) //$NON-NLS-1$
-				.put("transitive", transitive) //$NON-NLS-1$
-				.put("total", roots.size()) //$NON-NLS-1$
-				.put("truncated", roots.size() > reported.size()) //$NON-NLS-1$
-				.put("projects", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("direction", direction)
+				.put("transitive", transitive)
+				.put("total", roots.size())
+				.put("truncated", roots.size() > reported.size())
+				.put("projects", reported);
 		return McpToolResult.of(result.toString());
 	}
 

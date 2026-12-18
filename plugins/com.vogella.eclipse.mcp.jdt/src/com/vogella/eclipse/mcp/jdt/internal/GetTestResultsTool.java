@@ -15,12 +15,12 @@ public final class GetTestResultsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_test_results"; //$NON-NLS-1$
+		return "eclipse_get_test_results";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports a test run: counts and failures with stack traces, expected and actual. A blocking dialog is reported as dialogOpen with 'dialogs'."; //$NON-NLS-1$
+		return "Reports a test run: counts and failures with stack traces, expected and actual. A blocking dialog is reported as dialogOpen with 'dialogs'.";
 	}
 
 	@Override
@@ -35,37 +35,37 @@ public final class GetTestResultsTool implements IMcpTool {
 				    "abandon":       {"type":"boolean","default":false,"description":"TERMINATES a run still going, which otherwise blocks later runs."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String runId = args.getString("runId"); //$NON-NLS-1$
+		String runId = args.getString("runId");
 		if (runId == null && !ClientSessions.canAssumeASingleClient()) {
-			return McpToolResult.error(ClientSessions.ambiguousDefault("test run", //$NON-NLS-1$
-					"runId", TestRunRegistry.getInstance().ids())); //$NON-NLS-1$
+			return McpToolResult.error(ClientSessions.ambiguousDefault("test run",
+					"runId", TestRunRegistry.getInstance().ids()));
 		}
 		TestRunRegistry.Run run = runId == null ? TestRunRegistry.getInstance().findLatest()
 				: TestRunRegistry.getInstance().find(runId);
 		if (run == null) {
 			if (runId != null) {
-				return McpToolResult.error("No test run with the id '%s'.".formatted(runId)); //$NON-NLS-1$
+				return McpToolResult.error("No test run with the id '%s'.".formatted(runId));
 			}
-			return McpToolResult.of(new JsonObject().put("state", "none") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("message", "No test run has been started.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(new JsonObject().put("state", "none")
+					.put("message", "No test run has been started.").toString());
 		}
-		boolean abandoned = args.getBoolean("abandon", false) && TestRunRegistry.abandon(run); //$NON-NLS-1$
-		JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000), //$NON-NLS-1$
-				args.getBoolean("includePassed", false)); //$NON-NLS-1$
-		if (args.getBoolean("abandon", false)) { //$NON-NLS-1$
+		boolean abandoned = args.getBoolean("abandon", false) && TestRunRegistry.abandon(run);
+		JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000),
+				args.getBoolean("includePassed", false));
+		if (args.getBoolean("abandon", false)) {
 			// zero tests is the expected outcome of an abandon, so the warnings would be false alarms
-			result.remove("stateInconsistent"); //$NON-NLS-1$
-			result.remove("launchedPlatformErrors"); //$NON-NLS-1$
-			result.remove("launchedPlatformNote"); //$NON-NLS-1$
-			result.put("abandoned", abandoned) //$NON-NLS-1$
-					.put("abandonNote", abandoned ? "The run was abandoned and its launch terminated." //$NON-NLS-1$ //$NON-NLS-2$
-							: "Nothing to abandon; the run had already finished."); //$NON-NLS-1$
+			result.remove("stateInconsistent");
+			result.remove("launchedPlatformErrors");
+			result.remove("launchedPlatformNote");
+			result.put("abandoned", abandoned)
+					.put("abandonNote", abandoned ? "The run was abandoned and its launch terminated."
+							: "Nothing to abandon; the run had already finished.");
 		}
 		return McpToolResult.of(result.toString());
 	}

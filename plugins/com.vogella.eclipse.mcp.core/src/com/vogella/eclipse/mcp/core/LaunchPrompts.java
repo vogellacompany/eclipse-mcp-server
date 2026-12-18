@@ -15,23 +15,23 @@ import org.eclipse.core.runtime.preferences.InstanceScope;
  */
 public final class LaunchPrompts {
 
-	private static final String DEBUG_UI = "org.eclipse.debug.ui"; //$NON-NLS-1$
+	private static final String DEBUG_UI = "org.eclipse.debug.ui";
 
-	private static final String JDT_DEBUG_UI = "org.eclipse.jdt.debug.ui"; //$NON-NLS-1$
+	private static final String JDT_DEBUG_UI = "org.eclipse.jdt.debug.ui";
 
 	/**
 	 * Asking to switch perspective on suspend. The value is a
 	 * MessageDialogWithToggle constant, and "never" is the one that decides without
 	 * asking.
 	 */
-	private static final String SWITCH_PERSPECTIVE = "org.eclipse.debug.ui.switch_perspective_on_suspend"; //$NON-NLS-1$
+	private static final String SWITCH_PERSPECTIVE = "org.eclipse.debug.ui.switch_perspective_on_suspend";
 
-	private static final String NEVER = "never"; //$NON-NLS-1$
+	private static final String NEVER = "never";
 
 	/** JDT's two suspend-anyway settings, which are breakpoints in all but name. */
-	private static final String SUSPEND_ON_UNCAUGHT = "org.eclipse.jdt.debug.ui.javaDebug.SuspendOnUncaughtExceptions"; //$NON-NLS-1$
+	private static final String SUSPEND_ON_UNCAUGHT = "org.eclipse.jdt.debug.ui.javaDebug.SuspendOnUncaughtExceptions";
 
-	private static final String SUSPEND_ON_COMPILATION_ERRORS = "org.eclipse.jdt.debug.ui.javaDebug.SuspendOnCompilationErrors"; //$NON-NLS-1$
+	private static final String SUSPEND_ON_COMPILATION_ERRORS = "org.eclipse.jdt.debug.ui.javaDebug.SuspendOnCompilationErrors";
 
 	private static final AtomicInteger QUIET = new AtomicInteger();
 
@@ -55,8 +55,8 @@ public final class LaunchPrompts {
 				read(JDT_DEBUG_UI, SUSPEND_ON_COMPILATION_ERRORS));
 		previous = saved;
 		write(DEBUG_UI, SWITCH_PERSPECTIVE, NEVER);
-		write(JDT_DEBUG_UI, SUSPEND_ON_UNCAUGHT, "false"); //$NON-NLS-1$
-		write(JDT_DEBUG_UI, SUSPEND_ON_COMPILATION_ERRORS, "false"); //$NON-NLS-1$
+		write(JDT_DEBUG_UI, SUSPEND_ON_UNCAUGHT, "false");
+		write(JDT_DEBUG_UI, SUSPEND_ON_COMPILATION_ERRORS, "false");
 	}
 
 	/**
@@ -74,7 +74,7 @@ public final class LaunchPrompts {
 			return;
 		}
 		for (Map.Entry<String, String> entry : saved.entrySet()) {
-			String[] parts = entry.getKey().split("/", 2); //$NON-NLS-1$
+			String[] parts = entry.getKey().split("/", 2);
 			if (entry.getValue() == null) {
 				InstanceScope.INSTANCE.getNode(parts[0]).remove(parts[1]);
 			} else {
@@ -89,7 +89,7 @@ public final class LaunchPrompts {
 	}
 
 	private static String key(String node, String name) {
-		return node + "/" + name; //$NON-NLS-1$
+		return node + "/" + name;
 	}
 
 	private static String read(String node, String name) {

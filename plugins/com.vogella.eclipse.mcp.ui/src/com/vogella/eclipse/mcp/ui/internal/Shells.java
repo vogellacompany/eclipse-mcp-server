@@ -26,16 +26,16 @@ import com.vogella.eclipse.mcp.core.ToolArguments;
  */
 public final class Shells {
 
-	private static final Pattern INDEX = Pattern.compile("#?(\\d+)"); //$NON-NLS-1$
-	private static final Pattern BOUNDS = Pattern.compile("(-?\\d+),(-?\\d+)\\s+(\\d+)x(\\d+)"); //$NON-NLS-1$
+	private static final Pattern INDEX = Pattern.compile("#?(\\d+)");
+	private static final Pattern BOUNDS = Pattern.compile("(-?\\d+),(-?\\d+)\\s+(\\d+)x(\\d+)");
 
 	private Shells() {
 	}
 
 	/** The {@code shell} argument, else {@code shellTitle}, which is what {@link #select} resolves. */
 	static String spec(ToolArguments args) {
-		String shell = args.getString("shell"); //$NON-NLS-1$
-		return shell != null ? shell : args.getString("shellTitle"); //$NON-NLS-1$
+		String shell = args.getString("shell");
+		return shell != null ? shell : args.getString("shellTitle");
 	}
 
 	/** Bounds as printed, {@code x,y wxh}, or null when the text is not that. */
@@ -66,7 +66,7 @@ public final class Shells {
 			return active(display);
 		}
 		String value = spec.strip();
-		if ("popup".equalsIgnoreCase(value)) { //$NON-NLS-1$
+		if ("popup".equalsIgnoreCase(value)) {
 			return popup(display);
 		}
 		Matcher index = INDEX.matcher(value);
@@ -157,9 +157,9 @@ public final class Shells {
 	/** workbench, dialog or popup, which is what tells the proposal popup apart. */
 	public static String kind(Shell shell) {
 		if (isWorkbench(shell)) {
-			return "workbench"; //$NON-NLS-1$
+			return "workbench";
 		}
-		return isDialog(shell) ? "dialog" : "popup"; //$NON-NLS-1$ //$NON-NLS-2$
+		return isDialog(shell) ? "dialog" : "popup";
 	}
 
 	/**

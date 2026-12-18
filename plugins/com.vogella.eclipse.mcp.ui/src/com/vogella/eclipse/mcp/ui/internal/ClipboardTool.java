@@ -20,12 +20,12 @@ public final class ClipboardTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_read_clipboard"; //$NON-NLS-1$
+		return "eclipse_read_clipboard";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reads the system clipboard text, which may contain anything the user copied, passwords included. availableTypes lists other formats. On Linux, if the owning application does not answer within about 5 s, SWT CLEARS THE CLIPBOARD."; //$NON-NLS-1$
+		return "Reads the system clipboard text, which may contain anything the user copied, passwords included. availableTypes lists other formats. On Linux, if the owning application does not answer within about 5 s, SWT CLEARS THE CLIPBOARD.";
 	}
 
 	@Override
@@ -37,15 +37,15 @@ public final class ClipboardTool implements IMcpTool {
 				    "maxChars": {"type":"integer","default":100000,"minimum":1,"maximum":10000000,"description":"Maximum characters returned; length reports the full size."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		if (!Workbenches.running()) {
-			return McpToolResult.error("There is no running workbench."); //$NON-NLS-1$
+			return McpToolResult.error("There is no running workbench.");
 		}
-		int maxChars = ToolArguments.of(arguments).getInt("maxChars", DEFAULT_MAX_CHARS, 1, 10_000_000); //$NON-NLS-1$
+		int maxChars = ToolArguments.of(arguments).getInt("maxChars", DEFAULT_MAX_CHARS, 1, 10_000_000);
 		return UiThread.call(10, () -> read(Workbenches.display(), maxChars));
 	}
 
@@ -59,13 +59,13 @@ public final class ClipboardTool implements IMcpTool {
 			}
 			String text = (String) clipboard.getContents(TextTransfer.getInstance());
 			if (text == null) {
-				return new JsonObject().put("hasText", Boolean.FALSE).put("availableTypes", types); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("hasText", Boolean.FALSE).put("availableTypes", types);
 			}
-			return new JsonObject().put("hasText", Boolean.TRUE) //$NON-NLS-1$
-					.put("text", text.length() > maxChars ? text.substring(0, maxChars) : text) //$NON-NLS-1$
-					.put("length", Integer.valueOf(text.length())) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(text.length() > maxChars)) //$NON-NLS-1$
-					.put("availableTypes", types); //$NON-NLS-1$
+			return new JsonObject().put("hasText", Boolean.TRUE)
+					.put("text", text.length() > maxChars ? text.substring(0, maxChars) : text)
+					.put("length", Integer.valueOf(text.length()))
+					.put("truncated", Boolean.valueOf(text.length() > maxChars))
+					.put("availableTypes", types);
 		} finally {
 			clipboard.dispose();
 		}

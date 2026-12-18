@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 public final class BoundedCallExecutor extends AbstractExecutorService {
 
 	private final ExecutorService threads = Executors.newCachedThreadPool(runnable -> {
-		Thread thread = new Thread(runnable, "MCP tool call"); //$NON-NLS-1$
+		Thread thread = new Thread(runnable, "MCP tool call");
 		thread.setDaemon(true);
 		return thread;
 	});
@@ -52,7 +52,7 @@ public final class BoundedCallExecutor extends AbstractExecutorService {
 	@Override
 	public void execute(Runnable command) {
 		if (!slots.tryAcquire()) {
-			throw new RejectedExecutionException("All %d slots for tool calls are taken".formatted(Integer.valueOf(limit))); //$NON-NLS-1$
+			throw new RejectedExecutionException("All %d slots for tool calls are taken".formatted(Integer.valueOf(limit)));
 		}
 		try {
 			threads.execute(() -> {
@@ -92,7 +92,7 @@ public final class BoundedCallExecutor extends AbstractExecutorService {
 				freeBeside(token);
 			}
 		};
-		Thread thread = new Thread(task, "MCP recovery call"); //$NON-NLS-1$
+		Thread thread = new Thread(task, "MCP recovery call");
 		thread.setDaemon(true);
 		besideToken = token;
 		beside = task;

@@ -42,9 +42,9 @@ final class CdpConnection implements AutoCloseable {
 					.buildAsync(webSocketUrl, new Listener()).get(timeoutMillis, TimeUnit.MILLISECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new IOException("Interrupted while connecting to " + webSocketUrl, e); //$NON-NLS-1$
+			throw new IOException("Interrupted while connecting to " + webSocketUrl, e);
 		} catch (ExecutionException | TimeoutException e) {
-			throw new IOException("Cannot connect to the browser at " + webSocketUrl + ": " + e.getMessage(), e); //$NON-NLS-1$ //$NON-NLS-2$
+			throw new IOException("Cannot connect to the browser at " + webSocketUrl + ": " + e.getMessage(), e);
 		}
 	}
 
@@ -71,13 +71,13 @@ final class CdpConnection implements AutoCloseable {
 	 */
 	Map<String, Object> send(String method, JsonObject params, long timeoutMillis) throws IOException {
 		if (!isOpen()) {
-			throw new IOException("The browser connection is closed."); //$NON-NLS-1$
+			throw new IOException("The browser connection is closed.");
 		}
 		int id = nextId.incrementAndGet();
 		CompletableFuture<Map<String, Object>> answer = new CompletableFuture<>();
 		pending.put(Integer.valueOf(id), answer);
-		JsonObject message = new JsonObject().put("id", Integer.valueOf(id)).put("method", method) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("params", params == null ? new JsonObject() : params); //$NON-NLS-1$
+		JsonObject message = new JsonObject().put("id", Integer.valueOf(id)).put("method", method)
+				.put("params", params == null ? new JsonObject() : params);
 		long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
 		try {
 			synchronized (socket) {
@@ -87,14 +87,14 @@ final class CdpConnection implements AutoCloseable {
 			return answer.get(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new IOException(method + " was interrupted", e); //$NON-NLS-1$
+			throw new IOException(method + " was interrupted", e);
 		} catch (TimeoutException e) {
-			throw new IOException(method + " got no answer within " + timeoutMillis + " ms", e); //$NON-NLS-1$ //$NON-NLS-2$
+			throw new IOException(method + " got no answer within " + timeoutMillis + " ms", e);
 		} catch (ExecutionException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
 			// some socket failures carry no message, and an error answer needs a text
 			throw new IOException(cause.getMessage() != null ? cause.getMessage()
-					: method + " failed: " + cause.getClass().getSimpleName(), e); //$NON-NLS-1$
+					: method + " failed: " + cause.getClass().getSimpleName(), e);
 		} finally {
 			pending.remove(Integer.valueOf(id));
 		}
@@ -112,23 +112,23 @@ final class CdpConnection implements AutoCloseable {
 			return;
 		}
 		Map<String, Object> message = (Map<String, Object>) map;
-		Object id = message.get("id"); //$NON-NLS-1$
+		Object id = message.get("id");
 		if (id instanceof Number number) {
 			CompletableFuture<Map<String, Object>> answer = pending.get(Integer.valueOf(number.intValue()));
 			if (answer == null) {
 				return;
 			}
-			if (message.get("error") instanceof Map<?, ?> error) { //$NON-NLS-1$
-				answer.completeExceptionally(new IOException(String.valueOf(error.get("message")))); //$NON-NLS-1$
+			if (message.get("error") instanceof Map<?, ?> error) {
+				answer.completeExceptionally(new IOException(String.valueOf(error.get("message"))));
 			} else {
-				Object result = message.get("result"); //$NON-NLS-1$
+				Object result = message.get("result");
 				answer.complete(result instanceof Map<?, ?> ? (Map<String, Object>) result : Map.of());
 			}
 			return;
 		}
-		Object method = message.get("method"); //$NON-NLS-1$
+		Object method = message.get("method");
 		if (method instanceof String name) {
-			Object params = message.get("params"); //$NON-NLS-1$
+			Object params = message.get("params");
 			Map<String, Object> values = params instanceof Map<?, ?> ? (Map<String, Object>) params : Map.of();
 			for (BiConsumer<String, Map<String, Object>> listener : listeners) {
 				try {
@@ -152,7 +152,7 @@ final class CdpConnection implements AutoCloseable {
 			try {
 				// under the same lock as send, because the JDK socket refuses a send while another is under way
 				synchronized (socket) {
-					socket.sendClose(WebSocket.NORMAL_CLOSURE, "").get(2, TimeUnit.SECONDS); //$NON-NLS-1$
+					socket.sendClose(WebSocket.NORMAL_CLOSURE, "").get(2, TimeUnit.SECONDS);
 				}
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
@@ -160,7 +160,7 @@ final class CdpConnection implements AutoCloseable {
 				socket.abort();
 			}
 		}
-		failPending("The browser connection was closed."); //$NON-NLS-1$
+		failPending("The browser connection was closed.");
 	}
 
 	private final class Listener implements WebSocket.Listener {
@@ -181,13 +181,13 @@ final class CdpConnection implements AutoCloseable {
 
 		@Override
 		public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
-			failPending("The browser closed the connection."); //$NON-NLS-1$
+			failPending("The browser closed the connection.");
 			return null;
 		}
 
 		@Override
 		public void onError(WebSocket webSocket, Throwable error) {
-			failPending("The browser connection failed: " + error.getMessage()); //$NON-NLS-1$
+			failPending("The browser connection failed: " + error.getMessage());
 		}
 	}
 }

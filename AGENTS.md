@@ -53,6 +53,7 @@ releng/update-composite-site.sh
 Java 25, tabs for indentation, the Eclipse formatter defaults.
 Javadoc is concise: a sentence or two on what a class or method does, no `@param` or `@return` for anything obvious from the name.
 Inline comments are rare and explain the non-obvious why, never the what.
+Strings are not externalized, so there are no `//$NON-NLS-n$` markers; the `nonExternalizedStringLiteral` problem is ignored in every bundle's `.settings`.
 Markdown uses one sentence per line.
 Commit messages have a short subject and a body of a few sentences saying what changed and why.
 PR descriptions are a few sentences of prose on what changed and why, without an implementation plan, test plan or bullet-list changelog.

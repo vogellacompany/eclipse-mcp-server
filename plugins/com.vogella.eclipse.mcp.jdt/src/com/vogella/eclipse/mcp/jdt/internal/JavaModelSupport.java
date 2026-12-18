@@ -48,10 +48,10 @@ final class JavaModelSupport {
 	private static final char DOLLAR_STAND_IN = '\uE000';
 
 	private static final Pattern QUALIFIED_NAME = Pattern
-			.compile("\\p{javaJavaIdentifierPart}+(?:\\.\\p{javaJavaIdentifierPart}+)+"); //$NON-NLS-1$
+			.compile("\\p{javaJavaIdentifierPart}+(?:\\.\\p{javaJavaIdentifierPart}+)+");
 
 	/** A {@code $} between two names, which a class file uses to join a member type to its outer type. */
-	private static final Pattern MEMBER_TYPE_DOLLAR = Pattern.compile("(?<=[\\p{javaJavaIdentifierPart}&&[^$]])\\$(?=\\p{javaJavaIdentifierStart})"); //$NON-NLS-1$
+	private static final Pattern MEMBER_TYPE_DOLLAR = Pattern.compile("(?<=[\\p{javaJavaIdentifierPart}&&[^$]])\\$(?=\\p{javaJavaIdentifierStart})");
 
 	private JavaModelSupport() {
 	}
@@ -66,46 +66,46 @@ final class JavaModelSupport {
 			try {
 				return List.of(JavaCore.create(ResourcesPlugin.getWorkspace().getRoot()).getJavaProjects());
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not read the Java projects of the workspace", e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the Java projects of the workspace", e);
 			}
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.exists()) {
-			throw new ToolInputException("There is no project named '%s' in the workspace.".formatted(projectName)); //$NON-NLS-1$
+			throw new ToolInputException("There is no project named '%s' in the workspace.".formatted(projectName));
 		}
 		if (!project.isOpen()) {
-			throw new ToolInputException("Project '%s' is closed.".formatted(projectName)); //$NON-NLS-1$
+			throw new ToolInputException("Project '%s' is closed.".formatted(projectName));
 		}
 		try {
 			if (!project.hasNature(JavaCore.NATURE_ID)) {
-				throw new ToolInputException("Project '%s' is not a Java project.".formatted(projectName)); //$NON-NLS-1$
+				throw new ToolInputException("Project '%s' is not a Java project.".formatted(projectName));
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the natures of project " + projectName, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the natures of project " + projectName, e);
 		}
 		return List.of(JavaCore.create(project));
 	}
 
 	/** The {@code refresh} argument of the search tools that narrow it to {@code project}. */
 	static final String REFRESH_PROPERTY = refreshProperty(
-			"Refresh external file changes first: the workspace, or only 'project' when named."); //$NON-NLS-1$
+			"Refresh external file changes first: the workspace, or only 'project' when named.");
 
 	/** The {@code refresh} argument, its description starting with what {@code refreshed} covers. */
 	static String refreshProperty(String what) {
 		return """
-				"refresh": {"type":"boolean","default":true,"description":"%s Slow in large workspaces; false if nothing changed outside the IDE."}""" //$NON-NLS-1$
+				"refresh": {"type":"boolean","default":true,"description":"%s Slow in large workspaces; false if nothing changed outside the IDE."}"""
 				.formatted(what);
 	}
 
 	/** Whether the call refreshed and how long it took, reported in the answer. */
 	record Refreshed(boolean done, long millis, String notRefreshed) {
 		JsonObject report(JsonObject result) {
-			result.put("refreshed", Boolean.valueOf(done && notRefreshed == null)); //$NON-NLS-1$
+			result.put("refreshed", Boolean.valueOf(done && notRefreshed == null));
 			if (done && notRefreshed == null) {
-				result.put("refreshMillis", Long.valueOf(millis)); //$NON-NLS-1$
+				result.put("refreshMillis", Long.valueOf(millis));
 			}
 			if (notRefreshed != null) {
-				result.put("refreshNote", notRefreshed); //$NON-NLS-1$
+				result.put("refreshNote", notRefreshed);
 			}
 			return result;
 		}
@@ -114,7 +114,7 @@ final class JavaModelSupport {
 	/** Refreshes like {@link #refresh(String, IProgressMonitor)} unless the {@code refresh} argument is false. */
 	static Refreshed refreshUnlessSkipped(ToolArguments args, String projectName, IProgressMonitor monitor)
 			throws McpToolException {
-		if (!args.getBoolean("refresh", true)) { //$NON-NLS-1$
+		if (!args.getBoolean("refresh", true)) {
 			return new Refreshed(false, 0, null);
 		}
 		long start = System.nanoTime();
@@ -123,7 +123,7 @@ final class JavaModelSupport {
 			notRefreshed = WorkspaceSync.refreshWithinBudget(projectName == null ? ResourcesPlugin.getWorkspace().getRoot()
 					: ResourcesPlugin.getWorkspace().getRoot().getProject(projectName), monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh the workspace", e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh the workspace", e);
 		}
 		return new Refreshed(true, (System.nanoTime() - start) / 1_000_000, notRefreshed);
 	}
@@ -134,7 +134,7 @@ final class JavaModelSupport {
 			WorkspaceSync.refresh(projectName == null ? ResourcesPlugin.getWorkspace().getRoot()
 					: ResourcesPlugin.getWorkspace().getRoot().getProject(projectName), monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh the workspace", e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh the workspace", e);
 		}
 	}
 
@@ -170,7 +170,7 @@ final class JavaModelSupport {
 					}
 				}
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not resolve type %s in project %s".formatted(typeName, //$NON-NLS-1$
+				throw new McpToolException("Could not resolve type %s in project %s".formatted(typeName,
 						project.getElementName()), e);
 			}
 		}
@@ -183,9 +183,9 @@ final class JavaModelSupport {
 			return secondary;
 		}
 		throw new ToolInputException(
-				"Could not resolve the type '%s' on the classpath of %s. Use a fully qualified name." //$NON-NLS-1$
-						.formatted(typeName, projects.size() == 1 ? "project " + projects.get(0).getElementName() //$NON-NLS-1$
-								: "any Java project in the workspace")); //$NON-NLS-1$
+				"Could not resolve the type '%s' on the classpath of %s. Use a fully qualified name."
+						.formatted(typeName, projects.size() == 1 ? "project " + projects.get(0).getElementName()
+								: "any Java project in the workspace"));
 	}
 
 	/**
@@ -205,7 +205,7 @@ final class JavaModelSupport {
 					types.add(type);
 				}
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not resolve type %s in project %s".formatted(typeName, //$NON-NLS-1$
+				throw new McpToolException("Could not resolve type %s in project %s".formatted(typeName,
 						project.getElementName()), e);
 			}
 		}
@@ -222,7 +222,7 @@ final class JavaModelSupport {
 			return false;
 		}
 		String path = root.getPath().toString();
-		return path.contains("/target/") || path.contains("/bin/"); //$NON-NLS-1$ //$NON-NLS-2$
+		return path.contains("/target/") || path.contains("/bin/");
 	}
 
 	/** Where a resolved type came from, for saying which binding was searched. */
@@ -242,7 +242,7 @@ final class JavaModelSupport {
 					return type;
 				}
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not resolve type %s in project %s".formatted(typeName, //$NON-NLS-1$
+				throw new McpToolException("Could not resolve type %s in project %s".formatted(typeName,
 						project.getElementName()), e);
 			}
 		}
@@ -257,19 +257,19 @@ final class JavaModelSupport {
 		org.eclipse.core.resources.IResource resource = match.getResource();
 		IJavaElement element = match.getElement() instanceof IJavaElement found ? found : null;
 		boolean binary = element != null && element.getAncestor(IJavaElement.CLASS_FILE) != null;
-		entry.put("origin", binary ? "binary" : "source"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		entry.put("origin", binary ? "binary" : "source");
 		if (binary) {
 			IJavaElement root = element.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT);
 			// compiled code belongs to no project path
-			entry.put("path", null) //$NON-NLS-1$
-					.put("project", null) //$NON-NLS-1$
-					.put("library", root == null ? null : root.getPath().toString()); //$NON-NLS-1$
+			entry.put("path", null)
+					.put("project", null)
+					.put("library", root == null ? null : root.getPath().toString());
 			return;
 		}
-		entry.put("path", resource == null ? null : resource.getFullPath().toString()) //$NON-NLS-1$
-				.put("project", resource == null || resource.getProject() == null ? null //$NON-NLS-1$
+		entry.put("path", resource == null ? null : resource.getFullPath().toString())
+				.put("project", resource == null || resource.getProject() == null ? null
 						: resource.getProject().getName())
-				.put("library", null); //$NON-NLS-1$
+				.put("library", null);
 	}
 
 	/**
@@ -300,12 +300,12 @@ final class JavaModelSupport {
 				}
 			}
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the members of " + type.getFullyQualifiedName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the members of " + type.getFullyQualifiedName(), e);
 		}
 		if (members.isEmpty()) {
-			throw new ToolInputException("Type '%s' has no member named '%s'. Available members: %s".formatted( //$NON-NLS-1$
+			throw new ToolInputException("Type '%s' has no member named '%s'. Available members: %s".formatted(
 					type.getFullyQualifiedName(), memberName,
-					available.isEmpty() ? "none" : String.join(", ", available.stream().distinct().sorted().toList()))); //$NON-NLS-1$ //$NON-NLS-2$
+					available.isEmpty() ? "none" : String.join(", ", available.stream().distinct().sorted().toList())));
 		}
 		return members;
 	}
@@ -330,12 +330,12 @@ final class JavaModelSupport {
 		IResource resource = ResourcesPlugin.getWorkspace().getRoot().findMember(IPath.fromPortableString(path));
 		if (!(resource instanceof IFile file)) {
 			throw new ToolInputException(
-					"There is no file at the workspace path '%s'. Paths look like /project/src/com/example/Main.java." //$NON-NLS-1$
+					"There is no file at the workspace path '%s'. Paths look like /project/src/com/example/Main.java."
 							.formatted(path));
 		}
 		if (!(JavaCore.create(file) instanceof ICompilationUnit unit) || !unit.exists()) {
 			throw new ToolInputException(
-					"'%s' is not a Java source file on the build path of its project.".formatted(path)); //$NON-NLS-1$
+					"'%s' is not a Java source file on the build path of its project.".formatted(path));
 		}
 		return unit;
 	}
@@ -356,7 +356,7 @@ final class JavaModelSupport {
 			int end = Math.min(range.getOffset() + range.getLength(), all.length());
 			return start >= end ? null : all.substring(start, end);
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the source of " + member.getElementName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the source of " + member.getElementName(), e);
 		}
 	}
 
@@ -369,7 +369,7 @@ final class JavaModelSupport {
 		try {
 			WorkspaceSync.refresh(resource, monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh " + resource.getFullPath(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh " + resource.getFullPath(), e);
 		}
 	}
 
@@ -425,7 +425,7 @@ final class JavaModelSupport {
 	 */
 	private static boolean refreshPackageFolders(String typeName, List<IJavaProject> projects,
 			IProgressMonitor monitor) throws McpToolException {
-		String[] segments = dotted(typeName).split("\\."); //$NON-NLS-1$
+		String[] segments = dotted(typeName).split("\\.");
 		boolean refreshed = false;
 		for (IJavaProject project : projects) {
 			try {
@@ -435,7 +435,7 @@ final class JavaModelSupport {
 					}
 				}
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not read the source folders of " + project.getElementName(), e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the source folders of " + project.getElementName(), e);
 			}
 		}
 		return refreshed;
@@ -445,7 +445,7 @@ final class JavaModelSupport {
 			throws McpToolException {
 		for (int length = segments.length - 1; length >= 0; length--) {
 			IContainer folder = length == 0 ? sourceFolder
-					: sourceFolder.findMember(String.join("/", Arrays.copyOf(segments, length))) instanceof IContainer found //$NON-NLS-1$
+					: sourceFolder.findMember(String.join("/", Arrays.copyOf(segments, length))) instanceof IContainer found
 							? found
 							: null;
 			if (folder == null) {
@@ -457,7 +457,7 @@ final class JavaModelSupport {
 					created.refreshLocal(IResource.DEPTH_INFINITE, monitor);
 				}
 			} catch (CoreException e) {
-				throw new McpToolException("Could not refresh " + folder.getFullPath(), e); //$NON-NLS-1$
+				throw new McpToolException("Could not refresh " + folder.getFullPath(), e);
 			}
 			return true;
 		}
@@ -466,7 +466,7 @@ final class JavaModelSupport {
 
 	/** A binary member-type name such as {@code java.util.Map$Entry} with each {@code $} between names read as {@code .}. */
 	private static String dotted(String typeName) {
-		return MEMBER_TYPE_DOLLAR.matcher(typeName).replaceAll("."); //$NON-NLS-1$
+		return MEMBER_TYPE_DOLLAR.matcher(typeName).replaceAll(".");
 	}
 
 	/**
@@ -494,9 +494,9 @@ final class JavaModelSupport {
 		List<IMember> selected = members.stream()
 				.filter(member -> member instanceof IMethod method && takesParameters(method, paramTypes)).toList();
 		if (selected.isEmpty()) {
-			throw new ToolInputException("No overload of '%s' takes (%s). Overloads: %s".formatted(name, //$NON-NLS-1$
-					String.join(", ", paramTypes), members.stream().map(JavaModelSupport::signatureOf) //$NON-NLS-1$
-							.collect(Collectors.joining(", ")))); //$NON-NLS-1$
+			throw new ToolInputException("No overload of '%s' takes (%s). Overloads: %s".formatted(name,
+					String.join(", ", paramTypes), members.stream().map(JavaModelSupport::signatureOf)
+							.collect(Collectors.joining(", "))));
 		}
 		return selected;
 	}
@@ -506,13 +506,13 @@ final class JavaModelSupport {
 	 * the empty list: that is the no-argument overload.
 	 */
 	static List<String> paramTypes(Map<String, Object> arguments) throws ToolInputException {
-		if (arguments.get("paramTypes") == null) { //$NON-NLS-1$
+		if (arguments.get("paramTypes") == null) {
 			return null;
 		}
-		if (!(arguments.get("paramTypes") instanceof List<?> list) //$NON-NLS-1$
+		if (!(arguments.get("paramTypes") instanceof List<?> list)
 				|| list.stream().anyMatch(item -> !(item instanceof String text) || text.isBlank())) {
 			throw new ToolInputException(
-					"'paramTypes' must be a list of type names, e.g. [\"String\", \"int\"], or [] for no parameters."); //$NON-NLS-1$
+					"'paramTypes' must be a list of type names, e.g. [\"String\", \"int\"], or [] for no parameters.");
 		}
 		return list.stream().map(item -> ((String) item).strip()).toList();
 	}
@@ -528,7 +528,7 @@ final class JavaModelSupport {
 			return false;
 		}
 		for (int i = 0; i < parameters.length; i++) {
-			String given = dotted(wanted.get(i).strip().replaceAll("<.*>", "").replace("...", "[]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			String given = dotted(wanted.get(i).strip().replaceAll("<.*>", "").replace("...", "[]"));
 			String erased = Signature.getTypeErasure(parameters[i]);
 			if (!simpleTypeNameOf(erased).equals(simpleTypeName(given))) {
 				return false;
@@ -564,7 +564,7 @@ final class JavaModelSupport {
 				return null;
 			}
 		}
-		return dotted(name) + "[]".repeat(Signature.getArrayCount(erasedSignature)); //$NON-NLS-1$
+		return dotted(name) + "[]".repeat(Signature.getArrayCount(erasedSignature));
 	}
 
 	/**
@@ -623,7 +623,7 @@ final class JavaModelSupport {
 	}
 
 	private static String parameters(IMethod method) {
-		StringJoiner joiner = new StringJoiner(", ", "(", ")"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		StringJoiner joiner = new StringJoiner(", ", "(", ")");
 		for (String parameterType : method.getParameterTypes()) {
 			joiner.add(simpleTypeNameOf(parameterType));
 		}

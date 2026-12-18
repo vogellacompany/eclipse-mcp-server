@@ -19,7 +19,7 @@ final class ProjectSelection {
 	/** The trimmed, non-blank entries of the {@code projects} argument, in order and without duplicates. */
 	static Set<String> names(Map<String, Object> arguments) {
 		Set<String> names = new LinkedHashSet<>();
-		if (arguments != null && arguments.get("projects") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments != null && arguments.get("projects") instanceof List<?> list) {
 			for (Object entry : list) {
 				if (entry != null && !String.valueOf(entry).isBlank()) {
 					names.add(String.valueOf(entry).trim());

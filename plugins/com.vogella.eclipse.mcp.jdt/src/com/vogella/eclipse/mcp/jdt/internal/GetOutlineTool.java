@@ -42,12 +42,12 @@ public final class GetOutlineTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_outline"; //$NON-NLS-1$
+		return "eclipse_get_outline";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns a type's members with signatures, modifiers and line ranges, without bodies. Give exactly one of typeName or path."; //$NON-NLS-1$
+		return "Returns a type's members with signatures, modifiers and line ranges, without bodies. Give exactly one of typeName or path.";
 	}
 
 	@Override
@@ -63,28 +63,28 @@ public final class GetOutlineTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Max members."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
-		String path = args.getString("path"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
+		String path = args.getString("path");
 		if ((typeName == null) == (path == null)) {
-			return McpToolResult.error("Give exactly one of 'typeName' and 'path'."); //$NON-NLS-1$
+			return McpToolResult.error("Give exactly one of 'typeName' and 'path'.");
 		}
-		Budget budget = new Budget(args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 5000)); //$NON-NLS-1$
-		boolean javadoc = args.getBoolean("javadoc", false); //$NON-NLS-1$
+		Budget budget = new Budget(args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 5000));
+		boolean javadoc = args.getBoolean("javadoc", false);
 
 		List<IType> types;
 		try {
 			if (path != null) {
 				types = topLevelTypes(path, monitor);
 			} else {
-				List<IJavaProject> projects = JavaModelSupport.javaProjects(args.getString("project")); //$NON-NLS-1$
+				List<IJavaProject> projects = JavaModelSupport.javaProjects(args.getString("project"));
 				if (projects.isEmpty()) {
-					return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+					return McpToolResult.error("The workspace contains no open Java project.");
 				}
 				types = List.of(JavaModelSupport.resolveType(typeName, projects, monitor));
 			}
@@ -101,13 +101,13 @@ public final class GetOutlineTool implements IMcpTool {
 				sourceAvailable |= text != null;
 				outlines.add(outline(type, text, javadoc, budget));
 			} catch (JavaModelException e) {
-				throw new McpToolException("Could not read the outline of " + JavaModelSupport.describe(type), e); //$NON-NLS-1$
+				throw new McpToolException("Could not read the outline of " + JavaModelSupport.describe(type), e);
 			}
 		}
-		return McpToolResult.of(new JsonObject().put("types", outlines) //$NON-NLS-1$
-				.put("sourceAvailable", sourceAvailable) //$NON-NLS-1$
-				.put("total", budget.total) //$NON-NLS-1$
-				.put("truncated", budget.total > budget.max) //$NON-NLS-1$
+		return McpToolResult.of(new JsonObject().put("types", outlines)
+				.put("sourceAvailable", sourceAvailable)
+				.put("total", budget.total)
+				.put("truncated", budget.total > budget.max)
 				.toString());
 	}
 
@@ -119,30 +119,30 @@ public final class GetOutlineTool implements IMcpTool {
 		try {
 			types = unit.getTypes();
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the types of " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the types of " + path, e);
 		}
 		if (types.length == 0) {
-			throw new ToolInputException("'%s' declares no type.".formatted(path)); //$NON-NLS-1$
+			throw new ToolInputException("'%s' declares no type.".formatted(path));
 		}
 		return List.of(types);
 	}
 
 	private static JsonObject outline(IType type, SourceText text, boolean javadoc, Budget budget)
 			throws JavaModelException {
-		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName('.')) //$NON-NLS-1$
-				.put("kind", kindOf(type)) //$NON-NLS-1$
-				.put("modifiers", modifiers(type)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName('.'))
+				.put("kind", kindOf(type))
+				.put("modifiers", modifiers(type));
 		if (type.getDeclaringType() == null) {
-			result.put("binary", type.isBinary()) //$NON-NLS-1$
-					.put("path", type.getPath() == null ? null : type.getPath().toString()); //$NON-NLS-1$
+			result.put("binary", type.isBinary())
+					.put("path", type.getPath() == null ? null : type.getPath().toString());
 		}
 		String typeParameters = typeParameters(type.getTypeParameters());
 		if (!typeParameters.isEmpty()) {
-			result.put("typeParameters", typeParameters); //$NON-NLS-1$
+			result.put("typeParameters", typeParameters);
 		}
 		String superclass = type.getSuperclassName();
-		if (superclass != null && !type.isEnum() && !isRecord(type) && !"java.lang.Object".equals(superclass)) { //$NON-NLS-1$
-			result.put("superclass", JavaModelSupport.simpleTypeName(superclass)); //$NON-NLS-1$
+		if (superclass != null && !type.isEnum() && !isRecord(type) && !"java.lang.Object".equals(superclass)) {
+			result.put("superclass", JavaModelSupport.simpleTypeName(superclass));
 		}
 		String[] interfaces = type.getSuperInterfaceNames();
 		if (interfaces.length > 0 && !type.isAnnotation()) {
@@ -150,11 +150,11 @@ public final class GetOutlineTool implements IMcpTool {
 			for (String name : interfaces) {
 				names.add(JavaModelSupport.simpleTypeName(name));
 			}
-			result.put(type.isInterface() ? "extends" : "implements", names); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put(type.isInterface() ? "extends" : "implements", names);
 		}
 		lines(result, type, text);
 		if (javadoc) {
-			result.put("javadoc", summary(type, text)); //$NON-NLS-1$
+			result.put("javadoc", summary(type, text));
 		}
 		JsonArray members = new JsonArray();
 		for (IJavaElement child : type.getChildren()) {
@@ -170,7 +170,7 @@ public final class GetOutlineTool implements IMcpTool {
 			members.add(member instanceof IType nested ? outline(nested, text, javadoc, budget)
 					: entry(member, text, javadoc));
 		}
-		return result.put("members", members); //$NON-NLS-1$
+		return result.put("members", members);
 	}
 
 	private static void countMembers(IType type, Budget budget) throws JavaModelException {
@@ -185,13 +185,13 @@ public final class GetOutlineTool implements IMcpTool {
 	}
 
 	private static JsonObject entry(IMember member, SourceText text, boolean javadoc) throws JavaModelException {
-		JsonObject entry = new JsonObject().put("kind", kindOf(member)) //$NON-NLS-1$
-				.put("name", member instanceof IInitializer ? null : member.getElementName()) //$NON-NLS-1$
-				.put("signature", signature(member)) //$NON-NLS-1$
-				.put("modifiers", modifiers(member)); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("kind", kindOf(member))
+				.put("name", member instanceof IInitializer ? null : member.getElementName())
+				.put("signature", signature(member))
+				.put("modifiers", modifiers(member));
 		lines(entry, member, text);
 		if (javadoc) {
-			entry.put("javadoc", summary(member, text)); //$NON-NLS-1$
+			entry.put("javadoc", summary(member, text));
 		}
 		return entry;
 	}
@@ -209,18 +209,18 @@ public final class GetOutlineTool implements IMcpTool {
 
 	private static String kindOf(IMember member) throws JavaModelException {
 		return switch (member) {
-		case IType type when type.isAnnotation() -> "annotation"; //$NON-NLS-1$
-		case IType type when type.isEnum() -> "enum"; //$NON-NLS-1$
-		case IType type when isRecord(type) -> "record"; //$NON-NLS-1$
-		case IType type when type.isInterface() -> "interface"; //$NON-NLS-1$
-		case IType type -> "class"; //$NON-NLS-1$
-		case IField field when field.isEnumConstant() -> "enumConstant"; //$NON-NLS-1$
-		case IField field when field.isRecordComponent() -> "recordComponent"; //$NON-NLS-1$
-		case IField field -> "field"; //$NON-NLS-1$
-		case IMethod method when method.isConstructor() -> "constructor"; //$NON-NLS-1$
-		case IMethod method -> "method"; //$NON-NLS-1$
-		case IInitializer initializer -> "initializer"; //$NON-NLS-1$
-		default -> "member"; //$NON-NLS-1$
+		case IType type when type.isAnnotation() -> "annotation";
+		case IType type when type.isEnum() -> "enum";
+		case IType type when isRecord(type) -> "record";
+		case IType type when type.isInterface() -> "interface";
+		case IType type -> "class";
+		case IField field when field.isEnumConstant() -> "enumConstant";
+		case IField field when field.isRecordComponent() -> "recordComponent";
+		case IField field -> "field";
+		case IMethod method when method.isConstructor() -> "constructor";
+		case IMethod method -> "method";
+		case IInitializer initializer -> "initializer";
+		default -> "member";
 		};
 	}
 
@@ -245,18 +245,18 @@ public final class GetOutlineTool implements IMcpTool {
 		signature.append(method.getElementName());
 		String[] parameterTypes = method.getParameterTypes();
 		String[] parameterNames = parameterNames(method);
-		StringJoiner parameters = new StringJoiner(", ", "(", ")"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		StringJoiner parameters = new StringJoiner(", ", "(", ")");
 		for (int i = 0; i < parameterTypes.length; i++) {
 			String parameter = JavaModelSupport.simpleTypeNameOf(parameterTypes[i]);
-			if (i == parameterTypes.length - 1 && Flags.isVarargs(method.getFlags()) && parameter.endsWith("[]")) { //$NON-NLS-1$
-				parameter = parameter.substring(0, parameter.length() - 2) + "..."; //$NON-NLS-1$
+			if (i == parameterTypes.length - 1 && Flags.isVarargs(method.getFlags()) && parameter.endsWith("[]")) {
+				parameter = parameter.substring(0, parameter.length() - 2) + "...";
 			}
 			parameters.add(parameterNames == null ? parameter : parameter + ' ' + parameterNames[i]);
 		}
 		signature.append(parameters);
 		String[] exceptions = method.getExceptionTypes();
 		if (exceptions.length > 0) {
-			StringJoiner throwsClause = new StringJoiner(", ", " throws ", ""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			StringJoiner throwsClause = new StringJoiner(", ", " throws ", "");
 			for (String exception : exceptions) {
 				throwsClause.add(JavaModelSupport.simpleTypeNameOf(exception));
 			}
@@ -268,13 +268,13 @@ public final class GetOutlineTool implements IMcpTool {
 	/** Type parameters with their bounds, e.g. {@code <K, V extends Comparable<V>>}, or empty. */
 	private static String typeParameters(ITypeParameter[] typeParameters) throws JavaModelException {
 		if (typeParameters.length == 0) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
-		StringJoiner joiner = new StringJoiner(", ", "<", ">"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		StringJoiner joiner = new StringJoiner(", ", "<", ">");
 		for (ITypeParameter typeParameter : typeParameters) {
 			String[] bounds = typeParameter.getBounds();
 			joiner.add(bounds.length == 0 ? typeParameter.getElementName()
-					: typeParameter.getElementName() + " extends " + String.join(" & ", //$NON-NLS-1$ //$NON-NLS-2$
+					: typeParameter.getElementName() + " extends " + String.join(" & ",
 							Arrays.stream(bounds).map(JavaModelSupport::simpleTypeName).toList()));
 		}
 		return joiner.toString();
@@ -323,7 +323,7 @@ public final class GetOutlineTool implements IMcpTool {
 		}
 		case IField field -> {
 			if (field.isEnumConstant() || field.isRecordComponent()) {
-				return ""; //$NON-NLS-1$
+				return "";
 			}
 			if (field.isBinary() && declaredInInterface(field)) {
 				flags &= ~(Flags.AccPublic | Flags.AccStatic | Flags.AccFinal);
@@ -338,7 +338,7 @@ public final class GetOutlineTool implements IMcpTool {
 
 	/** A record, also one read from a class file, which JDT's model does not always mark as one. */
 	private static boolean isRecord(IType type) throws JavaModelException {
-		return type.isRecord() || type.isBinary() && "java.lang.Record".equals(type.getSuperclassName()); //$NON-NLS-1$
+		return type.isRecord() || type.isBinary() && "java.lang.Record".equals(type.getSuperclassName());
 	}
 
 	private static boolean declaredInInterface(IMember member) throws JavaModelException {
@@ -349,11 +349,11 @@ public final class GetOutlineTool implements IMcpTool {
 	private static void lines(JsonObject target, IMember member, SourceText text) throws JavaModelException {
 		ISourceRange range = text == null ? null : member.getSourceRange();
 		if (range == null || range.getOffset() < 0) {
-			target.put("startLine", null).put("endLine", null); //$NON-NLS-1$ //$NON-NLS-2$
+			target.put("startLine", null).put("endLine", null);
 			return;
 		}
 		int[] lines = JavaModelSupport.linesOf(range, text);
-		target.put("startLine", lines[0]).put("endLine", lines[1]); //$NON-NLS-1$ //$NON-NLS-2$
+		target.put("startLine", lines[0]).put("endLine", lines[1]);
 	}
 
 	private static String summary(IMember member, SourceText text) throws JavaModelException {
