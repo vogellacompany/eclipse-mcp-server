@@ -508,9 +508,7 @@ public final class GetOutlineTool implements IMcpTool {
 			}
 			String simple = JavaModelSupport.simpleTypeNameOf(erasure);
 			for (String qualified : JavaModelSupport.qualifiedTypeNamesOf(scope, erasure)) {
-				if (!simple.equals(qualified)) {
-					names.computeIfAbsent(simple, name -> new LinkedHashSet<>()).add(qualified);
-				}
+				names.computeIfAbsent(simple, name -> new LinkedHashSet<>()).add(qualified);
 			}
 		}
 

@@ -130,6 +130,17 @@ class GetOutlineToolTest {
 	}
 
 	@Test
+	void mapsATypeOfTheDefaultPackage() throws Exception {
+		createFixtureProject();
+		IJavaProject project = JavaCore.create(ResourcesPlugin.getWorkspace().getRoot().getProject(PROJECT));
+		TestFixture.addType(project, "", "Lonely", "public class Lonely {\n}\n");
+		TestFixture.addType(project, "", "User", "public class User {\n\tLonely lonely;\n}\n");
+
+		assertEquals(Map.of("Lonely", "Lonely"), names(onlyType(outline("User"))),
+				"A resolved name is listed even where it is its own qualified name");
+	}
+
+	@Test
 	void mapsTheSimpleNamesOfABinaryType() throws Exception {
 		createFixtureProject();
 
