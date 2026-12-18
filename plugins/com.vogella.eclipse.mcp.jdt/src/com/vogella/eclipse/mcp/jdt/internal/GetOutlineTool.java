@@ -1,9 +1,13 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
+import java.util.TreeMap;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jdt.core.Flags;
@@ -18,6 +22,7 @@ import org.eclipse.jdt.core.ISourceRange;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.ITypeParameter;
 import org.eclipse.jdt.core.JavaModelException;
+import org.eclipse.jdt.core.Signature;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
@@ -28,7 +33,8 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
  * Lists the members of a type with their signatures and line ranges but without bodies, so
- * a large class can be read member by member.
+ * a large class can be read member by member. Signatures use simple names; each type's {@code names}
+ * maps them to the qualified names they stand for, so a client need not read the imports.
  */
 public final class GetOutlineTool implements IMcpTool {
 
@@ -47,7 +53,7 @@ public final class GetOutlineTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Returns a type's members with signatures, modifiers and line ranges, without bodies. Give exactly one of typeName or path."; //$NON-NLS-1$
+		return "Returns a type's members with signatures, modifiers and line ranges, without bodies; names maps the simple type names used to qualified ones, to an array of them where a name is ambiguous. Give exactly one of typeName or path."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -129,6 +135,7 @@ public final class GetOutlineTool implements IMcpTool {
 
 	private static JsonObject outline(IType type, SourceText text, boolean javadoc, Budget budget)
 			throws JavaModelException {
+		TypeNames names = new TypeNames(type);
 		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName('.')) //$NON-NLS-1$
 				.put("kind", kindOf(type)) //$NON-NLS-1$
 				.put("modifiers", modifiers(type)); //$NON-NLS-1$
@@ -139,18 +146,23 @@ public final class GetOutlineTool implements IMcpTool {
 		String typeParameters = typeParameters(type.getTypeParameters());
 		if (!typeParameters.isEmpty()) {
 			result.put("typeParameters", typeParameters); //$NON-NLS-1$
+			names.addBounds(type.getTypeParameters(), Set.of());
 		}
 		String superclass = type.getSuperclassName();
 		if (superclass != null && !type.isEnum() && !isRecord(type) && !"java.lang.Object".equals(superclass)) { //$NON-NLS-1$
 			result.put("superclass", JavaModelSupport.simpleTypeName(superclass)); //$NON-NLS-1$
+			names.addErasure(type.getSuperclassTypeSignature());
 		}
 		String[] interfaces = type.getSuperInterfaceNames();
 		if (interfaces.length > 0 && !type.isAnnotation()) {
-			JsonArray names = new JsonArray();
+			JsonArray simpleNames = new JsonArray();
 			for (String name : interfaces) {
-				names.add(JavaModelSupport.simpleTypeName(name));
+				simpleNames.add(JavaModelSupport.simpleTypeName(name));
 			}
-			result.put(type.isInterface() ? "extends" : "implements", names); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put(type.isInterface() ? "extends" : "implements", simpleNames); //$NON-NLS-1$ //$NON-NLS-2$
+			for (String signature : type.getSuperInterfaceTypeSignatures()) {
+				names.addErasure(signature);
+			}
 		}
 		lines(result, type, text);
 		if (javadoc) {
@@ -167,10 +179,18 @@ public final class GetOutlineTool implements IMcpTool {
 				}
 				continue;
 			}
-			members.add(member instanceof IType nested ? outline(nested, text, javadoc, budget)
-					: entry(member, text, javadoc));
+			if (member instanceof IType nested) {
+				members.add(outline(nested, text, javadoc, budget));
+			} else {
+				members.add(entry(member, text, javadoc));
+				names.addMember(member);
+			}
 		}
-		return result.put("members", members); //$NON-NLS-1$
+		result.put("members", members); //$NON-NLS-1$
+		if (!names.isEmpty()) {
+			result.put("names", names.toJson()); //$NON-NLS-1$
+		}
+		return result;
 	}
 
 	private static void countMembers(IType type, Budget budget) throws JavaModelException {
@@ -364,6 +384,151 @@ public final class GetOutlineTool implements IMcpTool {
 		String content = text.content();
 		return JavadocSummary.of(content.substring(range.getOffset(),
 				Math.min(content.length(), range.getOffset() + range.getLength())));
+	}
+
+	/**
+	 * The qualified names of the types an outline writes by their simple names, as they resolve inside one type, so
+	 * a nested type gets its own. A simple name that stands for more than one type there maps to all of them.
+	 */
+	private static final class TypeNames {
+
+		private final IType scope;
+
+		/** The type variables in scope, which a source signature writes like a type name. */
+		private final Set<String> typeVariables = new HashSet<>();
+
+		private final Map<String, Set<String>> names = new TreeMap<>();
+
+		TypeNames(IType scope) throws JavaModelException {
+			this.scope = scope;
+			for (IType type = scope; type != null; type = type.getDeclaringType()) {
+				for (ITypeParameter typeParameter : type.getTypeParameters()) {
+					typeVariables.add(typeParameter.getElementName());
+				}
+			}
+		}
+
+		void addMember(IMember member) throws JavaModelException {
+			switch (member) {
+			case IField field when !field.isEnumConstant() -> add(field.getTypeSignature(), Set.of());
+			case IMethod method -> {
+				Set<String> methodVariables = new HashSet<>();
+				for (ITypeParameter typeParameter : method.getTypeParameters()) {
+					methodVariables.add(typeParameter.getElementName());
+				}
+				addBounds(method.getTypeParameters(), methodVariables);
+				if (!method.isConstructor()) {
+					add(method.getReturnType(), methodVariables);
+				}
+				for (String signature : method.getParameterTypes()) {
+					add(signature, methodVariables);
+				}
+				for (String signature : method.getExceptionTypes()) {
+					add(signature, methodVariables);
+				}
+			}
+			default -> {
+				// enum constants and initializers name no type
+			}
+			}
+		}
+
+		/** Only the type itself, not its type arguments, which the outline does not write for a supertype. */
+		void addErasure(String signature) {
+			if (signature != null && Signature.getTypeSignatureKind(signature) == Signature.CLASS_TYPE_SIGNATURE) {
+				addClass(Signature.getTypeErasure(signature), Set.of());
+			}
+		}
+
+		void addBounds(ITypeParameter[] typeParameters, Set<String> methodVariables) throws JavaModelException {
+			for (ITypeParameter typeParameter : typeParameters) {
+				for (String bound : typeParameter.getBoundsSignatures()) {
+					add(bound, methodVariables);
+				}
+			}
+		}
+
+		void add(String signature, Set<String> methodVariables) {
+			if (signature == null) {
+				return;
+			}
+			switch (Signature.getTypeSignatureKind(signature)) {
+			case Signature.ARRAY_TYPE_SIGNATURE -> add(Signature.getElementType(signature), methodVariables);
+			case Signature.WILDCARD_TYPE_SIGNATURE -> {
+				if (signature.charAt(0) != Signature.C_STAR) {
+					add(signature.substring(1), methodVariables);
+				}
+			}
+			case Signature.INTERSECTION_TYPE_SIGNATURE -> {
+				for (String bound : Signature.getIntersectionTypeBounds(signature)) {
+					add(bound, methodVariables);
+				}
+			}
+			case Signature.CLASS_TYPE_SIGNATURE -> {
+				for (String argument : Signature.getTypeArguments(signature)) {
+					add(argument, methodVariables);
+				}
+				String enclosing = parameterizedEnclosingType(signature);
+				if (enclosing != null) {
+					// Outer<String>.Inner is written with Outer and its arguments, which getTypeArguments leaves out
+					add(enclosing, methodVariables);
+				}
+				addClass(Signature.getTypeErasure(signature), methodVariables);
+			}
+			default -> {
+				// primitive types and type variables of a class file
+			}
+			}
+		}
+
+		/** The signature of {@code Outer<String>} in one of {@code Outer<String>.Inner}, or {@code null}. */
+		private static String parameterizedEnclosingType(String signature) {
+			int depth = 0;
+			int boundary = -1;
+			for (int i = 0; i < signature.length(); i++) {
+				char c = signature.charAt(i);
+				if (c == Signature.C_GENERIC_START) {
+					depth++;
+				} else if (c == Signature.C_GENERIC_END) {
+					depth--;
+				} else if (c == Signature.C_DOT && depth == 0 && i > 0
+						&& signature.charAt(i - 1) == Signature.C_GENERIC_END) {
+					boundary = i;
+				}
+			}
+			return boundary < 0 ? null : signature.substring(0, boundary) + Signature.C_NAME_END;
+		}
+
+		private void addClass(String erasure, Set<String> methodVariables) {
+			if (erasure.charAt(0) == Signature.C_UNRESOLVED) {
+				String written = Signature.toString(erasure);
+				if (typeVariables.contains(written) || methodVariables.contains(written)) {
+					return;
+				}
+			}
+			String simple = JavaModelSupport.simpleTypeNameOf(erasure);
+			for (String qualified : JavaModelSupport.qualifiedTypeNamesOf(scope, erasure)) {
+				names.computeIfAbsent(simple, name -> new LinkedHashSet<>()).add(qualified);
+			}
+		}
+
+		boolean isEmpty() {
+			return names.isEmpty();
+		}
+
+		JsonObject toJson() {
+			JsonObject json = new JsonObject();
+			names.forEach((simple, qualified) -> {
+				if (qualified.size() == 1) {
+					json.put(simple, qualified.iterator().next());
+				} else {
+					JsonArray all = new JsonArray();
+					qualified.forEach(all::add);
+					json.put(simple, all);
+				}
+			});
+			return json;
+		}
 	}
 
 	/** Counts every member it is asked for and admits the first {@code max}. */
