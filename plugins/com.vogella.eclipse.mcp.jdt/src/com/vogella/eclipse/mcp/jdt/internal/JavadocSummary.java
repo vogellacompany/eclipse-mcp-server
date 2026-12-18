@@ -1,5 +1,6 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -58,7 +59,7 @@ public final class JavadocSummary {
 			if (!inPre && trimmed.startsWith("@")) { //$NON-NLS-1$
 				break;
 			}
-			String lower = trimmed.toLowerCase();
+			String lower = trimmed.toLowerCase(Locale.ROOT);
 			inPre = lower.lastIndexOf("<pre") > lower.lastIndexOf("</pre") || inPre && !lower.contains("</pre"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 			if (!trimmed.isEmpty()) {
 				body.append(body.isEmpty() ? "" : " ").append(trimmed); //$NON-NLS-1$ //$NON-NLS-2$
@@ -107,7 +108,7 @@ public final class JavadocSummary {
 	}
 
 	private static boolean abbreviation(String text, int period) {
-		String before = text.substring(Math.max(0, period - 3), period + 1).toLowerCase();
+		String before = text.substring(Math.max(0, period - 3), period + 1).toLowerCase(Locale.ROOT);
 		return before.endsWith("e.g.") || before.endsWith("i.e."); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 }

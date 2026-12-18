@@ -1,9 +1,10 @@
 package com.vogella.eclipse.mcp.p2.internal;
 
 import java.net.URI;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -323,7 +324,7 @@ final class Provisioning {
 
 	private static String stamp(String millis) {
 		try {
-			return millis + " (" + new Date(Long.parseLong(millis)) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+			return millis + " (" + when(Long.parseLong(millis)) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
 		} catch (NumberFormatException e) {
 			return millis;
 		}
@@ -448,6 +449,11 @@ final class Provisioning {
 			return null;
 		}
 		long latest = timestamps[timestamps.length - 1];
-		return latest + " (" + new Date(latest) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+		return latest + " (" + when(latest) + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	/** {@code millis} as ISO-8601 in the IDE's time zone, with its offset, so the text does not depend on the locale. */
+	static String when(long millis) {
+		return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toOffsetDateTime().toString();
 	}
 }

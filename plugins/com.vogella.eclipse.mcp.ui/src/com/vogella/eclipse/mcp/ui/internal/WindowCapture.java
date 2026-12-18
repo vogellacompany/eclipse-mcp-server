@@ -2,6 +2,7 @@ package com.vogella.eclipse.mcp.ui.internal;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
@@ -87,7 +88,7 @@ public final class WindowCapture {
 				return Read.failed(reader, "screencapture did not finish within %d seconds" //$NON-NLS-1$
 						.formatted(Long.valueOf(SCREENCAPTURE_TIMEOUT_SECONDS)));
 			}
-			String output = new String(process.getInputStream().readAllBytes()).strip();
+			String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
 			if (process.exitValue() != 0 || Files.size(file) == 0) {
 				return Read.failed(reader, "screencapture exited with %d%s; the IDE process needs the Screen Recording permission" //$NON-NLS-1$
 						.formatted(Integer.valueOf(process.exitValue()), output.isEmpty() ? "" : ": " + output)); //$NON-NLS-1$ //$NON-NLS-2$
