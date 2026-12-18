@@ -10,39 +10,10 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 
 /**
- * Capturing at the pixels the screen really holds rather than at the points SWT
- * measures widgets in.
- * <p>
- * On GTK the two differ by the GDK scale factor, and nothing about a capture
- * says which of them it got: an image of the right size, at zoom 100, with
- * every derived field agreeing, is what a 200% display produced while three
- * quarters of its pixels were thrown away. The two ways of reading a display
- * lose them in different places, so each needs its own answer.
- * <p>
- * A screen read fills an SWT {@code Image} whose surface carries whatever
- * device scale it was created with, and the plain width/height constructor
- * creates a 1:1 surface, so the copy is downsampled on the way in. An image
- * built from {@code ImageData} is scaled up to the device zoom by SWT itself,
- * and that surface takes the real pixels.
- * <p>
- * A widget print goes through {@code gtk_widget_draw}, which paints in GTK's
- * logical coordinates, so a 1:1 canvas of device size leaves the picture at 1x
- * in a corner. The print is therefore painted into a surface that carries the
- * device scale itself, the same kind a screen read uses, which makes GTK
- * rasterise at the device resolution, glyphs included.
- * <p>
- * It has to be the surface and not a scale transform on a 1:1 canvas:
- * {@code GC.fillGradientRectangle} on GTK sets the target surface's device
- * scale to the device zoom and never restores it, so under a transform
- * everything painted after the first gradient, which the Light theme's tabs
- * draw, landed at twice the scale inside a correctly sized image. The
- * transform is kept only for a zoom other than the device zoom, which that
- * write would break anyway.
- * <p>
- * Off GTK this does nothing. SWT scales its own drawing on Windows and macOS
- * and {@code Image} sizes are in points there, so a device sized canvas would
- * be doubled twice; the behaviour those platforms had is kept and the reported
- * zoom is derived from the pixels that came back rather than promised.
+ * Captures at the pixels a GTK screen really holds rather than at the points SWT measures widgets in, by reading
+ * and printing into images whose surface carries the device scale. Why neither a 1:1 canvas nor a scale transform
+ * replaces that surface is in {@code docs/platform-bugs.md} ("SWT GTK: captures lose pixels at a device scale"); the
+ * transform stays only for a zoom other than the screen's, which no surface here carries. Off GTK this does nothing.
  */
 public final class DeviceScale {
 
@@ -116,6 +87,7 @@ public final class DeviceScale {
 			}
 			return image;
 		}
+		// no surface carries a zoom other than the screen's; a gradient breaks this path, see docs/platform-bugs.md
 		Image image = new Image(display, pixels(widthInPoints, zoom), pixels(heightInPoints, zoom));
 		GC gc = new GC(image);
 		Transform transform = new Transform(display);
