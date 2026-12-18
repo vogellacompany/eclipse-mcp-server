@@ -111,6 +111,34 @@ final class XTestInput {
 		return outcome instanceof String failure ? failure : null;
 	}
 
+	/**
+	 * Moves the pointer like {@link #move(int, int)} but only flushes the event to the X server instead of waiting
+	 * for its answer, so a caller can send motion at a real mouse's rate; follow a run of these with {@link #sync()}.
+	 *
+	 * @return {@code null} when the event was sent, otherwise why not
+	 */
+	static String moveQueued(int x, int y) {
+		Object outcome = withConnection((xlib, connection) -> {
+			int sent = (int) xlib.fakeMotion().invokeExact(connection, -1, x, y, 0L);
+			int flushed = (int) xlib.flush().invokeExact(connection);
+			return sent == 0 ? "the X server has no XTest extension" : flushed != 0 ? null : "XFlush failed"; //$NON-NLS-1$ //$NON-NLS-2$
+		});
+		return outcome instanceof String failure ? failure : null;
+	}
+
+	/**
+	 * Waits until the X server has processed every event sent so far.
+	 *
+	 * @return {@code null} when it has, otherwise why not
+	 */
+	static String sync() {
+		Object outcome = withConnection((x, connection) -> {
+			int synced = (int) x.sync().invokeExact(connection, 0);
+			return synced >= 0 ? null : "XSync failed"; //$NON-NLS-1$
+		});
+		return outcome instanceof String failure ? failure : null;
+	}
+
 	/** Whether the X server holds {@code button} down, or {@code null} when the pointer cannot be queried. */
 	static Boolean isDown(int button) {
 		Object outcome = withConnection((x, connection) -> {
@@ -185,7 +213,7 @@ final class XTestInput {
 	}
 
 	/** The libX11 and libXtst entry points this class uses. */
-	private record X(MethodHandle open, MethodHandle sync, MethodHandle fakeButton,
+	private record X(MethodHandle open, MethodHandle sync, MethodHandle flush, MethodHandle fakeButton,
 			MethodHandle fakeMotion, MethodHandle rootWindow, MethodHandle queryPointer,
 			MethodHandle inputFocus, MethodHandle internAtom, MethodHandle property, MethodHandle free,
 			MethodHandle defaultScreen, MethodHandle selectionOwner) {
@@ -208,6 +236,8 @@ final class XTestInput {
 					FunctionDescriptor.of(ADDRESS, ADDRESS)),
 					linker.downcallHandle(x11.findOrThrow("XSync"), //$NON-NLS-1$
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT)),
+					linker.downcallHandle(x11.findOrThrow("XFlush"), //$NON-NLS-1$
+							FunctionDescriptor.of(JAVA_INT, ADDRESS)),
 					linker.downcallHandle(xtst.findOrThrow("XTestFakeButtonEvent"), //$NON-NLS-1$
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_LONG)),
 					linker.downcallHandle(xtst.findOrThrow("XTestFakeMotionEvent"), //$NON-NLS-1$
