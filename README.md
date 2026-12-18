@@ -134,6 +134,7 @@ Set *Listen address* on the preference page, the preference `com.vogella.eclipse
 Every machine that can reach that address can then call the tools with the token, so prefer an interface address over the wildcard `0.0.0.0`, and give the client the token from the host's token file.
 The server logs a warning whenever it listens on anything but loopback, and the discovery file names the configured address, or loopback for the wildcard: `127.0.0.1` for `0.0.0.0`, `[::1]` for `::`.
 A client in a container therefore uses the address it reaches the host on, not the URL in the host's discovery file.
+It names that address as a number, not by a name such as `host.docker.internal`: the server accepts in the `Host` header only loopback names, the configured name and the addresses it listens on, which keeps DNS rebinding out.
 The preference page refuses an address that is not one of this machine's, so a typo cannot take a running server down.
 
 Several clients can share one server.

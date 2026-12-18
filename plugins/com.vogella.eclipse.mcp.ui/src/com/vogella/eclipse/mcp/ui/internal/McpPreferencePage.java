@@ -325,7 +325,10 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 	@Override
 	public boolean performOk() {
 		// the field checks only IP literals while typing, and Enter or OK can store a value it never checked
-		String addressError = addressOverridden ? null : McpPreferences.checkBindAddress(addressField.getStringValue());
+		String address = addressField.getStringValue().strip();
+		// an unchanged value needs no lookup, so a stored host name with an unreachable resolver can still be saved
+		boolean unchanged = address.equals(getPreferenceStore().getString(McpPreferences.KEY_BIND_ADDRESS).strip());
+		String addressError = addressOverridden || unchanged ? null : McpPreferences.checkBindAddress(address);
 		if (addressError != null) {
 			// the page stays valid: the field would not report its correction, and the page would stay blocked
 			setErrorMessage(addressError);
@@ -339,7 +342,12 @@ public class McpPreferencePage extends FieldEditorPreferencePage implements IWor
 
 	/** Whether the value needs no name lookup to check: an IPv4 or IPv6 literal, or no value at all. */
 	private static boolean isAddressLiteral(String value) {
-		return value.isEmpty() || value.indexOf(':') >= 0 || isIpv4Literal(value);
+		return value.isEmpty() || isIpv6Literal(value) || isIpv4Literal(value);
+	}
+
+	/** Whether the value is spelled like an IPv6 literal; anything else with a colon would go to the resolver. */
+	private static boolean isIpv6Literal(String value) {
+		return value.matches("\\[?[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*(%[\\w.-]+)?\\]?");
 	}
 
 	private static boolean isIpv4Literal(String value) {
