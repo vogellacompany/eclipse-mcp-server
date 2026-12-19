@@ -67,6 +67,45 @@ class FindReferencesToolTest {
 
 	@Test
 	@SuppressWarnings("unchecked")
+	void withinKeepsOnlyMatchesInTheNamedProjects() throws Exception {
+		IJavaProject base = fixture.createJavaProject("mcp-within-base");
+		TestFixture.addType(base, "example", "Holder", """
+				package example;
+				public class Holder {
+					public static int USED = 1;
+					int own() { return USED; }
+				}
+				""");
+		IJavaProject user = fixture.createJavaProject("mcp-within-user");
+		IClasspathEntry[] entries = Arrays.copyOf(user.getRawClasspath(), user.getRawClasspath().length + 1);
+		entries[entries.length - 1] = JavaCore.newProjectEntry(base.getPath());
+		user.setRawClasspath(entries, null);
+		TestFixture.addType(user, "other", "Reader", """
+				package other;
+				public class Reader {
+					int read() { return example.Holder.USED; }
+				}
+				""");
+		TestFixture.build(base.getProject());
+		TestFixture.build(user.getProject());
+
+		Map<String, Object> all = TestFixture.callAndParse("eclipse_find_references",
+				Map.of("typeName", "example.Holder", "memberName", "USED", "within", "mcp-within-*"));
+		assertEquals(Integer.valueOf(2), all.get("total"), "got " + all);
+		Map<String, Object> scoped = TestFixture.callAndParse("eclipse_find_references",
+				Map.of("typeName", "example.Holder", "memberName", "USED", "within", "MCP-WITHIN-USER"));
+		assertEquals(Integer.valueOf(1), scoped.get("total"), "got " + scoped);
+		assertTrue(scoped.toString().contains("Reader"), "got " + scoped);
+		Map<String, Object> counted = TestFixture.callAndParse("eclipse_find_references", Map.of("within",
+				"mcp-within-user", "queries", List.of(Map.of("typeName", "example.Holder", "memberName", "USED"))));
+		assertEquals(Integer.valueOf(1), ((List<Map<String, Object>>) counted.get("results")).get(0).get("total"),
+				"got " + counted);
+		TestFixture.assertRefused(TestFixture.call("eclipse_find_references",
+				Map.of("typeName", "example.Holder", "within", "no-such-project-*")), "No open Java project");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
 	void refreshesBeforeSearchingUnlessToldNotTo() throws Exception {
 		IJavaProject project = fixture.createJavaProject("mcp-refresh-references-test");
 		TestFixture.addType(project, "example", "Holder", """

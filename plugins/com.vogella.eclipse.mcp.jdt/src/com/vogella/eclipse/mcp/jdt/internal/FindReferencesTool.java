@@ -6,10 +6,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -20,6 +22,7 @@ import org.eclipse.jdt.core.IMember;
 import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.ISourceRange;
 import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
@@ -29,10 +32,12 @@ import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
 import org.eclipse.jdt.core.search.SearchRequestor;
 
+import com.vogella.eclipse.mcp.core.Globs;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -74,6 +79,7 @@ public final class FindReferencesTool implements IMcpTool {
 				    "memberName": {"type":"string","description":"Method or field; omit for the type itself."},
 				    "paramTypes": {"type":"array","items":{"type":"string"},"description":"Selects one overload by parameter types, e.g. ['String','int']; [] is no-arg."},
 				    "project":    {"type":"string","description":"Scopes to this project and its build path."},
+				    "within":     {"type":"string","description":"Glob over project names: only matches in their sources, e.g. com.acme.*; much faster in a large workspace."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
 				    "detail":     {"type":"boolean","default":false,"description":"Add origin, project, offset, length and file location per match."},
 				    "accessKind": {"type":"string","enum":["all","read","write"],"default":"all","description":"Fields only; read or write also lists the declaration."},
@@ -101,6 +107,10 @@ public final class FindReferencesTool implements IMcpTool {
 		}
 		String memberName = args.getString("memberName"); //$NON-NLS-1$
 		String projectName = args.getString("project"); //$NON-NLS-1$
+		Pattern within = Globs.compile(args.getString("within")); //$NON-NLS-1$
+		if (within != null && withinProjects(within).isEmpty()) {
+			return McpToolResult.error("No open Java project matches 'within'."); //$NON-NLS-1$
+		}
 		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
 		String accessKind = args.getString("accessKind", ALL); //$NON-NLS-1$
 		if (!ACCESS_KINDS.contains(accessKind)) {
@@ -128,7 +138,7 @@ public final class FindReferencesTool implements IMcpTool {
 			if (projects.isEmpty()) {
 				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
 			}
-			refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
+			refreshed = refresh(args, projectName, within, monitor);
 			types = JavaModelSupport.findTypes(typeName, projects, monitor);
 			type = types.get(0);
 			overloads = memberName == null ? List.of() : overloadsOf(types, memberName, paramTypes);
@@ -146,8 +156,7 @@ public final class FindReferencesTool implements IMcpTool {
 		}
 		List<Overload> searched = searchedFor(overloads, accessKind);
 
-		IJavaSearchScope scope = projectName == null ? SearchEngine.createWorkspaceScope()
-				: SearchEngine.createJavaSearchScope(new IJavaElement[] { projects.get(0) }, true);
+		IJavaSearchScope scope = scope(projectName, projects, within);
 
 		// an element search on a binary type only finds references compiled against that one jar, so search the name
 		boolean byName = type.isBinary() && memberName == null;
@@ -485,6 +494,52 @@ public final class FindReferencesTool implements IMcpTool {
 		return matches.stream().map(FindReferencesTool::locationOf).collect(Collectors.toSet());
 	}
 
+	/** The search scope: the named project's build path, the sources of the 'within' projects, or the workspace. */
+	private static IJavaSearchScope scope(String projectName, List<IJavaProject> projects, Pattern within) {
+		if (within != null) {
+			List<IJavaProject> matching = withinProjects(within);
+			if (projectName != null) {
+				matching.removeIf(project -> !project.getElementName().equals(projectName));
+			}
+			return SearchEngine.createJavaSearchScope(matching.toArray(IJavaElement[]::new), IJavaSearchScope.SOURCES);
+		}
+		return projectName == null ? SearchEngine.createWorkspaceScope()
+				: SearchEngine.createJavaSearchScope(new IJavaElement[] { projects.get(0) }, true);
+	}
+
+	private static List<IJavaProject> withinProjects(Pattern within) {
+		List<IJavaProject> matching = new ArrayList<>();
+		try {
+			for (IJavaProject project : JavaCore.create(ResourcesPlugin.getWorkspace().getRoot()).getJavaProjects()) {
+				if (within.matcher(project.getElementName()).matches()) {
+					matching.add(project);
+				}
+			}
+		} catch (JavaModelException e) {
+			// an unreadable model has no projects to search
+		}
+		return matching;
+	}
+
+	/** Refreshes only the 'within' projects, since refreshing a large workspace costs more than the search. */
+	private static JavaModelSupport.Refreshed refresh(ToolArguments args, String projectName, Pattern within,
+			IProgressMonitor monitor) throws McpToolException {
+		if (within == null || projectName != null || !args.getBoolean("refresh", true)) { //$NON-NLS-1$
+			return JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
+		}
+		long start = System.nanoTime();
+		String note = null;
+		try {
+			for (IJavaProject project : withinProjects(within)) {
+				String skipped = WorkspaceSync.refreshWithinBudget(project.getProject(), monitor);
+				note = note == null ? skipped : note;
+			}
+		} catch (CoreException e) {
+			throw new McpToolException("Could not refresh the projects", e); //$NON-NLS-1$
+		}
+		return new JavaModelSupport.Refreshed(true, (System.nanoTime() - start) / 1_000_000, note);
+	}
+
 	/**
 	 * Counts references for many elements in one call.
 	 * Counts only, since a sweep needs locations for almost none of hundreds of candidates.
@@ -501,9 +556,12 @@ public final class FindReferencesTool implements IMcpTool {
 		if (projects.isEmpty()) {
 			return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
 		}
-		JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
-		IJavaSearchScope scope = projectName == null ? SearchEngine.createWorkspaceScope()
-				: SearchEngine.createJavaSearchScope(new IJavaElement[] { projects.get(0) }, true);
+		Pattern within = Globs.compile(args.getString("within")); //$NON-NLS-1$
+		if (within != null && withinProjects(within).isEmpty()) {
+			return McpToolResult.error("No open Java project matches 'within'."); //$NON-NLS-1$
+		}
+		JavaModelSupport.Refreshed refreshed = refresh(args, projectName, within, monitor);
+		IJavaSearchScope scope = scope(projectName, projects, within);
 		JsonArray results = new JsonArray();
 		for (Map<String, Object> query : queries) {
 			if (monitor.isCanceled()) {

@@ -86,6 +86,25 @@ class ListProjectsToolTest {
 		}
 	}
 
+	@Test
+	@SuppressWarnings("unchecked")
+	void namePatternFiltersTheListAndTheTotal() throws Exception {
+		fixture.createJavaProject("mcp-list-pattern-one");
+		fixture.createJavaProject("mcp-list-pattern-two");
+		fixture.createJavaProject("mcp-list-other");
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects",
+				Map.of("namePattern", "MCP-LIST-PATTERN-*"));
+
+		assertEquals(Integer.valueOf(2), result.get("total"), "got " + result);
+		assertEquals(Set.of("mcp-list-pattern-one", "mcp-list-pattern-two"),
+				Set.copyOf(((List<Map<String, Object>>) result.get("projects")).stream()
+						.map(entry -> (String) entry.get("name")).toList()));
+		Map<String, Object> summary = TestFixture.callAndParse("eclipse_list_projects",
+				Map.of("namePattern", "mcp-list-pattern-*", "summary", Boolean.TRUE));
+		assertEquals(Integer.valueOf(2), summary.get("total"), "got " + summary);
+	}
+
 	@SuppressWarnings("unchecked")
 	private static Map<String, Object> find(String name) throws Exception {
 		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_projects", Map.of("detail", Boolean.TRUE));
