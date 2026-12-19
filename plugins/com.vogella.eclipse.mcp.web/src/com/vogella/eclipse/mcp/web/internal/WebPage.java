@@ -26,7 +26,7 @@ final class WebPage {
 	/** The longest wait for animations, so a page whose styles never stop changing does not hold every action. */
 	private static final long ANIMATION_MILLIS = 3_000;
 
-	static final String NO_PAGE = "No web page is open. Call eclipse_web_open with a url first."; //$NON-NLS-1$
+	static final String NO_PAGE = "No web page is open. Call eclipse_web_open with a url, or eclipse_web_attach for a page of a running app such as VS Code, first."; //$NON-NLS-1$
 
 	/** The schema members for addressing one element, shared by every tool that acts on one. */
 	static final String TARGET_PROPERTIES = """

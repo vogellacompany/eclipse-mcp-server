@@ -154,6 +154,7 @@ JavaScript dialogs block the page until answered, so `WebBrowser` answers each a
 Every DevTools command waits at most what is left of the call, and the settle wait leaves `ANSWER_SECONDS` for reading the page afterwards, so the answer is never what the call timeout kills.
 `WebToolsTest` drives a real headless browser and is skipped where none is installed or the one found cannot start; the surefire `argLine` sets `com.vogella.eclipse.mcp.web.noSandbox` because CI agents and containers often cannot set up Chromium's sandbox. Install Chrome or Chromium on the Jenkins agent, or the web tools go untested there.
 
+`eclipse_web_attach` attaches to a page that is already open, which is how an Electron app such as VS Code is driven: Electron answers `/json/new` with "Could not create new page", so `connectUrl` of `eclipse_web_open` cannot reach it. An attached page is never navigated or closed by the tools; `WebBrowser.start` treats it as a different kind and lets it go, and `dispose` only closes the connection.
 A fragment of the web bundle reaches its package-private classes, and the bundle keeps small hooks for such add-ons: `WebScreenshotTool.Marker` and `inputSchema` to draw on a capture, `WebPage.boundsOf` to locate an element without scrolling, `WebBrowser.addListener` for DevTools events and `WebBrowser.start` with a device scale factor, which only a browser launched with `--force-device-scale-factor` honours in a screencast.
 
 **The AI perspective is not part of the MCP server.**

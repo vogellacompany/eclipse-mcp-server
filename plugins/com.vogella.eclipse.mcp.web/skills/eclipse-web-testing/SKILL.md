@@ -22,6 +22,7 @@ Make sure it is running, then call `eclipse_web_open` with its URL.
 Check `status`, the final `url` after redirects, the `title` and `settled`.
 The first call starts a headless browser with an empty profile; pass `headless` false when the user wants to watch.
 Pass `connectUrl` only when the user started a browser with remote debugging for this, because the test then runs with that profile and its logins.
+To test VS Code or another Electron app, have the user start it with `--remote-debugging-port=9222` and call `eclipse_web_attach` instead, which drives its window as it is; use `eclipse_web_press` for its shortcuts, such as `Mod+Shift+P` for the command palette.
 
 ## 3. Read the page
 
