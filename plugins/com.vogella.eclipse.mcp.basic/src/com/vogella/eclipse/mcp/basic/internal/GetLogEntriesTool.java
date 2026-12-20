@@ -32,16 +32,16 @@ public final class GetLogEntriesTool implements IMcpTool {
 
 	private static final int DEFAULT_MAX_RESULTS = 50;
 
-	private static final Set<String> SEVERITIES = Set.of("error", "warning", "info", "all"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> SEVERITIES = Set.of("error", "warning", "info", "all");
 
 	@Override
 	public String getName() {
-		return "eclipse_get_log_entries"; //$NON-NLS-1$
+		return "eclipse_get_log_entries";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns Error Log entries with stack traces and child statuses, including UI freezes (logged as warnings) and builder exceptions, which are not problem markers."; //$NON-NLS-1$
+		return "Returns Error Log entries with stack traces and child statuses, including UI freezes (logged as warnings) and builder exceptions, which are not problem markers.";
 	}
 
 	@Override
@@ -60,54 +60,54 @@ public final class GetLogEntriesTool implements IMcpTool {
 				    "newestFirst":        {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String severity = args.getString("severity", "all"); //$NON-NLS-1$ //$NON-NLS-2$
+		String severity = args.getString("severity", "all");
 		if (!SEVERITIES.contains(severity)) {
-			return McpToolResult.error("Unknown severity '%s', expected one of error, warning, info, all." //$NON-NLS-1$
+			return McpToolResult.error("Unknown severity '%s', expected one of error, warning, info, all."
 					.formatted(severity));
 		}
-		String plugin = args.getString("plugin"); //$NON-NLS-1$
-		String messageFilter = args.getString("messageFilter"); //$NON-NLS-1$
-		String sinceText = args.getString("since"); //$NON-NLS-1$
+		String plugin = args.getString("plugin");
+		String messageFilter = args.getString("messageFilter");
+		String sinceText = args.getString("since");
 		LocalDateTime since = null;
 		if (sinceText != null) {
 			since = parseTimestamp(sinceText);
 			if (since == null) {
 				return McpToolResult.error(
-						"Could not read '%s' as a timestamp, expected something like 2026-08-20T11:00 or 2026-08-20." //$NON-NLS-1$
+						"Could not read '%s' as a timestamp, expected something like 2026-08-20T11:00 or 2026-08-20."
 								.formatted(sinceText));
 			}
 		}
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 500); //$NON-NLS-1$
-		String marker = args.getString("marker"); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 500);
+		String marker = args.getString("marker");
 		long fromByte = 0;
 		boolean markerStale = false;
 		if (marker != null) {
 			Long position = positionOf(marker);
 			if (position == null) {
 				return McpToolResult.error(
-						"Could not read '%s' as a marker. Get one from eclipse_mark_log.".formatted(marker)); //$NON-NLS-1$
+						"Could not read '%s' as a marker. Get one from eclipse_mark_log.".formatted(marker));
 			}
 			fromByte = position.longValue();
 		}
-		boolean includeStackTraces = args.getBoolean("includeStackTraces", true); //$NON-NLS-1$
-		boolean newestFirst = args.getBoolean("newestFirst", true); //$NON-NLS-1$
+		boolean includeStackTraces = args.getBoolean("includeStackTraces", true);
+		boolean newestFirst = args.getBoolean("newestFirst", true);
 
 		Path logFile = logFile();
 		if (logFile == null) {
-			return McpToolResult.error("The platform does not report a log file location."); //$NON-NLS-1$
+			return McpToolResult.error("The platform does not report a log file location.");
 		}
 		if (!Files.isReadable(logFile)) {
 			// an IDE that has not logged anything yet has no log file at all
-			return McpToolResult.of(new JsonObject().put("logFile", logFile.toString()) //$NON-NLS-1$
-					.put("total", 0) //$NON-NLS-1$
-					.put("truncated", false) //$NON-NLS-1$
-					.put("entries", new JsonArray()) //$NON-NLS-1$
+			return McpToolResult.of(new JsonObject().put("logFile", logFile.toString())
+					.put("total", 0)
+					.put("truncated", false)
+					.put("entries", new JsonArray())
 					.toString());
 		}
 
@@ -122,13 +122,13 @@ public final class GetLogEntriesTool implements IMcpTool {
 			}
 			entries = PlatformLogFile.read(logFile, fromByte);
 		} catch (IOException e) {
-			throw new McpToolException("Could not read the platform log at " + logFile, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the platform log at " + logFile, e);
 		}
 
 		List<PlatformLogFile.Entry> matching = new ArrayList<>();
 		for (PlatformLogFile.Entry entry : entries) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			if (matches(entry, severity, plugin, messageFilter, since)) {
 				matching.add(entry);
@@ -142,15 +142,15 @@ public final class GetLogEntriesTool implements IMcpTool {
 		for (PlatformLogFile.Entry entry : matching.subList(0, Math.min(maxResults, matching.size()))) {
 			reported.add(PlatformLogFile.toJson(entry, includeStackTraces));
 		}
-		JsonObject result = new JsonObject().put("logFile", logFile.toString()) //$NON-NLS-1$
-				.put("total", matching.size()) //$NON-NLS-1$
-				.put("truncated", matching.size() > reported.size()) //$NON-NLS-1$
-				.put("entries", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("logFile", logFile.toString())
+				.put("total", matching.size())
+				.put("truncated", matching.size() > reported.size())
+				.put("entries", reported);
 		if (marker != null) {
-			result.put("marker", marker).put("markerStale", Boolean.valueOf(markerStale)); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("marker", marker).put("markerStale", Boolean.valueOf(markerStale));
 			if (markerStale) {
-				result.put("markerNote", //$NON-NLS-1$
-						"The log is shorter than it was when the marker was taken, so it has been rotated or cleared since and the marker no longer locates anything. Everything readable is reported instead of a window that would be wrong."); //$NON-NLS-1$
+				result.put("markerNote",
+						"The log is shorter than it was when the marker was taken, so it has been rotated or cleared since and the marker no longer locates anything. Everything readable is reported instead of a window that would be wrong.");
 			}
 		}
 		return McpToolResult.of(result.toString());
@@ -158,7 +158,7 @@ public final class GetLogEntriesTool implements IMcpTool {
 
 	/** The byte position a marker records, or {@code null} when it is not one of ours. */
 	private static Long positionOf(String marker) {
-		String[] parts = marker.split("-"); //$NON-NLS-1$
+		String[] parts = marker.split("-");
 		if (parts.length != 3 || !LogStateTools.MARKER_PREFIX.equals(parts[0])) {
 			return null;
 		}
@@ -194,9 +194,9 @@ public final class GetLogEntriesTool implements IMcpTool {
 	/** Returns the status severity to match, {@code null} for {@code all} and for unknown names. */
 	private static Integer severityOf(String severity) {
 		return switch (severity) {
-		case "error" -> Integer.valueOf(IStatus.ERROR); //$NON-NLS-1$
-		case "warning" -> Integer.valueOf(IStatus.WARNING); //$NON-NLS-1$
-		case "info" -> Integer.valueOf(IStatus.INFO); //$NON-NLS-1$
+		case "error" -> Integer.valueOf(IStatus.ERROR);
+		case "warning" -> Integer.valueOf(IStatus.WARNING);
+		case "info" -> Integer.valueOf(IStatus.INFO);
 		default -> null;
 		};
 	}

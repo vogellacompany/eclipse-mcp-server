@@ -35,12 +35,12 @@ public final class ListExtensionsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_list_extensions"; //$NON-NLS-1$
+		return "eclipse_list_extensions";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists the extension points workspace bundles declare and the extensions they contribute (plugin.xml and fragment.xml), counted per bundle and point, with the elements on request. missingClasses names class attributes whose type is not on the bundle's classpath. Read-only."; //$NON-NLS-1$
+		return "Lists the extension points workspace bundles declare and the extensions they contribute (plugin.xml and fragment.xml), counted per bundle and point, with the elements on request. missingClasses names class attributes whose type is not on the bundle's classpath. Read-only.";
 	}
 
 	@Override
@@ -55,16 +55,16 @@ public final class ListExtensionsTool implements IMcpTool {
 				    "maxResults":      {"type":"integer","default":200,"minimum":1,"maximum":5000,"description":"Elements listed with includeElements."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		Pattern bundles = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
-		Pattern points = Globs.compile(args.getString("point")); //$NON-NLS-1$
-		boolean includeElements = args.getBoolean("includeElements", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 5000); //$NON-NLS-1$
+		Pattern bundles = Globs.compile(args.getString("namePattern"));
+		Pattern points = Globs.compile(args.getString("point"));
+		boolean includeElements = args.getBoolean("includeElements", false);
+		int maxResults = args.getInt("maxResults", 200, 1, 5000);
 
 		JsonArray declared = new JsonArray();
 		JsonArray contributions = new JsonArray();
@@ -75,7 +75,7 @@ public final class ListExtensionsTool implements IMcpTool {
 		int bundleCount = 0;
 		for (IPluginModelBase model : PluginRegistry.getWorkspaceModels()) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			IPluginBase base = model.getPluginBase();
 			String bundle = base == null ? null : base.getId();
@@ -87,8 +87,8 @@ public final class ListExtensionsTool implements IMcpTool {
 			IJavaProject javaProject = javaProject(resource == null ? null : resource.getProject());
 			for (IPluginExtensionPoint point : base.getExtensionPoints()) {
 				if (points == null || points.matcher(point.getFullId()).matches()) {
-					declared.add(new JsonObject().put("bundle", bundle).put("id", point.getFullId()) //$NON-NLS-1$ //$NON-NLS-2$
-							.put("name", point.getName()).put("schema", point.getSchema())); //$NON-NLS-1$ //$NON-NLS-2$
+					declared.add(new JsonObject().put("bundle", bundle).put("id", point.getFullId())
+							.put("name", point.getName()).put("schema", point.getSchema()));
 				}
 			}
 			Map<String, Map<String, Integer>> perPoint = new TreeMap<>();
@@ -113,8 +113,8 @@ public final class ListExtensionsTool implements IMcpTool {
 						for (IPluginAttribute attribute : element.getAttributes()) {
 							attributes.put(attribute.getName(), attribute.getValue());
 						}
-						elements.add(new JsonObject().put("bundle", bundle).put("point", point) //$NON-NLS-1$ //$NON-NLS-2$
-								.put("element", element.getName()).put("attributes", attributes)); //$NON-NLS-1$ //$NON-NLS-2$
+						elements.add(new JsonObject().put("bundle", bundle).put("point", point)
+								.put("element", element.getName()).put("attributes", attributes));
 					}
 					checkClasses(element, bundle, point, javaProject, missing);
 				}
@@ -123,21 +123,21 @@ public final class ListExtensionsTool implements IMcpTool {
 				byPoint.computeIfAbsent(point, key -> new int[2])[0]++;
 				JsonObject counts = new JsonObject();
 				names.forEach(counts::put);
-				contributions.add(new JsonObject().put("bundle", bundle).put("point", point) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("extensions", extensionCount.get(point)).put("elementNames", counts)); //$NON-NLS-1$ //$NON-NLS-2$
+				contributions.add(new JsonObject().put("bundle", bundle).put("point", point)
+						.put("extensions", extensionCount.get(point)).put("elementNames", counts));
 			});
 		}
 		JsonObject summary = new JsonObject();
 		byPoint.forEach((point, counts) -> summary.put(point,
-				new JsonObject().put("bundles", Integer.valueOf(counts[0])).put("elements", Integer.valueOf(counts[1])))); //$NON-NLS-1$ //$NON-NLS-2$
-		JsonObject result = new JsonObject().put("bundles", bundleCount) //$NON-NLS-1$
-				.put("extensionPoints", declared) //$NON-NLS-1$
-				.put("byPoint", summary) //$NON-NLS-1$
-				.put("contributions", contributions) //$NON-NLS-1$
-				.put("missingClasses", missing); //$NON-NLS-1$
+				new JsonObject().put("bundles", Integer.valueOf(counts[0])).put("elements", Integer.valueOf(counts[1]))));
+		JsonObject result = new JsonObject().put("bundles", bundleCount)
+				.put("extensionPoints", declared)
+				.put("byPoint", summary)
+				.put("contributions", contributions)
+				.put("missingClasses", missing);
 		if (includeElements) {
-			result.put("elements", elements).put("elementTotal", elementTotal) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("truncated", elementTotal > elements.size()); //$NON-NLS-1$
+			result.put("elements", elements).put("elementTotal", elementTotal)
+					.put("truncated", elementTotal > elements.size());
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -148,15 +148,15 @@ public final class ListExtensionsTool implements IMcpTool {
 		if (project == null) {
 			return;
 		}
-		IPluginAttribute attribute = element.getAttribute("class"); //$NON-NLS-1$
+		IPluginAttribute attribute = element.getAttribute("class");
 		if (attribute != null && attribute.getValue() != null) {
 			String value = attribute.getValue().trim();
 			// executable extension data after ':' and bundleclass:// URIs are not plain type names
 			int colon = value.indexOf(':');
 			String type = colon < 0 ? value : value.substring(0, colon);
-			if (!type.isEmpty() && !type.contains("/") && !exists(project, type)) { //$NON-NLS-1$
-				missing.add(new JsonObject().put("bundle", bundle).put("point", point) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("element", element.getName()).put("class", type)); //$NON-NLS-1$ //$NON-NLS-2$
+			if (!type.isEmpty() && !type.contains("/") && !exists(project, type)) {
+				missing.add(new JsonObject().put("bundle", bundle).put("point", point)
+						.put("element", element.getName()).put("class", type));
 			}
 		}
 		for (IPluginObject child : element.getChildren()) {

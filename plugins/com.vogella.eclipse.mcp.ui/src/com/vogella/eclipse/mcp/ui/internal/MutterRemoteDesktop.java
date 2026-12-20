@@ -34,11 +34,11 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class MutterRemoteDesktop {
 
-	static final String METHOD = "mutter-remote-desktop"; //$NON-NLS-1$
+	static final String METHOD = "mutter-remote-desktop";
 
-	private static final String BUS_NAME = "org.gnome.Mutter.RemoteDesktop"; //$NON-NLS-1$
+	private static final String BUS_NAME = "org.gnome.Mutter.RemoteDesktop";
 
-	private static final String SESSION_INTERFACE = "org.gnome.Mutter.RemoteDesktop.Session"; //$NON-NLS-1$
+	private static final String SESSION_INTERFACE = "org.gnome.Mutter.RemoteDesktop.Session";
 
 	/** BTN_LEFT from linux/input-event-codes.h; middle and right follow as 274 and 273. */
 	private static final int BTN_LEFT = 272;
@@ -90,13 +90,13 @@ final class MutterRemoteDesktop {
 		if (read.failure() != null) {
 			return new Arrival(null, null, read.failure());
 		}
-		result.put("previousPointer", read.pointer().x + "," + read.pointer().y); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("previousPointer", read.pointer().x + "," + read.pointer().y);
 		Point at = read.pointer();
 		int corrections = 0;
 		boolean recentred = false;
 		while (!PointerWait.isAt(at, target)) {
 			if (corrections++ == MAX_CORRECTIONS) {
-				return new Arrival(at, read.under(), "the pointer did not settle on %d,%d after %d relative moves" //$NON-NLS-1$
+				return new Arrival(at, read.under(), "the pointer did not settle on %d,%d after %d relative moves"
 						.formatted(Integer.valueOf(target.x), Integer.valueOf(target.y), Integer.valueOf(MAX_CORRECTIONS)));
 			}
 			String failure = motion(target.x - at.x, target.y - at.y);
@@ -110,7 +110,7 @@ final class MutterRemoteDesktop {
 			if (next.pointer().equals(at)) {
 				// Wayland only reports the pointer over this IDE's windows, so the read is stale outside them
 				if (recentred) {
-					return new Arrival(at, null, "the pointer is outside this IDE's windows, where Wayland does not tell the IDE where it is, and moving it to the screen centre did not bring it over one; make the IDE window cover the centre of the screen, as when maximized. If it already does, the window may not be on screen at all, since a window the compositor never showed gets the pointer nowhere; eclipse_get_focus shows whether the IDE has an active shell. eclipse_click can still use delivery synthetic, which needs no pointer"); //$NON-NLS-1$
+					return new Arrival(at, null, "the pointer is outside this IDE's windows, where Wayland does not tell the IDE where it is, and moving it to the screen centre did not bring it over one; make the IDE window cover the centre of the screen, as when maximized. If it already does, the window may not be on screen at all, since a window the compositor never showed gets the pointer nowhere; eclipse_get_focus shows whether the IDE has an active shell. eclipse_click can still use delivery synthetic, which needs no pointer");
 				}
 				recentred = true;
 				failure = toScreenCentre();
@@ -121,23 +121,23 @@ final class MutterRemoteDesktop {
 				if (next.failure() != null) {
 					return new Arrival(at, null, next.failure());
 				}
-				result.put("recentred", Boolean.TRUE); //$NON-NLS-1$
+				result.put("recentred", Boolean.TRUE);
 			}
 			read = next;
 			at = read.pointer();
 		}
-		result.put("corrections", Integer.valueOf(corrections)); //$NON-NLS-1$
+		result.put("corrections", Integer.valueOf(corrections));
 		return new Arrival(at, read.under(), null);
 	}
 
 	/** Moves the pointer by a distance in display points, with no read back, as a drag does between its reads. */
 	static String motion(double dx, double dy) {
-		return call("NotifyPointerMotionRelative", Args.doubles(dx, dy)); //$NON-NLS-1$
+		return call("NotifyPointerMotionRelative", Args.doubles(dx, dy));
 	}
 
 	/** Presses or releases an SWT button number. */
 	static String button(int button, boolean down) {
-		String failure = call("NotifyPointerButton", Args.button(code(button), down)); //$NON-NLS-1$
+		String failure = call("NotifyPointerButton", Args.button(code(button), down));
 		if (failure == null) {
 			synchronized (LOCK) {
 				held = down ? held | 1 << button : held & ~(1 << button);
@@ -172,7 +172,7 @@ final class MutterRemoteDesktop {
 				idleStop = null;
 			}
 			if (session != null) {
-				invoke(session, SESSION_INTERFACE, "Stop", MemorySegment.NULL); //$NON-NLS-1$
+				invoke(session, SESSION_INTERFACE, "Stop", MemorySegment.NULL);
 				session = null;
 				held = 0;
 			}
@@ -203,7 +203,7 @@ final class MutterRemoteDesktop {
 		}
 		org.eclipse.swt.graphics.Rectangle union = layout.get();
 		if (union == null) {
-			return "the display reports no monitor"; //$NON-NLS-1$
+			return "the display reports no monitor";
 		}
 		String failure = motion(100_000, 100_000);
 		return failure != null ? failure : motion(-union.width / 2.0, -union.height / 2.0);
@@ -246,7 +246,7 @@ final class MutterRemoteDesktop {
 				return failure;
 			}
 			failure = invoke(session, SESSION_INTERFACE, method, args);
-			if (failure != null && (failure.contains("UnknownObject") || failure.contains("UnknownMethod"))) { //$NON-NLS-1$ //$NON-NLS-2$
+			if (failure != null && (failure.contains("UnknownObject") || failure.contains("UnknownMethod"))) {
 				// mutter closed the session
 				session = null;
 				failure = ensureSession();
@@ -265,7 +265,7 @@ final class MutterRemoteDesktop {
 		}
 		if (idle == null) {
 			idle = Executors.newSingleThreadScheduledExecutor(work -> {
-				Thread thread = new Thread(work, "MCP RemoteDesktop idle stop"); //$NON-NLS-1$
+				Thread thread = new Thread(work, "MCP RemoteDesktop idle stop");
 				thread.setDaemon(true);
 				return thread;
 			});
@@ -295,13 +295,13 @@ final class MutterRemoteDesktop {
 					// G_BUS_TYPE_SESSION
 					MemorySegment connection = (MemorySegment) g.busGet().invokeExact(2, MemorySegment.NULL, error);
 					if (connection.equals(MemorySegment.NULL)) {
-						return "no session bus: " + errorMessage(g, error); //$NON-NLS-1$
+						return "no session bus: " + errorMessage(g, error);
 					}
 					bus = connection;
 				}
 			}
 			AtomicReference<String> path = new AtomicReference<>();
-			String failure = invoke("/org/gnome/Mutter/RemoteDesktop", BUS_NAME, "CreateSession", MemorySegment.NULL, //$NON-NLS-1$ //$NON-NLS-2$
+			String failure = invoke("/org/gnome/Mutter/RemoteDesktop", BUS_NAME, "CreateSession", MemorySegment.NULL,
 					reply -> {
 						MemorySegment child = (MemorySegment) g.childValue().invokeExact(reply, 0L);
 						MemorySegment chars = (MemorySegment) g.getString().invokeExact(child, MemorySegment.NULL);
@@ -309,20 +309,20 @@ final class MutterRemoteDesktop {
 						g.unref().invokeExact(child);
 					});
 			if (failure != null) {
-				return "mutter refused a RemoteDesktop session, which only GNOME offers; on another Wayland compositor run the IDE on an X11 display without a compositor, such as Xvfb: " + failure; //$NON-NLS-1$
+				return "mutter refused a RemoteDesktop session, which only GNOME offers; on another Wayland compositor run the IDE on an X11 display without a compositor, such as Xvfb: " + failure;
 			}
-			failure = invoke(path.get(), SESSION_INTERFACE, "Start", MemorySegment.NULL); //$NON-NLS-1$
+			failure = invoke(path.get(), SESSION_INTERFACE, "Start", MemorySegment.NULL);
 			if (failure != null) {
-				invoke(path.get(), SESSION_INTERFACE, "Stop", MemorySegment.NULL); //$NON-NLS-1$
-				return "mutter did not start the RemoteDesktop session: " + failure; //$NON-NLS-1$
+				invoke(path.get(), SESSION_INTERFACE, "Stop", MemorySegment.NULL);
+				return "mutter did not start the RemoteDesktop session: " + failure;
 			}
 			session = path.get();
 			// windows get no keyboard focus from a session that never sent a key
-			invoke(session, SESSION_INTERFACE, "NotifyKeyboardKeycode", Args.key(KEY_LEFTSHIFT, true)); //$NON-NLS-1$
-			invoke(session, SESSION_INTERFACE, "NotifyKeyboardKeycode", Args.key(KEY_LEFTSHIFT, false)); //$NON-NLS-1$
+			invoke(session, SESSION_INTERFACE, "NotifyKeyboardKeycode", Args.key(KEY_LEFTSHIFT, true));
+			invoke(session, SESSION_INTERFACE, "NotifyKeyboardKeycode", Args.key(KEY_LEFTSHIFT, false));
 			return null;
 		} catch (Throwable e) {
-			return "libgio is not usable: " + e; //$NON-NLS-1$
+			return "libgio is not usable: " + e;
 		}
 	}
 
@@ -354,14 +354,14 @@ final class MutterRemoteDesktop {
 			}
 			return null;
 		} catch (Throwable e) {
-			return "libgio is not usable: " + e; //$NON-NLS-1$
+			return "libgio is not usable: " + e;
 		}
 	}
 
 	private static String errorMessage(Gio g, MemorySegment errorSlot) throws Throwable {
 		MemorySegment error = errorSlot.get(ADDRESS, 0);
 		if (error.equals(MemorySegment.NULL)) {
-			return "unknown D-Bus failure"; //$NON-NLS-1$
+			return "unknown D-Bus failure";
 		}
 		// GError is a guint32 domain, a gint code and the message pointer
 		MemorySegment struct = error.reinterpret(16);
@@ -411,7 +411,7 @@ final class MutterRemoteDesktop {
 		try {
 			return invoke(path, iface, method, args.build());
 		} catch (Throwable e) {
-			return "libgio is not usable: " + e; //$NON-NLS-1$
+			return "libgio is not usable: " + e;
 		}
 	}
 
@@ -425,30 +425,30 @@ final class MutterRemoteDesktop {
 		Gio g = gio;
 		if (g == null) {
 			Linker linker = Linker.nativeLinker();
-			SymbolLookup lib = SymbolLookup.libraryLookup("libgio-2.0.so.0", Arena.global()) //$NON-NLS-1$
-					.or(SymbolLookup.libraryLookup("libglib-2.0.so.0", Arena.global())); //$NON-NLS-1$
-			g = new Gio(linker.downcallHandle(lib.findOrThrow("g_bus_get_sync"), //$NON-NLS-1$
+			SymbolLookup lib = SymbolLookup.libraryLookup("libgio-2.0.so.0", Arena.global())
+					.or(SymbolLookup.libraryLookup("libglib-2.0.so.0", Arena.global()));
+			g = new Gio(linker.downcallHandle(lib.findOrThrow("g_bus_get_sync"),
 					FunctionDescriptor.of(ADDRESS, JAVA_INT, ADDRESS, ADDRESS)),
-					linker.downcallHandle(lib.findOrThrow("g_dbus_connection_call_sync"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_dbus_connection_call_sync"),
 							FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS,
 									JAVA_INT, JAVA_INT, ADDRESS, ADDRESS)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_new_double"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_new_double"),
 							FunctionDescriptor.of(ADDRESS, JAVA_DOUBLE)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_new_int32"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_new_int32"),
 							FunctionDescriptor.of(ADDRESS, JAVA_INT)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_new_uint32"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_new_uint32"),
 							FunctionDescriptor.of(ADDRESS, JAVA_INT)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_new_boolean"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_new_boolean"),
 							FunctionDescriptor.of(ADDRESS, JAVA_INT)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_new_tuple"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_new_tuple"),
 							FunctionDescriptor.of(ADDRESS, ADDRESS, JAVA_LONG)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_get_child_value"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_get_child_value"),
 							FunctionDescriptor.of(ADDRESS, ADDRESS, JAVA_LONG)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_get_string"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_get_string"),
 							FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS)),
-					linker.downcallHandle(lib.findOrThrow("g_variant_unref"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_variant_unref"),
 							FunctionDescriptor.ofVoid(ADDRESS)),
-					linker.downcallHandle(lib.findOrThrow("g_error_free"), //$NON-NLS-1$
+					linker.downcallHandle(lib.findOrThrow("g_error_free"),
 							FunctionDescriptor.ofVoid(ADDRESS)));
 			gio = g;
 		}

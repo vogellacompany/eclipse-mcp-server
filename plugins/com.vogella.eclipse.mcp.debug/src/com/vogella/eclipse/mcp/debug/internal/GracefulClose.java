@@ -34,10 +34,10 @@ final class GracefulClose {
 	 * Where the UI thread is stopped so that a method can be invoked in it: the idle
 	 * {@code display.sleep()} of a public class, which a platform version could move.
 	 */
-	private static final String DEFAULT_BREAKPOINT = "org.eclipse.ui.application.WorkbenchAdvisor:339"; //$NON-NLS-1$
+	private static final String DEFAULT_BREAKPOINT = "org.eclipse.ui.application.WorkbenchAdvisor:339";
 
 	/** Queued rather than called: the evaluation is not on the target's UI thread. */
-	private static final String CLOSE_WORKBENCH = "org.eclipse.swt.widgets.Display.getDefault().asyncExec(() -> org.eclipse.ui.PlatformUI.getWorkbench().close())"; //$NON-NLS-1$
+	private static final String CLOSE_WORKBENCH = "org.eclipse.swt.widgets.Display.getDefault().asyncExec(() -> org.eclipse.ui.PlatformUI.getWorkbench().close())";
 
 	private static final int EVALUATION_SECONDS = 15;
 
@@ -51,24 +51,24 @@ final class GracefulClose {
 	 */
 	static JsonObject close(DebugSessionRegistry.Session session, int waitSeconds, boolean fallback, String breakpointSpec,
 			int breakpointWaitSeconds) throws DebugException, InterruptedException {
-		JsonObject json = new JsonObject().put("sessionId", session.id()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("sessionId", session.id());
 		long started = System.nanoTime();
 		if (breakpointWaitSeconds > CallBudget.maxWaitSeconds() || waitSeconds > CallBudget.maxWaitSeconds()) {
-			json.put("waitNote", //$NON-NLS-1$
-					"A wait was cut to what fits in one call. The application may still be starting: call close again when it has come up."); //$NON-NLS-1$
+			json.put("waitNote",
+					"A wait was cut to what fits in one call. The application may still be starting: call close again when it has come up.");
 			breakpointWaitSeconds = CallBudget.boundedWaitSeconds(breakpointWaitSeconds);
 			waitSeconds = CallBudget.boundedWaitSeconds(waitSeconds);
 		}
 		ILaunch launchValue = session.launch();
 		IDebugTarget target = DebugSupport.target(session);
 		if (!(target instanceof IJavaDebugTarget)) {
-			return refuse(json, "This is not a Java debug target, so nothing can be evaluated in it."); //$NON-NLS-1$
+			return refuse(json, "This is not a Java debug target, so nothing can be evaluated in it.");
 		}
 
 		IJavaThread thread = breakpointSuspendedThread(target);
 		org.eclipse.jdt.debug.core.IJavaLineBreakpoint ours = null;
 		try {
-			if (thread == null && !"none".equals(breakpointSpec)) { //$NON-NLS-1$
+			if (thread == null && !"none".equals(breakpointSpec)) {
 				String spec = breakpointSpec == null ? DEFAULT_BREAKPOINT : breakpointSpec;
 				ours = install(spec, json);
 				if (ours == null) {
@@ -79,16 +79,16 @@ final class GracefulClose {
 				waitSeconds = (int) Math.max(1, Math.min(waitSeconds,
 						CallBudget.maxWaitSeconds() - (System.nanoTime() - started) / 1_000_000_000L - EVALUATION_SECONDS));
 				if (thread == null) {
-					return refuse(json.put("breakpoint", spec) //$NON-NLS-1$
-							.put("breakpointHit", Boolean.FALSE), //$NON-NLS-1$
-							"The breakpoint was never reached within %d seconds, so nothing could be evaluated and nothing was killed. A workbench passes through it whenever its event loop goes idle, so either the application is still starting, or it is an RCP application whose advisor overrides eventLoopIdle without calling super, or this platform version has moved the line. Name another place with 'breakpoint' as typeName:line." //$NON-NLS-1$
+					return refuse(json.put("breakpoint", spec)
+							.put("breakpointHit", Boolean.FALSE),
+							"The breakpoint was never reached within %d seconds, so nothing could be evaluated and nothing was killed. A workbench passes through it whenever its event loop goes idle, so either the application is still starting, or it is an RCP application whose advisor overrides eventLoopIdle without calling super, or this platform version has moved the line. Name another place with 'breakpoint' as typeName:line."
 									.formatted(Integer.valueOf(breakpointWaitSeconds)));
 				}
-				json.put("breakpoint", spec).put("breakpointHit", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+				json.put("breakpoint", spec).put("breakpointHit", Boolean.TRUE);
 			}
 			if (thread == null) {
 				return refuse(json,
-						"No thread of this session is suspended at a breakpoint, and none was to be set. A method cannot be invoked in a thread that was merely suspended: JDI allows it only for a thread stopped BY A BREAKPOINT OR A STEP, and eclipse_debug_control action suspend does not qualify."); //$NON-NLS-1$
+						"No thread of this session is suspended at a breakpoint, and none was to be set. A method cannot be invoked in a thread that was merely suspended: JDI allows it only for a thread stopped BY A BREAKPOINT OR A STEP, and eclipse_debug_control action suspend does not qualify.");
 			}
 			return withThread(session, json, launchValue, target, thread, waitSeconds, fallback);
 		} finally {
@@ -101,31 +101,31 @@ final class GracefulClose {
 	private static JsonObject withThread(DebugSessionRegistry.Session session, JsonObject json, ILaunch launchValue,
 			IDebugTarget target, IJavaThread thread, int waitSeconds, boolean fallback)
 			throws DebugException, InterruptedException {
-		json.put("suspendedByBreakpoint", Boolean.valueOf(thread.getBreakpoints().length > 0)); //$NON-NLS-1$
-		json.put("suspendedThread", DebugSupport.name(thread)); //$NON-NLS-1$
+		json.put("suspendedByBreakpoint", Boolean.valueOf(thread.getBreakpoints().length > 0));
+		json.put("suspendedThread", DebugSupport.name(thread));
 
 		try {
 			IJavaStackFrame frame = workbenchFrame(thread);
 			if (frame == null) {
 				return refuse(json,
-						"No frame of this thread belongs to a named class that can see org.eclipse.ui. The top frame of an idle workbench is org.eclipse.swt.internal.gtk.OS.Call, whose class loader does not see the workbench at all, and an anonymous class such as Workbench$1 cannot compile the lambda. Suspend at a breakpoint in a named org.eclipse.ui class and call close again."); //$NON-NLS-1$
+						"No frame of this thread belongs to a named class that can see org.eclipse.ui. The top frame of an idle workbench is org.eclipse.swt.internal.gtk.OS.Call, whose class loader does not see the workbench at all, and an anonymous class such as Workbench$1 cannot compile the lambda. Suspend at a breakpoint in a named org.eclipse.ui class and call close again.");
 			}
-			json.put("frame", DebugSupport.location(frame)); //$NON-NLS-1$
+			json.put("frame", DebugSupport.location(frame));
 			IJavaProject project = EvaluateTool.projectOf(frame, session);
 			if (project == null) {
 				return refuse(json,
-						"No workspace project supplies the types of the suspended frame, so the expression cannot be compiled against it. That is the same limit eclipse_debug_evaluate has."); //$NON-NLS-1$
+						"No workspace project supplies the types of the suspended frame, so the expression cannot be compiled against it. That is the same limit eclipse_debug_evaluate has.");
 			}
 			IEvaluationResult result = evaluate(project, (IJavaDebugTarget) target, frame);
 			if (result == null) {
 				return refuse(json,
-						"The close call did not finish evaluating in the target within %d seconds, so it was not queued.".formatted(Integer.valueOf(EVALUATION_SECONDS))); //$NON-NLS-1$
+						"The close call did not finish evaluating in the target within %d seconds, so it was not queued.".formatted(Integer.valueOf(EVALUATION_SECONDS)));
 			}
 			if (result.hasErrors()) {
-				return refuse(json.put("evaluationErrors", String.join("; ", result.getErrorMessages())), //$NON-NLS-1$ //$NON-NLS-2$
-						"The close call did not compile in the target. A program without a workbench cannot be closed this way; stop its system bundle instead."); //$NON-NLS-1$
+				return refuse(json.put("evaluationErrors", String.join("; ", result.getErrorMessages())),
+						"The close call did not compile in the target. A program without a workbench cannot be closed this way; stop its system bundle instead.");
 			}
-			json.put("closeQueued", Boolean.TRUE); //$NON-NLS-1$
+			json.put("closeQueued", Boolean.TRUE);
 		} finally {
 			// resume whatever the state was: the queued close only runs once the UI
 			// thread is free again, so leaving it suspended would hang the shutdown
@@ -135,26 +135,26 @@ final class GracefulClose {
 		}
 
 		boolean gone = waitForExit(launchValue, waitSeconds);
-		json.put("closedGracefully", Boolean.valueOf(gone)) //$NON-NLS-1$
-				.put("waitedSeconds", Integer.valueOf(waitSeconds)); //$NON-NLS-1$
+		json.put("closedGracefully", Boolean.valueOf(gone))
+				.put("waitedSeconds", Integer.valueOf(waitSeconds));
 		if (gone) {
-			return json.put("terminatedInstead", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"The application ran its own shutdown, so the workspace was saved and the framework stopped in order. A recording written on exit is complete."); //$NON-NLS-1$
+			return json.put("terminatedInstead", Boolean.FALSE)
+					.put("note",
+							"The application ran its own shutdown, so the workspace was saved and the framework stopped in order. A recording written on exit is complete.");
 		}
 		if (!fallback) {
-			return json.put("terminatedInstead", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"It was still running when the wait ran out and nothing was killed, so it may yet close on its own, or it may be waiting on a dialog of its own that nothing here can answer."); //$NON-NLS-1$
+			return json.put("terminatedInstead", Boolean.FALSE)
+					.put("note",
+							"It was still running when the wait ran out and nothing was killed, so it may yet close on its own, or it may be waiting on a dialog of its own that nothing here can answer.");
 		}
 		DebugSessionRegistry.terminateAndWait(session, 10);
-		return json.put("terminatedInstead", Boolean.TRUE) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"It did not close in time and was terminated, which is Process.destroy: SIGTERM on Linux, where Equinox's shutdown hook still runs, and an immediate kill on Windows. Either way the workbench shutdown did not happen, so treat the state it left as unsaved."); //$NON-NLS-1$
+		return json.put("terminatedInstead", Boolean.TRUE)
+				.put("note",
+						"It did not close in time and was terminated, which is Process.destroy: SIGTERM on Linux, where Equinox's shutdown hook still runs, and an immediate kill on Windows. Either way the workbench shutdown did not happen, so treat the state it left as unsaved.");
 	}
 
 	private static JsonObject refuse(JsonObject json, String why) {
-		return json.put("closedGracefully", Boolean.FALSE).put("refusedBecause", why); //$NON-NLS-1$ //$NON-NLS-2$
+		return json.put("closedGracefully", Boolean.FALSE).put("refusedBecause", why);
 	}
 
 	private static IEvaluationResult evaluate(IJavaProject project, IJavaDebugTarget target, IJavaStackFrame frame)
@@ -191,7 +191,7 @@ final class GracefulClose {
 	private static org.eclipse.jdt.debug.core.IJavaLineBreakpoint install(String spec, JsonObject json) {
 		int colon = spec.lastIndexOf(':');
 		if (colon <= 0) {
-			refuse(json, "'breakpoint' is typeName:line, such as %s, or 'none'.".formatted(DEFAULT_BREAKPOINT)); //$NON-NLS-1$
+			refuse(json, "'breakpoint' is typeName:line, such as %s, or 'none'.".formatted(DEFAULT_BREAKPOINT));
 			return null;
 		}
 		String typeName = spec.substring(0, colon);
@@ -199,7 +199,7 @@ final class GracefulClose {
 		try {
 			line = Integer.parseInt(spec.substring(colon + 1).strip());
 		} catch (NumberFormatException e) {
-			refuse(json, "'%s' has no line number after the colon.".formatted(spec)); //$NON-NLS-1$
+			refuse(json, "'%s' has no line number after the colon.".formatted(spec));
 			return null;
 		}
 		try {
@@ -210,7 +210,7 @@ final class GracefulClose {
 			breakpoint.setSuspendPolicy(org.eclipse.jdt.debug.core.IJavaBreakpoint.SUSPEND_THREAD);
 			return breakpoint;
 		} catch (org.eclipse.core.runtime.CoreException e) {
-			refuse(json, "Could not set the breakpoint at %s: %s".formatted(spec, e.getMessage())); //$NON-NLS-1$
+			refuse(json, "Could not set the breakpoint at %s: %s".formatted(spec, e.getMessage()));
 			return null;
 		}
 	}
@@ -254,11 +254,11 @@ final class GracefulClose {
 			if (type == null || anonymous(type)) {
 				continue;
 			}
-			if (type.startsWith("org.eclipse.ui.")) { //$NON-NLS-1$
+			if (type.startsWith("org.eclipse.ui.")) {
 				return frame;
 			}
-			if (fallback == null && (type.startsWith("org.eclipse.e4.ui.") //$NON-NLS-1$
-					|| type.startsWith("org.eclipse.equinox.launcher."))) { //$NON-NLS-1$
+			if (fallback == null && (type.startsWith("org.eclipse.e4.ui.")
+					|| type.startsWith("org.eclipse.equinox.launcher."))) {
 				fallback = frame;
 			}
 		}

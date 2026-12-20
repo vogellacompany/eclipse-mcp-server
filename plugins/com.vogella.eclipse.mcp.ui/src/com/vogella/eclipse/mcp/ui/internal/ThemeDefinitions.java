@@ -32,13 +32,13 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class ThemeDefinitions {
 
-	private static final String EXTENSION_POINT = "org.eclipse.ui.themes"; //$NON-NLS-1$
+	private static final String EXTENSION_POINT = "org.eclipse.ui.themes";
 
-	private static final String COLOR = "colorDefinition"; //$NON-NLS-1$
+	private static final String COLOR = "colorDefinition";
 
-	private static final String FONT = "fontDefinition"; //$NON-NLS-1$
+	private static final String FONT = "fontDefinition";
 
-	private static final String CATEGORY = "themeElementCategory"; //$NON-NLS-1$
+	private static final String CATEGORY = "themeElementCategory";
 
 	private ThemeDefinitions() {
 	}
@@ -51,8 +51,8 @@ final class ThemeDefinitions {
 	static JsonObject list(Query query) {
 		IExtensionRegistry registry = Platform.getExtensionRegistry();
 		if (registry == null) {
-			return new JsonObject().put("reason", //$NON-NLS-1$
-					"There is no extension registry, so no theme definition can be read."); //$NON-NLS-1$
+			return new JsonObject().put("reason",
+					"There is no extension registry, so no theme definition can be read.");
 		}
 		Map<String, String> categories = categories(registry);
 		ITheme theme = activeTheme();
@@ -64,28 +64,28 @@ final class ThemeDefinitions {
 		// reporting only the first says "org.eclipse.ui.defaultTheme" at a dark IDE
 		String cssTheme = CssStyling.activeCssThemeId();
 		JsonObject result = new JsonObject()
-				.put("activeThemeId", theme == null ? null : theme.getId()) //$NON-NLS-1$
-				.put("activeCssThemeId", cssTheme) //$NON-NLS-1$
-				.put("colorDefinitions", Integer.valueOf(colors.size())) //$NON-NLS-1$
-				.put("fontDefinitions", Integer.valueOf(fonts.size())); //$NON-NLS-1$
+				.put("activeThemeId", theme == null ? null : theme.getId())
+				.put("activeCssThemeId", cssTheme)
+				.put("colorDefinitions", Integer.valueOf(colors.size()))
+				.put("fontDefinitions", Integer.valueOf(fonts.size()));
 		if (cssTheme != null && theme != null && !cssTheme.equals(theme.getId())) {
-			result.put("themeNote", //$NON-NLS-1$
-					"activeThemeId is the workbench theme the colour and font registries belong to, and activeCssThemeId is the e4 CSS theme that repaints the IDE. They are separate systems and they differ here, which is normal: a dark IDE usually still reports org.eclipse.ui.defaultTheme as its workbench theme. resolvedValue is what the registries hold, so it is what an editor asking the registry gets."); //$NON-NLS-1$
+			result.put("themeNote",
+					"activeThemeId is the workbench theme the colour and font registries belong to, and activeCssThemeId is the e4 CSS theme that repaints the IDE. They are separate systems and they differ here, which is normal: a dark IDE usually still reports org.eclipse.ui.defaultTheme as its workbench theme. resolvedValue is what the registries hold, so it is what an editor asking the registry gets.");
 		}
 		if (query.countOnly()) {
-			return result.put("countOnly", Boolean.TRUE); //$NON-NLS-1$
+			return result.put("countOnly", Boolean.TRUE);
 		}
-		result.put("colors", capped(colors, query.maxResults())) //$NON-NLS-1$
-				.put("fonts", capped(fonts, query.maxResults())); //$NON-NLS-1$
+		result.put("colors", capped(colors, query.maxResults()))
+				.put("fonts", capped(fonts, query.maxResults()));
 		boolean truncated = colors.size() > query.maxResults() || fonts.size() > query.maxResults();
-		result.put("truncated", Boolean.valueOf(truncated)); //$NON-NLS-1$
+		result.put("truncated", Boolean.valueOf(truncated));
 		if (truncated) {
-			result.put("truncationNote", //$NON-NLS-1$
-					"Each kind is capped at maxResults separately. The counts above are the totals before the cap."); //$NON-NLS-1$
+			result.put("truncationNote",
+					"Each kind is capped at maxResults separately. The counts above are the totals before the cap.");
 		}
 		if (theme == null) {
-			result.put("resolvedValueNote", //$NON-NLS-1$
-					"No workbench theme could be reached, so only the declared values are reported and resolvedValue is null throughout."); //$NON-NLS-1$
+			result.put("resolvedValueNote",
+					"No workbench theme could be reached, so only the declared values are reported and resolvedValue is null throughout.");
 		}
 		return result;
 	}
@@ -108,7 +108,7 @@ final class ThemeDefinitions {
 		Map<String, String> labels = new LinkedHashMap<>();
 		for (IConfigurationElement element : registry.getConfigurationElementsFor(EXTENSION_POINT)) {
 			if (CATEGORY.equals(element.getName())) {
-				labels.put(element.getAttribute("id"), element.getAttribute("label")); //$NON-NLS-1$ //$NON-NLS-2$
+				labels.put(element.getAttribute("id"), element.getAttribute("label"));
 			}
 		}
 		return labels;
@@ -121,11 +121,11 @@ final class ThemeDefinitions {
 			if (!kind.equals(element.getName())) {
 				continue;
 			}
-			String id = element.getAttribute("id"); //$NON-NLS-1$
+			String id = element.getAttribute("id");
 			if (id == null || (query.id() != null && !query.id().matcher(id).find())) {
 				continue;
 			}
-			String categoryId = element.getAttribute("categoryId"); //$NON-NLS-1$
+			String categoryId = element.getAttribute("categoryId");
 			if (query.categoryId() != null && !query.categoryId().equals(categoryId)) {
 				continue;
 			}
@@ -133,7 +133,7 @@ final class ThemeDefinitions {
 			if (query.bundle() != null && !query.bundle().matcher(bundle).find()) {
 				continue;
 			}
-			String declared = element.getAttribute("value"); //$NON-NLS-1$
+			String declared = element.getAttribute("value");
 			String resolved = COLOR.equals(kind) ? resolvedColor(theme, id) : resolvedFont(theme, id);
 			Boolean overridden = overridden(declared, resolved, kind);
 			if (query.onlyOverridden() && !Boolean.TRUE.equals(overridden)) {
@@ -146,21 +146,21 @@ final class ThemeDefinitions {
 
 	private static JsonObject describe(IConfigurationElement element, String id, String categoryId,
 			Map<String, String> categories, String bundle, String declared, String resolved, Boolean overridden) {
-		JsonObject entry = new JsonObject().put("id", id) //$NON-NLS-1$
-				.put("label", element.getAttribute("label")) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("categoryId", categoryId) //$NON-NLS-1$
-				.put("categoryLabel", categoryId == null ? null : categories.get(categoryId)) //$NON-NLS-1$
-				.put("declaredValue", declared) //$NON-NLS-1$
-				.put("defaultsTo", element.getAttribute("defaultsTo")) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("resolvedValue", resolved) //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("id", id)
+				.put("label", element.getAttribute("label"))
+				.put("categoryId", categoryId)
+				.put("categoryLabel", categoryId == null ? null : categories.get(categoryId))
+				.put("declaredValue", declared)
+				.put("defaultsTo", element.getAttribute("defaultsTo"))
+				.put("resolvedValue", resolved)
 				// absent means editable: the attribute only ever turns it off
-				.put("isEditable", Boolean.valueOf(!"false".equals(element.getAttribute("isEditable")))) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("bundle", bundle); //$NON-NLS-1$
-		if (element.getAttribute("colorFactory") != null) { //$NON-NLS-1$
-			entry.put("colorFactory", element.getAttribute("colorFactory")); //$NON-NLS-1$ //$NON-NLS-2$
+				.put("isEditable", Boolean.valueOf(!"false".equals(element.getAttribute("isEditable"))))
+				.put("bundle", bundle);
+		if (element.getAttribute("colorFactory") != null) {
+			entry.put("colorFactory", element.getAttribute("colorFactory"));
 		}
 		if (overridden != null) {
-			entry.put("overridden", overridden); //$NON-NLS-1$
+			entry.put("overridden", overridden);
 		}
 		return entry;
 	}
@@ -186,11 +186,11 @@ final class ThemeDefinitions {
 	private static RGB parseRgb(String value) {
 		String text = value.strip();
 		try {
-			if (text.startsWith("#") && text.length() == 7) { //$NON-NLS-1$
+			if (text.startsWith("#") && text.length() == 7) {
 				return new RGB(Integer.parseInt(text.substring(1, 3), 16), Integer.parseInt(text.substring(3, 5), 16),
 						Integer.parseInt(text.substring(5, 7), 16));
 			}
-			String[] parts = text.split(","); //$NON-NLS-1$
+			String[] parts = text.split(",");
 			if (parts.length == 3) {
 				return new RGB(Integer.parseInt(parts[0].strip()), Integer.parseInt(parts[1].strip()),
 						Integer.parseInt(parts[2].strip()));
@@ -209,7 +209,7 @@ final class ThemeDefinitions {
 	}
 
 	private static String format(RGB rgb) {
-		return rgb == null ? null : "#%02x%02x%02x".formatted(Integer.valueOf(rgb.red), Integer.valueOf(rgb.green), //$NON-NLS-1$
+		return rgb == null ? null : "#%02x%02x%02x".formatted(Integer.valueOf(rgb.red), Integer.valueOf(rgb.green),
 				Integer.valueOf(rgb.blue));
 	}
 
@@ -222,16 +222,16 @@ final class ThemeDefinitions {
 			return null;
 		}
 		FontData first = data[0];
-		return "%s %d%s".formatted(first.getName(), Integer.valueOf(first.getHeight()), style(first)); //$NON-NLS-1$
+		return "%s %d%s".formatted(first.getName(), Integer.valueOf(first.getHeight()), style(first));
 	}
 
 	private static String style(FontData data) {
 		StringBuilder text = new StringBuilder();
 		if ((data.getStyle() & SWT.BOLD) != 0) {
-			text.append(" bold"); //$NON-NLS-1$
+			text.append(" bold");
 		}
 		if ((data.getStyle() & SWT.ITALIC) != 0) {
-			text.append(" italic"); //$NON-NLS-1$
+			text.append(" italic");
 		}
 		return text.toString();
 	}

@@ -30,15 +30,15 @@ public final class ListProjectsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_list_projects"; //$NON-NLS-1$
+		return "eclipse_list_projects";
 	}
 
 	/** .project is machine written, so the element is enough and an XML parse is not. */
-	private static final Pattern NATURE = Pattern.compile("<nature>([^<]*)</nature>"); //$NON-NLS-1$
+	private static final Pattern NATURE = Pattern.compile("<nature>([^<]*)</nature>");
 
 	@Override
 	public String getDescription() {
-		return "Lists workspace projects: name and open state. namePattern filters; detail adds natures and location; summary answers counts only."; //$NON-NLS-1$
+		return "Lists workspace projects: name and open state. namePattern filters; detail adds natures and location; summary answers counts only.";
 	}
 
 	@Override
@@ -53,16 +53,16 @@ public final class ListProjectsTool implements IMcpTool {
 				    "detail":     {"type":"boolean","default":false,"description":"Add natures, natureSource and location."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		int maxResults = args.getInt("maxResults", 200, 1, 5000); //$NON-NLS-1$
-		boolean summary = args.getBoolean("summary", false); //$NON-NLS-1$
-		boolean detail = args.getBoolean("detail", false); //$NON-NLS-1$
-		Pattern namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", 200, 1, 5000);
+		boolean summary = args.getBoolean("summary", false);
+		boolean detail = args.getBoolean("detail", false);
+		Pattern namePattern = Globs.compile(args.getString("namePattern"));
 		JsonArray projects = new JsonArray();
 		int total = 0;
 		int open = 0;
@@ -93,8 +93,8 @@ public final class ListProjectsTool implements IMcpTool {
 				continue;
 			}
 			JsonObject entry = new JsonObject();
-			entry.put("name", project.getName()); //$NON-NLS-1$
-			entry.put("open", project.isOpen()); //$NON-NLS-1$
+			entry.put("name", project.getName());
+			entry.put("open", project.isOpen());
 			if (!detail) {
 				projects.add(entry);
 				continue;
@@ -106,9 +106,9 @@ public final class ListProjectsTool implements IMcpTool {
 						natures.add(nature);
 					}
 				} catch (CoreException e) {
-					throw new McpToolException("Could not read the natures of project " + project.getName(), e); //$NON-NLS-1$
+					throw new McpToolException("Could not read the natures of project " + project.getName(), e);
 				}
-				entry.put("natures", natures).put("natureSource", "model"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				entry.put("natures", natures).put("natureSource", "model");
 			} else {
 				List<String> onDisk = naturesFromProjectFile(project);
 				JsonArray natures = null;
@@ -116,24 +116,24 @@ public final class ListProjectsTool implements IMcpTool {
 					natures = new JsonArray();
 					onDisk.forEach(natures::add);
 				}
-				entry.put("natures", natures) //$NON-NLS-1$
-						.put("natureSource", onDisk == null ? "unknown" : "projectFile"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				entry.put("natures", natures)
+						.put("natureSource", onDisk == null ? "unknown" : "projectFile");
 			}
 			IPath location = project.getLocation();
-			entry.put("location", location == null ? null : location.toOSString()); //$NON-NLS-1$
+			entry.put("location", location == null ? null : location.toOSString());
 			projects.add(entry);
 		}
 		if (summary) {
 			JsonObject natures = new JsonObject();
 			byNature.forEach(natures::put);
-			return McpToolResult.of(new JsonObject().put("total", Integer.valueOf(total)) //$NON-NLS-1$
-					.put("open", Integer.valueOf(open)) //$NON-NLS-1$
-					.put("closed", Integer.valueOf(total - open)) //$NON-NLS-1$
-					.put("byNature", natures).toString()); //$NON-NLS-1$
+			return McpToolResult.of(new JsonObject().put("total", Integer.valueOf(total))
+					.put("open", Integer.valueOf(open))
+					.put("closed", Integer.valueOf(total - open))
+					.put("byNature", natures).toString());
 		}
-		return McpToolResult.of(new JsonObject().put("total", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(total > projects.size())) //$NON-NLS-1$
-				.put("projects", projects).toString()); //$NON-NLS-1$
+		return McpToolResult.of(new JsonObject().put("total", Integer.valueOf(total))
+				.put("truncated", Boolean.valueOf(total > projects.size()))
+				.put("projects", projects).toString());
 	}
 
 	/**
@@ -149,7 +149,7 @@ public final class ListProjectsTool implements IMcpTool {
 		}
 		String content;
 		try {
-			content = Files.readString(location.append(".project").toFile().toPath()); //$NON-NLS-1$
+			content = Files.readString(location.append(".project").toFile().toPath());
 		} catch (IOException | RuntimeException e) {
 			return null;
 		}

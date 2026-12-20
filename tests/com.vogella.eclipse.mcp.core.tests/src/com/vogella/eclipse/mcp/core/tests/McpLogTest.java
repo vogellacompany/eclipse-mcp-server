@@ -18,17 +18,17 @@ class McpLogTest {
 		List<String> logged = new CopyOnWriteArrayList<>();
 		ILogListener listener = (status, plugin) -> {
 			String message = status.getMessage();
-			if (message != null && message.startsWith("McpLogTest ")) { //$NON-NLS-1$
+			if (message != null && message.startsWith("McpLogTest ")) {
 				logged.add(message);
 			}
 		};
 		Platform.addLogListener(listener);
 		String previous = System.getProperty(McpLog.QUIET);
 		try {
-			System.setProperty(McpLog.QUIET, "true"); //$NON-NLS-1$
-			McpLog.info(McpLogTest.class, "McpLogTest quiet entry"); //$NON-NLS-1$
-			System.setProperty(McpLog.QUIET, "false"); //$NON-NLS-1$
-			McpLog.info(McpLogTest.class, "McpLogTest loud entry"); //$NON-NLS-1$
+			System.setProperty(McpLog.QUIET, "true");
+			McpLog.info(McpLogTest.class, "McpLogTest quiet entry");
+			System.setProperty(McpLog.QUIET, "false");
+			McpLog.info(McpLogTest.class, "McpLogTest loud entry");
 		} finally {
 			Platform.removeLogListener(listener);
 			if (previous == null) {
@@ -37,6 +37,6 @@ class McpLogTest {
 				System.setProperty(McpLog.QUIET, previous);
 			}
 		}
-		assertEquals(List.of("McpLogTest loud entry"), logged); //$NON-NLS-1$
+		assertEquals(List.of("McpLogTest loud entry"), logged);
 	}
 }

@@ -36,7 +36,7 @@ import com.vogella.eclipse.mcp.core.Stopwatch;
 public final class CommandRegistry {
 
 	/** The number in chcp's output, whose surrounding words are localised. */
-	private static final Pattern CODE_PAGE = Pattern.compile("\\d+"); //$NON-NLS-1$
+	private static final Pattern CODE_PAGE = Pattern.compile("\\d+");
 
 	private static Charset outputCharset;
 
@@ -73,10 +73,10 @@ public final class CommandRegistry {
 
 		private volatile Process process;
 		private volatile boolean cancelRequested;
-		private volatile String state = "running"; //$NON-NLS-1$
+		private volatile String state = "running";
 		private volatile int exitCode = -1;
 		private volatile int droppedLines;
-		private volatile String environmentSource = ""; //$NON-NLS-1$
+		private volatile String environmentSource = "";
 
 		Execution(String id, List<String> command, String directory) {
 			this.id = id;
@@ -113,7 +113,7 @@ public final class CommandRegistry {
 		}
 
 		public boolean isRunning() {
-			return "running".equals(state); //$NON-NLS-1$
+			return "running".equals(state);
 		}
 
 		public int droppedLines() {
@@ -182,13 +182,13 @@ public final class CommandRegistry {
 
 	/** Starts {@code command} in {@code directory} and hands back its handle at once. */
 	public synchronized Execution start(List<String> command, Path directory, Map<String, String> environment) {
-		String id = "command-" + ids.incrementAndGet(); //$NON-NLS-1$
+		String id = "command-" + ids.incrementAndGet();
 		Execution execution = new Execution(id, List.copyOf(command), directory.toString());
 		executions.put(id, execution);
 		evictFinished();
 		lastId = id;
 
-		Job job = Job.create("Running " + String.join(" ", command), (IProgressMonitor monitor) -> { //$NON-NLS-1$ //$NON-NLS-2$
+		Job job = Job.create("Running " + String.join(" ", command), (IProgressMonitor monitor) -> {
 			try {
 				ShellEnvironment.Snapshot shell = ShellEnvironment.get();
 				execution.environmentSource = shell.source();
@@ -218,14 +218,14 @@ public final class CommandRegistry {
 					}
 				}
 				int code = process.waitFor();
-				execution.finish(execution.cancelRequested ? "cancelled" : code == 0 ? "done" : "failed", code); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				execution.finish(execution.cancelRequested ? "cancelled" : code == 0 ? "done" : "failed", code);
 			} catch (IOException | RuntimeException e) {
-				execution.append("Could not run the command: " + e.getMessage()); //$NON-NLS-1$
-				execution.finish("failed", -1); //$NON-NLS-1$
-				ILog.get().warn("The MCP command %s failed to start".formatted(execution.id()), e); //$NON-NLS-1$
+				execution.append("Could not run the command: " + e.getMessage());
+				execution.finish("failed", -1);
+				ILog.get().warn("The MCP command %s failed to start".formatted(execution.id()), e);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
-				execution.finish("cancelled", -1); //$NON-NLS-1$
+				execution.finish("cancelled", -1);
 			}
 			return Status.OK_STATUS;
 		});
@@ -318,7 +318,7 @@ public final class CommandRegistry {
 
 	private static Charset consoleCharset() {
 		try {
-			Process process = new ProcessBuilder("cmd.exe", "/c", "chcp").redirectErrorStream(true).start(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			Process process = new ProcessBuilder("cmd.exe", "/c", "chcp").redirectErrorStream(true).start();
 			String reported;
 			try (InputStream stream = process.getInputStream()) {
 				// the code page is a number whatever language the rest of the line is in
@@ -332,7 +332,7 @@ public final class CommandRegistry {
 			}
 			process.destroyForcibly();
 		} catch (IOException e) {
-			ILog.get().warn("Could not read the console code page, falling back to native.encoding", e); //$NON-NLS-1$
+			ILog.get().warn("Could not read the console code page, falling back to native.encoding", e);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}
@@ -349,10 +349,10 @@ public final class CommandRegistry {
 		if (page == null) {
 			return null;
 		}
-		if ("65001".equals(page)) { //$NON-NLS-1$
+		if ("65001".equals(page)) {
 			return StandardCharsets.UTF_8;
 		}
-		for (String name : List.of("IBM" + page, "windows-" + page, "x-IBM" + page)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		for (String name : List.of("IBM" + page, "windows-" + page, "x-IBM" + page)) {
 			try {
 				return Charset.forName(name);
 			} catch (IllegalArgumentException e) {
@@ -363,7 +363,7 @@ public final class CommandRegistry {
 	}
 
 	static Charset nativeCharset() {
-		String name = System.getProperty("native.encoding"); //$NON-NLS-1$
+		String name = System.getProperty("native.encoding");
 		if (name == null || name.isBlank()) {
 			return StandardCharsets.UTF_8;
 		}

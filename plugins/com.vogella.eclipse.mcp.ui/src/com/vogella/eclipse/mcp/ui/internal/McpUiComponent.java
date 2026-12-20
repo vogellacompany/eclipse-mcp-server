@@ -17,7 +17,7 @@ import com.vogella.eclipse.mcp.core.UiDispatch;
 public final class McpUiComponent {
 
 	/** Bundle id, for statuses logged from this bundle. */
-	public static final String PLUGIN_ID = "com.vogella.eclipse.mcp.ui"; //$NON-NLS-1$
+	public static final String PLUGIN_ID = "com.vogella.eclipse.mcp.ui";
 
 	private final ErrorLogRefresh errorLogRefresh = new ErrorLogRefresh();
 

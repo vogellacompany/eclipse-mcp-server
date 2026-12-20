@@ -72,17 +72,17 @@ public final class WidgetTools {
 	 * dump is what a caller reads them from.
 	 */
 	static Widget resolve(Control root, String path) {
-		if (path == null || path.isBlank() || "/".equals(path)) { //$NON-NLS-1$
+		if (path == null || path.isBlank() || "/".equals(path)) {
 			return root;
 		}
 		Widget current = root;
-		for (String segment : path.split("/")) { //$NON-NLS-1$
+		for (String segment : path.split("/")) {
 			String step = segment.strip();
 			if (step.isEmpty()) {
 				continue;
 			}
-			boolean item = step.startsWith("i"); //$NON-NLS-1$
-			boolean row = step.startsWith("r"); //$NON-NLS-1$
+			boolean item = step.startsWith("i");
+			boolean row = step.startsWith("r");
 			int index;
 			try {
 				index = Integer.parseInt(item || row ? step.substring(1) : step);
@@ -111,9 +111,9 @@ public final class WidgetTools {
 			if (index < 0) {
 				return null;
 			}
-			path.insert(0, path.isEmpty() ? String.valueOf(index) : index + "/"); //$NON-NLS-1$
+			path.insert(0, path.isEmpty() ? String.valueOf(index) : index + "/");
 		}
-		return path.isEmpty() ? "/" : path.toString(); //$NON-NLS-1$
+		return path.isEmpty() ? "/" : path.toString();
 	}
 
 	/** The text of each column of a row, or {@code null} for a widget without columns, where 'text' says it all. */
@@ -287,13 +287,13 @@ public final class WidgetTools {
 		if (inShell == null) {
 			return;
 		}
-		json.put("boundsInShell", Bounds.describe(inShell)) //$NON-NLS-1$
-				.put("boundsInDisplay", Bounds.describe(widget == shell ? own : display.map(parent, null, own))); //$NON-NLS-1$
+		json.put("boundsInShell", Bounds.describe(inShell))
+				.put("boundsInDisplay", Bounds.describe(widget == shell ? own : display.map(parent, null, own)));
 	}
 
 	/** Whether a widget is a control or an item, because the two are not interchangeable. */
 	static String kindOf(Widget widget) {
-		return widget instanceof Control ? "control" : "item"; //$NON-NLS-1$ //$NON-NLS-2$
+		return widget instanceof Control ? "control" : "item";
 	}
 
 	/** Moves the pointer onto a widget or a screen point and posts a real button press and release. */
@@ -304,12 +304,12 @@ public final class WidgetTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_click"; //$NON-NLS-1$
+			return "eclipse_click";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect; where it is delivered inside the call (synthetic, or a headless backend refusing posted buttons) a listener that opens a dialog answers dialogOpen. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work."; //$NON-NLS-1$
+			return "Clicks a widget or screen point with a real mouse event. CHANGES WHAT THE IDE DOES and MOVES THE MOUSE POINTER (the user's real one, also on GNOME Wayland), and brings the IDE forward. Nothing is pressed if the pointer does not arrive or something else is on top. The press is dispatched after the answer, so verify the effect; where it is delivered inside the call (synthetic, or a headless backend refusing posted buttons) a listener that opens a dialog answers dialogOpen. Check pointerDisturbed. Native menus, double clicks and modifiers are not supported; synthetic delivery suits an inactive IDE or a user at work.";
 		}
 
 		@Override
@@ -331,56 +331,56 @@ public final class WidgetTools {
 					    %s
 					  },
 					  "additionalProperties": false
-					}""".formatted(SyntheticInput.SCHEMA); //$NON-NLS-1$
+					}""".formatted(SyntheticInput.SCHEMA);
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			int button = switch (args.getString("button", "left").toLowerCase(Locale.ROOT)) { //$NON-NLS-1$ //$NON-NLS-2$
-			case "left" -> 1; //$NON-NLS-1$
-			case "middle" -> 2; //$NON-NLS-1$
-			case "right" -> 3; //$NON-NLS-1$
-			case "none" -> 0; //$NON-NLS-1$
+			int button = switch (args.getString("button", "left").toLowerCase(Locale.ROOT)) {
+			case "left" -> 1;
+			case "middle" -> 2;
+			case "right" -> 3;
+			case "none" -> 0;
 			default -> -1;
 			};
 			if (button < 0) {
-				return McpToolResult.error("Unknown button '%s'; use left, middle, right or none.".formatted(args.getString("button"))); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.error("Unknown button '%s'; use left, middle, right or none.".formatted(args.getString("button")));
 			}
 			SyntheticInput.Delivery delivery;
 			try {
-				delivery = SyntheticInput.Delivery.of(args.getString("delivery")); //$NON-NLS-1$
+				delivery = SyntheticInput.Delivery.of(args.getString("delivery"));
 			} catch (IllegalArgumentException e) {
 				return McpToolResult.error(e.getMessage());
 			}
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellSpec = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			boolean absolute = args.has("displayX") || args.has("displayY"); //$NON-NLS-1$ //$NON-NLS-2$
+			String path = args.getString("path");
+			boolean absolute = args.has("displayX") || args.has("displayY");
 			if (absolute && delivery == SyntheticInput.Delivery.SYNTHETIC) {
-				return McpToolResult.error("Synthetic delivery needs a widget to deliver to; give part or shell and path instead of displayX and displayY."); //$NON-NLS-1$
+				return McpToolResult.error("Synthetic delivery needs a widget to deliver to; give part or shell and path instead of displayX and displayY.");
 			}
 			if (absolute) {
-				if (!args.has("displayX") || !args.has("displayY")) { //$NON-NLS-1$ //$NON-NLS-2$
-					return McpToolResult.error("Give both 'displayX' and 'displayY'."); //$NON-NLS-1$
+				if (!args.has("displayX") || !args.has("displayY")) {
+					return McpToolResult.error("Give both 'displayX' and 'displayY'.");
 				}
-				if (partId != null || shellSpec != null || path != null || args.has("x") || args.has("y")) { //$NON-NLS-1$ //$NON-NLS-2$
+				if (partId != null || shellSpec != null || path != null || args.has("x") || args.has("y")) {
 					return McpToolResult.error(
-							"Give either a widget (part, shell, path, x, y) or displayX and displayY, not both."); //$NON-NLS-1$
+							"Give either a widget (part, shell, path, x, y) or displayX and displayY, not both.");
 				}
 			}
-			Integer offsetX = args.has("x") ? Integer.valueOf(args.getInt("x", 0, 0, 100_000)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-			Integer offsetY = args.has("y") ? Integer.valueOf(args.getInt("y", 0, 0, 100_000)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-			int displayX = args.getInt("displayX", 0, -100_000, 100_000); //$NON-NLS-1$
-			int displayY = args.getInt("displayY", 0, -100_000, 100_000); //$NON-NLS-1$
-			boolean includeToolbar = args.getBoolean("includeToolbar", false); //$NON-NLS-1$
+			Integer offsetX = args.has("x") ? Integer.valueOf(args.getInt("x", 0, 0, 100_000)) : null;
+			Integer offsetY = args.has("y") ? Integer.valueOf(args.getInt("y", 0, 0, 100_000)) : null;
+			int displayX = args.getInt("displayX", 0, -100_000, 100_000);
+			int displayY = args.getInt("displayY", 0, -100_000, 100_000);
+			boolean includeToolbar = args.getBoolean("includeToolbar", false);
 			if (MutterRemoteDesktop.applies() && delivery != SyntheticInput.Delivery.SYNTHETIC && !UiThread.onUiThread()) {
 				return mutterClick(absolute, displayX, displayY, partId, shellSpec, path, offsetX, offsetY, includeToolbar,
 						button, delivery);
 			}
 			DialogWatch watch = new DialogWatch();
 			// a snapshot taken right before the press, since the dialog answer is written while the press still runs
-			AtomicReference<String> clicking = new AtomicReference<>("{}"); //$NON-NLS-1$
+			AtomicReference<String> clicking = new AtomicReference<>("{}");
 			UiThread.Outcome outcome = UiThread.run(10, () -> {
 				Display display = Workbenches.display();
 				watch.mark(display);
@@ -394,34 +394,34 @@ public final class WidgetTools {
 				JsonObject result = aim.result();
 				org.eclipse.swt.graphics.Point point = aim.point();
 				boolean fallback = delivery == SyntheticInput.Delivery.AUTO && owner != null;
-				Warp warp = warp(display, point, result, "nothing was pressed", "clicking"); //$NON-NLS-1$ //$NON-NLS-2$
+				Warp warp = warp(display, point, result, "nothing was pressed", "clicking");
 				if (warp.failure() != null) {
 					return fallback ? synthetic(owner, local, button, result, warp.failure())
-							: result.put("clicked", Boolean.FALSE).put("reason", warp.failure()); //$NON-NLS-1$ //$NON-NLS-2$
+							: result.put("clicked", Boolean.FALSE).put("reason", warp.failure());
 				}
 				Control under = warp.under();
 				if (button == 0) {
-					result.put("clicked", Boolean.FALSE); //$NON-NLS-1$
+					result.put("clicked", Boolean.FALSE);
 					if (owner != null) {
 						boolean onTarget = under != null && isInside(under, owner);
-						result.put("onTarget", Boolean.valueOf(onTarget)); //$NON-NLS-1$
+						result.put("onTarget", Boolean.valueOf(onTarget));
 						if (!onTarget) {
-							result.put("note", OFF_TARGET_NOTE); //$NON-NLS-1$
+							result.put("note", OFF_TARGET_NOTE);
 						}
 					}
 					return result;
 				}
 				if (under == null && fallback) {
-					return synthetic(owner, local, button, result, "The point is not over an SWT control of this IDE."); //$NON-NLS-1$
+					return synthetic(owner, local, button, result, "The point is not over an SWT control of this IDE.");
 				}
 				if (under == null) {
-					return result.put("clicked", Boolean.FALSE) //$NON-NLS-1$
-							.put("reason", NOT_OVER_A_CONTROL //$NON-NLS-1$
+					return result.put("clicked", Boolean.FALSE)
+							.put("reason", NOT_OVER_A_CONTROL
 									.formatted(whatIsThere(display, point, NativeForeground.otherWindowAtPointer(), result)));
 				}
 				if (owner != null && !isInside(under, owner)) {
-					return result.put("clicked", Boolean.FALSE) //$NON-NLS-1$
-							.put("reason", "A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead." //$NON-NLS-1$
+					return result.put("clicked", Boolean.FALSE)
+							.put("reason", "A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead."
 									.formatted(under.getClass().getSimpleName()));
 				}
 				clicking.set(result.toString());
@@ -429,46 +429,46 @@ public final class WidgetTools {
 				boolean halfPosted = false;
 				if (HeadlessInput.applies() && post(display, SWT.MouseDown, button)) {
 					// queued, so a listener that opens a modal dialog runs after this call has answered
-					result.put("method", HeadlessInput.METHOD + "Post"); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", HeadlessInput.METHOD + "Post");
 					halfPosted = !post(display, SWT.MouseUp, button);
-					failure = halfPosted ? "Display.post took the press but refused the release, so the button may still be down." : null; //$NON-NLS-1$
+					failure = halfPosted ? "Display.post took the press but refused the release, so the button may still be down." : null;
 				} else if (HeadlessInput.applies()) {
 					// this backend refuses posted buttons, so the click runs inside the call and a dialog it opens holds it
-					result.put("method", HeadlessInput.METHOD).put("postRefused", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", HeadlessInput.METHOD).put("postRefused", Boolean.TRUE);
 					failure = HeadlessInput.mouseButton(button, true);
 					if (failure == null) {
 						failure = HeadlessInput.mouseButton(button, false);
 					}
 				} else if (XTestInput.unavailableReason() == null) {
-					result.put("method", "xtest"); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", "xtest");
 					if (!MonitorPlacement.isWayland() && !NativeForeground.isForeground(display)
 							&& XTestInput.noWindowManager()) {
 						// nothing else focuses the clicked window, and keys follow the focus
 						under.getShell().forceActive();
-						result.put("focusClaimed", Boolean.TRUE); //$NON-NLS-1$
+						result.put("focusClaimed", Boolean.TRUE);
 					}
 					failure = XTestInput.click(button);
 				} else {
-					result.put("method", "displayPost"); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("method", "displayPost");
 					failure = post(display, SWT.MouseDown, button) && post(display, SWT.MouseUp, button) ? null
-							: "Display.post refused the button event."; //$NON-NLS-1$
+							: "Display.post refused the button event.";
 				}
 				if (failure != null && fallback && !halfPosted) {
 					return synthetic(owner, local, button, result, failure);
 				}
-				result.put("delivery", "os").put("synthetic", Boolean.FALSE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				result.put("clicked", Boolean.valueOf(failure == null)) //$NON-NLS-1$
-						.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				result.put("delivery", "os").put("synthetic", Boolean.FALSE);
+				result.put("clicked", Boolean.valueOf(failure == null))
+						.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right");
 				if (failure != null) {
-					result.put("reason", failure); //$NON-NLS-1$
+					result.put("reason", failure);
 				} else {
 					org.eclipse.swt.graphics.Point after = display.getCursorLocation();
 					boolean disturbed = disturbed(point, after);
-					result.put("pointerDisturbed", Boolean.valueOf(disturbed)); //$NON-NLS-1$
+					result.put("pointerDisturbed", Boolean.valueOf(disturbed));
 					if (disturbed) {
-						result.put("pointerAfterPress", after.x + "," + after.y); //$NON-NLS-1$ //$NON-NLS-2$
+						result.put("pointerAfterPress", after.x + "," + after.y);
 					}
-					result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets.");
 				}
 				return result;
 			}, watch, dialog -> dialogOpen(clicking.get(), dialog, button));
@@ -481,11 +481,11 @@ public final class WidgetTools {
 			if (Json.parse(snapshot) instanceof Map<?, ?> fields) {
 				fields.forEach((key, value) -> result.put(String.valueOf(key), value));
 			}
-			return result.put("clicked", Boolean.valueOf(button != 0)) //$NON-NLS-1$
-					.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-					.put("dialog", dialog.title()) //$NON-NLS-1$
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
-					.put("note", "This dialog opened while the click was delivered, most likely by a listener that now waits in it; the rest of the click follows once it closes. Answer it with eclipse_dismiss_dialog or eclipse_press_widget."); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("clicked", Boolean.valueOf(button != 0))
+					.put("dialogOpen", Boolean.TRUE)
+					.put("dialog", dialog.title())
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+					.put("note", "This dialog opened while the click was delivered, most likely by a listener that now waits in it; the rest of the click follows once it closes. Answer it with eclipse_dismiss_dialog or eclipse_press_widget.");
 		}
 
 		/** Whether the pointer is off where it was put, by more than the rounding of a scaled display. */
@@ -493,9 +493,9 @@ public final class WidgetTools {
 			return Math.abs(pointer.x - expected.x) > 2 || Math.abs(pointer.y - expected.y) > 2;
 		}
 
-		private static final String OFF_TARGET_NOTE = "The pointer is over something other than the addressed widget, such as a menu, a popup or another window, so whatever opens at the pointer opens there."; //$NON-NLS-1$
+		private static final String OFF_TARGET_NOTE = "The pointer is over something other than the addressed widget, such as a menu, a popup or another window, so whatever opens at the pointer opens there.";
 
-		private static final String NOT_OVER_A_CONTROL = "The point is not over an SWT control of this IDE, so nothing was pressed: %s. For a menu entry use eclipse_select_menu_item, which picks it by its labels without the pointer."; //$NON-NLS-1$
+		private static final String NOT_OVER_A_CONTROL = "The point is not over an SWT control of this IDE, so nothing was pressed: %s. For a menu entry use eclipse_select_menu_item, which picks it by its labels without the pointer.";
 
 		/** Where a click goes, or the answer that ends it before the pointer moves. */
 		private record Aim(org.eclipse.swt.graphics.Point point, Control owner, org.eclipse.swt.graphics.Point local,
@@ -519,11 +519,11 @@ public final class WidgetTools {
 			} else {
 				Control root = rootOf(partId, shellSpec, includeToolbar);
 				if (root == null) {
-					return Aim.answer(refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets.")); //$NON-NLS-1$
+					return Aim.answer(refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."));
 				}
 				Widget target = resolve(root, path);
 				if (target == null) {
-					return Aim.answer(refusal("The path '%s' does not resolve under this root.".formatted(path))); //$NON-NLS-1$
+					return Aim.answer(refusal("The path '%s' does not resolve under this root.".formatted(path)));
 				}
 				owner = target instanceof Control control ? control : parentOf(target);
 				Rectangle own = target instanceof Control control
@@ -532,27 +532,27 @@ public final class WidgetTools {
 				// a shell's offsets count from its outer bounds, which the widget tree reports, not from its client area
 				Shell targetShell = target instanceof Shell shell ? shell : null;
 				if (owner == null || own == null) {
-					return Aim.answer(refusal("A %s has no bounds to click.".formatted(target.getClass().getSimpleName()))); //$NON-NLS-1$
+					return Aim.answer(refusal("A %s has no bounds to click.".formatted(target.getClass().getSimpleName())));
 				}
 				if (!owner.isVisible() || own.width <= 0 || own.height <= 0) {
-					return Aim.answer(refusal("The %s is not showing, so there is nothing on screen to click." //$NON-NLS-1$
+					return Aim.answer(refusal("The %s is not showing, so there is nothing on screen to click."
 							.formatted(target.getClass().getSimpleName())));
 				}
 				Rectangle onScreen = targetShell != null ? targetShell.getBounds() : display.map(owner, null, own);
 				int dx = offsetX == null ? own.width / 2 : offsetX.intValue();
 				int dy = offsetY == null ? own.height / 2 : offsetY.intValue();
 				if (dx >= own.width || dy >= own.height) {
-					return Aim.answer(refusal("The offset %d,%d lies outside the widget, which is %dx%d." //$NON-NLS-1$
+					return Aim.answer(refusal("The offset %d,%d lies outside the widget, which is %dx%d."
 							.formatted(Integer.valueOf(dx), Integer.valueOf(dy), Integer.valueOf(own.width),
 									Integer.valueOf(own.height))));
 				}
 				point = new org.eclipse.swt.graphics.Point(onScreen.x + dx, onScreen.y + dy);
 				local = targetShell != null ? display.map(null, targetShell, point)
 						: new org.eclipse.swt.graphics.Point(own.x + dx, own.y + dy);
-				result.put("target", target.getClass().getSimpleName()) //$NON-NLS-1$
-						.put("boundsInDisplay", Bounds.describe(onScreen)); //$NON-NLS-1$
+				result.put("target", target.getClass().getSimpleName())
+						.put("boundsInDisplay", Bounds.describe(onScreen));
 				if (delivery == SyntheticInput.Delivery.SYNTHETIC) {
-					snapshot.set(result.put("delivery", "synthetic").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+					snapshot.set(result.put("delivery", "synthetic").toString());
 					return Aim.answer(synthetic(owner, local, button, result, null));
 				}
 			}
@@ -575,12 +575,12 @@ public final class WidgetTools {
 				if (offScreen == null) {
 					aimed.set(aim);
 				} else {
-					String reason = "%s, so the pointer stayed where it was and nothing was pressed.".formatted(offScreen); //$NON-NLS-1$
-					JsonObject result = aim.result().put("point", aim.point().x + "," + aim.point().y) //$NON-NLS-1$ //$NON-NLS-2$
-							.put("moved", Boolean.FALSE); //$NON-NLS-1$
+					String reason = "%s, so the pointer stayed where it was and nothing was pressed.".formatted(offScreen);
+					JsonObject result = aim.result().put("point", aim.point().x + "," + aim.point().y)
+							.put("moved", Boolean.FALSE);
 					aimed.set(Aim.answer(delivery == SyntheticInput.Delivery.AUTO && aim.owner() != null
 							? synthetic(aim.owner(), aim.local(), button, result, reason)
-							: result.put("clicked", Boolean.FALSE).put("reason", reason))); //$NON-NLS-1$ //$NON-NLS-2$
+							: result.put("clicked", Boolean.FALSE).put("reason", reason)));
 				}
 				return new JsonObject();
 			});
@@ -593,29 +593,29 @@ public final class WidgetTools {
 			}
 			org.eclipse.swt.graphics.Point point = aim.point();
 			Control owner = aim.owner();
-			JsonObject result = aim.result().put("point", point.x + "," + point.y).put("method", MutterRemoteDesktop.METHOD); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			JsonObject result = aim.result().put("point", point.x + "," + point.y).put("method", MutterRemoteDesktop.METHOD);
 			boolean fallback = delivery == SyntheticInput.Delivery.AUTO && owner != null;
 			MutterRemoteDesktop.Arrival arrival = MutterRemoteDesktop.moveTo(point, result);
 			if (arrival.pointer() != null) {
-				result.put("pointer", arrival.pointer().x + "," + arrival.pointer().y); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("pointer", arrival.pointer().x + "," + arrival.pointer().y);
 			}
 			AtomicReference<String> refusal = new AtomicReference<>();
 			AtomicBoolean synthetic = new AtomicBoolean();
 			AtomicBoolean covered = new AtomicBoolean();
 			UiThread.Outcome checked = UiThread.run(10, () -> {
 				if (arrival.failure() != null) {
-					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-					refusal.set("The pointer did not arrive, so nothing was pressed: %s.".formatted(arrival.failure())); //$NON-NLS-1$
+					result.put("moved", Boolean.FALSE);
+					refusal.set("The pointer did not arrive, so nothing was pressed: %s.".formatted(arrival.failure()));
 				} else {
-					result.put("moved", Boolean.TRUE); //$NON-NLS-1$
+					result.put("moved", Boolean.TRUE);
 					Control under = arrival.under() == null || arrival.under().isDisposed() ? null : arrival.under();
-					result.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName()); //$NON-NLS-1$
+					result.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName());
 					if (button == 0) {
 						if (owner != null) {
 							boolean onTarget = under != null && isInside(under, owner);
-							result.put("onTarget", Boolean.valueOf(onTarget)); //$NON-NLS-1$
+							result.put("onTarget", Boolean.valueOf(onTarget));
 							if (!onTarget) {
-								result.put("note", OFF_TARGET_NOTE); //$NON-NLS-1$
+								result.put("note", OFF_TARGET_NOTE);
 							}
 						}
 					} else if (under == null) {
@@ -624,7 +624,7 @@ public final class WidgetTools {
 					} else if (owner != null && !isInside(under, owner)) {
 						// as on X11, a covered widget is never clicked synthetically through what covers it
 						covered.set(true);
-						refusal.set("A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead." //$NON-NLS-1$
+						refusal.set("A %s covers the widget at that point, so nothing was pressed. Close whatever is on top, or address that control instead."
 								.formatted(under.getClass().getSimpleName()));
 					}
 				}
@@ -640,28 +640,28 @@ public final class WidgetTools {
 			}
 			if (synthetic.get() || (button == 0 && refusal.get() == null)) {
 				if (button == 0) {
-					result.put("clicked", Boolean.FALSE); //$NON-NLS-1$
+					result.put("clicked", Boolean.FALSE);
 				}
 				return McpToolResult.of(result.toString());
 			}
 			if (refusal.get() != null) {
-				return McpToolResult.of(result.put("clicked", Boolean.FALSE).put("reason", refusal.get()).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.of(result.put("clicked", Boolean.FALSE).put("reason", refusal.get()).toString());
 			}
 			String failure = MutterRemoteDesktop.click(button);
 			if (failure != null && fallback) {
 				UiThread.Outcome fellBack = UiThread.run(10, () -> owner.isDisposed()
-						? result.put("clicked", Boolean.FALSE).put("delivery", "os").put("synthetic", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-								.put("reason", failure) //$NON-NLS-1$
+						? result.put("clicked", Boolean.FALSE).put("delivery", "os").put("synthetic", Boolean.FALSE)
+								.put("reason", failure)
 						: synthetic(owner, aim.local(), button, result, failure));
 				return fellBack.error() != null ? fellBack.errorResult() : McpToolResult.of(result.toString());
 			}
-			result.put("delivery", "os").put("synthetic", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("clicked", Boolean.valueOf(failure == null)) //$NON-NLS-1$
-					.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			result.put("delivery", "os").put("synthetic", Boolean.FALSE)
+					.put("clicked", Boolean.valueOf(failure == null))
+					.put("button", button == 1 ? "left" : button == 2 ? "middle" : "right");
 			if (failure != null) {
-				result.put("reason", failure); //$NON-NLS-1$
+				result.put("reason", failure);
 			} else {
-				result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("note", "The click is dispatched once this call returns. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets.");
 			}
 			return McpToolResult.of(result.toString());
 		}
@@ -673,26 +673,26 @@ public final class WidgetTools {
 		public static String whatIsThere(Display display, org.eclipse.swt.graphics.Point point, String otherWindow,
 				JsonObject result) {
 			if (otherWindow != null) {
-				result.put("coveredBy", otherWindow); //$NON-NLS-1$
-				return "another application's window, '%s', is in front at that point".formatted(otherWindow); //$NON-NLS-1$
+				result.put("coveredBy", otherWindow);
+				return "another application's window, '%s', is in front at that point".formatted(otherWindow);
 			}
 			for (Shell shell : display.getShells()) {
 				if (shell.isVisible() && !shell.getMinimized() && shell.getBounds().contains(point)) {
-					return "something in front of this IDE's window covers that point: another application's window, an open native menu, which is no control, or on a compositing desktop running the IDE under XWayland, the compositor keeping the pointer from reaching it"; //$NON-NLS-1$
+					return "something in front of this IDE's window covers that point: another application's window, an open native menu, which is no control, or on a compositing desktop running the IDE under XWayland, the compositor keeping the pointer from reaching it";
 				}
 			}
-			return "no window of this IDE is at that point, so check the coordinates and that the IDE is on screen"; //$NON-NLS-1$
+			return "no window of this IDE is at that point, so check the coordinates and that the IDE is on screen";
 		}
 
 		/** Delivers the click at SWT level and reports it as such. */
 		private static JsonObject synthetic(Control owner, org.eclipse.swt.graphics.Point local, int button,
 				JsonObject result, String osFailure) {
 			SyntheticInput.click(owner, local, button, result);
-			return result.put("clicked", Boolean.valueOf(button != 0 && !owner.isDisposed())) //$NON-NLS-1$
-					.put("delivery", "synthetic") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("synthetic", Boolean.TRUE) //$NON-NLS-1$
-					.put("osFailure", osFailure) //$NON-NLS-1$
-					.put("note", SyntheticInput.NOTE); //$NON-NLS-1$
+			return result.put("clicked", Boolean.valueOf(button != 0 && !owner.isDisposed()))
+					.put("delivery", "synthetic")
+					.put("synthetic", Boolean.TRUE)
+					.put("osFailure", osFailure)
+					.put("note", SyntheticInput.NOTE);
 		}
 
 		/** Where the pointer landed: the control under it, or why it did not arrive. */
@@ -707,10 +707,10 @@ public final class WidgetTools {
 				if (bounds.contains(point)) {
 					return null;
 				}
-				monitors.append(monitors.isEmpty() ? "" : ", ").append(Bounds.describe(bounds)); //$NON-NLS-1$ //$NON-NLS-2$
+				monitors.append(monitors.isEmpty() ? "" : ", ").append(Bounds.describe(bounds));
 			}
 			return monitors.isEmpty() ? null
-					: "%d,%d is on no monitor; the monitors are %s".formatted(Integer.valueOf(point.x), //$NON-NLS-1$
+					: "%d,%d is on no monitor; the monitors are %s".formatted(Integer.valueOf(point.x),
 							Integer.valueOf(point.y), monitors);
 		}
 
@@ -721,18 +721,18 @@ public final class WidgetTools {
 		public static Warp warp(Display display, org.eclipse.swt.graphics.Point point, JsonObject result, String nothing,
 				String action) {
 			org.eclipse.swt.graphics.Point previous = display.getCursorLocation();
-			result.put("point", point.x + "," + point.y) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("previousPointer", previous.x + "," + previous.y); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("point", point.x + "," + point.y)
+					.put("previousPointer", previous.x + "," + previous.y);
 			String offScreen = offScreen(display, point);
 			if (offScreen != null) {
-				result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-				return new Warp(null, "%s, so the pointer stayed where it was and %s.".formatted(offScreen, nothing)); //$NON-NLS-1$
+				result.put("moved", Boolean.FALSE);
+				return new Warp(null, "%s, so the pointer stayed where it was and %s.".formatted(offScreen, nothing));
 			}
 			if (HeadlessInput.applies()) {
 				String failure = HeadlessInput.mouseMove(point.x, point.y);
 				if (failure != null) {
-					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
-					return new Warp(null, "The pointer was not moved, so %s: %s.".formatted(nothing, failure)); //$NON-NLS-1$
+					result.put("moved", Boolean.FALSE);
+					return new Warp(null, "The pointer was not moved, so %s: %s.".formatted(nothing, failure));
 				}
 			} else {
 				Event move = new Event();
@@ -740,35 +740,35 @@ public final class WidgetTools {
 				move.x = point.x;
 				move.y = point.y;
 				if (!display.post(move)) {
-					result.put("moved", Boolean.FALSE); //$NON-NLS-1$
+					result.put("moved", Boolean.FALSE);
 					return new Warp(null, switch (SWT.getPlatform()) {
-					case "win32" -> "Display.post refused to move the pointer, so %s. Windows refuses posted input on a locked screen or the secure desktop and while an elevated window has the input; retry, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+					case "win32" -> "Display.post refused to move the pointer, so %s. Windows refuses posted input on a locked screen or the secure desktop and while an elevated window has the input; retry, or pass delivery synthetic."
 							.formatted(nothing);
-					case "cocoa" -> "Display.post refused to move the pointer, so %s. macOS refuses posted events unless the IDE's process has the Accessibility permission; grant it, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+					case "cocoa" -> "Display.post refused to move the pointer, so %s. macOS refuses posted events unless the IDE's process has the Accessibility permission; grant it, or pass delivery synthetic."
 							.formatted(nothing);
-					default -> "Display.post refused to move the pointer, so %s. GTK4 refuses every posted event." //$NON-NLS-1$
+					default -> "Display.post refused to move the pointer, so %s. GTK4 refuses every posted event."
 							.formatted(nothing);
 					});
 				}
 			}
 			org.eclipse.swt.graphics.Point arrived = arrival(display, previous, point, result);
 			Control under = display.getCursorControl();
-			result.put("pointer", arrived.x + "," + arrived.y) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName()); //$NON-NLS-1$
+			result.put("pointer", arrived.x + "," + arrived.y)
+					.put("controlUnderPointer", under == null ? null : under.getClass().getSimpleName());
 			if (!PointerWait.isAt(arrived, point)) {
-				result.put("moved", Boolean.FALSE); //$NON-NLS-1$
+				result.put("moved", Boolean.FALSE);
 				return new Warp(under, switch (SWT.getPlatform()) {
-				case "cocoa" -> "The pointer did not arrive, so %s. macOS drops posted pointer events unless the IDE's process has the Accessibility permission (System Settings, Privacy & Security, Accessibility); grant it, drive the pointer from outside the IDE, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+				case "cocoa" -> "The pointer did not arrive, so %s. macOS drops posted pointer events unless the IDE's process has the Accessibility permission (System Settings, Privacy & Security, Accessibility); grant it, drive the pointer from outside the IDE, or pass delivery synthetic."
 						.formatted(nothing);
-				case HeadlessInput.METHOD -> "The pointer did not arrive, so %s. The headless backend took the move but reports the pointer elsewhere." //$NON-NLS-1$
+				case HeadlessInput.METHOD -> "The pointer did not arrive, so %s. The headless backend took the move but reports the pointer elsewhere."
 						.formatted(nothing);
-				case "win32" -> "The pointer did not arrive, so %s. Windows ignores a posted move on a locked screen or while an elevated window has the input, and a physical mouse can move it at the same moment; retry, or pass delivery synthetic." //$NON-NLS-1$ //$NON-NLS-2$
+				case "win32" -> "The pointer did not arrive, so %s. Windows ignores a posted move on a locked screen or while an elevated window has the input, and a physical mouse can move it at the same moment; retry, or pass delivery synthetic."
 						.formatted(nothing);
-				default -> "The pointer did not arrive, so %s. Native Wayland ignores pointer warps; %s needs the IDE on an X11 display without a compositor, such as Xvfb, or on GNOME's native Wayland outside a batch run in one UI turn, where mutter's RemoteDesktop moves the pointer. Other Wayland compositors offer xdg-desktop-portal's RemoteDesktop, which asks for consent in a dialog and is not supported." //$NON-NLS-1$
+				default -> "The pointer did not arrive, so %s. Native Wayland ignores pointer warps; %s needs the IDE on an X11 display without a compositor, such as Xvfb, or on GNOME's native Wayland outside a batch run in one UI turn, where mutter's RemoteDesktop moves the pointer. Other Wayland compositors offer xdg-desktop-portal's RemoteDesktop, which asks for consent in a dialog and is not supported."
 						.formatted(nothing, action);
 				});
 			}
-			result.put("moved", Boolean.TRUE); //$NON-NLS-1$
+			result.put("moved", Boolean.TRUE);
 			return new Warp(under, null);
 		}
 
@@ -781,9 +781,9 @@ public final class WidgetTools {
 			}
 			PointerWait.Arrival arrival = COCOA_WAIT.await(previous, point, display::getCursorLocation);
 			if (!arrival.arrived()) {
-				result.put("pointerWaitMillis", Long.valueOf(arrival.waitedMillis())); //$NON-NLS-1$
+				result.put("pointerWaitMillis", Long.valueOf(arrival.waitedMillis()));
 				if (arrival.skipped()) {
-					result.put("pointerWaitSkipped", Boolean.TRUE); //$NON-NLS-1$
+					result.put("pointerWaitSkipped", Boolean.TRUE);
 				}
 			}
 			return arrival.point();
@@ -806,7 +806,7 @@ public final class WidgetTools {
 		}
 
 		private static JsonObject refusal(String reason) {
-			return new JsonObject().put("clicked", Boolean.FALSE).put("moved", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return new JsonObject().put("clicked", Boolean.FALSE).put("moved", Boolean.FALSE).put("reason", reason);
 		}
 	}
 

@@ -26,12 +26,12 @@ public final class RefreshTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_refresh"; //$NON-NLS-1$
+		return "eclipse_refresh";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Refreshes the workspace from disk after outside changes, without building. CHANGES THE WORKSPACE resource tree. Returns a buildId to poll with eclipse_get_build_status."; //$NON-NLS-1$
+		return "Refreshes the workspace from disk after outside changes, without building. CHANGES THE WORKSPACE resource tree. Returns a buildId to poll with eclipse_get_build_status.";
 	}
 
 	@Override
@@ -46,7 +46,7 @@ public final class RefreshTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Then answers with state running."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -59,8 +59,8 @@ public final class RefreshTool implements IMcpTool {
 				return ToolErrors.noOpenProject(name);
 			}
 		}
-		boolean wait = args.getBoolean("wait", true); //$NON-NLS-1$
-		int timeoutSeconds = args.getInt("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS, 1, 3600); //$NON-NLS-1$
+		boolean wait = args.getBoolean("wait", true);
+		int timeoutSeconds = args.getInt("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS, 1, 3600);
 
 		// no problem counting: a refresh does not build, so the marker counts would
 		// describe whatever the last build left behind and invite a wrong conclusion
@@ -75,16 +75,16 @@ public final class RefreshTool implements IMcpTool {
 			}
 		}
 		JsonObject json = GetBuildStatusTool.toJson(build, false);
-		String clamped = wait ? CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_build_status with this buildId") : null; //$NON-NLS-1$
-		if (clamped != null && "running".equals(build.state())) { //$NON-NLS-1$
-			json.put("waitNote", clamped); //$NON-NLS-1$
+		String clamped = wait ? CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_build_status with this buildId") : null;
+		if (clamped != null && "running".equals(build.state())) {
+			json.put("waitNote", clamped);
 		}
 		return McpToolResult.of(json.toString());
 	}
 
 	private static List<String> projectNames(Map<String, Object> arguments, ToolArguments args) {
 		List<String> names = new ArrayList<>();
-		String single = args.getString("project"); //$NON-NLS-1$
+		String single = args.getString("project");
 		if (single != null) {
 			names.add(single);
 		}

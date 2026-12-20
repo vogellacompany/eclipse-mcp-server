@@ -20,10 +20,10 @@ public final class Commands {
 	 * every session it starts, which then counts as a child and keeps no transcript, and tmux refuses to attach from
 	 * inside another tmux client.
 	 */
-	private static final Set<String> DROPPED = Set.of("CLAUDECODE", "CLAUDE_PID", "AI_AGENT", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_EXECPATH", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			"CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_CHILD_NOTES_DIR", "CLAUDE_CODE_SESSION_ATTENDED", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "TMUX", "TMUX_PANE"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> DROPPED = Set.of("CLAUDECODE", "CLAUDE_PID", "AI_AGENT",
+			"CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_EXECPATH", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID",
+			"CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_CHILD_NOTES_DIR", "CLAUDE_CODE_SESSION_ATTENDED",
+			"CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "TMUX", "TMUX_PANE");
 
 	private Commands() {
 	}
@@ -33,9 +33,9 @@ public final class Commands {
 	 * lacks {@code ~/.local/bin} on its path.
 	 */
 	public static String findClaude() {
-		String name = Platform.OS_WIN32.equals(Platform.getOS()) ? "claude.exe" : "claude"; //$NON-NLS-1$ //$NON-NLS-2$
+		String name = Platform.OS_WIN32.equals(Platform.getOS()) ? "claude.exe" : "claude";
 		List<Path> candidates = new ArrayList<>();
-		String path = System.getenv("PATH"); //$NON-NLS-1$
+		String path = System.getenv("PATH");
 		if (path != null) {
 			for (String entry : path.split(File.pathSeparator)) {
 				if (!entry.isEmpty()) {
@@ -43,9 +43,9 @@ public final class Commands {
 				}
 			}
 		}
-		String home = System.getProperty("user.home"); //$NON-NLS-1$
-		candidates.add(Path.of(home, ".local", "bin", name)); //$NON-NLS-1$ //$NON-NLS-2$
-		candidates.add(Path.of(home, ".claude", "local", name)); //$NON-NLS-1$ //$NON-NLS-2$
+		String home = System.getProperty("user.home");
+		candidates.add(Path.of(home, ".local", "bin", name));
+		candidates.add(Path.of(home, ".claude", "local", name));
 		for (Path candidate : candidates) {
 			if (Files.isRegularFile(candidate) && Files.isExecutable(candidate)) {
 				return candidate.toString();
@@ -58,11 +58,11 @@ public final class Commands {
 	public static String[] environment(Map<String, String> base) {
 		List<String> entries = new ArrayList<>();
 		for (Map.Entry<String, String> variable : base.entrySet()) {
-			if (!DROPPED.contains(variable.getKey()) && !"TERM".equals(variable.getKey())) { //$NON-NLS-1$
+			if (!DROPPED.contains(variable.getKey()) && !"TERM".equals(variable.getKey())) {
 				entries.add(variable.getKey() + '=' + variable.getValue());
 			}
 		}
-		entries.add("TERM=xterm-256color"); //$NON-NLS-1$
+		entries.add("TERM=xterm-256color");
 		return entries.toArray(String[]::new);
 	}
 
@@ -85,6 +85,6 @@ public final class Commands {
 		if (!argument.isEmpty() && argument.chars().allMatch(c -> c > ' ' && c != '"' && c != '\'' && c != '\\')) {
 			return argument;
 		}
-		return '"' + argument.replace("\\", "\\\\").replace("\"", "\\\"") + '"'; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		return '"' + argument.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
 	}
 }

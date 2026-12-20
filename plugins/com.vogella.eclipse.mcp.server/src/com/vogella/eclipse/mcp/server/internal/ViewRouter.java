@@ -37,7 +37,7 @@ public final class ViewRouter extends HttpServlet {
 		ProtocolRouter router = views.routerFor(ViewSelection.of(request, defaults.get()));
 		if (router == null) {
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST,
-					"Too many different endpoint variants are in use; reuse the URL of an earlier one."); //$NON-NLS-1$
+					"Too many different endpoint variants are in use; reuse the URL of an earlier one.");
 			return;
 		}
 		if (!started.contains(router)) {

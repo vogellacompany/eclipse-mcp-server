@@ -15,7 +15,7 @@ import io.modelcontextprotocol.modern.McpSchema.ResultType;
 final class ExtensionResults {
 
 	/** What {@code tasks/get} answers and, with {@code resultType} "task", what a task-backed {@code tools/call} does. */
-	static final String TASK = "task"; //$NON-NLS-1$
+	static final String TASK = "task";
 
 	private ExtensionResults() {
 	}

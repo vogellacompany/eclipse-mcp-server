@@ -16,17 +16,17 @@ import org.eclipse.core.runtime.preferences.InstanceScope;
  */
 public final class CompileErrorPrompt {
 
-	private static final String DEBUG_UI = "org.eclipse.debug.ui"; //$NON-NLS-1$
+	private static final String DEBUG_UI = "org.eclipse.debug.ui";
 
 	/** The constant is named PREF_CONTINUE_WITH_COMPILE_ERROR; its value is not. */
-	private static final String KEY = "org.eclipse.debug.ui.cancel_launch_with_compile_errors"; //$NON-NLS-1$
+	private static final String KEY = "org.eclipse.debug.ui.cancel_launch_with_compile_errors";
 
 	/**
 	 * The only value that lets a launch through. CompileErrorPromptStatusHandler
 	 * proceeds on "always" and opens the dialog for everything else, "never"
 	 * included, which is the opposite of what that word suggests.
 	 */
-	private static final String PROCEED = "always"; //$NON-NLS-1$
+	private static final String PROCEED = "always";
 
 	private static final AtomicInteger SUPPRESSED = new AtomicInteger();
 

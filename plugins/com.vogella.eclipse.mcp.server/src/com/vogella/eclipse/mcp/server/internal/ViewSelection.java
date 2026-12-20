@@ -30,19 +30,19 @@ public record ViewSelection(int compact, Set<String> toolSets, Set<String> exclu
 		int compact = defaults.compact();
 		Set<String> toolSets = defaults.toolSets();
 		SortedSet<String> excluded = new TreeSet<>(defaults.excluded());
-		for (String pair : query.split("&")) { //$NON-NLS-1$
+		for (String pair : query.split("&")) {
 			int equals = pair.indexOf('=');
 			String key = decode(equals < 0 ? pair : pair.substring(0, equals));
-			String value = equals < 0 ? "" : decode(pair.substring(equals + 1)); //$NON-NLS-1$
+			String value = equals < 0 ? "" : decode(pair.substring(equals + 1));
 			switch (key) {
-			case "compact" -> compact = level(value, 1); //$NON-NLS-1$
-			case "toolsets" -> { //$NON-NLS-1$
+			case "compact" -> compact = level(value, 1);
+			case "toolsets" -> {
 				toolSets = names(value);
-				if (toolSets.contains("all")) { //$NON-NLS-1$
+				if (toolSets.contains("all")) {
 					toolSets = new TreeSet<>();
 				}
 			}
-			case "exclude" -> excluded.addAll(names(value)); //$NON-NLS-1$
+			case "exclude" -> excluded.addAll(names(value));
 			default -> {
 				// other parameters are the client's own
 			}
@@ -54,9 +54,9 @@ public record ViewSelection(int compact, Set<String> toolSets, Set<String> exclu
 	/** 0 for no, false or off; 2 for 2 or minimal; 1 for anything else, such as 1, true or an empty value. */
 	public static int level(String value, int otherwise) {
 		return switch (value.strip().toLowerCase(Locale.ROOT)) {
-		case "0", "false", "no", "off" -> 0; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-		case "2", "minimal" -> 2; //$NON-NLS-1$ //$NON-NLS-2$
-		case "", "1", "true", "yes", "on" -> 1; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+		case "0", "false", "no", "off" -> 0;
+		case "2", "minimal" -> 2;
+		case "", "1", "true", "yes", "on" -> 1;
 		default -> otherwise;
 		};
 	}
@@ -72,7 +72,7 @@ public record ViewSelection(int compact, Set<String> toolSets, Set<String> exclu
 
 	private static SortedSet<String> names(String commaSeparated) {
 		SortedSet<String> names = new TreeSet<>();
-		for (String name : commaSeparated.split(",")) { //$NON-NLS-1$
+		for (String name : commaSeparated.split(",")) {
 			String normalized = name.strip().toLowerCase(Locale.ROOT);
 			if (!normalized.isEmpty()) {
 				names.add(normalized);

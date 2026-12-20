@@ -30,12 +30,12 @@ public final class ListUiTargetsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_list_ui_targets"; //$NON-NLS-1$
+		return "eclipse_list_ui_targets";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists open shells (title, modal, bounds) and workbench parts (id, title, visible); tells which dialog is open. nativeDialogs lists native file pickers and message boxes, detected on Windows only."; //$NON-NLS-1$
+		return "Lists open shells (title, modal, bounds) and workbench parts (id, title, visible); tells which dialog is open. nativeDialogs lists native file pickers and message boxes, detected on Windows only.";
 	}
 
 	@Override
@@ -49,15 +49,15 @@ public final class ListUiTargetsTool implements IMcpTool {
 				    "maxResults":{"type":"integer","default":100,"minimum":1,"maximum":1000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean includeAvailableViews = args.getBoolean("includeAvailableViews", false); //$NON-NLS-1$
-		String filter = args.getString("filter"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
+		boolean includeAvailableViews = args.getBoolean("includeAvailableViews", false);
+		String filter = args.getString("filter");
+		int maxResults = args.getInt("maxResults", 100, 1, 1000);
 		return ScreenshotTools.onUi(() -> collect(includeAvailableViews, filter, maxResults), JsonObject::toString);
 	}
 
@@ -68,25 +68,25 @@ public final class ListUiTargetsTool implements IMcpTool {
 		for (int i = 0; i < ordered.length; i++) {
 			Shell shell = ordered[i];
 			Rectangle bounds = shell.getBounds();
-			shells.add(new JsonObject().put("index", Integer.valueOf(i)) //$NON-NLS-1$
-					.put("title", shell.getText()) //$NON-NLS-1$
-					.put("kind", Shells.kind(shell)) //$NON-NLS-1$
-					.put("firstControl", Shells.firstControlName(shell)) //$NON-NLS-1$
-					.put("modal", Shells.isModal(shell)) //$NON-NLS-1$
-					.put("visible", shell.isVisible()) //$NON-NLS-1$
-					.put("bounds", Bounds.describe(bounds))); //$NON-NLS-1$
+			shells.add(new JsonObject().put("index", Integer.valueOf(i))
+					.put("title", shell.getText())
+					.put("kind", Shells.kind(shell))
+					.put("firstControl", Shells.firstControlName(shell))
+					.put("modal", Shells.isModal(shell))
+					.put("visible", shell.isVisible())
+					.put("bounds", Bounds.describe(bounds)));
 		}
 		JsonArray parts = new JsonArray();
 		var e4Candidates = Workbenches.e4Candidates();
 		for (MPart part : Workbenches.e4Parts()) {
 			String address = e4Candidates.stream().filter(c -> c.ref() == part.getWidget()).findFirst()
 					.map(c -> PartAddress.address(c, e4Candidates)).orElse(part.getElementId());
-			JsonObject entry = new JsonObject().put("id", part.getElementId()) //$NON-NLS-1$
-					.put("title", part.getLocalizedLabel()) //$NON-NLS-1$
-					.put("kind", "part") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("visible", Boolean.valueOf(((Control) part.getWidget()).isVisible())); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("id", part.getElementId())
+					.put("title", part.getLocalizedLabel())
+					.put("kind", "part")
+					.put("visible", Boolean.valueOf(((Control) part.getWidget()).isVisible()));
 			if (!address.equals(part.getElementId())) {
-				entry.put("address", address); //$NON-NLS-1$
+				entry.put("address", address);
 			}
 			parts.add(entry);
 		}
@@ -96,32 +96,32 @@ public final class ListUiTargetsTool implements IMcpTool {
 			var candidates = PartAddress.candidates(page);
 			for (var candidate : candidates) {
 				var reference = candidate.ref();
-				JsonObject entry = new JsonObject().put("id", candidate.id()) //$NON-NLS-1$
-						.put("title", candidate.title()) //$NON-NLS-1$
-						.put("kind", reference instanceof IViewReference ? "view" : "editor") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-						.put("visible", candidate.visible()); //$NON-NLS-1$
+				JsonObject entry = new JsonObject().put("id", candidate.id())
+						.put("title", candidate.title())
+						.put("kind", reference instanceof IViewReference ? "view" : "editor")
+						.put("visible", candidate.visible());
 				if (candidate.path() != null) {
-					entry.put("input", candidate.path()); //$NON-NLS-1$
+					entry.put("input", candidate.path());
 				}
 				String address = PartAddress.address(candidate, candidates);
 				if (!address.equals(candidate.id())) {
-					entry.put("address", address); //$NON-NLS-1$
+					entry.put("address", address);
 				}
 				parts.add(entry);
 			}
 		}
-		JsonObject result = new JsonObject().put("shells", shells).put("parts", parts); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject result = new JsonObject().put("shells", shells).put("parts", parts);
 		JsonArray nativeDialogs = new JsonArray();
 		NativeDialogs.list(display).forEach(dialog -> nativeDialogs.add(dialog.describe()));
 		if (nativeDialogs.size() > 0) {
-			result.put("nativeDialogs", nativeDialogs); //$NON-NLS-1$
+			result.put("nativeDialogs", nativeDialogs);
 		}
 		if (includeAvailableViews && Workbenches.ide()) {
 			addAvailableViews(result, filter, maxResults);
 		}
 		String unsupported = ScreenshotTools.unsupportedReason();
 		if (unsupported != null) {
-			result.put("captureUnsupported", unsupported); //$NON-NLS-1$
+			result.put("captureUnsupported", unsupported);
 		}
 		return result;
 	}
@@ -137,9 +137,9 @@ public final class ListUiTargetsTool implements IMcpTool {
 			}
 		}
 		matching.sort((a, b) -> a.getLabel().compareToIgnoreCase(b.getLabel()));
-		result.put("availableViews", ViewTools.describe(matching, maxResults)) //$NON-NLS-1$
-				.put("availableViewsTotal", Integer.valueOf(matching.size())) //$NON-NLS-1$
-				.put("availableViewsTruncated", Boolean.valueOf(matching.size() > maxResults)); //$NON-NLS-1$
+		result.put("availableViews", ViewTools.describe(matching, maxResults))
+				.put("availableViewsTotal", Integer.valueOf(matching.size()))
+				.put("availableViewsTruncated", Boolean.valueOf(matching.size() > maxResults));
 	}
 
 	static List<IWorkbenchPartReference> allReferences(IWorkbenchPage page) {

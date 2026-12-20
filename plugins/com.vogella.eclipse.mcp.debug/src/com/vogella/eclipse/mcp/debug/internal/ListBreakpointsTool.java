@@ -31,12 +31,12 @@ public final class ListBreakpointsTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_list_breakpoints"; //$NON-NLS-1$
+		return "eclipse_list_breakpoints";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists Java line and exception breakpoints with id, location, enabled and installed state, hit count, condition and suspend policy. Read-only."; //$NON-NLS-1$
+		return "Lists Java line and exception breakpoints with id, location, enabled and installed state, hit count, condition and suspend policy. Read-only.";
 	}
 
 	@Override
@@ -49,14 +49,14 @@ public final class ListBreakpointsTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":100,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String filter = args.getString("filter"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 2000); //$NON-NLS-1$
+		String filter = args.getString("filter");
+		int maxResults = args.getInt("maxResults", 100, 1, 2000);
 		String needle = filter == null ? null : filter.toLowerCase(Locale.ROOT);
 		List<IJavaBreakpoint> matching = new ArrayList<>();
 		for (IJavaBreakpoint breakpoint : javaBreakpoints()) {
@@ -75,9 +75,9 @@ public final class ListBreakpointsTool implements IMcpTool {
 			}
 			reported.add(toJson(breakpoint));
 		}
-		JsonObject result = new JsonObject().put("total", Integer.valueOf(matching.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(reported.size() < matching.size())) //$NON-NLS-1$
-				.put("breakpoints", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("total", Integer.valueOf(matching.size()))
+				.put("truncated", Boolean.valueOf(reported.size() < matching.size()))
+				.put("breakpoints", reported);
 		return McpToolResult.of(result.toString());
 	}
 
@@ -98,28 +98,28 @@ public final class ListBreakpointsTool implements IMcpTool {
 	static JsonObject toJson(IJavaBreakpoint breakpoint) throws McpToolException {
 		try {
 			String kind = kindOf(breakpoint);
-			JsonObject json = new JsonObject().put("id", idOf(breakpoint)).put("kind", kind) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("typeName", breakpoint.getTypeName()) //$NON-NLS-1$
-					.put("enabled", Boolean.valueOf(breakpoint.isEnabled())) //$NON-NLS-1$
-					.put("installed", Boolean.valueOf(breakpoint.isInstalled())) //$NON-NLS-1$
-					.put("hitCount", Integer.valueOf(breakpoint.getHitCount())) //$NON-NLS-1$
-					.put("suspendPolicy", suspendPolicy(breakpoint)); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("id", idOf(breakpoint)).put("kind", kind)
+					.put("typeName", breakpoint.getTypeName())
+					.put("enabled", Boolean.valueOf(breakpoint.isEnabled()))
+					.put("installed", Boolean.valueOf(breakpoint.isInstalled()))
+					.put("hitCount", Integer.valueOf(breakpoint.getHitCount()))
+					.put("suspendPolicy", suspendPolicy(breakpoint));
 			if (breakpoint instanceof ILineBreakpoint line) {
-				json.put("line", Integer.valueOf(line.getLineNumber())); //$NON-NLS-1$
+				json.put("line", Integer.valueOf(line.getLineNumber()));
 			}
 			if (breakpoint instanceof IJavaLineBreakpoint lineWithCondition && lineWithCondition.supportsCondition()) {
-				json.put("condition", lineWithCondition.getCondition()) //$NON-NLS-1$
-						.put("conditionEnabled", Boolean.valueOf(lineWithCondition.isConditionEnabled())); //$NON-NLS-1$
+				json.put("condition", lineWithCondition.getCondition())
+						.put("conditionEnabled", Boolean.valueOf(lineWithCondition.isConditionEnabled()));
 			}
 			if (breakpoint instanceof IJavaExceptionBreakpoint exception) {
-				json.put("caught", Boolean.valueOf(exception.isCaught())) //$NON-NLS-1$
-						.put("uncaught", Boolean.valueOf(exception.isUncaught())); //$NON-NLS-1$
+				json.put("caught", Boolean.valueOf(exception.isCaught()))
+						.put("uncaught", Boolean.valueOf(exception.isUncaught()));
 			}
 			var marker = breakpoint.getMarker();
 			if (marker != null && marker.getResource() != null) {
-				json.put("resource", marker.getResource().getFullPath().toString()); //$NON-NLS-1$
+				json.put("resource", marker.getResource().getFullPath().toString());
 			} else {
-				json.put("resource", null); //$NON-NLS-1$
+				json.put("resource", null);
 			}
 			return json;
 		} catch (CoreException e) {
@@ -129,16 +129,16 @@ public final class ListBreakpointsTool implements IMcpTool {
 
 	static String kindOf(IBreakpoint breakpoint) {
 		if (breakpoint instanceof ILineBreakpoint) {
-			return "line"; //$NON-NLS-1$
+			return "line";
 		}
 		if (breakpoint instanceof IJavaExceptionBreakpoint) {
-			return "exception"; //$NON-NLS-1$
+			return "exception";
 		}
-		return "other"; //$NON-NLS-1$
+		return "other";
 	}
 
 	private static String suspendPolicy(IJavaBreakpoint breakpoint) throws CoreException {
-		return breakpoint.getSuspendPolicy() == IJavaBreakpoint.SUSPEND_VM ? "vm" : "thread"; //$NON-NLS-1$ //$NON-NLS-2$
+		return breakpoint.getSuspendPolicy() == IJavaBreakpoint.SUSPEND_VM ? "vm" : "thread";
 	}
 
 	private static int lineOf(IJavaBreakpoint breakpoint) {
@@ -160,6 +160,6 @@ public final class ListBreakpointsTool implements IMcpTool {
 	/** Stable within this session: derived from the marker id, never a list index. */
 	static String idOf(IBreakpoint breakpoint) {
 		var marker = breakpoint.getMarker();
-		return marker == null ? null : "bp-" + marker.getId(); //$NON-NLS-1$
+		return marker == null ? null : "bp-" + marker.getId();
 	}
 }

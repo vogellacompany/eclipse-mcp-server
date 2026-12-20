@@ -33,7 +33,7 @@ public final class Transcript {
 
 	/** The folder name Claude Code derives from a working directory: every character but letters and digits is a dash. */
 	public static String projectFolderName(String cwd) {
-		return cwd.replaceAll("[^A-Za-z0-9]", "-"); //$NON-NLS-1$ //$NON-NLS-2$
+		return cwd.replaceAll("[^A-Za-z0-9]", "-");
 	}
 
 	/**
@@ -44,7 +44,7 @@ public final class Transcript {
 		if (sessionId == null || sessionId.isBlank()) {
 			return null;
 		}
-		String fileName = sessionId + ".jsonl"; //$NON-NLS-1$
+		String fileName = sessionId + ".jsonl";
 		if (cwd != null) {
 			Path expected = projectsDirectory.resolve(projectFolderName(cwd)).resolve(fileName);
 			if (Files.isRegularFile(expected)) {
@@ -69,7 +69,7 @@ public final class Transcript {
 
 	/** The transcript of a session in the user's Claude Code folder, or {@code null}. */
 	public static Path locate(ClaudeSession session) {
-		return locate(ClaudeHome.directory().resolve("projects"), session.cwd(), session.sessionId()); //$NON-NLS-1$
+		return locate(ClaudeHome.directory().resolve("projects"), session.cwd(), session.sessionId());
 	}
 
 	/** Reads the newest {@code limit} messages; lines that are not JSON, such as one being written, are skipped. */
@@ -95,7 +95,7 @@ public final class Transcript {
 
 	/** Returns the prompt or answer a transcript line holds, or {@code null} for everything else. */
 	static Message parseLine(String line) {
-		if (line.isBlank() || !(line.contains("\"type\":\"user\"") || line.contains("\"type\":\"assistant\""))) { //$NON-NLS-1$ //$NON-NLS-2$
+		if (line.isBlank() || !(line.contains("\"type\":\"user\"") || line.contains("\"type\":\"assistant\""))) {
 			return null;
 		}
 		Object parsed;
@@ -104,21 +104,21 @@ public final class Transcript {
 		} catch (IllegalArgumentException e) {
 			return null;
 		}
-		if (!(parsed instanceof Map<?, ?> entry) || Boolean.TRUE.equals(entry.get("isSidechain")) //$NON-NLS-1$
-				|| Boolean.TRUE.equals(entry.get("isMeta"))) { //$NON-NLS-1$
+		if (!(parsed instanceof Map<?, ?> entry) || Boolean.TRUE.equals(entry.get("isSidechain"))
+				|| Boolean.TRUE.equals(entry.get("isMeta"))) {
 			return null;
 		}
-		Object type = entry.get("type"); //$NON-NLS-1$
-		boolean fromUser = "user".equals(type); //$NON-NLS-1$
-		if (!fromUser && !"assistant".equals(type) || !(entry.get("message") instanceof Map<?, ?> message)) { //$NON-NLS-1$ //$NON-NLS-2$
+		Object type = entry.get("type");
+		boolean fromUser = "user".equals(type);
+		if (!fromUser && !"assistant".equals(type) || !(entry.get("message") instanceof Map<?, ?> message)) {
 			return null;
 		}
-		String text = text(message.get("content")).strip(); //$NON-NLS-1$
+		String text = text(message.get("content")).strip();
 		// harness-generated user turns (task notifications, command output, reminders) are tagged
-		if (text.isEmpty() || fromUser && text.startsWith("<")) { //$NON-NLS-1$
+		if (text.isEmpty() || fromUser && text.startsWith("<")) {
 			return null;
 		}
-		Object timestamp = entry.get("timestamp"); //$NON-NLS-1$
+		Object timestamp = entry.get("timestamp");
 		return new Message(fromUser, text, timestamp instanceof String s ? s : null);
 	}
 
@@ -127,13 +127,13 @@ public final class Transcript {
 			return s;
 		}
 		if (!(content instanceof List<?> blocks)) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
 		StringBuilder text = new StringBuilder();
 		for (Object block : blocks) {
-			if (block instanceof Map<?, ?> map && "text".equals(map.get("type")) && map.get("text") instanceof String s) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			if (block instanceof Map<?, ?> map && "text".equals(map.get("type")) && map.get("text") instanceof String s) {
 				if (!text.isEmpty()) {
-					text.append("\n\n"); //$NON-NLS-1$
+					text.append("\n\n");
 				}
 				text.append(s);
 			}

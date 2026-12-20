@@ -18,12 +18,12 @@ public final class GetGradleRunTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_gradle_run"; //$NON-NLS-1$
+		return "eclipse_get_gradle_run";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports state and output tail of a Gradle run. Changes nothing unless cancel is set, which CANCELS the build."; //$NON-NLS-1$
+		return "Reports state and output tail of a Gradle run. Changes nothing unless cancel is set, which CANCELS the build.";
 	}
 
 	@Override
@@ -39,34 +39,34 @@ public final class GetGradleRunTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String id = args.getString("runId"); //$NON-NLS-1$
+		String id = args.getString("runId");
 		GradleRuns registry = GradleRuns.getInstance();
 		if (registry.isEmpty()) {
-			return McpToolResult.of(new JsonObject().put("state", "none") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", "No Gradle run has been started through this server yet.").toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(new JsonObject().put("state", "none")
+					.put("note", "No Gradle run has been started through this server yet.").toString());
 		}
 		if (id == null && !ClientSessions.canAssumeASingleClient()) {
-			return McpToolResult.error(ClientSessions.ambiguousDefault("run", "runId", registry.knownIds())); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.error(ClientSessions.ambiguousDefault("run", "runId", registry.knownIds()));
 		}
 		GradleRuns.Run run = registry.get(id);
 		if (run == null) {
-			return McpToolResult.error("There is no Gradle run '%s'. Known: %s".formatted(id, //$NON-NLS-1$
-					String.join(", ", registry.knownIds()))); //$NON-NLS-1$
+			return McpToolResult.error("There is no Gradle run '%s'. Known: %s".formatted(id,
+					String.join(", ", registry.knownIds())));
 		}
-		if (args.getBoolean("cancel", false)) { //$NON-NLS-1$
+		if (args.getBoolean("cancel", false)) {
 			run.cancel();
 		}
-		int requested = args.getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
-		int tail = args.getInt("tailLines", 200, 1, 2000); //$NON-NLS-1$
-		boolean wait = args.getBoolean("wait", false); //$NON-NLS-1$
+		int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
+		int tail = args.getInt("tailLines", 200, 1, 2000);
+		boolean wait = args.getBoolean("wait", false);
 		int bounded = wait ? CallBudget.boundedWaitSeconds(requested) : requested;
-		if (wait || args.getBoolean("cancel", false)) { //$NON-NLS-1$
+		if (wait || args.getBoolean("cancel", false)) {
 			// a cancel is given a moment to take effect, so the answer says cancelled and not running
 			run.await(wait ? bounded * 1000L : 2000L);
 		}

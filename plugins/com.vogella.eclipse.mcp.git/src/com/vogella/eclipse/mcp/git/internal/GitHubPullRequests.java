@@ -21,11 +21,11 @@ import com.vogella.eclipse.mcp.core.json.Json;
 final class GitHubPullRequests {
 
 	/** Full URL of the repository's API resource, for tests; the tool appends {@code /pulls/N}. */
-	static final String API_PROPERTY = "com.vogella.eclipse.mcp.pullRequestApi"; //$NON-NLS-1$
+	static final String API_PROPERTY = "com.vogella.eclipse.mcp.pullRequestApi";
 
-	private static final String[] TOKEN_VARIABLES = { "GH_TOKEN", "GITHUB_TOKEN" }; //$NON-NLS-1$ //$NON-NLS-2$
+	private static final String[] TOKEN_VARIABLES = { "GH_TOKEN", "GITHUB_TOKEN" };
 
-	private static final String[] ENTERPRISE_TOKEN_VARIABLES = { "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN" }; //$NON-NLS-1$ //$NON-NLS-2$
+	private static final String[] ENTERPRISE_TOKEN_VARIABLES = { "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN" };
 
 	record PullRequest(String title, String state, boolean draft, String author, String headRepository,
 			String headBranch, String headSha, String baseBranch, String url) {
@@ -41,7 +41,7 @@ final class GitHubPullRequests {
 	static String apiUrl(URIish remote, int number) {
 		String override = System.getProperty(API_PROPERTY);
 		if (override != null && !override.isBlank()) {
-			return override + "/pulls/" + number; //$NON-NLS-1$
+			return override + "/pulls/" + number;
 		}
 		String host = remote.getHost();
 		String path = remote.getPath();
@@ -49,27 +49,27 @@ final class GitHubPullRequests {
 			return null;
 		}
 		path = path.strip();
-		while (path.startsWith("/")) { //$NON-NLS-1$
+		while (path.startsWith("/")) {
 			path = path.substring(1);
 		}
-		while (path.endsWith("/")) { //$NON-NLS-1$
+		while (path.endsWith("/")) {
 			path = path.substring(0, path.length() - 1);
 		}
-		if (path.endsWith(".git")) { //$NON-NLS-1$
+		if (path.endsWith(".git")) {
 			path = path.substring(0, path.length() - 4);
 		}
-		String[] segments = path.split("/"); //$NON-NLS-1$
+		String[] segments = path.split("/");
 		if (segments.length != 2 || segments[0].isEmpty() || segments[1].isEmpty()) {
 			return null;
 		}
-		String base = "github.com".equalsIgnoreCase(host) ? "https://api.github.com" : "https://" + host + "/api/v3"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-		return base + "/repos/" + segments[0] + "/" + segments[1] + "/pulls/" + number; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		String base = "github.com".equalsIgnoreCase(host) ? "https://api.github.com" : "https://" + host + "/api/v3";
+		return base + "/repos/" + segments[0] + "/" + segments[1] + "/pulls/" + number;
 	}
 
 	static Answer read(URIish remote, int number, int timeoutSeconds) {
 		String url = apiUrl(remote, number);
 		if (url == null) {
-			return new Answer(null, "The remote URL '%s' is not of the form host/owner/repository, so there is no GitHub API to ask." //$NON-NLS-1$
+			return new Answer(null, "The remote URL '%s' is not of the form host/owner/repository, so there is no GitHub API to ask."
 					.formatted(remote), false);
 		}
 		String token = token(url, remote.getHost());
@@ -77,15 +77,15 @@ final class GitHubPullRequests {
 		try {
 			request = HttpRequest.newBuilder(URI.create(url));
 		} catch (IllegalArgumentException e) {
-			return new Answer(null, "The API URL '%s' is not a valid URI: %s".formatted(url, e.getMessage()), false); //$NON-NLS-1$
+			return new Answer(null, "The API URL '%s' is not a valid URI: %s".formatted(url, e.getMessage()), false);
 		}
 		request = request.timeout(Duration.ofSeconds(timeoutSeconds))
-				.header("Accept", "application/vnd.github+json") //$NON-NLS-1$ //$NON-NLS-2$
-				.header("X-GitHub-Api-Version", "2022-11-28") //$NON-NLS-1$ //$NON-NLS-2$
-				.header("User-Agent", "eclipse-mcp-server") //$NON-NLS-1$ //$NON-NLS-2$
+				.header("Accept", "application/vnd.github+json")
+				.header("X-GitHub-Api-Version", "2022-11-28")
+				.header("User-Agent", "eclipse-mcp-server")
 				.GET();
 		if (token != null) {
-			request.header("Authorization", "Bearer " + token); //$NON-NLS-1$ //$NON-NLS-2$
+			request.header("Authorization", "Bearer " + token);
 		}
 		try (HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(timeoutSeconds))
 				.followRedirects(HttpClient.Redirect.NORMAL).build()) {
@@ -95,33 +95,33 @@ final class GitHubPullRequests {
 			}
 			return new Answer(parse(response.body()), null, token != null);
 		} catch (IOException | RuntimeException e) {
-			return new Answer(null, "Could not read %s: %s".formatted(url, e.getMessage()), token != null); //$NON-NLS-1$
+			return new Answer(null, "Could not read %s: %s".formatted(url, e.getMessage()), token != null);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return new Answer(null, "Interrupted while reading " + url, token != null); //$NON-NLS-1$
+			return new Answer(null, "Interrupted while reading " + url, token != null);
 		}
 	}
 
 	private static String describe(String url, int status, boolean authenticated) {
 		String hint = switch (status) {
-		case 404 -> authenticated ? "no such pull request, or the token cannot see the repository" //$NON-NLS-1$
-				: "no such pull request, or a private repository and no GH_TOKEN or GITHUB_TOKEN is set"; //$NON-NLS-1$
-		case 401 -> "the token in GH_TOKEN or GITHUB_TOKEN was rejected"; //$NON-NLS-1$
-		case 403, 429 -> authenticated ? "forbidden or rate limited" : "rate limited; set GH_TOKEN or GITHUB_TOKEN"; //$NON-NLS-1$ //$NON-NLS-2$
-		default -> "unexpected status"; //$NON-NLS-1$
+		case 404 -> authenticated ? "no such pull request, or the token cannot see the repository"
+				: "no such pull request, or a private repository and no GH_TOKEN or GITHUB_TOKEN is set";
+		case 401 -> "the token in GH_TOKEN or GITHUB_TOKEN was rejected";
+		case 403, 429 -> authenticated ? "forbidden or rate limited" : "rate limited; set GH_TOKEN or GITHUB_TOKEN";
+		default -> "unexpected status";
 		};
-		return "%s answered %d: %s.".formatted(url, Integer.valueOf(status), hint); //$NON-NLS-1$
+		return "%s answered %d: %s.".formatted(url, Integer.valueOf(status), hint);
 	}
 
 	@SuppressWarnings("unchecked")
 	private static PullRequest parse(String body) {
 		Map<String, Object> pr = (Map<String, Object>) Json.parse(body);
-		Map<String, Object> head = map(pr.get("head")); //$NON-NLS-1$
-		Map<String, Object> headRepo = map(head.get("repo")); //$NON-NLS-1$
-		return new PullRequest(string(pr.get("title")), string(pr.get("state")), //$NON-NLS-1$ //$NON-NLS-2$
-				Boolean.TRUE.equals(pr.get("draft")), string(map(pr.get("user")).get("login")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				string(headRepo.get("full_name")), string(head.get("ref")), string(head.get("sha")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				string(map(pr.get("base")).get("ref")), string(pr.get("html_url"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		Map<String, Object> head = map(pr.get("head"));
+		Map<String, Object> headRepo = map(head.get("repo"));
+		return new PullRequest(string(pr.get("title")), string(pr.get("state")),
+				Boolean.TRUE.equals(pr.get("draft")), string(map(pr.get("user")).get("login")),
+				string(headRepo.get("full_name")), string(head.get("ref")), string(head.get("sha")),
+				string(map(pr.get("base")).get("ref")), string(pr.get("html_url")));
 	}
 
 	@SuppressWarnings("unchecked")
@@ -141,10 +141,10 @@ final class GitHubPullRequests {
 		if (System.getProperty(API_PROPERTY) != null && !System.getProperty(API_PROPERTY).isBlank()) {
 			return null;
 		}
-		if (url.startsWith("https://api.github.com/")) { //$NON-NLS-1$
+		if (url.startsWith("https://api.github.com/")) {
 			return firstSet(TOKEN_VARIABLES);
 		}
-		String ghHost = System.getenv("GH_HOST"); //$NON-NLS-1$
+		String ghHost = System.getenv("GH_HOST");
 		return host != null && host.equalsIgnoreCase(ghHost) ? firstSet(ENTERPRISE_TOKEN_VARIABLES) : null;
 	}
 

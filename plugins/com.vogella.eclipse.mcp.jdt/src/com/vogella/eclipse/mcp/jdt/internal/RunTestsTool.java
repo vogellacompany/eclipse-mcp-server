@@ -63,34 +63,34 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class RunTestsTool implements IMcpTool {
 
-	private static final String LAUNCH_TYPE = "org.eclipse.jdt.junit.launchconfig"; //$NON-NLS-1$
+	private static final String LAUNCH_TYPE = "org.eclipse.jdt.junit.launchconfig";
 
 	/** Declared by org.eclipse.pde.launching, which despite the id has no UI dependency. */
-	private static final String PLUGIN_LAUNCH_TYPE = "org.eclipse.pde.ui.JunitLaunchConfig"; //$NON-NLS-1$
+	private static final String PLUGIN_LAUNCH_TYPE = "org.eclipse.pde.ui.JunitLaunchConfig";
 
 	/** Runs the tests in a platform with no workbench. */
-	private static final String CORE_TEST_APPLICATION = "org.eclipse.pde.junit.runtime.coretestapplication"; //$NON-NLS-1$
+	private static final String CORE_TEST_APPLICATION = "org.eclipse.pde.junit.runtime.coretestapplication";
 
-	private static final String PLUGIN_NATURE = "org.eclipse.pde.PluginNature"; //$NON-NLS-1$
+	private static final String PLUGIN_NATURE = "org.eclipse.pde.PluginNature";
 
 	/** Projects named in the pre-flight before it says how many more there are. */
 	private static final int MAX_PREFLIGHT_PROJECTS = 10;
 
 	/** Launch configuration attributes of the JUnit launcher, which are a stable contract. */
-	private static final String ATTR_CONTAINER = "org.eclipse.jdt.junit.CONTAINER"; //$NON-NLS-1$
+	private static final String ATTR_CONTAINER = "org.eclipse.jdt.junit.CONTAINER";
 
-	private static final String ATTR_TEST_KIND = "org.eclipse.jdt.junit.TEST_KIND"; //$NON-NLS-1$
+	private static final String ATTR_TEST_KIND = "org.eclipse.jdt.junit.TEST_KIND";
 
-	private static final String ATTR_TEST_NAME = "org.eclipse.jdt.junit.TESTNAME"; //$NON-NLS-1$
+	private static final String ATTR_TEST_NAME = "org.eclipse.jdt.junit.TESTNAME";
 
 	@Override
 	public String getName() {
-		return "eclipse_run_tests"; //$NON-NLS-1$
+		return "eclipse_run_tests";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Runs JUnit tests with the IDE's test runner and reports failures with stack trace, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results. For SWTBot against an RCP product pass product (or application) and uiThread false, or run a saved JUnit Plug-in Test configuration by name. While a dialog keeps the launch from starting, the answer carries dialogOpen and 'dialogs'."; //$NON-NLS-1$
+		return "Runs JUnit tests with the IDE's test runner and reports failures with stack trace, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results. For SWTBot against an RCP product pass product (or application) and uiThread false, or run a saved JUnit Plug-in Test configuration by name. While a dialog keeps the launch from starting, the answer carries dialogOpen and 'dialogs'.";
 	}
 
 	@Override
@@ -123,16 +123,16 @@ public final class RunTestsTool implements IMcpTool {
 				    "allowAdvancedOptions":{"type":"boolean","default":false,"description":"Permit agents, argument files and code-loading environment variables; only when the user asked for them."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	/** Runs one class after the other, since two runs must not overlap, and stops at one that does not finish in time. */
 	private McpToolResult runEach(Map<String, Object> arguments, List<?> classes, IProgressMonitor monitor)
 			throws McpToolException {
-		if (arguments.get("testClass") != null || arguments.get("testMethod") != null) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("Give either 'testClasses' or 'testClass'."); //$NON-NLS-1$
+		if (arguments.get("testClass") != null || arguments.get("testMethod") != null) {
+			return McpToolResult.error("Give either 'testClasses' or 'testClass'.");
 		}
-		int seconds = ToolArguments.of(arguments).getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
+		int seconds = ToolArguments.of(arguments).getInt("timeoutSeconds", 25, 1, 3600);
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
 		JsonArray runs = new JsonArray();
 		JsonArray notRun = new JsonArray();
@@ -144,21 +144,21 @@ public final class RunTestsTool implements IMcpTool {
 				continue;
 			}
 			Map<String, Object> one = new HashMap<>(arguments);
-			one.remove("testClasses"); //$NON-NLS-1$
-			one.put("testClass", String.valueOf(name)); //$NON-NLS-1$
-			one.put("wait", Boolean.TRUE); //$NON-NLS-1$
-			one.put("timeoutSeconds", Long.valueOf(left)); //$NON-NLS-1$
+			one.remove("testClasses");
+			one.put("testClass", String.valueOf(name));
+			one.put("wait", Boolean.TRUE);
+			one.put("timeoutSeconds", Long.valueOf(left));
 			McpToolResult result = call(one, monitor);
 			if (result.isError()) {
-				runs.add(new JsonObject().put("testClass", String.valueOf(name)).put("error", result.text())); //$NON-NLS-1$ //$NON-NLS-2$
+				runs.add(new JsonObject().put("testClass", String.valueOf(name)).put("error", result.text()));
 			} else {
 				runs.add(new JsonRaw(result.text()));
 			}
 			stopped = TestRunRegistry.getInstance().findRunning() != null;
 		}
-		JsonObject answer = new JsonObject().put("runs", runs); //$NON-NLS-1$
+		JsonObject answer = new JsonObject().put("runs", runs);
 		if (notRun.size() > 0) {
-			answer.put("notRun", notRun); //$NON-NLS-1$
+			answer.put("notRun", notRun);
 		}
 		return McpToolResult.of(answer.toString());
 	}
@@ -175,41 +175,41 @@ public final class RunTestsTool implements IMcpTool {
 			}
 			return names;
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not search the workspace for " + typeName, e); //$NON-NLS-1$
+			throw new McpToolException("Could not search the workspace for " + typeName, e);
 		}
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		if (arguments.get("testClasses") instanceof List<?> classes && !classes.isEmpty()) { //$NON-NLS-1$
+		if (arguments.get("testClasses") instanceof List<?> classes && !classes.isEmpty()) {
 			return runEach(arguments, classes, monitor);
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String projectName = args.getString("project");
 		ILaunchConfiguration base;
 		try {
-			base = savedConfiguration(args.getString("configuration")); //$NON-NLS-1$
+			base = savedConfiguration(args.getString("configuration"));
 			if (base != null && projectName == null) {
 				projectName = base.getAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, (String) null);
 			} else if (base != null) {
 				String savedProject = base.getAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME,
 						(String) null);
 				if (savedProject != null && !savedProject.equals(projectName)) {
-					return McpToolResult.error("Configuration '%s' belongs to project '%s', not '%s'." //$NON-NLS-1$
+					return McpToolResult.error("Configuration '%s' belongs to project '%s', not '%s'."
 							.formatted(base.getName(), savedProject, projectName));
 				}
 			}
 		} catch (McpToolException e) {
 			return McpToolResult.error(e.getMessage());
 		} catch (CoreException e) {
-			return McpToolResult.error("Could not read the launch configuration: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read the launch configuration: " + e.getMessage());
 		}
 		if (projectName == null) {
-			String wanted = args.getString("testClass"); //$NON-NLS-1$
+			String wanted = args.getString("testClass");
 			List<String> holding = wanted == null ? List.of() : projectsDeclaring(wanted);
 			if (holding.size() != 1) {
-				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace." //$NON-NLS-1$
-						: "'%s' is declared in %s, so give 'project'.".formatted(wanted, String.join(", ", holding))); //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace."
+						: "'%s' is declared in %s, so give 'project'.".formatted(wanted, String.join(", ", holding)));
 			}
 			projectName = holding.get(0);
 		}
@@ -219,12 +219,12 @@ public final class RunTestsTool implements IMcpTool {
 		}
 		IJavaProject javaProject = JavaCore.create(project);
 		if (javaProject == null || !javaProject.exists()) {
-			return McpToolResult.error("'%s' is not a Java project.".formatted(projectName)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a Java project.".formatted(projectName));
 		}
-		String testClass = args.getString("testClass"); //$NON-NLS-1$
-		String testMethod = args.getString("testMethod"); //$NON-NLS-1$
+		String testClass = args.getString("testClass");
+		String testMethod = args.getString("testMethod");
 		if (testMethod != null && testClass == null) {
-			return McpToolResult.error("'testMethod' needs a 'testClass' to belong to."); //$NON-NLS-1$
+			return McpToolResult.error("'testMethod' needs a 'testClass' to belong to.");
 		}
 
 		try {
@@ -232,41 +232,41 @@ public final class RunTestsTool implements IMcpTool {
 			if (testClass != null) {
 				type = javaProject.findType(testClass);
 				if (type == null || !type.exists()) {
-					return McpToolResult.error("No type '%s' in project '%s'.".formatted(testClass, projectName)); //$NON-NLS-1$
+					return McpToolResult.error("No type '%s' in project '%s'.".formatted(testClass, projectName));
 				}
 			}
-			String vmArguments = args.getString("vmArguments"); //$NON-NLS-1$
-			String kind = base != null && base.hasAttribute(ATTR_TEST_KIND) ? base.getAttribute(ATTR_TEST_KIND, "") //$NON-NLS-1$
+			String vmArguments = args.getString("vmArguments");
+			String kind = base != null && base.hasAttribute(ATTR_TEST_KIND) ? base.getAttribute(ATTR_TEST_KIND, "")
 					: testKind(type == null ? javaProject : type);
 			boolean asPlugin = asPlugin(project, args, base);
-			String product = args.getString("product"); //$NON-NLS-1$
-			String application = args.getString("application"); //$NON-NLS-1$
-			if (!asPlugin && (product != null || application != null || arguments.containsKey("uiThread"))) { //$NON-NLS-1$
-				return McpToolResult.error("product, application and uiThread need a JUnit Plug-in Test launch."); //$NON-NLS-1$
+			String product = args.getString("product");
+			String application = args.getString("application");
+			if (!asPlugin && (product != null || application != null || arguments.containsKey("uiThread"))) {
+				return McpToolResult.error("product, application and uiThread need a JUnit Plug-in Test launch.");
 			}
 			if (product != null && application != null) {
 				return McpToolResult.error(
-						"Give either product, for an RCP product, or application, for a bare application, not both."); //$NON-NLS-1$
+						"Give either product, for an RCP product, or application, for a bare application, not both.");
 			}
-			if (args.getBoolean("dryRun", false)) { //$NON-NLS-1$
-				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000), //$NON-NLS-1$
+			if (args.getBoolean("dryRun", false)) {
+				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000),
 						launchedAs(project, args, base), vmArguments, kind).toString());
 			}
 
 			TestRunRegistry.Run active = TestRunRegistry.getInstance().findRunning();
 			if (active != null) {
 				return McpToolResult.error(
-						"A test run is already in progress (%s). Two overlapping runs share JDT's AST parser and can fail with an IllegalStateException, so this one is refused; poll eclipse_get_test_results for the active run first." //$NON-NLS-1$
+						"A test run is already in progress (%s). Two overlapping runs share JDT's AST parser and can fail with an IllegalStateException, so this one is refused; poll eclipse_get_test_results for the active run first."
 								.formatted(active.id()));
 			}
-			boolean ui = (base == null && args.getBoolean("ui", false)) || product != null || application != null //$NON-NLS-1$
+			boolean ui = (base == null && args.getBoolean("ui", false)) || product != null || application != null
 					|| (base != null && asPlugin && !CORE_TEST_APPLICATION
 							.equals(base.getAttribute(IPDELauncherConstants.APPLICATION, (String) null)));
 			String launchedAs = launchedAs(project, args, base);
 			// this run answers the prompt itself and puts the setting back
 			String compileErrorPromptWas = CompileErrorPrompt.originalValue();
 			TestRunRegistry.Run run = TestRunRegistry.getInstance()
-					.create(testClass == null ? projectName : testClass + (testMethod == null ? "" : "#" + testMethod)); //$NON-NLS-1$ //$NON-NLS-2$
+					.create(testClass == null ? projectName : testClass + (testMethod == null ? "" : "#" + testMethod));
 
 			// a run stuck in "running" would block every later run until abandoned
 			boolean scheduled = false;
@@ -275,10 +275,10 @@ public final class RunTestsTool implements IMcpTool {
 				ILaunchConfigurationType launchType = base != null ? base.getType()
 						: manager.getLaunchConfigurationType(asPlugin ? PLUGIN_LAUNCH_TYPE : LAUNCH_TYPE);
 				if (launchType == null) {
-					TestRunRegistry.failed(run, "no launch configuration type"); //$NON-NLS-1$
+					TestRunRegistry.failed(run, "no launch configuration type");
 					return McpToolResult.error(asPlugin
-							? "This IDE has no plug-in JUnit launch configuration type, so PDE is probably not installed. Pass pluginTest false to run as plain JUnit." //$NON-NLS-1$
-							: "This IDE has no JUnit launch configuration type."); //$NON-NLS-1$
+							? "This IDE has no plug-in JUnit launch configuration type, so PDE is probably not installed. Pass pluginTest false to run as plain JUnit."
+							: "This IDE has no JUnit launch configuration type.");
 				}
 				// a copy, so the saved configuration stays as the user left it
 				ILaunchConfigurationWorkingCopy configuration = base != null ? base.copy(run.launchName())
@@ -308,7 +308,7 @@ public final class RunTestsTool implements IMcpTool {
 				if (vmArguments != null && !vmArguments.isBlank()) {
 					configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, vmArguments);
 				}
-				String recording = args.getString("flightRecording", "off"); //$NON-NLS-1$ //$NON-NLS-2$
+				String recording = args.getString("flightRecording", "off");
 				if (LaunchRecording.wanted(recording)) {
 					recordingFile = LaunchRecording.fileFor(run.launchName());
 					configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS,
@@ -317,19 +317,19 @@ public final class RunTestsTool implements IMcpTool {
 											(String) null),
 									LaunchRecording.vmArgument(recording, recordingFile, 0)));
 				}
-				String buildFirst = args.getString("buildFirst", "auto"); //$NON-NLS-1$ //$NON-NLS-2$
+				String buildFirst = args.getString("buildFirst", "auto");
 				boolean autoBuilding = ResourcesPlugin.getWorkspace().isAutoBuilding();
 				JsonObject built = asPlugin ? buildForLaunch(project, buildFirst, autoBuilding, monitor) : null;
-				JsonObject displayed = ui && asPlugin ? applyDisplay(configuration, args.getString("display")) : null; //$NON-NLS-1$
-				boolean allWorkspacePlugins = "all".equals( //$NON-NLS-1$
-						args.getString("workspacePlugins", product != null ? "all" : "required")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				JsonObject displayed = ui && asPlugin ? applyDisplay(configuration, args.getString("display")) : null;
+				boolean allWorkspacePlugins = "all".equals(
+						args.getString("workspacePlugins", product != null ? "all" : "required"));
 				String testBundle = FileText.symbolicName(project.getFile("META-INF/MANIFEST.MF"));
 				if (asPlugin && base == null) {
-					configurePlatform(configuration, args.getString("runtimeWorkspace"), ui, allWorkspacePlugins, //$NON-NLS-1$
+					configurePlatform(configuration, args.getString("runtimeWorkspace"), ui, allWorkspacePlugins,
 							testBundle);
 				}
 				if (asPlugin) {
-					testIn(configuration, product, application, args.getBoolean("uiThread", //$NON-NLS-1$
+					testIn(configuration, product, application, args.getBoolean("uiThread",
 							configuration.getAttribute(IPDELauncherConstants.RUN_IN_UI_THREAD, true)));
 				}
 				try {
@@ -338,16 +338,16 @@ public final class RunTestsTool implements IMcpTool {
 							configuration.getAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, Map.<String, String>of()),
 							args.getBoolean(LaunchOptions.ALLOW, false));
 				} catch (McpToolException e) {
-					TestRunRegistry.failed(run, "refused launch options"); //$NON-NLS-1$
+					TestRunRegistry.failed(run, "refused launch options");
 					return McpToolResult.error(e.getMessage());
 				}
 				// unbuilt workspace plug-ins shadow installed bundles and keep the UI workbench from starting
 				JsonObject preflight = ui && asPlugin ? unbuiltWorkspacePlugins() : null;
 				// launched in a job: preLaunchCheck alone can outlast wait:false
 				run.launchedAs(launchedAs);
-				boolean debug = args.getBoolean("debug", false); //$NON-NLS-1$
+				boolean debug = args.getBoolean("debug", false);
 				run.dialogs(LaunchDialogs.watch());
-				Job.create("MCP test launch " + run.id(), progress -> { //$NON-NLS-1$
+				Job.create("MCP test launch " + run.id(), progress -> {
 					CompileErrorPrompt.suppress();
 					try {
 						ILaunch launch = configuration.launch(
@@ -364,36 +364,36 @@ public final class RunTestsTool implements IMcpTool {
 				}).schedule();
 				scheduled = true;
 
-				if (args.getBoolean("wait", !asPlugin)) { //$NON-NLS-1$
+				if (args.getBoolean("wait", !asPlugin)) {
 					try {
-						run.awaitUnlessBlocked(args.getInt("timeoutSeconds", 25, 1, 3600)); //$NON-NLS-1$
+						run.awaitUnlessBlocked(args.getInt("timeoutSeconds", 25, 1, 3600));
 					} catch (InterruptedException e) {
 						Thread.currentThread().interrupt();
 					}
 				}
-				JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000), false) //$NON-NLS-1$
-						.put("testKind", kind); //$NON-NLS-1$
+				JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000), false)
+						.put("testKind", kind);
 				if (asPlugin && run.running()) {
-					result.put("note", //$NON-NLS-1$
-							"A second Eclipse is starting, which takes tens of seconds before the first test runs. Poll eclipse_get_test_results with this runId."); //$NON-NLS-1$
+					result.put("note",
+							"A second Eclipse is starting, which takes tens of seconds before the first test runs. Poll eclipse_get_test_results with this runId.");
 				}
 				// read back from the configuration, not echoed
 				if (asPlugin) {
-					result.put("launchAttributes", new JsonObject() //$NON-NLS-1$
+					result.put("launchAttributes", new JsonObject()
 							.put(IPDELauncherConstants.APPLICATION,
 									configuration.getAttribute(IPDELauncherConstants.APPLICATION, (String) null))
 							.put(IPDELauncherConstants.APP_TO_TEST,
 									configuration.getAttribute(IPDELauncherConstants.APP_TO_TEST, (String) null))
-							.put("workspacePlugins", base != null ? null : allWorkspacePlugins ? "all" : "required") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-							.put("workspaceBundle", base != null ? null : testBundle) //$NON-NLS-1$
+							.put("workspacePlugins", base != null ? null : allWorkspacePlugins ? "all" : "required")
+							.put("workspaceBundle", base != null ? null : testBundle)
 							.put(IPDELauncherConstants.USE_DEFAULT,
 									configuration.getAttribute(IPDELauncherConstants.USE_DEFAULT, true))
-							.put("configurationArea", //$NON-NLS-1$
-									"%s/.metadata/.plugins/org.eclipse.pde.core/%s (config.ini holds osgi.bundles; bundles.info is written next to it only for the wide set)" //$NON-NLS-1$
+							.put("configurationArea",
+									"%s/.metadata/.plugins/org.eclipse.pde.core/%s (config.ini holds osgi.bundles; bundles.info is written next to it only for the wide set)"
 											.formatted(ResourcesPlugin.getWorkspace().getRoot()
 													.getLocation(), run.launchName()))
 							.put(IPDELauncherConstants.SELECTED_WORKSPACE_BUNDLES,
-									String.join(", ", configuration.getAttribute( //$NON-NLS-1$
+									String.join(", ", configuration.getAttribute(
 											IPDELauncherConstants.SELECTED_WORKSPACE_BUNDLES, Set.<String>of())))
 							.put(IPDELauncherConstants.USE_PRODUCT,
 									configuration.getAttribute(IPDELauncherConstants.USE_PRODUCT, false))
@@ -405,40 +405,40 @@ public final class RunTestsTool implements IMcpTool {
 									configuration.getAttribute(IPDELauncherConstants.LOCATION, (String) null)));
 				}
 				if (preflight != null) {
-					result.put("workspacePluginErrors", preflight); //$NON-NLS-1$
+					result.put("workspacePluginErrors", preflight);
 				}
 				if (built != null) {
-					result.put("buildBeforeLaunch", built); //$NON-NLS-1$
+					result.put("buildBeforeLaunch", built);
 				}
 				if (displayed != null) {
-					result.put("display", displayed); //$NON-NLS-1$
+					result.put("display", displayed);
 				}
 				if (recordingFile != null) {
-					result.put("flightRecordingFile", recordingFile.toString()) //$NON-NLS-1$
-							.put("flightRecordingNote", //$NON-NLS-1$
+					result.put("flightRecordingFile", recordingFile.toString())
+							.put("flightRecordingNote",
 									LaunchRecording.note(recordingFile, 0));
 				}
 				if (asPlugin) {
-					result.put("descriptorGeneration", descriptorGeneration(project)); //$NON-NLS-1$
+					result.put("descriptorGeneration", descriptorGeneration(project));
 				}
 				JsonArray broken = projectsWithErrors(project);
 				if (broken.size() > 0) {
-					result.put("launchedWithCompileErrors", broken) //$NON-NLS-1$
-							.put("compileErrorPromptWas", compileErrorPromptWas) //$NON-NLS-1$
-							.put("compileErrorNote", //$NON-NLS-1$
-									"These do not compile; the launch-anyway prompt was answered yes, so failures may come from stale classes."); //$NON-NLS-1$
+					result.put("launchedWithCompileErrors", broken)
+							.put("compileErrorPromptWas", compileErrorPromptWas)
+							.put("compileErrorNote",
+									"These do not compile; the launch-anyway prompt was answered yes, so failures may come from stale classes.");
 				}
 				if (asPlugin && !ui && base == null) {
-					result.put("headless", //$NON-NLS-1$
-							"No workbench: tests that need a Display fail here, pass ui true for them."); //$NON-NLS-1$
+					result.put("headless",
+							"No workbench: tests that need a Display fail here, pass ui true for them.");
 				}
 				if (debug) {
-					result.put("debug", Boolean.TRUE).put("debugNote", //$NON-NLS-1$ //$NON-NLS-2$
+					result.put("debug", Boolean.TRUE).put("debugNote",
 							"A debug session, see eclipse_debug_status; a breakpoint set beforehand suspends the run.");
 				}
 				if (!asPlugin && project.hasNature(PLUGIN_NATURE)) {
-					result.put("caveat", //$NON-NLS-1$
-							"'%s' is a plug-in project but was run as plain JUnit, so tests needing OSGi fail with errors such as 'The application has not been initialized', a null IExtensionRegistry or NoClassDefFoundError. Those are not test failures. Omit pluginTest to launch a platform." //$NON-NLS-1$
+					result.put("caveat",
+							"'%s' is a plug-in project but was run as plain JUnit, so tests needing OSGi fail with errors such as 'The application has not been initialized', a null IExtensionRegistry or NoClassDefFoundError. Those are not test failures. Omit pluginTest to launch a platform."
 									.formatted(projectName));
 				}
 				return McpToolResult.of(result.toString());
@@ -450,7 +450,7 @@ public final class RunTestsTool implements IMcpTool {
 			}
 		} catch (CoreException e) {
 			throw new McpToolException(
-					"Could not run the tests of %s: %s".formatted(projectName, describe(e)), e); //$NON-NLS-1$
+					"Could not run the tests of %s: %s".formatted(projectName, describe(e)), e);
 		}
 	}
 
@@ -501,7 +501,7 @@ public final class RunTestsTool implements IMcpTool {
 			return e.getMessage();
 		}
 		StackTraceElement[] frames = e.getStackTrace();
-		return e.getClass().getName() + (frames.length == 0 ? "" : " at " + frames[0]); //$NON-NLS-1$ //$NON-NLS-2$
+		return e.getClass().getName() + (frames.length == 0 ? "" : " at " + frames[0]);
 	}
 
 	/** The tests run inside a product or an application other than the IDE, on or off the UI thread. */
@@ -536,12 +536,12 @@ public final class RunTestsTool implements IMcpTool {
 			}
 		}
 		if (matches.size() != 1) {
-			throw new McpToolException(matches.isEmpty() ? "No launch configuration named '%s'.".formatted(name) //$NON-NLS-1$
-					: "%d launch configurations are named '%s'.".formatted(Integer.valueOf(matches.size()), name)); //$NON-NLS-1$
+			throw new McpToolException(matches.isEmpty() ? "No launch configuration named '%s'.".formatted(name)
+					: "%d launch configurations are named '%s'.".formatted(Integer.valueOf(matches.size()), name));
 		}
 		String typeId = matches.get(0).getType().getIdentifier();
 		if (!typeId.equals(PLUGIN_LAUNCH_TYPE) && !typeId.equals(LAUNCH_TYPE)) {
-			throw new McpToolException("'%s' is a %s configuration, not JUnit or JUnit Plug-in Test.".formatted(name, typeId)); //$NON-NLS-1$
+			throw new McpToolException("'%s' is a %s configuration, not JUnit or JUnit Plug-in Test.".formatted(name, typeId));
 		}
 		return matches.get(0);
 	}
@@ -551,8 +551,8 @@ public final class RunTestsTool implements IMcpTool {
 		if (base != null) {
 			return PLUGIN_LAUNCH_TYPE.equals(base.getType().getIdentifier());
 		}
-		String pluginTest = args.getString("pluginTest", "auto"); //$NON-NLS-1$ //$NON-NLS-2$
-		return "true".equals(pluginTest) || ("auto".equals(pluginTest) && project.hasNature(PLUGIN_NATURE)); //$NON-NLS-1$ //$NON-NLS-2$
+		String pluginTest = args.getString("pluginTest", "auto");
+		return "true".equals(pluginTest) || ("auto".equals(pluginTest) && project.hasNature(PLUGIN_NATURE));
 	}
 
 	/**
@@ -563,14 +563,14 @@ public final class RunTestsTool implements IMcpTool {
 		// APPLICATION set means a headless app, unset means the UI one; APP_TO_TEST is the UI product only
 		if (ui) {
 			configuration.removeAttribute(IPDELauncherConstants.APPLICATION);
-			configuration.setAttribute(IPDELauncherConstants.APP_TO_TEST, "org.eclipse.ui.ide.workbench"); //$NON-NLS-1$
+			configuration.setAttribute(IPDELauncherConstants.APP_TO_TEST, "org.eclipse.ui.ide.workbench");
 		} else {
 			configuration.setAttribute(IPDELauncherConstants.APPLICATION, CORE_TEST_APPLICATION);
 			configuration.removeAttribute(IPDELauncherConstants.APP_TO_TEST);
 		}
 		configuration.setAttribute(IPDELauncherConstants.USE_PRODUCT, false);
 		configuration.setAttribute(IPDELauncherConstants.LOCATION,
-				runtimeWorkspace == null ? "${workspace_loc}/../mcp-junit-workspace" : runtimeWorkspace); //$NON-NLS-1$
+				runtimeWorkspace == null ? "${workspace_loc}/../mcp-junit-workspace" : runtimeWorkspace);
 		// cleared and never asked about: a prompt would block a call nobody is watching
 		configuration.setAttribute(IPDELauncherConstants.DOCLEAR, true);
 		configuration.setAttribute(IPDELauncherConstants.ASKCLEAR, false);
@@ -595,7 +595,7 @@ public final class RunTestsTool implements IMcpTool {
 		int total = 0;
 		try {
 			IMarker[] markers = ResourcesPlugin.getWorkspace().getRoot()
-					.findMarkers("org.eclipse.pde.core.problem", true, IResource.DEPTH_INFINITE); //$NON-NLS-1$
+					.findMarkers("org.eclipse.pde.core.problem", true, IResource.DEPTH_INFINITE);
 			Set<String> named = new LinkedHashSet<>();
 			for (IMarker marker : markers) {
 				if (marker.getAttribute(IMarker.SEVERITY, IMarker.SEVERITY_INFO) != IMarker.SEVERITY_ERROR) {
@@ -614,12 +614,12 @@ public final class RunTestsTool implements IMcpTool {
 		if (total == 0 && autoBuilding) {
 			return null;
 		}
-		return new JsonObject().put("projects", projects) //$NON-NLS-1$
-				.put("total", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(projects.size() < total)) //$NON-NLS-1$
-				.put("autoBuilding", Boolean.valueOf(autoBuilding)) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"With workspacePlugins all, a workspace plug-in without compiled classes shadows the installed one and the run reports no tests; with total 0, build first."); //$NON-NLS-1$
+		return new JsonObject().put("projects", projects)
+				.put("total", Integer.valueOf(total))
+				.put("truncated", Boolean.valueOf(projects.size() < total))
+				.put("autoBuilding", Boolean.valueOf(autoBuilding))
+				.put("note",
+						"With workspacePlugins all, a workspace plug-in without compiled classes shadows the installed one and the run reports no tests; with total 0, build first.");
 	}
 
 	/**
@@ -628,15 +628,15 @@ public final class RunTestsTool implements IMcpTool {
 	 */
 	private static JsonObject buildForLaunch(IProject project, String buildFirst, boolean autoBuilding,
 			IProgressMonitor monitor) {
-		boolean full = "full".equals(buildFirst); //$NON-NLS-1$
-		boolean wanted = full || ("auto".equals(buildFirst) && !autoBuilding); //$NON-NLS-1$
-		JsonObject result = new JsonObject().put("requested", buildFirst) //$NON-NLS-1$
-				.put("autoBuilding", Boolean.valueOf(autoBuilding)); //$NON-NLS-1$
+		boolean full = "full".equals(buildFirst);
+		boolean wanted = full || ("auto".equals(buildFirst) && !autoBuilding);
+		JsonObject result = new JsonObject().put("requested", buildFirst)
+				.put("autoBuilding", Boolean.valueOf(autoBuilding));
 		if (!wanted) {
-			result.put("built", Boolean.FALSE); //$NON-NLS-1$
+			result.put("built", Boolean.FALSE);
 			if (!autoBuilding) {
-				result.put("note", //$NON-NLS-1$
-						"Auto-build is OFF and no build was run, so this launch may use stale artefacts; pass buildFirst auto or full."); //$NON-NLS-1$
+				result.put("note",
+						"Auto-build is OFF and no build was run, so this launch may use stale artefacts; pass buildFirst auto or full.");
 			}
 			return result;
 		}
@@ -650,12 +650,12 @@ public final class RunTestsTool implements IMcpTool {
 				builtProjects.add(each.getName());
 			}
 		} catch (CoreException | RuntimeException e) {
-			return result.put("built", Boolean.FALSE).put("projects", builtProjects) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("reason", String.valueOf(e.getMessage())); //$NON-NLS-1$
+			return result.put("built", Boolean.FALSE).put("projects", builtProjects)
+					.put("reason", String.valueOf(e.getMessage()));
 		}
-		return result.put("built", Boolean.TRUE).put("kind", full ? "full" : "incremental") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("projects", builtProjects) //$NON-NLS-1$
-				.put("elapsedMillis", Long.valueOf((System.nanoTime() - started) / 1_000_000L)); //$NON-NLS-1$
+		return result.put("built", Boolean.TRUE).put("kind", full ? "full" : "incremental")
+				.put("projects", builtProjects)
+				.put("elapsedMillis", Long.valueOf((System.nanoTime() - started) / 1_000_000L));
 	}
 
 	/** The test project and what it references, which is what the launch runs. */
@@ -677,19 +677,19 @@ public final class RunTestsTool implements IMcpTool {
 	 * Off by platform default and set per project, so it is always reported.
 	 */
 	private static JsonObject descriptorGeneration(IProject project) {
-		String qualifier = "org.eclipse.pde.ds.annotations"; //$NON-NLS-1$
+		String qualifier = "org.eclipse.pde.ds.annotations";
 		var lookup = Platform.getPreferencesService();
 		var scopes = new IScopeContext[] {
 				new ProjectScope(project),
 				InstanceScope.INSTANCE };
-		boolean enabled = lookup.getBoolean(qualifier, "enabled", false, scopes); //$NON-NLS-1$
-		String path = lookup.getString(qualifier, "path", "OSGI-INF", scopes); //$NON-NLS-1$ //$NON-NLS-2$
+		boolean enabled = lookup.getBoolean(qualifier, "enabled", false, scopes);
+		String path = lookup.getString(qualifier, "path", "OSGI-INF", scopes);
 		int descriptors = 0;
 		try {
 			var folder = project.getFolder(path);
 			if (folder.exists()) {
 				for (var member : folder.members()) {
-					if (member.getName().endsWith(".xml")) { //$NON-NLS-1$
+					if (member.getName().endsWith(".xml")) {
 						descriptors++;
 					}
 				}
@@ -697,16 +697,16 @@ public final class RunTestsTool implements IMcpTool {
 		} catch (CoreException e) {
 			descriptors = -1;
 		}
-		JsonObject result = new JsonObject().put("enabled", Boolean.valueOf(enabled)) //$NON-NLS-1$
-				.put("project", project.getName()).put("path", path) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("descriptorsOnDisk", Integer.valueOf(descriptors)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("enabled", Boolean.valueOf(enabled))
+				.put("project", project.getName()).put("path", path)
+				.put("descriptorsOnDisk", Integer.valueOf(descriptors));
 		if (!enabled) {
-			return result.put("note", //$NON-NLS-1$
-					"This project does NOT generate its OSGi declarative services descriptors: org.eclipse.pde.ds.annotations/enabled is false for it, which is the platform default, and a project that wants them turns it on in its own .settings. A plug-in launch reads those files off disk, so a component whose descriptor is missing registers with the wrong services and the launched platform misbehaves in ways that look nothing like a descriptor problem. Turning the preference on changes nothing by itself: the descriptors are written by a compilation participant, so only sources that are actually recompiled produce them. Set the preference, then run once with buildFirst full."); //$NON-NLS-1$
+			return result.put("note",
+					"This project does NOT generate its OSGi declarative services descriptors: org.eclipse.pde.ds.annotations/enabled is false for it, which is the platform default, and a project that wants them turns it on in its own .settings. A plug-in launch reads those files off disk, so a component whose descriptor is missing registers with the wrong services and the launched platform misbehaves in ways that look nothing like a descriptor problem. Turning the preference on changes nothing by itself: the descriptors are written by a compilation participant, so only sources that are actually recompiled produce them. Set the preference, then run once with buildFirst full.");
 		}
 		if (descriptors == 0) {
-			return result.put("note", //$NON-NLS-1$
-					"Descriptor generation is on for this project but nothing is under %s, which is what a project looks like when the preference was turned on and nothing has been recompiled since. The descriptors come from a compilation participant, so run once with buildFirst full." //$NON-NLS-1$
+			return result.put("note",
+					"Descriptor generation is on for this project but nothing is under %s, which is what a project looks like when the preference was turned on and nothing has been recompiled since. The descriptors come from a compilation participant, so run once with buildFirst full."
 							.formatted(path));
 		}
 		return result;
@@ -721,12 +721,12 @@ public final class RunTestsTool implements IMcpTool {
 			return null;
 		}
 		String windowSystem = Platform.getWS();
-		JsonObject result = new JsonObject().put("requested", display) //$NON-NLS-1$
-				.put("windowSystem", windowSystem); //$NON-NLS-1$
-		if (!"gtk".equals(windowSystem)) { //$NON-NLS-1$
-			return result.put("applied", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
-							"DISPLAY only redirects an X11 toolkit, and this IDE runs on the %s window system, where SWT does not draw through X11. The run will open on the usual screen." //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("requested", display)
+				.put("windowSystem", windowSystem);
+		if (!"gtk".equals(windowSystem)) {
+			return result.put("applied", Boolean.FALSE)
+					.put("reason",
+							"DISPLAY only redirects an X11 toolkit, and this IDE runs on the %s window system, where SWT does not draw through X11. The run will open on the usual screen."
 									.formatted(windowSystem));
 		}
 		Map<String, String> environment = new HashMap<>();
@@ -736,35 +736,35 @@ public final class RunTestsTool implements IMcpTool {
 		} catch (CoreException e) {
 			// an unreadable saved environment is replaced rather than failing the run
 		}
-		environment.put("DISPLAY", display); //$NON-NLS-1$
-		environment.put("GDK_BACKEND", "x11"); //$NON-NLS-1$ //$NON-NLS-2$
+		environment.put("DISPLAY", display);
+		environment.put("GDK_BACKEND", "x11");
 		configuration.setAttribute(ILaunchManager.ATTR_ENVIRONMENT_VARIABLES, environment);
 		configuration.setAttribute(ILaunchManager.ATTR_APPEND_ENVIRONMENT_VARIABLES, true);
-		return result.put("applied", Boolean.TRUE) //$NON-NLS-1$
-				.put("variables", "DISPLAY=%s, GDK_BACKEND=x11".formatted(display)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("note", //$NON-NLS-1$
-						"The workbench opens on that display rather than on this screen. Nothing here starts or checks it: a launch against a display that is not running fails in the launched process, not in this answer."); //$NON-NLS-1$
+		return result.put("applied", Boolean.TRUE)
+				.put("variables", "DISPLAY=%s, GDK_BACKEND=x11".formatted(display))
+				.put("note",
+						"The workbench opens on that display rather than on this screen. Nothing here starts or checks it: a launch against a display that is not running fails in the launched process, not in this answer.");
 	}
 
 	/** How the run would be launched, which a dry run has to report as well. */
 	private static String launchedAs(IProject project, ToolArguments args, ILaunchConfiguration base)
 			throws CoreException {
 		if (base != null) {
-			return "configuration"; //$NON-NLS-1$
+			return "configuration";
 		}
-		boolean ui = args.getBoolean("ui", false) || args.getString("product") != null //$NON-NLS-1$ //$NON-NLS-2$
-				|| args.getString("application") != null; //$NON-NLS-1$
-		return asPlugin(project, args, null) ? (ui ? "pluginTest-ui" : "pluginTest") : "junit"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		boolean ui = args.getBoolean("ui", false) || args.getString("product") != null
+				|| args.getString("application") != null;
+		return asPlugin(project, args, null) ? (ui ? "pluginTest-ui" : "pluginTest") : "junit";
 	}
 
 	private static JsonObject dryRun(IJavaProject javaProject, IType type, IProgressMonitor monitor, int maxResults,
 			String launchedAs, String vmArguments, String kind) throws CoreException {
 		List<String> names = new ArrayList<>();
-		JsonObject result = new JsonObject().put("dryRun", Boolean.TRUE) //$NON-NLS-1$
-				.put("testKind", kind) //$NON-NLS-1$
-				.put("launchedAs", launchedAs); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("dryRun", Boolean.TRUE)
+				.put("testKind", kind)
+				.put("launchedAs", launchedAs);
 		if (vmArguments != null && !vmArguments.isBlank()) {
-			result.put("vmArguments", vmArguments); //$NON-NLS-1$
+			result.put("vmArguments", vmArguments);
 		}
 		try {
 			for (IType candidate : JUnitCore.findTestTypes(type == null ? javaProject : type, monitor)) {
@@ -773,18 +773,18 @@ public final class RunTestsTool implements IMcpTool {
 		} catch (JavaModelException | RuntimeException e) {
 			// JDT descends into an anonymous type inside a lambda and fails for the whole project
 			int skipped = perTypeScan(javaProject, monitor, names);
-			result.put("scan", "perType") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("skippedTypes", Integer.valueOf(skipped)) //$NON-NLS-1$
-					.put("scanNote", //$NON-NLS-1$
-							"The project-wide scan of JDT failed with '%s', so the types were collected one at a time and %d of them were skipped. The list may therefore be incomplete." //$NON-NLS-1$
+			result.put("scan", "perType")
+					.put("skippedTypes", Integer.valueOf(skipped))
+					.put("scanNote",
+							"The project-wide scan of JDT failed with '%s', so the types were collected one at a time and %d of them were skipped. The list may therefore be incomplete."
 									.formatted(String.valueOf(e.getMessage()), Integer.valueOf(skipped)));
 		}
 		names.sort(String::compareTo);
 		JsonArray types = new JsonArray();
 		names.stream().limit(maxResults).forEach(types::add);
-		return result.put("total", Integer.valueOf(names.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(names.size() > maxResults)) //$NON-NLS-1$
-				.put("testTypes", types); //$NON-NLS-1$
+		return result.put("total", Integer.valueOf(names.size()))
+				.put("truncated", Boolean.valueOf(names.size() > maxResults))
+				.put("testTypes", types);
 	}
 
 	/**

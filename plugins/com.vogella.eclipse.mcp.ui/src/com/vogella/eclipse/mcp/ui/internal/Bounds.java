@@ -11,6 +11,6 @@ public final class Bounds {
 	}
 
 	public static String describe(Rectangle r) {
-		return r.x + "," + r.y + " " + r.width + "x" + r.height; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return r.x + "," + r.y + " " + r.width + "x" + r.height;
 	}
 }

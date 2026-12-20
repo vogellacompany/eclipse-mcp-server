@@ -23,7 +23,7 @@ public final class PendingRequestManager implements McpRequestManager {
 	private McpRequestManager delegate() {
 		McpRequestManager current = delegate;
 		if (current == null) {
-			throw new IllegalStateException("The MCP server has not loaded its tools yet"); //$NON-NLS-1$
+			throw new IllegalStateException("The MCP server has not loaded its tools yet");
 		}
 		return current;
 	}

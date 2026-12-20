@@ -56,18 +56,18 @@ public final class ResolutionStatuses {
 	 */
 	public static String failure(String headline, IStatus resolution) {
 		log(resolution);
-		StringBuilder text = new StringBuilder(headline).append(": ").append(resolution.getMessage()); //$NON-NLS-1$
+		StringBuilder text = new StringBuilder(headline).append(": ").append(resolution.getMessage());
 		List<String> reasons = explanations(resolution);
 		if (reasons.isEmpty()) {
 			return text.toString();
 		}
-		text.append("\np2 gave these reasons, most specific last:"); //$NON-NLS-1$
+		text.append("\np2 gave these reasons, most specific last:");
 		int shown = Math.min(reasons.size(), MAX_EXPLANATIONS);
 		for (int i = 0; i < shown; i++) {
-			text.append("\n- ").append(reasons.get(i)); //$NON-NLS-1$
+			text.append("\n- ").append(reasons.get(i));
 		}
 		if (shown < reasons.size()) {
-			text.append("\n(showing %d of %d; the rest were capped, and the full status was logged as a warning.)" //$NON-NLS-1$
+			text.append("\n(showing %d of %d; the rest were capped, and the full status was logged as a warning.)"
 					.formatted(shown, reasons.size()));
 		}
 		return text.toString();

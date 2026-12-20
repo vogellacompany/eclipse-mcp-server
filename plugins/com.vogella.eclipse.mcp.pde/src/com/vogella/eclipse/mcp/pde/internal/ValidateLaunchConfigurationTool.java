@@ -33,12 +33,12 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_validate_launch_configuration"; //$NON-NLS-1$
+		return "eclipse_validate_launch_configuration";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Validates the bundle resolution of Eclipse Application and OSGi Framework launch configurations WITHOUT launching them and without any dialog, using PDE's own launch validation. Per configuration it reports whether it resolves, as the Validate button would, the unresolved bundles with their root causes, configured bundles that are missing or left out, and for an OSGi Framework configuration what PDE adds at launch (atLaunch). Read-only. Without name it validates every such configuration; those the call timeout leaves no room for are listed in notValidated."; //$NON-NLS-1$
+		return "Validates the bundle resolution of Eclipse Application and OSGi Framework launch configurations WITHOUT launching them and without any dialog, using PDE's own launch validation. Per configuration it reports whether it resolves, as the Validate button would, the unresolved bundles with their root causes, configured bundles that are missing or left out, and for an OSGi Framework configuration what PDE adds at launch (atLaunch). Read-only. Without name it validates every such configuration; those the call timeout leaves no room for are listed in notValidated.";
 	}
 
 	@Override
@@ -52,15 +52,15 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 				    "refresh":    {"type":"boolean","default":true,"description":"Refresh the workspace first, so manifests edited outside the IDE are seen."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String name = args.getString("name"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 50, 1, 2000); //$NON-NLS-1$
-		boolean refresh = args.getBoolean("refresh", true); //$NON-NLS-1$
+		String name = args.getString("name");
+		int maxResults = args.getInt("maxResults", 50, 1, 2000);
+		boolean refresh = args.getBoolean("refresh", true);
 
 		List<ILaunchConfiguration> matching = new ArrayList<>();
 		try {
@@ -74,28 +74,28 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 					matching.add(configuration);
 				} else if (name != null) {
 					return McpToolResult.error(
-							"'%s' is a %s configuration; only Eclipse Application and OSGi Framework configurations have a bundle resolution to validate." //$NON-NLS-1$
+							"'%s' is a %s configuration; only Eclipse Application and OSGi Framework configurations have a bundle resolution to validate."
 									.formatted(name, configuration.getType().getName()));
 				}
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the launch configurations: " + e.getMessage(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the launch configurations: " + e.getMessage(), e);
 		}
 		if (name != null && matching.isEmpty()) {
 			return McpToolResult.error(
-					"There is no launch configuration named '%s'; eclipse_list_launch_configurations lists them." //$NON-NLS-1$
+					"There is no launch configuration named '%s'; eclipse_list_launch_configurations lists them."
 							.formatted(name));
 		}
 		matching.sort(Comparator.comparing(ILaunchConfiguration::getName));
 		List<ILaunchConfiguration> selected = matching.subList(0, Math.min(maxResults, matching.size()));
 
 		List<JsonObject> done = new CopyOnWriteArrayList<>();
-		Job job = Job.create("Validate launch configurations", progress -> { //$NON-NLS-1$
+		Job job = Job.create("Validate launch configurations", progress -> {
 			if (refresh) {
 				try {
 					WorkspaceSync.refresh(ResourcesPlugin.getWorkspace().getRoot(), progress);
 				} catch (CoreException e) {
-					return Status.error("Could not refresh the workspace", e); //$NON-NLS-1$
+					return Status.error("Could not refresh the workspace", e);
 				}
 			}
 			for (ILaunchConfiguration configuration : selected) {
@@ -118,10 +118,10 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			job.cancel();
-			return McpToolResult.error("The validation was interrupted."); //$NON-NLS-1$
+			return McpToolResult.error("The validation was interrupted.");
 		} catch (OperationCanceledException e) {
 			job.cancel();
-			return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+			return McpToolResult.error("The request was cancelled.");
 		}
 		if (!finished) {
 			job.cancel();
@@ -134,20 +134,20 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 		List<JsonObject> answered = List.copyOf(done);
 		JsonArray configurations = new JsonArray();
 		answered.forEach(configurations::add);
-		JsonObject result = new JsonObject().put("configurations", configurations) //$NON-NLS-1$
-				.put("total", matching.size()) //$NON-NLS-1$
-				.put("truncated", matching.size() > answered.size()); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("configurations", configurations)
+				.put("total", matching.size())
+				.put("truncated", matching.size() > answered.size());
 		if (!finished || status != null && status.getSeverity() == IStatus.CANCEL) {
 			JsonArray rest = new JsonArray();
 			selected.subList(answered.size(), selected.size()).forEach(c -> rest.add(c.getName()));
-			result.put("notValidated", rest) //$NON-NLS-1$
-					.put("waitNote", //$NON-NLS-1$
-							"The call timeout left no room for all of them. Validate the ones in notValidated one at a time with name."); //$NON-NLS-1$
+			result.put("notValidated", rest)
+					.put("waitNote",
+							"The call timeout left no room for all of them. Validate the ones in notValidated one at a time with name.");
 		}
 		TargetLoad load = TargetLoad.current();
 		if (load != null && load.isRunning()) {
-			result.put("targetNote", //$NON-NLS-1$
-					"A target platform is still loading, so this may describe the previous one; wait with eclipse_get_target_platform."); //$NON-NLS-1$
+			result.put("targetNote",
+					"A target platform is still loading, so this may describe the previous one; wait with eclipse_get_target_platform.");
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -159,8 +159,8 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 		} catch (OperationCanceledException e) {
 			return null;
 		} catch (CoreException | RuntimeException | LinkageError e) {
-			return new JsonObject().put("name", configuration.getName()).put("resolves", null) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); //$NON-NLS-1$
+			return new JsonObject().put("name", configuration.getName()).put("resolves", null)
+					.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
 		}
 	}
 }

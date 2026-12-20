@@ -24,10 +24,10 @@ public final class LaunchDialogs {
 			buttons.forEach(labels::add);
 			JsonArray lines = new JsonArray();
 			details.forEach(lines::add);
-			return new JsonObject().put("title", title).put("modal", Boolean.valueOf(modal)) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("buttons", labels).put("details", lines) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("detailsTotal", Integer.valueOf(detailsTotal)) //$NON-NLS-1$
-					.put("detailsTruncated", Boolean.valueOf(detailsTotal > details.size())); //$NON-NLS-1$
+			return new JsonObject().put("title", title).put("modal", Boolean.valueOf(modal))
+					.put("buttons", labels).put("details", lines)
+					.put("detailsTotal", Integer.valueOf(detailsTotal))
+					.put("detailsTruncated", Boolean.valueOf(detailsTotal > details.size()));
 		}
 	}
 
@@ -84,7 +84,7 @@ public final class LaunchDialogs {
 			return from.dialogs(maxDetails);
 		} catch (RuntimeException | LinkageError e) {
 			// a failing probe must not fail the launch it only comments on
-			ILog.of(LaunchDialogs.class).warn("Could not read the open dialogs.", e); //$NON-NLS-1$
+			ILog.of(LaunchDialogs.class).warn("Could not read the open dialogs.", e);
 			return null;
 		}
 	}
@@ -158,8 +158,8 @@ public final class LaunchDialogs {
 
 	/** One sentence naming the dialogs and how to get past them. */
 	public static String blockedBy(List<Dialog> dialogs) {
-		String titles = String.join(", ", dialogs.stream().map(dialog -> "'" + dialog.title() + "'").toList()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		return "The launch is blocked by the %sdialog%s %s. See 'dialogs' for the content; answer with eclipse_dismiss_dialog, or close to cancel." //$NON-NLS-1$
-				.formatted(dialogs.stream().allMatch(Dialog::modal) ? "modal " : "", dialogs.size() > 1 ? "s" : "", titles); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		String titles = String.join(", ", dialogs.stream().map(dialog -> "'" + dialog.title() + "'").toList());
+		return "The launch is blocked by the %sdialog%s %s. See 'dialogs' for the content; answer with eclipse_dismiss_dialog, or close to cancel."
+				.formatted(dialogs.stream().allMatch(Dialog::modal) ? "modal " : "", dialogs.size() > 1 ? "s" : "", titles);
 	}
 }

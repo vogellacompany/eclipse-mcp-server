@@ -23,13 +23,13 @@ final class BundleGraphMermaid {
 	static String render(Collection<String> selected, List<Arrow> arrows, Set<String> inCycle, boolean truncated) {
 		String prefix = commonPrefix(selected);
 		Map<String, String> ids = new LinkedHashMap<>();
-		StringBuilder out = new StringBuilder("flowchart TB\n"); //$NON-NLS-1$
-		out.append("  %% solid = Require-Bundle, dotted = Import-Package, thick = Fragment-Host\n"); //$NON-NLS-1$
+		StringBuilder out = new StringBuilder("flowchart TB\n");
+		out.append("  %% solid = Require-Bundle, dotted = Import-Package, thick = Fragment-Host\n");
 		if (!prefix.isEmpty()) {
-			out.append("  %% bundle names without the prefix ").append(prefix).append('\n'); //$NON-NLS-1$
+			out.append("  %% bundle names without the prefix ").append(prefix).append('\n');
 		}
 		if (truncated) {
-			out.append("  %% truncated: raise maxResults for every edge\n"); //$NON-NLS-1$
+			out.append("  %% truncated: raise maxResults for every edge\n");
 		}
 		for (String name : selected) {
 			node(out, ids, name, prefix, selected);
@@ -39,13 +39,13 @@ final class BundleGraphMermaid {
 		}
 		for (Arrow arrow : arrows) {
 			String line = switch (arrow.kind()) {
-			case "import" -> "-.->"; //$NON-NLS-1$ //$NON-NLS-2$
-			case "fragmentHost" -> "==>"; //$NON-NLS-1$ //$NON-NLS-2$
-			default -> "-->"; //$NON-NLS-1$
+			case "import" -> "-.->";
+			case "fragmentHost" -> "==>";
+			default -> "-->";
 			};
-			out.append("  ").append(ids.get(arrow.from())).append(' ').append(line); //$NON-NLS-1$
+			out.append("  ").append(ids.get(arrow.from())).append(' ').append(line);
 			if (arrow.label() != null && !arrow.label().isEmpty()) {
-				out.append("|\"").append(escape(arrow.label())).append("\"|"); //$NON-NLS-1$ //$NON-NLS-2$
+				out.append("|\"").append(escape(arrow.label())).append("\"|");
 			}
 			out.append(' ').append(ids.get(arrow.to())).append('\n');
 		}
@@ -53,18 +53,18 @@ final class BundleGraphMermaid {
 		StringBuilder cycle = new StringBuilder();
 		ids.forEach((name, id) -> {
 			if (!selected.contains(name)) {
-				external.append(external.isEmpty() ? "" : ",").append(id); //$NON-NLS-1$ //$NON-NLS-2$
+				external.append(external.isEmpty() ? "" : ",").append(id);
 			} else if (inCycle.contains(name)) {
-				cycle.append(cycle.isEmpty() ? "" : ",").append(id); //$NON-NLS-1$ //$NON-NLS-2$
+				cycle.append(cycle.isEmpty() ? "" : ",").append(id);
 			}
 		});
 		if (!external.isEmpty()) {
-			out.append("  classDef external fill:#fff,stroke:#999,color:#666,stroke-dasharray:3 3\n"); //$NON-NLS-1$
-			out.append("  class ").append(external).append(" external\n"); //$NON-NLS-1$ //$NON-NLS-2$
+			out.append("  classDef external fill:#fff,stroke:#999,color:#666,stroke-dasharray:3 3\n");
+			out.append("  class ").append(external).append(" external\n");
 		}
 		if (!cycle.isEmpty()) {
-			out.append("  classDef cycle fill:#fde8e8,stroke:#c62828,color:#5a0d0d\n"); //$NON-NLS-1$
-			out.append("  class ").append(cycle).append(" cycle\n"); //$NON-NLS-1$ //$NON-NLS-2$
+			out.append("  classDef cycle fill:#fde8e8,stroke:#c62828,color:#5a0d0d\n");
+			out.append("  class ").append(cycle).append(" cycle\n");
 		}
 		return out.toString();
 	}
@@ -75,7 +75,7 @@ final class BundleGraphMermaid {
 			return null;
 		}
 		if (packages.size() > 1) {
-			return packages.size() + " packages"; //$NON-NLS-1$
+			return packages.size() + " packages";
 		}
 		String name = packages.iterator().next();
 		return name.startsWith(exporter + '.') ? name.substring(exporter.length() + 1) : name;
@@ -86,32 +86,32 @@ final class BundleGraphMermaid {
 		if (ids.containsKey(name)) {
 			return;
 		}
-		String id = "b" + ids.size(); //$NON-NLS-1$
+		String id = "b" + ids.size();
 		ids.put(name, id);
 		String label = selected.contains(name) && name.startsWith(prefix) ? name.substring(prefix.length()) : name;
-		out.append("  ").append(id).append("[\"").append(escape(label)).append("\"]\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		out.append("  ").append(id).append("[\"").append(escape(label)).append("\"]\n");
 	}
 
 	/** The longest dotted prefix, ending in a dot, that every name shares and that leaves each a name. */
 	static String commonPrefix(Collection<String> names) {
 		if (names.size() < 2) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
 		String prefix = null;
 		for (String name : names) {
 			if (prefix == null) {
 				int dot = name.lastIndexOf('.');
-				prefix = dot < 0 ? "" : name.substring(0, dot + 1); //$NON-NLS-1$
+				prefix = dot < 0 ? "" : name.substring(0, dot + 1);
 			}
 			while (!prefix.isEmpty() && !(name.startsWith(prefix) && name.length() > prefix.length())) {
 				int dot = prefix.lastIndexOf('.', prefix.length() - 2);
-				prefix = dot < 0 ? "" : prefix.substring(0, dot + 1); //$NON-NLS-1$
+				prefix = dot < 0 ? "" : prefix.substring(0, dot + 1);
 			}
 		}
 		return prefix;
 	}
 
 	private static String escape(String text) {
-		return text.replace("\"", "#quot;"); //$NON-NLS-1$ //$NON-NLS-2$
+		return text.replace("\"", "#quot;");
 	}
 }

@@ -71,7 +71,7 @@ public record SessionRow(ClaudeSession session, TerminalSession terminal) {
 		if (session == null) {
 			return Messages.statusStarting;
 		}
-		return session.status() != null ? session.status() : ""; //$NON-NLS-1$
+		return session.status() != null ? session.status() : "";
 	}
 
 	long startedAt() {
@@ -87,15 +87,15 @@ public record SessionRow(ClaudeSession session, TerminalSession terminal) {
 	public static String age(long millis) {
 		long minutes = millis / 60_000;
 		if (minutes < 1) {
-			return "now"; //$NON-NLS-1$
+			return "now";
 		}
 		if (minutes < 60) {
-			return minutes + "m"; //$NON-NLS-1$
+			return minutes + "m";
 		}
 		long hours = minutes / 60;
 		if (hours < 24) {
-			return hours + "h"; //$NON-NLS-1$
+			return hours + "h";
 		}
-		return hours / 24 + "d"; //$NON-NLS-1$
+		return hours / 24 + "d";
 	}
 }

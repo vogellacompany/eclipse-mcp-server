@@ -40,12 +40,12 @@ public final class VisibilityTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_ide_visibility"; //$NON-NLS-1$
+		return "eclipse_set_ide_visibility";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Hides or restores the IDE window; tools keep working while hidden, and dialogs are raised invisibly. CHANGES WHAT THE USER SEES; a hidden window cannot be restored by hand, so prefer 'minimized' if someone is at the machine."; //$NON-NLS-1$
+		return "Hides or restores the IDE window; tools keep working while hidden, and dialogs are raised invisibly. CHANGES WHAT THE USER SEES; a hidden window cannot be restored by hand, so prefer 'minimized' if someone is at the machine.";
 	}
 
 	@Override
@@ -59,19 +59,19 @@ public final class VisibilityTool implements IMcpTool {
 				  },
 				  "required": ["visible"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		if (arguments == null || !arguments.containsKey("visible")) { //$NON-NLS-1$
-			return ToolErrors.missingArgument("visible"); //$NON-NLS-1$
+		if (arguments == null || !arguments.containsKey("visible")) {
+			return ToolErrors.missingArgument("visible");
 		}
-		boolean visible = args.getBoolean("visible", true); //$NON-NLS-1$
-		String mode = args.getString("mode", "hidden"); //$NON-NLS-1$ //$NON-NLS-2$
-		if (!"hidden".equals(mode) && !"minimized".equals(mode)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("Unknown mode '%s', expected 'hidden' or 'minimized'.".formatted(mode)); //$NON-NLS-1$
+		boolean visible = args.getBoolean("visible", true);
+		String mode = args.getString("mode", "hidden");
+		if (!"hidden".equals(mode) && !"minimized".equals(mode)) {
+			return McpToolResult.error("Unknown mode '%s', expected 'hidden' or 'minimized'.".formatted(mode));
 		}
 		List<JsonObject> unconfirmed = new ArrayList<>();
 		UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS, () -> apply(visible, mode, unconfirmed));
@@ -80,8 +80,8 @@ public final class VisibilityTool implements IMcpTool {
 		}
 		if (!unconfirmed.isEmpty() && !UiThread.onUiThread() && awaitActivation(monitor)) {
 			for (JsonObject entry : unconfirmed) {
-				entry.put("foreground", Boolean.TRUE); //$NON-NLS-1$
-				entry.remove("foregroundNote"); //$NON-NLS-1$
+				entry.put("foreground", Boolean.TRUE);
+				entry.remove("foregroundNote");
 			}
 		}
 		return McpToolResult.of(outcome.value().toString());
@@ -112,14 +112,14 @@ public final class VisibilityTool implements IMcpTool {
 			if (shell == null || shell.isDisposed()) {
 				continue;
 			}
-			JsonObject entry = new JsonObject().put("title", shell.getText()) //$NON-NLS-1$
-					.put("wasVisible", Boolean.valueOf(shell.isVisible())) //$NON-NLS-1$
-					.put("wasMinimized", Boolean.valueOf(shell.getMinimized())); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("title", shell.getText())
+					.put("wasVisible", Boolean.valueOf(shell.isVisible()))
+					.put("wasMinimized", Boolean.valueOf(shell.getMinimized()));
 			if (visible) {
 				shell.setVisible(true);
 				shell.setMinimized(false);
 				shell.forceActive();
-			} else if ("minimized".equals(mode)) { //$NON-NLS-1$
+			} else if ("minimized".equals(mode)) {
 				shell.setMinimized(true);
 			} else {
 				// minimized first would leave a taskbar entry behind on some window
@@ -127,42 +127,42 @@ public final class VisibilityTool implements IMcpTool {
 				shell.setMinimized(false);
 				shell.setVisible(false);
 			}
-			entry.put("visible", Boolean.valueOf(shell.isVisible())) //$NON-NLS-1$
-					.put("minimized", Boolean.valueOf(shell.getMinimized())); //$NON-NLS-1$
+			entry.put("visible", Boolean.valueOf(shell.isVisible()))
+					.put("minimized", Boolean.valueOf(shell.getMinimized()));
 			if (visible) {
 				// forceActive is a REQUEST that Windows and most window managers refuse, so the call returning says nothing; report what happened
 				boolean active = NativeForeground.isForeground(shell.getDisplay());
-				String method = "forceActive"; //$NON-NLS-1$
+				String method = "forceActive";
 				String nativeRefusal = null;
 				if (!active && NativeForeground.isSupported()) {
 					nativeRefusal = NativeForeground.raise(shell);
 					active = NativeForeground.isForeground(shell.getDisplay());
 					if (nativeRefusal == null) {
-						method = FileLocations.isWindows() ? "attachThreadInput" : "activateWithOptions"; //$NON-NLS-1$ //$NON-NLS-2$
+						method = FileLocations.isWindows() ? "attachThreadInput" : "activateWithOptions";
 					}
 				}
-				entry.put("foreground", Boolean.valueOf(active)) //$NON-NLS-1$
-						.put("foregroundMethod", method); //$NON-NLS-1$
+				entry.put("foreground", Boolean.valueOf(active))
+						.put("foregroundMethod", method);
 				if (!active) {
 					unconfirmed.add(entry);
-					entry.put("foregroundNote", nativeRefusal != null //$NON-NLS-1$
-							? "Focus was requested, the window system did not grant it, and the native raise (input-queue attachment on Windows, application activation on macOS) could not run: %s. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'." //$NON-NLS-1$
+					entry.put("foregroundNote", nativeRefusal != null
+							? "Focus was requested, the window system did not grant it, and the native raise (input-queue attachment on Windows, application activation on macOS) could not run: %s. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'."
 									.formatted(nativeRefusal)
-							: "Focus was requested and the window system did not grant it, which it is entitled to do: most window managers refuse the foreground to a process that does not already own it, and on Windows the input-queue attachment that works around it can be refused as well. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'."); //$NON-NLS-1$
+							: "Focus was requested and the window system did not grant it, which it is entitled to do: most window managers refuse the foreground to a process that does not already own it, and on Windows the input-queue attachment that works around it can be refused as well. The window is visible and unminimized, but something else is still in front, so a screen read would photograph that instead. eclipse_screenshot reports the same state as 'foreground'.");
 				}
 			}
 			windows.add(entry);
 		}
 		hiddenByUs = !visible;
-		JsonObject result = new JsonObject().put("visible", Boolean.valueOf(visible)) //$NON-NLS-1$
-				.put("mode", visible ? null : mode) //$NON-NLS-1$
-				.put("windows", windows); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("visible", Boolean.valueOf(visible))
+				.put("mode", visible ? null : mode)
+				.put("windows", windows);
 		if (windows.size() == 0) {
-			return result.put("note", "There is no workbench window to hide or show."); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("note", "There is no workbench window to hide or show.");
 		}
 		if (!visible) {
-			result.put("note", //$NON-NLS-1$
-					"The IDE is still running and every other tool still works. Call this again with visible true to bring it back; there is no way to do that from the IDE itself while it is hidden. The plug-in also restores the window if it is stopped, so the IDE cannot be left invisible with no server to answer."); //$NON-NLS-1$
+			result.put("note",
+					"The IDE is still running and every other tool still works. Call this again with visible true to bring it back; there is no way to do that from the IDE itself while it is hidden. The plug-in also restores the window if it is stopped, so the IDE cannot be left invisible with no server to answer.");
 		}
 		return result;
 	}

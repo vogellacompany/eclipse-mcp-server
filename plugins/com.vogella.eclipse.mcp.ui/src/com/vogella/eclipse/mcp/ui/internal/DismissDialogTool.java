@@ -30,12 +30,12 @@ public final class DismissDialogTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_dismiss_dialog"; //$NON-NLS-1$
+		return "eclipse_dismiss_dialog";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Closes a dialog or presses one of its buttons, including native Windows file pickers and message boxes (match those by shellTitle). PRESSING A BUTTON DOES WHATEVER THAT BUTTON DOES; dry run by default. Without a button it closes (cancels) the dialog. Without shell or shellTitle it targets the active modal dialog, else a popup or non-modal dialog. Refuses workbench windows."; //$NON-NLS-1$
+		return "Closes a dialog or presses one of its buttons, including native Windows file pickers and message boxes (match those by shellTitle). PRESSING A BUTTON DOES WHATEVER THAT BUTTON DOES; dry run by default. Without a button it closes (cancels) the dialog. Without shell or shellTitle it targets the active modal dialog, else a popup or non-modal dialog. Refuses workbench windows.";
 	}
 
 	@Override
@@ -50,19 +50,19 @@ public final class DismissDialogTool implements IMcpTool {
 				    "dryRun":     {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		if (!Workbenches.running()) {
-			return McpToolResult.error("There is no running workbench."); //$NON-NLS-1$
+			return McpToolResult.error("There is no running workbench.");
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String shellSpec = args.getString("shell"); //$NON-NLS-1$
-		String shellTitle = args.getString("shellTitle"); //$NON-NLS-1$
-		String button = args.getString("button"); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
+		String shellSpec = args.getString("shell");
+		String shellTitle = args.getString("shellTitle");
+		String button = args.getString("button");
+		boolean dryRun = args.getBoolean("dryRun", true);
 
 		// a modal runs a nested event loop, so queued runnables still execute
 		return UiThread.call(UI_TIMEOUT_SECONDS,
@@ -80,48 +80,48 @@ public final class DismissDialogTool implements IMcpTool {
 		Shell shell = shellSpec != null ? Shells.select(display, shellSpec) : find(display, shellTitle);
 		String named = shellSpec != null ? shellSpec : shellTitle;
 		if (shell != null && !shell.isVisible()) {
-			return new JsonObject().put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "'%s' is a hidden shell, not an open dialog. Indices can shift between calls, so read them again with eclipse_list_ui_targets.".formatted(named)); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("dismissed", Boolean.FALSE)
+					.put("reason", "'%s' is a hidden shell, not an open dialog. Indices can shift between calls, so read them again with eclipse_list_ui_targets.".formatted(named));
 		}
 		if (shell == null) {
-			return new JsonObject().put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", named == null ? "No modal dialog is open." //$NON-NLS-1$ //$NON-NLS-2$
-							: "No dialog matching '%s' is open.".formatted(named)); //$NON-NLS-1$
+			return new JsonObject().put("dismissed", Boolean.FALSE)
+					.put("reason", named == null ? "No modal dialog is open."
+							: "No dialog matching '%s' is open.".formatted(named));
 		}
 		if (Shells.isWorkbench(shell)) {
-			return new JsonObject().put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "'%s' is a workbench window, not a dialog; use eclipse_manage_window or eclipse_exit for those.".formatted(named)); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("dismissed", Boolean.FALSE)
+					.put("reason", "'%s' is a workbench window, not a dialog; use eclipse_manage_window or eclipse_exit for those.".formatted(named));
 		}
 		JsonArray buttons = new JsonArray();
 		collectButtons(shell, buttons);
-		JsonObject result = new JsonObject().put("title", shell.getText()) //$NON-NLS-1$
-				.put("modal", Shells.isModal(shell)) //$NON-NLS-1$
-				.put("kind", Shells.kind(shell)) //$NON-NLS-1$
-				.put("buttons", buttons); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("title", shell.getText())
+				.put("modal", Shells.isModal(shell))
+				.put("kind", Shells.kind(shell))
+				.put("buttons", buttons);
 		if (dryRun) {
-			return result.put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"Nothing was touched. Pass dryRun false, with a button to press it or without one to close the dialog."); //$NON-NLS-1$
+			return result.put("dismissed", Boolean.FALSE)
+					.put("note",
+							"Nothing was touched. Pass dryRun false, with a button to press it or without one to close the dialog.");
 		}
 		if (button == null) {
 			shell.close();
-			return result.put("dismissed", Boolean.TRUE).put("action", "closed") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+			return result.put("dismissed", Boolean.TRUE).put("action", "closed")
+					.put("shellClosed", Boolean.valueOf(shell.isDisposed()));
 		}
 		Button target = findButton(shell, button);
 		if (target == null) {
-			return result.put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "No button labelled '%s' on this dialog.".formatted(button)); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("dismissed", Boolean.FALSE)
+					.put("reason", "No button labelled '%s' on this dialog.".formatted(button));
 		}
 		if (!target.isEnabled() || !target.isVisible()) {
-			return result.put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The button '%s' is disabled or hidden, so a click would not reach it.".formatted(button)); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("dismissed", Boolean.FALSE)
+					.put("reason", "The button '%s' is disabled or hidden, so a click would not reach it.".formatted(button));
 		}
 		// read the label before pressing: the press may dispose the button along with the shell
 		String pressed = label(target);
 		press(target);
-		return result.put("dismissed", Boolean.TRUE).put("action", "pressed " + pressed) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+		return result.put("dismissed", Boolean.TRUE).put("action", "pressed " + pressed)
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()));
 	}
 
 	/** Answers for a native dialog, which is modal and so comes first, or {@code null} when none matches. */
@@ -132,23 +132,23 @@ public final class DismissDialogTool implements IMcpTool {
 			}
 			JsonObject result = dialog.describe();
 			if (dryRun) {
-				return result.put("dismissed", Boolean.FALSE).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-						"Nothing was touched. Pass dryRun false, with a button to press it or without one to ask the dialog to close, which cancels it."); //$NON-NLS-1$
+				return result.put("dismissed", Boolean.FALSE).put("note",
+						"Nothing was touched. Pass dryRun false, with a button to press it or without one to ask the dialog to close, which cancels it.");
 			}
 			if (button == null) {
-				return result.put("dismissed", Boolean.valueOf(NativeDialogs.close(dialog))) //$NON-NLS-1$
-						.put("action", "asked to close") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("note", "The request is posted and the dialog reacts after this answer, and a message box without a Cancel button ignores it, so check nativeDialogs in eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("dismissed", Boolean.valueOf(NativeDialogs.close(dialog)))
+						.put("action", "asked to close")
+						.put("note", "The request is posted and the dialog reacts after this answer, and a message box without a Cancel button ignores it, so check nativeDialogs in eclipse_list_ui_targets.");
 			}
-			String wanted = button.replace("&", "").strip(); //$NON-NLS-1$ //$NON-NLS-2$
+			String wanted = button.replace("&", "").strip();
 			for (var entry : dialog.buttons().entrySet()) {
 				if (entry.getKey().equalsIgnoreCase(wanted)) {
-					return result.put("dismissed", Boolean.valueOf(NativeDialogs.press(dialog, entry.getValue().longValue()))) //$NON-NLS-1$
-							.put("action", "pressed " + entry.getKey()); //$NON-NLS-1$ //$NON-NLS-2$
+					return result.put("dismissed", Boolean.valueOf(NativeDialogs.press(dialog, entry.getValue().longValue())))
+							.put("action", "pressed " + entry.getKey());
 				}
 			}
-			return result.put("dismissed", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "No button labelled '%s' on this dialog.".formatted(button)); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("dismissed", Boolean.FALSE)
+					.put("reason", "No button labelled '%s' on this dialog.".formatted(button));
 		}
 		return null;
 	}
@@ -235,11 +235,11 @@ public final class DismissDialogTool implements IMcpTool {
 				continue;
 			}
 			if (child instanceof Button candidate && !label(candidate).isEmpty()) {
-				JsonObject entry = new JsonObject().put("label", label(candidate)) //$NON-NLS-1$
-						.put("enabled", candidate.isEnabled()) //$NON-NLS-1$
-						.put("kind", kind(candidate)); //$NON-NLS-1$
+				JsonObject entry = new JsonObject().put("label", label(candidate))
+						.put("enabled", candidate.isEnabled())
+						.put("kind", kind(candidate));
 				if ((candidate.getStyle() & (SWT.CHECK | SWT.RADIO | SWT.TOGGLE)) != 0) {
-					entry.put("selected", candidate.getSelection()); //$NON-NLS-1$
+					entry.put("selected", candidate.getSelection());
 				}
 				into.add(entry);
 			}
@@ -252,15 +252,15 @@ public final class DismissDialogTool implements IMcpTool {
 	static String kind(Button button) {
 		int style = button.getStyle();
 		if ((style & SWT.RADIO) != 0) {
-			return "radio"; //$NON-NLS-1$
+			return "radio";
 		}
 		if ((style & SWT.CHECK) != 0) {
-			return "checkbox"; //$NON-NLS-1$
+			return "checkbox";
 		}
 		if ((style & SWT.TOGGLE) != 0) {
-			return "toggle"; //$NON-NLS-1$
+			return "toggle";
 		}
-		return (style & SWT.ARROW) != 0 ? "arrow" : "push"; //$NON-NLS-1$ //$NON-NLS-2$
+		return (style & SWT.ARROW) != 0 ? "arrow" : "push";
 	}
 
 	/** The button with that label, preferring a visible one over one on a hidden page. */
@@ -290,6 +290,6 @@ public final class DismissDialogTool implements IMcpTool {
 	/** The visible label, with the mnemonic ampersand removed. */
 	static String label(Button button) {
 		String text = button.getText();
-		return text == null ? "" : text.replace("&", "").trim(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return text == null ? "" : text.replace("&", "").trim();
 	}
 }

@@ -40,9 +40,9 @@ public final class BuildRegistry {
 	/** How many finished builds stay queryable. */
 	private static final int HISTORY = 20;
 
-	public static final String CLEAN = "clean"; //$NON-NLS-1$
+	public static final String CLEAN = "clean";
 
-	public static final String REFRESH = "refresh"; //$NON-NLS-1$
+	public static final String REFRESH = "refresh";
 
 	private static final BuildRegistry INSTANCE = new BuildRegistry();
 
@@ -53,7 +53,7 @@ public final class BuildRegistry {
 
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<String, Build> eldest) {
-			return size() > HISTORY && !"running".equals(eldest.getValue().state()); //$NON-NLS-1$
+			return size() > HISTORY && !"running".equals(eldest.getValue().state());
 		}
 	};
 
@@ -64,7 +64,7 @@ public final class BuildRegistry {
 	 * waited for the way the platform's own build jobs can. Without one a caller
 	 * can watch a build only through its id.
 	 */
-	public static final Object FAMILY = "com.vogella.eclipse.mcp.build"; //$NON-NLS-1$
+	public static final Object FAMILY = "com.vogella.eclipse.mcp.build";
 
 	public static BuildRegistry getInstance() {
 		return INSTANCE;
@@ -83,7 +83,7 @@ public final class BuildRegistry {
 		private final Stopwatch clock = new Stopwatch();
 		private final CountDownLatch finished = new CountDownLatch(1);
 
-		private volatile String state = "running"; //$NON-NLS-1$
+		private volatile String state = "running";
 		private volatile long refreshMillis = -1;
 		private volatile long buildMillis = -1;
 		private volatile int[] refreshedFiles;
@@ -176,12 +176,12 @@ public final class BuildRegistry {
 
 		/** Ends a build whose job threw, so that nobody waits for an outcome that will never be set. */
 		void abort(Throwable failure) {
-			if (!"running".equals(state)) { //$NON-NLS-1$
+			if (!"running".equals(state)) {
 				return;
 			}
 			builderFailures = List.of(String.valueOf(failure));
 			clock.stop();
-			state = "failed"; //$NON-NLS-1$
+			state = "failed";
 			finished.countDown();
 		}
 
@@ -199,13 +199,13 @@ public final class BuildRegistry {
 		 */
 		public boolean cancel() {
 			Job running = job;
-			if (running == null || !"running".equals(state)) { //$NON-NLS-1$
+			if (running == null || !"running".equals(state)) {
 				return false;
 			}
 			if (running.cancel()) {
 				clock.stop();
-				state = "cancelled"; //$NON-NLS-1$
-				note = "Cancelled before it started, so nothing was built and no builder ran."; //$NON-NLS-1$
+				state = "cancelled";
+				note = "Cancelled before it started, so nothing was built and no builder ran.";
 				finished.countDown();
 			}
 			return true;
@@ -228,12 +228,12 @@ public final class BuildRegistry {
 	 * the caller asked not to wait, which defeats the point of handing back an id.
 	 */
 	public synchronized Build start(Request request) {
-		String id = "build-" + ids.incrementAndGet(); //$NON-NLS-1$
+		String id = "build-" + ids.incrementAndGet();
 		Build build = new Build(id, request.kind(), request.projectNames());
 		builds.put(id, build);
 		lastId = id;
 
-		Job job = new Job("MCP " + request.kind()) { //$NON-NLS-1$
+		Job job = new Job("MCP " + request.kind()) {
 
 			@Override
 			protected IStatus run(IProgressMonitor monitor) {
@@ -263,7 +263,7 @@ public final class BuildRegistry {
 	public synchronized List<Build> running() {
 		List<Build> found = new ArrayList<>();
 		for (Build build : builds.values()) {
-			if ("running".equals(build.state())) { //$NON-NLS-1$
+			if ("running".equals(build.state())) {
 				found.add(build);
 			}
 		}
@@ -276,7 +276,7 @@ public final class BuildRegistry {
 		String kind = request.kind();
 		List<String> projectNames = request.projectNames();
 		List<String> failures = new ArrayList<>();
-		String state = "done"; //$NON-NLS-1$
+		String state = "done";
 
 		if (request.refresh()) {
 			long startedRefresh = System.nanoTime();
@@ -287,10 +287,10 @@ public final class BuildRegistry {
 					WorkspaceSync.refresh(scope, monitor);
 				}
 			} catch (CoreException e) {
-				state = "failed"; //$NON-NLS-1$
+				state = "failed";
 				collect(e.getStatus(), failures);
 			} catch (OperationCanceledException e) {
-				state = "cancelled"; //$NON-NLS-1$
+				state = "cancelled";
 			} finally {
 				counter.stop();
 			}
@@ -298,7 +298,7 @@ public final class BuildRegistry {
 			build.refreshMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedRefresh);
 		}
 
-		if (!REFRESH.equals(kind) && "done".equals(state)) { //$NON-NLS-1$
+		if (!REFRESH.equals(kind) && "done".equals(state)) {
 			long startedBuild = System.nanoTime();
 			ResourceCounter counter = ResourceCounter.forBuild();
 			counter.start();
@@ -308,10 +308,10 @@ public final class BuildRegistry {
 					build(workspace, IncrementalProjectBuilder.FULL_BUILD, projectNames, failures, monitor);
 				}
 			} catch (CoreException e) {
-				state = "failed"; //$NON-NLS-1$
+				state = "failed";
 				collect(e.getStatus(), failures);
 			} catch (OperationCanceledException e) {
-				state = "cancelled"; //$NON-NLS-1$
+				state = "cancelled";
 			} finally {
 				counter.stop();
 			}
@@ -323,7 +323,7 @@ public final class BuildRegistry {
 		if (CLEAN.equals(kind) && !request.buildAfterClean()) {
 			// a clean deletes the markers, so the counts below describe an unbuilt
 			// workspace and say nothing about whether it compiles
-			build.note = "A clean deletes build state without rebuilding, so the error and warning counts below only mean that nothing is built. Pass buildAfterClean to get a verdict."; //$NON-NLS-1$
+			build.note = "A clean deletes build state without rebuilding, so the error and warning counts below only mean that nothing is built. Pass buildAfterClean to get a verdict.";
 		}
 		collectLogged(build, failures);
 		build.builderFailures = List.copyOf(failures);
@@ -346,7 +346,7 @@ public final class BuildRegistry {
 			if (project.isAccessible()) {
 				project.build(buildKind, monitor);
 			} else {
-				failures.add("Project '%s' is not open, so it was not built.".formatted(name)); //$NON-NLS-1$
+				failures.add("Project '%s' is not open, so it was not built.".formatted(name));
 			}
 		}
 	}
@@ -382,7 +382,7 @@ public final class BuildRegistry {
 					continue;
 				}
 				if (entry.severity() == IStatus.ERROR || entry.severity() == IStatus.WARNING) {
-					into.add("%s logged: %s".formatted(entry.plugin(), entry.message())); //$NON-NLS-1$
+					into.add("%s logged: %s".formatted(entry.plugin(), entry.message()));
 				}
 			}
 		} catch (IOException e) {
@@ -437,8 +437,8 @@ public final class BuildRegistry {
 
 	private static int kindOf(String kind) {
 		return switch (kind) {
-		case "full" -> IncrementalProjectBuilder.FULL_BUILD; //$NON-NLS-1$
-		case "clean" -> IncrementalProjectBuilder.CLEAN_BUILD; //$NON-NLS-1$
+		case "full" -> IncrementalProjectBuilder.FULL_BUILD;
+		case "clean" -> IncrementalProjectBuilder.CLEAN_BUILD;
 		default -> IncrementalProjectBuilder.INCREMENTAL_BUILD;
 		};
 	}

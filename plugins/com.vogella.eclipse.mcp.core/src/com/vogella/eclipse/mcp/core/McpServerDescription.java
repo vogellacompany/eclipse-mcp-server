@@ -18,7 +18,7 @@ import org.osgi.framework.Version;
  */
 public record McpServerDescription(String name, String version, String instructions) {
 
-	public static final String EXTENSION_POINT_ID = "com.vogella.eclipse.mcp.core.server"; //$NON-NLS-1$
+	public static final String EXTENSION_POINT_ID = "com.vogella.eclipse.mcp.core.server";
 
 	/** An {@code instructions} contribution; {@code replace} drops the server's default text. */
 	public record Instructions(String contributor, String text, boolean replace) {
@@ -46,23 +46,23 @@ public record McpServerDescription(String name, String version, String instructi
 			try {
 				String contributor = element.getContributor().getName();
 				switch (element.getName()) {
-					case "instructions" -> texts.add(new Instructions(contributor, element.getValue(), //$NON-NLS-1$
-							Boolean.parseBoolean(element.getAttribute("replace")))); //$NON-NLS-1$
-					case "serverInfo" -> { //$NON-NLS-1$
-						String version = element.getAttribute("version"); //$NON-NLS-1$
-						infos.add(new Info(contributor, element.getAttribute("name"), //$NON-NLS-1$
+					case "instructions" -> texts.add(new Instructions(contributor, element.getValue(),
+							Boolean.parseBoolean(element.getAttribute("replace"))));
+					case "serverInfo" -> {
+						String version = element.getAttribute("version");
+						infos.add(new Info(contributor, element.getAttribute("name"),
 								version == null || version.isBlank() ? bundleVersion(contributor) : version));
 					}
-					default -> ILog.get().warn("Unknown element <%s> contributed by %s to %s" //$NON-NLS-1$
+					default -> ILog.get().warn("Unknown element <%s> contributed by %s to %s"
 							.formatted(element.getName(), contributor, EXTENSION_POINT_ID));
 				}
 			} catch (RuntimeException e) {
-				ILog.get().error("Could not read a contribution to " + EXTENSION_POINT_ID, e); //$NON-NLS-1$
+				ILog.get().error("Could not read a contribution to " + EXTENSION_POINT_ID, e);
 			}
 		}
 		List<Info> usable = infos.stream().filter(McpServerDescription::hasName).toList();
 		if (usable.size() > 1) {
-			ILog.get().warn("Several bundles contribute serverInfo to %s, using the one from %s".formatted( //$NON-NLS-1$
+			ILog.get().warn("Several bundles contribute serverInfo to %s, using the one from %s".formatted(
 					EXTENSION_POINT_ID, first(usable).orElseThrow().contributor()));
 		}
 		return compose(defaults, texts, infos);
@@ -84,13 +84,13 @@ public record McpServerDescription(String name, String version, String instructi
 		Info info = first(infos.stream().filter(McpServerDescription::hasName).toList()).orElse(null);
 		String name = info == null ? defaults.name() : info.name().strip();
 		String version = info == null || info.version() == null ? defaults.version() : info.version().strip();
-		return new McpServerDescription(name, version, String.join("\n\n", parts)); //$NON-NLS-1$
+		return new McpServerDescription(name, version, String.join("\n\n", parts));
 	}
 
 	/** A bundle's version as {@code major.minor.micro}, without the qualifier. */
 	public static String versionOf(Bundle bundle) {
 		Version version = bundle.getVersion();
-		return "%d.%d.%d".formatted(version.getMajor(), version.getMinor(), version.getMicro()); //$NON-NLS-1$
+		return "%d.%d.%d".formatted(version.getMajor(), version.getMinor(), version.getMicro());
 	}
 
 	private static boolean hasName(Info info) {

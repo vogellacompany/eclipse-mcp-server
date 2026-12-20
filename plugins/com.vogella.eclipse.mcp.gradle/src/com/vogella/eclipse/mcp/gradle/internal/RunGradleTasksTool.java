@@ -17,12 +17,12 @@ public final class RunGradleTasksTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_run_gradle_tasks"; //$NON-NLS-1$
+		return "eclipse_run_gradle_tasks";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Runs Gradle tasks of a project through Buildship. RUNS PROJECT CODE with the user's rights; may change files and download. Returns a runId; output keeps the last 2000 lines. Poll or cancel it with eclipse_get_gradle_run."; //$NON-NLS-1$
+		return "Runs Gradle tasks of a project through Buildship. RUNS PROJECT CODE with the user's rights; may change files and download. Returns a runId; output keeps the last 2000 lines. Poll or cancel it with eclipse_get_gradle_run.";
 	}
 
 	@Override
@@ -38,7 +38,7 @@ public final class RunGradleTasksTool implements IMcpTool {
 				  },
 				  "required": ["project", "tasks"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -47,20 +47,20 @@ public final class RunGradleTasksTool implements IMcpTool {
 			return McpToolResult.error(Buildship.unavailable());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		Buildship.Lookup found = Buildship.find(args.getString("project")); //$NON-NLS-1$
+		Buildship.Lookup found = Buildship.find(args.getString("project"));
 		if (found.failed()) {
 			return McpToolResult.error(found.error());
 		}
-		List<String> tasks = strings(arguments, "tasks"); //$NON-NLS-1$
+		List<String> tasks = strings(arguments, "tasks");
 		if (tasks.isEmpty()) {
-			return McpToolResult.error("Give 'tasks' as a list of task names, for example [\"build\"]."); //$NON-NLS-1$
+			return McpToolResult.error("Give 'tasks' as a list of task names, for example [\"build\"].");
 		}
-		List<String> gradleArguments = strings(arguments, "arguments"); //$NON-NLS-1$
+		List<String> gradleArguments = strings(arguments, "arguments");
 		var project = found.project();
-		GradleRuns.Run run = GradleRuns.getInstance().start("run", project.getName(), tasks, //$NON-NLS-1$
+		GradleRuns.Run run = GradleRuns.getInstance().start("run", project.getName(), tasks,
 				(handle, jobMonitor) -> GradleOperations.runTasks(project, tasks, gradleArguments, handle,
 						jobMonitor));
-		return RunAnswers.waitAndDescribe(run, args.getInt("timeoutSeconds", 25, 0, 3600), 100); //$NON-NLS-1$
+		return RunAnswers.waitAndDescribe(run, args.getInt("timeoutSeconds", 25, 0, 3600), 100);
 	}
 
 	private static List<String> strings(Map<String, Object> arguments, String name) {

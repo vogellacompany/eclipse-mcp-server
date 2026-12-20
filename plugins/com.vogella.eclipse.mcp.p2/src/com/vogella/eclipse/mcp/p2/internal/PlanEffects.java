@@ -52,10 +52,10 @@ public record PlanEffects(JsonObject json, int replaced, int removed, int addedB
 				continue;
 			}
 			List<IInstallableUnit> replacements = added.get(entry.getKey());
-			JsonObject item = new JsonObject().put("unit", entry.getKey()) //$NON-NLS-1$
-					.put("fromVersion", versions(entry.getValue())); //$NON-NLS-1$
+			JsonObject item = new JsonObject().put("unit", entry.getKey())
+					.put("fromVersion", versions(entry.getValue()));
 			if (replacements != null) {
-				item.put("toVersion", versions(replacements)); //$NON-NLS-1$
+				item.put("toVersion", versions(replacements));
 			}
 			JsonArray target = replacements == null ? dropped : replaced;
 			if (target.size() < MAX_PLAN_ENTRIES) {
@@ -79,20 +79,20 @@ public record PlanEffects(JsonObject json, int replaced, int removed, int addedB
 				newUnits++;
 			} else {
 				if (beside.size() < MAX_PLAN_ENTRIES) {
-					beside.add(new JsonObject().put("unit", entry.getKey()) //$NON-NLS-1$
-							.put("version", versions(entry.getValue())) //$NON-NLS-1$
-							.put("installedVersion", versions(installed))); //$NON-NLS-1$
+					beside.add(new JsonObject().put("unit", entry.getKey())
+							.put("version", versions(entry.getValue()))
+							.put("installedVersion", versions(installed)));
 				}
 				besideCount++;
 			}
 		}
 		int changed = replacedCount + removedCount + besideCount;
-		JsonObject json = new JsonObject().put("replaced", replaced) //$NON-NLS-1$
-				.put("removed", dropped) //$NON-NLS-1$
-				.put("addedBesideInstalled", beside) //$NON-NLS-1$
-				.put("newUnits", Integer.valueOf(newUnits)) //$NON-NLS-1$
-				.put("installedUnitsChanged", Integer.valueOf(changed)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(changed > replaced.size() + dropped.size() + beside.size())); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("replaced", replaced)
+				.put("removed", dropped)
+				.put("addedBesideInstalled", beside)
+				.put("newUnits", Integer.valueOf(newUnits))
+				.put("installedUnitsChanged", Integer.valueOf(changed))
+				.put("truncated", Boolean.valueOf(changed > replaced.size() + dropped.size() + beside.size()));
 		return new PlanEffects(json, replacedCount, removedCount, besideCount);
 	}
 
@@ -104,6 +104,6 @@ public record PlanEffects(JsonObject json, int replaced, int removed, int addedB
 	}
 
 	private static String versions(List<IInstallableUnit> units) {
-		return String.join(", ", units.stream().map(unit -> unit.getVersion().toString()).toList()); //$NON-NLS-1$
+		return String.join(", ", units.stream().map(unit -> unit.getVersion().toString()).toList());
 	}
 }

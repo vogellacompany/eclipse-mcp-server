@@ -407,6 +407,6 @@ final class PageScripts {
 	}
 
 	static String call(String function, String... arguments) {
-		return "(" + function + ")(" + String.join(", ", arguments) + ")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return "(" + function + ")(" + String.join(", ", arguments) + ")";
 	}
 }

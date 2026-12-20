@@ -159,8 +159,8 @@ public final class QuickFixProcessor {
 				}
 				throw runtimeFailure;
 			}
-			ILog.get().warn("A quick fix subprocessor failed for problem " + problem.getID() //$NON-NLS-1$
-					+ "; the fixes the others found are kept.", failure); //$NON-NLS-1$
+			ILog.get().warn("A quick fix subprocessor failed for problem " + problem.getID()
+					+ "; the fixes the others found are kept.", failure);
 			partialFailure = failure;
 		}
 
@@ -182,10 +182,10 @@ public final class QuickFixProcessor {
 		int id = problem.getProblemId();
 		switch (id) {
 			case IProblem.UnterminatedString:
-				int position = moveBack(problem.getOffset() + problem.getLength(), problem.getOffset(), "\n\r", //$NON-NLS-1$
+				int position = moveBack(problem.getOffset() + problem.getLength(), problem.getOffset(), "\n\r",
 						context.getCompilationUnit());
 				proposals.add(new ReplaceCorrectionProposalCore(CorrectionMessages.JavaCorrectionProcessor_addquote_description,
-						context.getCompilationUnit(), position, 0, "\"", IProposalRelevance.ADD_QUOTE)); //$NON-NLS-1$
+						context.getCompilationUnit(), position, 0, "\"", IProposalRelevance.ADD_QUOTE));
 				break;
 			case IProblem.UnusedImport:
 			case IProblem.DuplicateImport:

@@ -19,12 +19,12 @@ public final class ExpandRowTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_expand_row"; //$NON-NLS-1$
+		return "eclipse_expand_row";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Expands or collapses a Tree row, firing the Expand event so child rows are created. CHANGES WHAT IS ON SCREEN. Name the row by path or find label path. Reread the widget tree for the new row paths."; //$NON-NLS-1$
+		return "Expands or collapses a Tree row, firing the Expand event so child rows are created. CHANGES WHAT IS ON SCREEN. Name the row by path or find label path. Reread the widget tree for the new row paths.";
 	}
 
 	@Override
@@ -42,22 +42,22 @@ public final class ExpandRowTool implements IMcpTool {
 				    "depth":{"type":"integer","default":1,"minimum":1,"maximum":10,"description":"Levels to open."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String partId = args.getString("part"); //$NON-NLS-1$
+		String partId = args.getString("part");
 		String shellTitle = Shells.spec(args);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String find = args.getString("find"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String find = args.getString("find");
 		if (find == null && (path == null || path.isBlank())) {
 			return McpToolResult.error(
-					"The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeRows reports the row paths."); //$NON-NLS-1$
+					"The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeRows reports the row paths.");
 		}
-		boolean expand = args.getBoolean("expand", true); //$NON-NLS-1$
-		int depth = args.getInt("depth", 1, 1, 10); //$NON-NLS-1$
+		boolean expand = args.getBoolean("expand", true);
+		int depth = args.getInt("depth", 1, 1, 10);
 		return UiThread.call(15, () -> apply(partId, shellTitle, path, find, expand, depth));
 	}
 
@@ -65,30 +65,30 @@ public final class ExpandRowTool implements IMcpTool {
 			int depth) {
 		Control root = WidgetTools.rootOf(partId, shellTitle, false);
 		if (root == null) {
-			return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("expanded", Boolean.FALSE)
+					.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 		}
 		if (find == null) {
 			return apply(WidgetTools.resolve(root, path), path, expand, depth);
 		}
 		WidgetLocator.Located found = WidgetLocator.locate(root, path, find, WidgetLocator.Target.TREE_ROW);
 		if (found.widget() == null) {
-			return found.describe(new JsonObject().put("expanded", Boolean.FALSE)); //$NON-NLS-1$
+			return found.describe(new JsonObject().put("expanded", Boolean.FALSE));
 		}
 		return found.describe(apply(found.widget(), found.path(), expand, depth));
 	}
 
 	private static JsonObject apply(Widget target, String path, boolean expand, int depth) {
 		if (target == null) {
-			return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
-							"The path '%s' does not resolve under this part. Only rows a tree has created have a path, so a row under a collapsed node cannot be named until its parent is opened." //$NON-NLS-1$
+			return new JsonObject().put("expanded", Boolean.FALSE)
+					.put("reason",
+							"The path '%s' does not resolve under this part. Only rows a tree has created have a path, so a row under a collapsed node cannot be named until its parent is opened."
 									.formatted(path));
 		}
 		if (!(target instanceof org.eclipse.swt.widgets.TreeItem row)) {
-			return new JsonObject().put("expanded", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
-							"'%s' is a %s, not a tree row. Row paths carry an r prefix and come from eclipse_get_widget_tree with includeRows." //$NON-NLS-1$
+			return new JsonObject().put("expanded", Boolean.FALSE)
+					.put("reason",
+							"'%s' is a %s, not a tree row. Row paths carry an r prefix and come from eclipse_get_widget_tree with includeRows."
 									.formatted(path, target.getClass().getSimpleName()));
 		}
 		int before = row.getItemCount();
@@ -96,14 +96,14 @@ public final class ExpandRowTool implements IMcpTool {
 		if (!expand) {
 			collapse(row);
 		}
-		return new JsonObject().put("expanded", Boolean.valueOf(row.getExpanded())) //$NON-NLS-1$
-				.put("path", path) //$NON-NLS-1$
-				.put("text", row.getText()) //$NON-NLS-1$
-				.put("childCountBefore", Integer.valueOf(before)) //$NON-NLS-1$
-				.put("childCount", Integer.valueOf(row.getItemCount())) //$NON-NLS-1$
-				.put("rowsOpened", Integer.valueOf(opened)) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"The child rows exist now and did not before, so their paths are new: ask eclipse_get_widget_tree with includeRows again to read them, then eclipse_set_selection to select one."); //$NON-NLS-1$
+		return new JsonObject().put("expanded", Boolean.valueOf(row.getExpanded()))
+				.put("path", path)
+				.put("text", row.getText())
+				.put("childCountBefore", Integer.valueOf(before))
+				.put("childCount", Integer.valueOf(row.getItemCount()))
+				.put("rowsOpened", Integer.valueOf(opened))
+				.put("note",
+						"The child rows exist now and did not before, so their paths are new: ask eclipse_get_widget_tree with includeRows again to read them, then eclipse_set_selection to select one.");
 	}
 
 	/** Collapses a row, telling the viewer as a click on the handle does. */

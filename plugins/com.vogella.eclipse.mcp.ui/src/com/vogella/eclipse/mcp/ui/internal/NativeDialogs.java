@@ -21,11 +21,11 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class NativeDialogs {
 
-	private static final String OS = "org.eclipse.swt.internal.win32.OS"; //$NON-NLS-1$
+	private static final String OS = "org.eclipse.swt.internal.win32.OS";
 
-	private static final String DIALOG_CLASS = "#32770"; //$NON-NLS-1$
+	private static final String DIALOG_CLASS = "#32770";
 
-	private static final String BUTTON_CLASS = "Button"; //$NON-NLS-1$
+	private static final String BUTTON_CLASS = "Button";
 
 	private static final int GW_HWNDNEXT = 2;
 
@@ -45,7 +45,7 @@ public final class NativeDialogs {
 		public JsonObject describe() {
 			JsonArray labels = new JsonArray();
 			buttons.keySet().forEach(labels::add);
-			return new JsonObject().put("title", title).put("native", Boolean.TRUE).put("buttons", labels); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return new JsonObject().put("title", title).put("native", Boolean.TRUE).put("buttons", labels);
 		}
 	}
 
@@ -60,7 +60,7 @@ public final class NativeDialogs {
 		}
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
-			Method getWindow = os.getMethod("GetWindow", long.class, int.class); //$NON-NLS-1$
+			Method getWindow = os.getMethod("GetWindow", long.class, int.class);
 			Set<Long> ownShells = new HashSet<>();
 			Shell[] shells = display.getShells();
 			for (Shell shell : shells) {
@@ -74,7 +74,7 @@ public final class NativeDialogs {
 				long popup = (Long) getWindow.invoke(null, Long.valueOf(handleOf(shell)), Integer.valueOf(GW_ENABLEDPOPUP));
 				if (popup != 0 && !ownShells.contains(Long.valueOf(popup)) && seen.add(Long.valueOf(popup))
 						&& DIALOG_CLASS.equals(className(os, popup))
-						&& Boolean.TRUE.equals(os.getMethod("IsWindowVisible", long.class).invoke(null, Long.valueOf(popup)))) { //$NON-NLS-1$
+						&& Boolean.TRUE.equals(os.getMethod("IsWindowVisible", long.class).invoke(null, Long.valueOf(popup)))) {
 					dialogs.add(new Dialog(popup, text(os, popup), buttons(os, getWindow, popup)));
 				}
 			}
@@ -108,7 +108,7 @@ public final class NativeDialogs {
 	public static boolean press(Dialog dialog, long button) {
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
-			int id = (Integer) os.getMethod("GetWindowLong", long.class, int.class) //$NON-NLS-1$
+			int id = (Integer) os.getMethod("GetWindowLong", long.class, int.class)
 					.invoke(null, Long.valueOf(button), Integer.valueOf(GWL_ID));
 			return post(dialog.handle(), WM_COMMAND, id & 0xFFFF, button);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -124,7 +124,7 @@ public final class NativeDialogs {
 	private static boolean post(long window, int message, long wParam, long lParam) {
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
-			return Boolean.TRUE.equals(os.getMethod("PostMessage", long.class, int.class, long.class, long.class) //$NON-NLS-1$
+			return Boolean.TRUE.equals(os.getMethod("PostMessage", long.class, int.class, long.class, long.class)
 					.invoke(null, Long.valueOf(window), Integer.valueOf(message), Long.valueOf(wParam), Long.valueOf(lParam)));
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 			return false;
@@ -136,7 +136,7 @@ public final class NativeDialogs {
 		long child = (Long) getWindow.invoke(null, Long.valueOf(dialog), Integer.valueOf(GW_CHILD));
 		while (child != 0) {
 			if (BUTTON_CLASS.equals(className(os, child))) {
-				String label = text(os, child).replace("&", "").strip(); //$NON-NLS-1$ //$NON-NLS-2$
+				String label = text(os, child).replace("&", "").strip();
 				if (!label.isEmpty()) {
 					buttons.put(label, Long.valueOf(child));
 				}
@@ -148,19 +148,19 @@ public final class NativeDialogs {
 
 	private static String className(Class<?> os, long window) throws ReflectiveOperationException {
 		char[] name = new char[64];
-		int read = (Integer) os.getMethod("GetClassName", long.class, char[].class, int.class) //$NON-NLS-1$
+		int read = (Integer) os.getMethod("GetClassName", long.class, char[].class, int.class)
 				.invoke(null, Long.valueOf(window), name, Integer.valueOf(name.length));
 		return new String(name, 0, Math.max(read, 0));
 	}
 
 	private static String text(Class<?> os, long window) throws ReflectiveOperationException {
 		char[] title = new char[512];
-		int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class) //$NON-NLS-1$
+		int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class)
 				.invoke(null, Long.valueOf(window), title, Integer.valueOf(title.length));
 		return new String(title, 0, Math.max(read, 0));
 	}
 
 	private static long handleOf(Shell shell) throws ReflectiveOperationException {
-		return shell.getClass().getField("handle").getLong(shell); //$NON-NLS-1$
+		return shell.getClass().getField("handle").getLong(shell);
 	}
 }

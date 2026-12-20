@@ -59,12 +59,12 @@ public final class ScreenshotTools {
 	 * empty screenshot, which is the worst possible answer.
 	 */
 	static String unsupportedReason() {
-		if (!"gtk".equals(SWT.getPlatform())) { //$NON-NLS-1$
+		if (!"gtk".equals(SWT.getPlatform())) {
 			return null;
 		}
-		String gtk4 = System.getenv("SWT_GTK4"); //$NON-NLS-1$
-		if (gtk4 != null && !"0".equals(gtk4) && !"false".equalsIgnoreCase(gtk4)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return "SWT is running on GTK4, where capturing a window produces a blank image rather than an error."; //$NON-NLS-1$
+		String gtk4 = System.getenv("SWT_GTK4");
+		if (gtk4 != null && !"0".equals(gtk4) && !"false".equalsIgnoreCase(gtk4)) {
+			return "SWT is running on GTK4, where capturing a window produces a blank image rather than an error.";
 		}
 		// Deliberately no Wayland check: the variables stay set under GDK_BACKEND=x11 via XWayland, where capture works;
 		// the uniform-image check after capture is the backstop
@@ -73,7 +73,7 @@ public final class ScreenshotTools {
 
 	static <T> McpToolResult onUi(Supplier<T> work, Function<T, String> render) {
 		if (!Workbenches.running()) {
-			return McpToolResult.error("There is no running workbench."); //$NON-NLS-1$
+			return McpToolResult.error("There is no running workbench.");
 		}
 		CompletableFuture<T> pending = new CompletableFuture<>();
 		int wait = CallBudget.uiWaitSeconds(UI_TIMEOUT_SECONDS);
@@ -96,10 +96,10 @@ public final class ScreenshotTools {
 		} catch (InterruptedException e) {
 			pending.cancel(false);
 			Thread.currentThread().interrupt();
-			return McpToolResult.error("The request was interrupted."); //$NON-NLS-1$
+			return McpToolResult.error("The request was interrupted.");
 		} catch (ExecutionException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
-			return McpToolResult.error("The capture failed: " + cause); //$NON-NLS-1$
+			return McpToolResult.error("The capture failed: " + cause);
 		}
 	}
 
@@ -119,12 +119,12 @@ public final class ScreenshotTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_screenshot"; //$NON-NLS-1$
+			return "eclipse_screenshot";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Captures a part, shell (default: active workbench window), widget, screen region or display as a PNG file. ROOT CAPTURE READS WHATEVER IS IN FRONT: a display read of one colour (a Wayland compositor) is composed from this IDE's visible windows only (method composedShells, composedNote); a covering window can look settled and the right size, so check 'foreground'; part and shell captures fall back to painting widgets when the IDE is not foreground (see foregroundNote). Check method, coverage, requestedAreaNote and belowDeviceZoom, and the notes includePopupsNote, popupsNote, uniformNote and mixedZoomNote. Windows otherWindows reports samplesTested and per window title, className and how many samples. A hidden part is refused unless activate."; //$NON-NLS-1$
+			return "Captures a part, shell (default: active workbench window), widget, screen region or display as a PNG file. ROOT CAPTURE READS WHATEVER IS IN FRONT: a display read of one colour (a Wayland compositor) is composed from this IDE's visible windows only (method composedShells, composedNote); a covering window can look settled and the right size, so check 'foreground'; part and shell captures fall back to painting widgets when the IDE is not foreground (see foregroundNote). Check method, coverage, requestedAreaNote and belowDeviceZoom, and the notes includePopupsNote, popupsNote, uniformNote and mixedZoomNote. Windows otherWindows reports samplesTested and per window title, className and how many samples. A hidden part is refused unless activate.";
 		}
 
 		@Override
@@ -150,61 +150,61 @@ public final class ScreenshotTools {
 					    "method":{"type":"string","enum":["auto","print","window"],"default":"auto","description":"print paints widgets, never reads the screen; window uses the window system's window capture."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			String unsupported = unsupportedReason();
 			if (unsupported != null) {
-				return McpToolResult.error("Cannot capture on this platform. " + unsupported); //$NON-NLS-1$
+				return McpToolResult.error("Cannot capture on this platform. " + unsupported);
 			}
 			ToolArguments args = ToolArguments.of(arguments);
-			String part = args.getString("part"); //$NON-NLS-1$
-			String explicitTarget = args.getString("target"); //$NON-NLS-1$
+			String part = args.getString("part");
+			String explicitTarget = args.getString("target");
 			// infer from whichever selector was given, and with none at all capture the
 			// active shell, which is what the description promises
 			String shellSpec = Shells.spec(args);
-			String regionText = args.getString("region"); //$NON-NLS-1$
-			String path = args.getString("path"); //$NON-NLS-1$
+			String regionText = args.getString("region");
+			String path = args.getString("path");
 			String target = explicitTarget != null ? explicitTarget
-					: regionText != null ? "region" : path != null ? "widget" //$NON-NLS-1$ //$NON-NLS-2$
-							: part != null ? "part" : "shell"; //$NON-NLS-1$ //$NON-NLS-2$
-			Rectangle region = "region".equals(target) ? Shells.boundsOf(regionText) : null; //$NON-NLS-1$
-			if ("region".equals(target) && (region == null || region.isEmpty())) { //$NON-NLS-1$
-				return McpToolResult.error("The target 'region' needs 'region' as 'x,y wxh', with a width and a height, in the points of boundsInDisplay."); //$NON-NLS-1$
+					: regionText != null ? "region" : path != null ? "widget"
+							: part != null ? "part" : "shell";
+			Rectangle region = "region".equals(target) ? Shells.boundsOf(regionText) : null;
+			if ("region".equals(target) && (region == null || region.isEmpty())) {
+				return McpToolResult.error("The target 'region' needs 'region' as 'x,y wxh', with a width and a height, in the points of boundsInDisplay.");
 			}
-			if ("widget".equals(target) && path == null) { //$NON-NLS-1$
-				return McpToolResult.error("The target 'widget' needs a 'path' from eclipse_get_widget_tree."); //$NON-NLS-1$
+			if ("widget".equals(target) && path == null) {
+				return McpToolResult.error("The target 'widget' needs a 'path' from eclipse_get_widget_tree.");
 			}
-			boolean popupsAsked = args.getBoolean("includePopups", false); //$NON-NLS-1$
-			boolean screenTarget = "region".equals(target) || "display".equals(target); //$NON-NLS-1$ //$NON-NLS-2$
+			boolean popupsAsked = args.getBoolean("includePopups", false);
+			boolean screenTarget = "region".equals(target) || "display".equals(target);
 			boolean includePopups = popupsAsked && !screenTarget;
-			if ("part".equals(target) && part == null) { //$NON-NLS-1$
-				return McpToolResult.error("The target 'part' needs a 'part' id. Use eclipse_list_ui_targets."); //$NON-NLS-1$
+			if ("part".equals(target) && part == null) {
+				return McpToolResult.error("The target 'part' needs a 'part' id. Use eclipse_list_ui_targets.");
 			}
 			String shellTitle = shellSpec;
-			boolean activate = args.getBoolean("activate", false); //$NON-NLS-1$
-			boolean nativeByDefault = includePopups || "region".equals(target) || "widget".equals(target); //$NON-NLS-1$ //$NON-NLS-2$
-			int maxWidth = args.getInt("maxWidth", nativeByDefault ? NO_DOWNSCALE : 1200, 100, NO_DOWNSCALE); //$NON-NLS-1$
-			String outputPath = args.getString("outputPath"); //$NON-NLS-1$
-			boolean includeBase64 = args.getBoolean("includeBase64", false); //$NON-NLS-1$
-			boolean inline = args.getBoolean("inline", false); //$NON-NLS-1$
+			boolean activate = args.getBoolean("activate", false);
+			boolean nativeByDefault = includePopups || "region".equals(target) || "widget".equals(target);
+			int maxWidth = args.getInt("maxWidth", nativeByDefault ? NO_DOWNSCALE : 1200, 100, NO_DOWNSCALE);
+			String outputPath = args.getString("outputPath");
+			boolean includeBase64 = args.getBoolean("includeBase64", false);
+			boolean inline = args.getBoolean("inline", false);
 
 			// asked here, not inside capture where it is always true: on the UI thread (a batch of tools run in one UI turn) no paint has run since the batch's widgets were created
 			boolean sameTurn = UiThread.onUiThread();
-			boolean suppressCaret = args.getBoolean("suppressCaret", true); //$NON-NLS-1$
-			boolean osWindow = "window".equals(args.getString("method")); //$NON-NLS-1$ //$NON-NLS-2$
-			boolean printOnly = "print".equals(args.getString("method")); //$NON-NLS-1$ //$NON-NLS-2$
+			boolean suppressCaret = args.getBoolean("suppressCaret", true);
+			boolean osWindow = "window".equals(args.getString("method"));
+			boolean printOnly = "print".equals(args.getString("method"));
 			if (includePopups && printOnly) {
-				return McpToolResult.error("includePopups reads the popups from the screen, so it cannot be combined with method print."); //$NON-NLS-1$
+				return McpToolResult.error("includePopups reads the popups from the screen, so it cannot be combined with method print.");
 			}
 			WindowCapture.Read prefetched = osWindow && !sameTurn && WindowCapture.COCOA
 					? screencapture(target, part, shellTitle)
 					: null;
 			AtomicReference<byte[]> png = new AtomicReference<>();
 			McpToolResult result = onUi(() -> capture(target, part, shellTitle, activate, maxWidth, outputPath,
-					includeBase64, args.getBoolean("includeToolbar", false), Marks.NONE_REQUESTED, sameTurn, //$NON-NLS-1$
+					includeBase64, args.getBoolean("includeToolbar", false), Marks.NONE_REQUESTED, sameTurn,
 					suppressCaret, osWindow, printOnly, prefetched, region, path, popupsAsked), encoding -> {
 						JsonObject answer = encoding.finish();
 						png.set(encoding.png().get());
@@ -223,8 +223,8 @@ public final class ScreenshotTools {
 			Rectangle[] bounds = { null };
 			UiThread.run(UI_TIMEOUT_SECONDS, () -> {
 				Display display = Workbenches.display();
-				Control control = "part".equals(target) ? findPart(partId, false) //$NON-NLS-1$
-						: "shell".equals(target) ? findShell(display, shellTitle) : null; //$NON-NLS-1$
+				Control control = "part".equals(target) ? findPart(partId, false)
+						: "shell".equals(target) ? findShell(display, shellTitle) : null;
 				if (control != null) {
 					try {
 						number[0] = WindowCapture.windowNumber(control.getShell());
@@ -239,7 +239,7 @@ public final class ScreenshotTools {
 		}
 
 		static McpToolResult withPng(McpToolResult result, boolean inline, byte[] png) {
-			return inline && png != null && !result.isError() ? result.withImage(png, "image/png") : result; //$NON-NLS-1$
+			return inline && png != null && !result.isError() ? result.withImage(png, "image/png") : result;
 		}
 
 		/** One capture on the UI thread, as the object rather than as a result. */
@@ -263,7 +263,7 @@ public final class ScreenshotTools {
 				return null;
 			} catch (ExecutionException e) {
 				Throwable cause = e.getCause() == null ? e : e.getCause();
-				return Encoding.done(failure("The capture failed: " + cause)); //$NON-NLS-1$
+				return Encoding.done(failure("The capture failed: " + cause));
 			} catch (TimeoutException e) {
 				pending.cancel(false);
 				return null;
@@ -291,23 +291,23 @@ public final class ScreenshotTools {
 			int[] insidePieces = { 0 };
 			// the control to paint if reading the root drawable comes back empty
 			Control printable = null;
-			if ("display".equals(target)) { //$NON-NLS-1$
+			if ("display".equals(target)) {
 				area = display.getBounds();
 				requested = new Rectangle(area.x, area.y, area.width, area.height);
-			} else if ("region".equals(target)) { //$NON-NLS-1$
+			} else if ("region".equals(target)) {
 				requested = new Rectangle(region.x, region.y, region.width, region.height);
 				area = NativeScreen.clip(NativeScreen.allPoints(display), region);
 				if (area == null) {
-					return Encoding.done(failure("The region lies outside the display, which holds %s." //$NON-NLS-1$
+					return Encoding.done(failure("The region lies outside the display, which holds %s."
 							.formatted(Bounds.describe(NativeScreen.allPoints(display)))));
 				}
-			} else if ("widget".equals(target)) { //$NON-NLS-1$
+			} else if ("widget".equals(target)) {
 				Control root = WidgetTools.rootOf(partId, shellTitle, false);
 				Widget widget = root == null ? null : WidgetTools.resolve(root, widgetPath);
 				if (!(widget instanceof Control control)) {
 					return Encoding.done(failure(widget == null
-							? "The path '%s' does not resolve under this part or shell.".formatted(widgetPath) //$NON-NLS-1$
-							: "'%s' is an item, not a control; capture its control and crop to its bounds.".formatted(widgetPath))); //$NON-NLS-1$
+							? "The path '%s' does not resolve under this part or shell.".formatted(widgetPath)
+							: "'%s' is an item, not a control; capture its control and crop to its bounds.".formatted(widgetPath)));
 				}
 				area = control.getParent() == null ? control.getBounds()
 						: display.map(control.getParent(), null, control.getBounds());
@@ -317,11 +317,11 @@ public final class ScreenshotTools {
 				area = cut.area();
 				windowSize = cut.window();
 				windowEdge = cut.edge();
-			} else if ("shell".equals(target)) { //$NON-NLS-1$
+			} else if ("shell".equals(target)) {
 				Shell shell = findShell(display, shellTitle);
 				if (shell == null) {
-					return Encoding.done(failure(shellTitle == null ? "This IDE has no window to capture." //$NON-NLS-1$
-							: "No shell matching '%s'.".formatted(shellTitle))); //$NON-NLS-1$
+					return Encoding.done(failure(shellTitle == null ? "This IDE has no window to capture."
+							: "No shell matching '%s'.".formatted(shellTitle)));
 				}
 				area = shell.getBounds();
 				requested = new Rectangle(area.x, area.y, area.width, area.height);
@@ -334,7 +334,7 @@ public final class ScreenshotTools {
 				Control control = findPart(partId, activate);
 				if (control == null) {
 					return Encoding.done(failure(
-							"No part '%s', or it is not visible. A part behind another tab is not rendered at all; pass activate to bring it forward." //$NON-NLS-1$
+							"No part '%s', or it is not visible. A part behind another tab is not rendered at all; pass activate to bring it forward."
 									.formatted(partId)));
 				}
 				if (includeToolbar) {
@@ -351,20 +351,20 @@ public final class ScreenshotTools {
 				windowEdge = cut.edge();
 			}
 			if (windowEdge != null && (area.width <= 0 || area.height <= 0)) {
-				return Encoding.done(failure("Nothing of the target lies inside its native window, which the display holds at %s: the layout places it past the window edge, where the screen shows whatever is behind the window." //$NON-NLS-1$
+				return Encoding.done(failure("Nothing of the target lies inside its native window, which the display holds at %s: the layout places it past the window edge, where the screen shows whatever is behind the window."
 						.formatted(windowSize)));
 			}
 			if (area.width <= 0 || area.height <= 0) {
 				// zero bounds have two quite different causes and the caller can only
 				// act on one of them, so name both rather than saying "empty"
 				return Encoding.done(failure(
-						"The capture area is empty: the target reports %dx%d. Either the widget has never been laid out, which is what a shell that has not been shown yet reports, or the part is behind another one and is therefore not rendered at all. A part behind another tab has no area until it is brought forward; pass activate for that. Use eclipse_list_ui_targets to see which shells and parts are visible." //$NON-NLS-1$
+						"The capture area is empty: the target reports %dx%d. Either the widget has never been laid out, which is what a shell that has not been shown yet reports, or the part is behind another one and is therefore not rendered at all. A part behind another tab has no area until it is brought forward; pass activate for that. Use eclipse_list_ui_targets to see which shells and parts are visible."
 								.formatted(Integer.valueOf(area.width), Integer.valueOf(area.height))));
 			}
 
 			Marks overlays = marks.resolve(display, printable);
 			JsonArray nativePopups = null;
-			boolean screenTarget = region != null || "display".equals(target); //$NON-NLS-1$
+			boolean screenTarget = region != null || "display".equals(target);
 			boolean grewOverPopups = false;
 			if (popupsAsked && !screenTarget) {
 				NativeScreen.Growth growth = NativeScreen.growOverPopups(display, area);
@@ -397,7 +397,7 @@ public final class ScreenshotTools {
 			int zoom = NativeScreen.zoomAt(display, area, DeviceScale.screenZoom());
 			// only the copyArea fallback reads into an image; the pixbuf read and a widget print bring their own
 			Image image = null;
-			String method = "rootCapture"; //$NON-NLS-1$
+			String method = "rootCapture";
 			String rootReader = null;
 			String pixbufFailure = null;
 			String windowReader = null;
@@ -406,10 +406,10 @@ public final class ScreenshotTools {
 			if (osWindow) {
 				if (printable == null) {
 					windowFailure = grewOverPopups
-							? "includePopups grew the area over a native popup, which the shell's own window does not hold." //$NON-NLS-1$
-							: "An area of the screen has no window of its own; capture a shell or a part."; //$NON-NLS-1$
+							? "includePopups grew the area over a native popup, which the shell's own window does not hold."
+							: "An area of the screen has no window of its own; capture a shell or a part.";
 				} else if (sameTurn) {
-					windowFailure = "Inside one UI turn the window system has not composited this batch's changes yet."; //$NON-NLS-1$
+					windowFailure = "Inside one UI turn the window system has not composited this batch's changes yet.";
 				} else {
 					WindowCapture.Read read = prefetched != null ? prefetched : WindowCapture.read(printable.getShell());
 					windowReader = read.reader();
@@ -417,8 +417,8 @@ public final class ScreenshotTools {
 					if (read.data() != null) {
 						windowData = WindowCapture.crop(read.data(), read.window(), requested);
 						if (windowData == null || CapturePixels.isBlank(windowData)) {
-							windowFailure = windowData == null ? "The target lies outside its native window." //$NON-NLS-1$
-									: "The window capture came back uniform."; //$NON-NLS-1$
+							windowFailure = windowData == null ? "The target lies outside its native window."
+									: "The window capture came back uniform.";
 							windowData = null;
 						} else {
 							area = read.window().intersection(requested);
@@ -430,13 +430,13 @@ public final class ScreenshotTools {
 				ImageData rootData = null;
 				if (windowData != null) {
 					rootData = windowData;
-					method = "osWindow"; //$NON-NLS-1$
+					method = "osWindow";
 				} else if (!screenUnreliable) {
 					ScreenPixels.Read read = ScreenPixels.read(area.x, area.y, area.width, area.height, zoom);
 					rootData = read.data();
 					pixbufFailure = read.failure();
 					if (rootData != null) {
-						rootReader = DeviceScale.GTK ? "pixbuf" : "bitBlt"; //$NON-NLS-1$ //$NON-NLS-2$
+						rootReader = DeviceScale.GTK ? "pixbuf" : "bitBlt";
 					} else {
 						image = DeviceScale.screenTarget(display, area.width, area.height, zoom);
 						GC gc = new GC(display);
@@ -446,10 +446,10 @@ public final class ScreenshotTools {
 							gc.dispose();
 						}
 						rootData = DeviceScale.screenData(image, zoom);
-						rootReader = "copyArea"; //$NON-NLS-1$
+						rootReader = "copyArea";
 					}
 				}
-				DisplayComposition.Result composition = "display".equals(target) && CapturePixels.isBlank(rootData) //$NON-NLS-1$
+				DisplayComposition.Result composition = "display".equals(target) && CapturePixels.isBlank(rootData)
 						? DisplayComposition.paint(display, area, shell -> {
 							if (suppressCaret) {
 								carets.addAll(CaretSuppression.suppressCarets(shell));
@@ -507,11 +507,11 @@ public final class ScreenshotTools {
 						}
 					});
 					area = new Rectangle(area.x, area.y, canvas.width(), canvas.height());
-					method = "widgetPrint"; //$NON-NLS-1$
+					method = "widgetPrint";
 					// a print is not bound by the native window, so the cut at its edge no longer applies
 					windowEdge = null;
 				}
-				ImageData data = "widgetPrint".equals(method) || composition != null //$NON-NLS-1$
+				ImageData data = "widgetPrint".equals(method) || composition != null
 						? DeviceScale.paintedData(image, zoom)
 						: rootData;
 				// a region can be one flat colour on any display
@@ -522,10 +522,10 @@ public final class ScreenshotTools {
 							: uniformPrintFailure(printOnly, sameTurn, !foreground, windowFailure, pixbufFailure)));
 				}
 				// before the filler is replaced: a half scale paint fills the top left quarter and the rest would then read as plain background
-				String scaleWarning = "widgetPrint".equals(method) ? CapturePixels.paintCoverageWarning(data) : null; //$NON-NLS-1$
+				String scaleWarning = "widgetPrint".equals(method) ? CapturePixels.paintCoverageWarning(data) : null;
 				// after the blank check: a fully unpainted capture must still read as
 				// uniform here, and swapping the filler first would hide exactly that
-				CapturePixels.Unpainted unpainted = "widgetPrint".equals(method) && printable != null && scaleWarning == null //$NON-NLS-1$
+				CapturePixels.Unpainted unpainted = "widgetPrint".equals(method) && printable != null && scaleWarning == null
 						? CapturePixels.replaceFiller(data, backgroundSource(printable, pieces))
 						: null;
 				if (unpainted != null && insidePieces[0] > 0) {
@@ -534,114 +534,114 @@ public final class ScreenshotTools {
 				// read off the returned pixels, not what was asked: a capture that lost the device scale reported zoom 100 with every field agreeing
 				// a BitBlt covers every pixel an area touches, so a small area's ratio rounds away from the zoom it was read at
 				// except for the display, whose monitors can each have their own zoom
-				boolean bitBltRead = "bitBlt".equals(rootReader) && "rootCapture".equals(method); //$NON-NLS-1$ //$NON-NLS-2$
-				int captured = area.width <= 0 || bitBltRead && !"display".equals(target) ? zoom //$NON-NLS-1$
+				boolean bitBltRead = "bitBlt".equals(rootReader) && "rootCapture".equals(method);
+				int captured = area.width <= 0 || bitBltRead && !"display".equals(target) ? zoom
 						: Math.round(data.width * 100f / area.width);
 				Encoding encoding = write(display, image, data, area, maxWidth, outputPath, includeBase64, overlays,
 						captured);
-				JsonObject written = encoding.answer().put("method", method) //$NON-NLS-1$
-						.put("zoom", Integer.valueOf(captured)) //$NON-NLS-1$
-						.put("deviceZoom", Integer.valueOf(zoom)) //$NON-NLS-1$
-						.put("foreground", Boolean.valueOf(foreground)) //$NON-NLS-1$
-						.put("requestedArea", Bounds.describe(requested)); //$NON-NLS-1$
+				JsonObject written = encoding.answer().put("method", method)
+						.put("zoom", Integer.valueOf(captured))
+						.put("deviceZoom", Integer.valueOf(zoom))
+						.put("foreground", Boolean.valueOf(foreground))
+						.put("requestedArea", Bounds.describe(requested));
 				if (uniformRegion) {
-					written.put("uniformNote", "The region came back as one colour. That is what a flat area looks like, and also what a screen read that returned nothing looks like, which a compositing window manager can do; capture a part, a shell or a widget around it to tell the two apart."); //$NON-NLS-1$ //$NON-NLS-2$
+					written.put("uniformNote", "The region came back as one colour. That is what a flat area looks like, and also what a screen read that returned nothing looks like, which a compositing window manager can do; capture a part, a shell or a widget around it to tell the two apart.");
 				}
 				if (nativePopups != null) {
-					written.put("nativePopups", nativePopups); //$NON-NLS-1$
+					written.put("nativePopups", nativePopups);
 				}
 				if (grewOverPopups && (sameTurn || occluded)) {
-					written.put("popupsNote", "The capture was grown over native popups, which exist only on the screen, so it was read from a screen that " //$NON-NLS-1$ //$NON-NLS-2$
-							+ (sameTurn ? "has not been painted since this UI turn began" : "holds whatever window is in front of this IDE") //$NON-NLS-1$ //$NON-NLS-2$
-							+ ", and no widget print could stand in. Capture without includePopups to have the widgets painted."); //$NON-NLS-1$
+					written.put("popupsNote", "The capture was grown over native popups, which exist only on the screen, so it was read from a screen that "
+							+ (sameTurn ? "has not been painted since this UI turn began" : "holds whatever window is in front of this IDE")
+							+ ", and no widget print could stand in. Capture without includePopups to have the widgets painted.");
 				}
-				if ("display".equals(target) && NativeScreen.zooms(display).size() > 1) { //$NON-NLS-1$
-					written.put("mixedZoomNote", "The monitors have different zooms %s, so the image holds each at its own resolution; zoom is the ratio across the whole image and deviceZoom is the zoom of the monitor at its top left corner." //$NON-NLS-1$ //$NON-NLS-2$
+				if ("display".equals(target) && NativeScreen.zooms(display).size() > 1) {
+					written.put("mixedZoomNote", "The monitors have different zooms %s, so the image holds each at its own resolution; zoom is the ratio across the whole image and deviceZoom is the zoom of the monitor at its top left corner."
 							.formatted(NativeScreen.zooms(display)));
 				}
 				if (popupsAsked && screenTarget) {
-					written.put("includePopupsNote", "A region or the display is read from the screen, so any popup open over it is in the image already; includePopups only grows a part, shell or widget capture."); //$NON-NLS-1$ //$NON-NLS-2$
+					written.put("includePopupsNote", "A region or the display is read from the screen, so any popup open over it is in the image already; includePopups only grows a part, shell or widget capture.");
 				}
-				if ("rootCapture".equals(method)) { //$NON-NLS-1$
+				if ("rootCapture".equals(method)) {
 					JsonObject others = NativeScreen.otherWindows(display, area);
 					if (others != null) {
-						written.put("otherWindows", others); //$NON-NLS-1$
+						written.put("otherWindows", others);
 					}
 				}
 				// also after a fallback to widgetPrint, where it says which read came back blank
 				if (rootReader != null) {
-					written.put("rootReader", rootReader); //$NON-NLS-1$
+					written.put("rootReader", rootReader);
 				}
 				if (pixbufFailure != null && DeviceScale.GTK) {
-					written.put("pixbufFailure", pixbufFailure); //$NON-NLS-1$
-					if ("rootCapture".equals(method) && "copyArea".equals(rootReader) && zoom > 100) { //$NON-NLS-1$ //$NON-NLS-2$
-						written.put("staleReadWarning", //$NON-NLS-1$
-								"This capture was read through copyArea, which at a display scale above 100% returns the first read of an area again for every later read, so it may show a dialog that has since closed or miss one that has opened. Treat it as unreliable evidence of the current UI."); //$NON-NLS-1$
+					written.put("pixbufFailure", pixbufFailure);
+					if ("rootCapture".equals(method) && "copyArea".equals(rootReader) && zoom > 100) {
+						written.put("staleReadWarning",
+								"This capture was read through copyArea, which at a display scale above 100% returns the first read of an area again for every later read, so it may show a dialog that has since closed or miss one that has opened. Treat it as unreliable evidence of the current UI.");
 					}
 				}
 				if (windowSize != null) {
-					written.put("windowInPoints", windowSize); //$NON-NLS-1$
+					written.put("windowInPoints", windowSize);
 				}
 				if (osWindow) {
-					written.put("windowReader", windowReader) //$NON-NLS-1$
-							.put("windowCaptureFailure", windowFailure); //$NON-NLS-1$
+					written.put("windowReader", windowReader)
+							.put("windowCaptureFailure", windowFailure);
 				}
 				if (belowDeviceZoom(captured, zoom, bitBltRead)) {
-					written.put("belowDeviceZoom", //$NON-NLS-1$
-							"This display paints at %d%% and the capture came back at %d%%, so the image holds fewer pixels than the screen does and its text is softer than what is on it. Use eclipse_get_display_info to see the scaling in force." //$NON-NLS-1$
+					written.put("belowDeviceZoom",
+							"This display paints at %d%% and the capture came back at %d%%, so the image holds fewer pixels than the screen does and its text is softer than what is on it. Use eclipse_get_display_info to see the scaling in force."
 									.formatted(Integer.valueOf(zoom), Integer.valueOf(captured)));
 				}
 				// always reported, so a caller reading only 'method' can tell the IDE from whatever was on top
 				if (composition != null) {
-					written.put("composedNote", DisplayComposition.NOTE) //$NON-NLS-1$
-							.put("composedWindows", composition.windows()); //$NON-NLS-1$
+					written.put("composedNote", DisplayComposition.NOTE)
+							.put("composedWindows", composition.windows());
 				}
 				if (printOnly && printable == null && composition == null) {
-					written.put("printUnavailable", "An area of the screen has no widget hierarchy to paint, so it was read from the screen; capture a shell or a part to paint it."); //$NON-NLS-1$ //$NON-NLS-2$
+					written.put("printUnavailable", "An area of the screen has no widget hierarchy to paint, so it was read from the screen; capture a shell or a part to paint it.");
 				}
-				if (!foreground && !"osWindow".equals(method) && !printOnly && composition == null) { //$NON-NLS-1$
-					written.put("foregroundNote", "rootCapture".equals(method) //$NON-NLS-1$ //$NON-NLS-2$
-							? "THIS IDE IS NOT THE FOREGROUND APPLICATION AND AN AREA OF THE SCREEN CANNOT BE PAINTED WIDGET BY WIDGET, so this image is of the screen as it is, including any window in front of the IDE. Nothing else in this answer can tell you that: a window sitting still is settled and the right size. Capture a shell or a part instead, which is painted directly and cannot be occluded, or bring the IDE forward first and check 'foreground' here rather than trusting eclipse_set_ide_visibility, which asks the window system for focus and can be refused." //$NON-NLS-1$
-							: "This IDE is not the foreground application, so reading the screen would have photographed whatever is in front of it. The widget was painted directly instead, so the image is of the right thing; expect the GTK gaps of widgetPrint rather than the fidelity of a screen read."); //$NON-NLS-1$
+				if (!foreground && !"osWindow".equals(method) && !printOnly && composition == null) {
+					written.put("foregroundNote", "rootCapture".equals(method)
+							? "THIS IDE IS NOT THE FOREGROUND APPLICATION AND AN AREA OF THE SCREEN CANNOT BE PAINTED WIDGET BY WIDGET, so this image is of the screen as it is, including any window in front of the IDE. Nothing else in this answer can tell you that: a window sitting still is settled and the right size. Capture a shell or a part instead, which is painted directly and cannot be occluded, or bring the IDE forward first and check 'foreground' here rather than trusting eclipse_set_ide_visibility, which asks the window system for focus and can be refused."
+							: "This IDE is not the foreground application, so reading the screen would have photographed whatever is in front of it. The widget was painted directly instead, so the image is of the right thing; expect the GTK gaps of widgetPrint rather than the fidelity of a screen read.");
 				}
 				if (sameTurn && composition == null) {
-					written.put("sameTurnCapture", Boolean.TRUE); //$NON-NLS-1$
-					written.put("sameTurnNote", screenUnreliable //$NON-NLS-1$
+					written.put("sameTurnCapture", Boolean.TRUE);
+					written.put("sameTurnNote", screenUnreliable
 							? "This capture ran inside one turn of the UI thread, as when a batch of tools runs in one UI turn. No paint has been dispatched since this batch started, so the screen does not show what the widgets hold and reading it would have photographed whatever was underneath. The widget was painted directly instead, so the image is of the right thing; expect the GTK gaps of widgetPrint rather than the fidelity of a screen read."
-							: "This capture ran inside one turn of the UI thread, as when a batch of tools runs in one UI turn, and the target is an area of the screen, which cannot be painted widget by widget. No paint has been dispatched since this batch started, so ANYTHING THIS BATCH CHANGED IS PROBABLY NOT IN THE IMAGE. Capture a part, a shell or a widget instead, or take the screenshot after the batch."); //$NON-NLS-1$
+							: "This capture ran inside one turn of the UI thread, as when a batch of tools runs in one UI turn, and the target is an area of the screen, which cannot be painted widget by widget. No paint has been dispatched since this batch started, so ANYTHING THIS BATCH CHANGED IS PROBABLY NOT IN THE IMAGE. Capture a part, a shell or a widget instead, or take the screenshot after the batch.");
 				}
 				if (windowEdge != null) {
 					exclusion = exclusion == null ? windowEdge.strip() : exclusion + windowEdge;
 				}
 				if (!requested.equals(area)) {
-					written.put("requestedAreaNote", exclusion != null ? exclusion //$NON-NLS-1$
-							: "The capture covers %dx%d points while requestedArea names %dx%d." //$NON-NLS-1$
+					written.put("requestedAreaNote", exclusion != null ? exclusion
+							: "The capture covers %dx%d points while requestedArea names %dx%d."
 									.formatted(Integer.valueOf(area.width), Integer.valueOf(area.height),
 											Integer.valueOf(requested.width), Integer.valueOf(requested.height)));
 				}
 				if (scaleWarning != null) {
-					written.put("paintScaleMismatch", scaleWarning); //$NON-NLS-1$
+					written.put("paintScaleMismatch", scaleWarning);
 				}
 				if (unpainted != null) {
-					written.put("unpaintedPixels", Integer.valueOf(unpainted.pixels())) //$NON-NLS-1$
-							.put("unpaintedFraction", Double.valueOf(unpainted.fraction())) //$NON-NLS-1$
-							.put("unpaintedFilledWith", unpainted.fillDescription()) //$NON-NLS-1$
-							.put("coverage", unpainted.coverage()); //$NON-NLS-1$
+					written.put("unpaintedPixels", Integer.valueOf(unpainted.pixels()))
+							.put("unpaintedFraction", Double.valueOf(unpainted.fraction()))
+							.put("unpaintedFilledWith", unpainted.fillDescription())
+							.put("coverage", unpainted.coverage());
 				}
-				if ("widgetPrint".equals(method)) { //$NON-NLS-1$
-					written.put("printNote", "The widget print does not paint the sash and margin areas between parts. Those carry the background colour of the part they sit in, and unpaintedPixels counts them; a composed shell capture measures each piece against a filler colour and then repaints it against its own background, so no text in the image is blended against the filler."); //$NON-NLS-1$ //$NON-NLS-2$
+				if ("widgetPrint".equals(method)) {
+					written.put("printNote", "The widget print does not paint the sash and margin areas between parts. Those carry the background colour of the part they sit in, and unpaintedPixels counts them; a composed shell capture measures each piece against a filler colour and then repaints it against its own background, so no text in the image is blended against the filler.");
 				}
 				// the axes must agree on one scale; otherwise the paint landed at the wrong one and part of the image is filler
 				if (!bitBltRead && data.height != Math.round(area.height * captured / 100f)) {
-					written.put("scaleMismatch", //$NON-NLS-1$
-							"The capture is %dx%d pixels for a widget of %dx%d points, which is not one scale in both directions. Part of the image is the magenta fill rather than the widget, so treat it as unreliable." //$NON-NLS-1$
+					written.put("scaleMismatch",
+							"The capture is %dx%d pixels for a widget of %dx%d points, which is not one scale in both directions. Part of the image is the magenta fill rather than the widget, so treat it as unreliable."
 									.formatted(Integer.valueOf(data.width), Integer.valueOf(data.height),
 											Integer.valueOf(area.width), Integer.valueOf(area.height)));
 				}
 				if (!carets.isEmpty()) {
-					written.put("caretsSuppressed", Integer.valueOf(carets.size())) //$NON-NLS-1$
-							.put("caretNote", //$NON-NLS-1$
-									"The text caret was taken out of %d StyledText widgets for this capture and put back afterwards, so the image has no caret in it and two captures of the same state can be identical. SWT blinks the caret itself, which is why no window system setting stops it." //$NON-NLS-1$
+					written.put("caretsSuppressed", Integer.valueOf(carets.size()))
+							.put("caretNote",
+									"The text caret was taken out of %d StyledText widgets for this capture and put back afterwards, so the image has no caret in it and two captures of the same state can be identical. SWT blinks the caret itself, which is why no window system setting stops it."
 											.formatted(Integer.valueOf(carets.size())));
 				}
 				return encoding;
@@ -656,7 +656,7 @@ public final class ScreenshotTools {
 		}
 
 		/** What a shell capture leaves out, and why nothing can paint it. */
-		private static final String WINDOW_EDGE = " The window the display holds is %s, smaller than the layout reports, so the capture stops at the window edge; past it is whatever is behind the window."; //$NON-NLS-1$
+		private static final String WINDOW_EDGE = " The window the display holds is %s, smaller than the layout reports, so the capture stops at the window edge; past it is whatever is behind the window.";
 
 		/** A capture area cut at the native window of its shell, with the window's bounds and, when it was cut, the note saying so. */
 		private record WindowCut(Rectangle area, String window, String edge) {
@@ -680,7 +680,7 @@ public final class ScreenshotTools {
 			return new Rectangle(area.x, area.y, Math.max(0, right - area.x), Math.max(0, bottom - area.y));
 		}
 
-		private static final String DECORATIONS_EXCLUDED = "The window decorations, meaning the title bar and the frame around the shell, are drawn by the window manager and are not part of the client area this capture paints, so they are not in the image."; //$NON-NLS-1$
+		private static final String DECORATIONS_EXCLUDED = "The window decorations, meaning the title bar and the frame around the shell, are drawn by the window manager and are not part of the client area this capture paints, so they are not in the image.";
 
 		/** The size of a composed shell capture's canvas, as plain values. */
 		public record Size(int width, int height) {
@@ -701,8 +701,8 @@ public final class ScreenshotTools {
 		 */
 		public static String uniformScreenFailure(boolean grewOverPopups, String windowFailure, String pixbufFailure) {
 			String text = grewOverPopups
-					? "The capture came back uniform from the screen, and the widgets were not painted instead because includePopups grew the area over a native popup, which only the screen shows. Capture without includePopups to have the widgets painted." //$NON-NLS-1$
-					: "The capture came back uniform, so this display cannot be captured through the X11 root drawable. A compositing window manager redirects window contents into an offscreen pixmap, so reading the root yields nothing. This IDE had no visible window to paint instead; capture a part, a shell or a widget instead, which can be painted directly."; //$NON-NLS-1$
+					? "The capture came back uniform from the screen, and the widgets were not painted instead because includePopups grew the area over a native popup, which only the screen shows. Capture without includePopups to have the widgets painted."
+					: "The capture came back uniform, so this display cannot be captured through the X11 root drawable. A compositing window manager redirects window contents into an offscreen pixmap, so reading the root yields nothing. This IDE had no visible window to paint instead; capture a part, a shell or a widget instead, which can be painted directly.";
 			return text + otherReads(windowFailure, pixbufFailure);
 		}
 
@@ -715,31 +715,31 @@ public final class ScreenshotTools {
 			List<String> reasons = new ArrayList<>();
 			List<String> remedies = new ArrayList<>();
 			if (printOnly) {
-				reasons.add("method print was asked for"); //$NON-NLS-1$
-				remedies.add("drop method print"); //$NON-NLS-1$
+				reasons.add("method print was asked for");
+				remedies.add("drop method print");
 			}
 			if (sameTurn) {
-				reasons.add("inside one UI turn the screen has not been painted yet"); //$NON-NLS-1$
-				remedies.add("capture outside a batch run in one UI turn"); //$NON-NLS-1$
+				reasons.add("inside one UI turn the screen has not been painted yet");
+				remedies.add("capture outside a batch run in one UI turn");
 			}
 			if (background) {
-				reasons.add("this IDE is not the foreground application, so a screen read would show whatever window is in front of it"); //$NON-NLS-1$
-				remedies.add("bring the IDE to the front"); //$NON-NLS-1$
+				reasons.add("this IDE is not the foreground application, so a screen read would show whatever window is in front of it");
+				remedies.add("bring the IDE to the front");
 			}
 			if (reasons.isEmpty()) {
-				return "The capture came back uniform from the screen and by painting the widget, so this display cannot be captured at all. Nothing was written; do not trust screenshots here." //$NON-NLS-1$
+				return "The capture came back uniform from the screen and by painting the widget, so this display cannot be captured at all. Nothing was written; do not trust screenshots here."
 						+ otherReads(windowFailure, pixbufFailure);
 			}
-			return "Painting the widget came back uniform, and the screen was not read because " //$NON-NLS-1$
-					+ String.join(" and ", reasons) //$NON-NLS-1$
-					+ ". A print can leave out native children, so this says nothing about whether the display can be captured. Nothing was written. To have the screen read, " //$NON-NLS-1$
-					+ String.join(" and ", remedies) + "." + otherReads(windowFailure, pixbufFailure); //$NON-NLS-1$ //$NON-NLS-2$
+			return "Painting the widget came back uniform, and the screen was not read because "
+					+ String.join(" and ", reasons)
+					+ ". A print can leave out native children, so this says nothing about whether the display can be captured. Nothing was written. To have the screen read, "
+					+ String.join(" and ", remedies) + "." + otherReads(windowFailure, pixbufFailure);
 		}
 
 		/** Why the window capture and the pixbuf read gave nothing, appended to a uniform failure. */
 		private static String otherReads(String windowFailure, String pixbufFailure) {
-			return (windowFailure == null ? "" : " The window capture was not used: " + windowFailure) //$NON-NLS-1$ //$NON-NLS-2$
-					+ (pixbufFailure == null ? "" : " The direct screen read failed, so copyArea read it: " + pixbufFailure); //$NON-NLS-1$ //$NON-NLS-2$
+			return (windowFailure == null ? "" : " The window capture was not used: " + windowFailure)
+					+ (pixbufFailure == null ? "" : " The direct screen read failed, so copyArea read it: " + pixbufFailure);
 		}
 
 		/** Where a child goes in a composed shell capture, as plain values. */
@@ -872,20 +872,20 @@ public final class ScreenshotTools {
 				double scale = zoom / 100.0 * width / data.width;
 				highlighted = overlays.draw(display, pixels, scale);
 			}
-			JsonObject result = new JsonObject().put("captured", true) //$NON-NLS-1$
-					.put("path", null) //$NON-NLS-1$
-					.put("width", width) //$NON-NLS-1$
-					.put("height", height) //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("captured", true)
+					.put("path", null)
+					.put("width", width)
+					.put("height", height)
 					// the pixels actually captured, not the widget's size in points
-					.put("capturedArea", data.width + "x" + data.height) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("areaInPoints", area.width + "x" + area.height) //$NON-NLS-1$ //$NON-NLS-2$
+					.put("capturedArea", data.width + "x" + data.height)
+					.put("areaInPoints", area.width + "x" + area.height)
 					// every number the scaling depends on, so a disagreement between them shows without inferring it from the picture
-					.put("imageBounds", image == null ? null : image.getBounds().width + "x" + image.getBounds().height) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("scaleFactor", Math.round(width * 1000.0 / data.width) / 1000.0) //$NON-NLS-1$
-					.put("maxWidthSnappedTo", snapped == maxWidth ? null : Integer.valueOf(snapped)) //$NON-NLS-1$
-					.put("bytes", null); //$NON-NLS-1$
+					.put("imageBounds", image == null ? null : image.getBounds().width + "x" + image.getBounds().height)
+					.put("scaleFactor", Math.round(width * 1000.0 / data.width) / 1000.0)
+					.put("maxWidthSnappedTo", snapped == maxWidth ? null : Integer.valueOf(snapped))
+					.put("bytes", null);
 			if (highlighted != null) {
-				result.put("highlights", highlighted); //$NON-NLS-1$
+				result.put("highlights", highlighted);
 			}
 			return new Encoding(result, pixels, width, height, outputPath, includeBase64);
 		}
@@ -921,18 +921,18 @@ public final class ScreenshotTools {
 					ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 					loader.save(bytes, SWT.IMAGE_PNG);
 					Path file = outputPath != null ? Path.of(outputPath)
-							: Files.createTempFile("eclipse-screenshot-", ".png"); //$NON-NLS-1$ //$NON-NLS-2$
+							: Files.createTempFile("eclipse-screenshot-", ".png");
 					byte[] encoded = bytes.toByteArray();
 					Files.write(file, encoded);
 					png.set(encoded);
-					answer.put("path", file.toAbsolutePath().toString()) //$NON-NLS-1$
-							.put("bytes", encoded.length); //$NON-NLS-1$
+					answer.put("path", file.toAbsolutePath().toString())
+							.put("bytes", encoded.length);
 					if (includeBase64) {
-						answer.put("base64", Base64.getEncoder().encodeToString(encoded)); //$NON-NLS-1$
+						answer.put("base64", Base64.getEncoder().encodeToString(encoded));
 					}
 					return answer;
 				} catch (IOException | RuntimeException e) {
-					return failure("Could not write the image: " + e.getMessage()); //$NON-NLS-1$
+					return failure("Could not write the image: " + e.getMessage());
 				}
 			}
 		}
@@ -994,7 +994,7 @@ public final class ScreenshotTools {
 		}
 
 		private static JsonObject failure(String reason) {
-			return new JsonObject().put("captured", false).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("captured", false).put("reason", reason);
 		}
 	}
 }

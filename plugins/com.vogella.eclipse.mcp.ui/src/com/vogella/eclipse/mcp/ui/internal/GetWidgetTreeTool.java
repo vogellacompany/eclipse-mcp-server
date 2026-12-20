@@ -28,12 +28,12 @@ public final class GetWidgetTreeTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_widget_tree"; //$NON-NLS-1$
+		return "eclipse_get_widget_tree";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists the SWT widget tree of a part or shell: class, bounds, CSS id and class, and the path other UI tools take. Use boundsInShell for shell screenshots and boundsInDisplay for clicks; bounds is parent relative. Read only."; //$NON-NLS-1$
+		return "Lists the SWT widget tree of a part or shell: class, bounds, CSS id and class, and the path other UI tools take. Use boundsInShell for shell screenshots and boundsInDisplay for clicks; bounds is parent relative. Read only.";
 	}
 
 	@Override
@@ -55,46 +55,46 @@ public final class GetWidgetTreeTool implements IMcpTool {
 				    "maxResults":{"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String partId = args.getString("part"); //$NON-NLS-1$
+		String partId = args.getString("part");
 		String shellTitle = Shells.spec(args);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String filter = args.getString("filter"); //$NON-NLS-1$
-		int maxDepth = args.getInt("maxDepth", DEFAULT_DEPTH, 1, 30); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		String path = args.getString("path");
+		String filter = args.getString("filter");
+		int maxDepth = args.getInt("maxDepth", DEFAULT_DEPTH, 1, 30);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 		return UiThread.call(15, () -> collect(partId, shellTitle, path, filter, maxDepth, maxResults,
-				args.getBoolean("includeToolbar", false), args.getBoolean("includeItems", false), //$NON-NLS-1$ //$NON-NLS-2$
-				args.getBoolean("includeRows", false), args.getBoolean("includeMetrics", false))); //$NON-NLS-1$ //$NON-NLS-2$
+				args.getBoolean("includeToolbar", false), args.getBoolean("includeItems", false),
+				args.getBoolean("includeRows", false), args.getBoolean("includeMetrics", false)));
 	}
 
 	private static JsonObject collect(String partId, String shellTitle, String path, String filter, int maxDepth,
 			int maxResults, boolean includeToolbar, boolean includeItems, boolean includeRows, boolean includeMetrics) {
 		Control root = WidgetTools.rootOf(partId, shellTitle, includeToolbar);
 		if (root == null) {
-			return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
+			return new JsonObject().put("found", Boolean.FALSE)
+					.put("reason",
 							"No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 		}
 		Widget start = WidgetTools.resolve(root, path);
 		if (start == null) {
-			return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The path '%s' does not resolve under this part.".formatted(path)); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("found", Boolean.FALSE)
+					.put("reason", "The path '%s' does not resolve under this part.".formatted(path));
 		}
 		String needle = filter == null ? null : filter.toLowerCase(Locale.ROOT);
 		JsonArray widgets = new JsonArray();
 		int[] total = { 0 };
-		walk(start, path == null ? "" : path.strip(), 0, maxDepth, needle, maxResults, includeItems, includeRows, //$NON-NLS-1$
+		walk(start, path == null ? "" : path.strip(), 0, maxDepth, needle, maxResults, includeItems, includeRows,
 				includeMetrics, widgets, total);
-		return new JsonObject().put("found", Boolean.TRUE) //$NON-NLS-1$
-				.put("root", start.getClass().getName()) //$NON-NLS-1$
-				.put("total", Integer.valueOf(total[0])) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(total[0] > widgets.size())) //$NON-NLS-1$
-				.put("widgets", widgets); //$NON-NLS-1$
+		return new JsonObject().put("found", Boolean.TRUE)
+				.put("root", start.getClass().getName())
+				.put("total", Integer.valueOf(total[0]))
+				.put("truncated", Boolean.valueOf(total[0] > widgets.size()))
+				.put("widgets", widgets);
 	}
 
 	private static final int MAX_TEXT = 200;
@@ -106,20 +106,20 @@ public final class GetWidgetTreeTool implements IMcpTool {
 		if (wanted) {
 			total[0]++;
 			if (into.size() < maxResults) {
-				JsonObject node = CssStyling.describe(widget).put("path", path.isEmpty() ? "/" : path) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("kind", WidgetTools.kindOf(widget)) //$NON-NLS-1$
-						.put("class", widget.getClass().getName()) //$NON-NLS-1$
-						.put("text", textOf(widget)) //$NON-NLS-1$
-						.put("toolTip", toolTipOf(widget)) //$NON-NLS-1$
-						.put("bounds", WidgetTools.bounds(widget)) //$NON-NLS-1$
-						.put("visible", widget instanceof Control control ? Boolean.valueOf(control.isVisible()) //$NON-NLS-1$
+				JsonObject node = CssStyling.describe(widget).put("path", path.isEmpty() ? "/" : path)
+						.put("kind", WidgetTools.kindOf(widget))
+						.put("class", widget.getClass().getName())
+						.put("text", textOf(widget))
+						.put("toolTip", toolTipOf(widget))
+						.put("bounds", WidgetTools.bounds(widget))
+						.put("visible", widget instanceof Control control ? Boolean.valueOf(control.isVisible())
 								: null);
 				if (textOf(widget) == null) {
-					node.put("accessibleName", AccessibleNames.of(widget)); //$NON-NLS-1$
+					node.put("accessibleName", AccessibleNames.of(widget));
 				}
 				WidgetTools.addPlacement(node, widget);
 				if (includeMetrics && widget instanceof Control control) {
-					node.put("metrics", ControlMetrics.of(control)); //$NON-NLS-1$
+					node.put("metrics", ControlMetrics.of(control));
 				}
 				into.add(node);
 			}
@@ -130,7 +130,7 @@ public final class GetWidgetTreeTool implements IMcpTool {
 		if (includeItems) {
 			Widget[] items = WidgetTools.itemsOf(widget);
 			for (int i = 0; i < items.length; i++) {
-				walk(items[i], path.isEmpty() ? "i" + i : path + "/i" + i, depth + 1, maxDepth, needle, //$NON-NLS-1$ //$NON-NLS-2$
+				walk(items[i], path.isEmpty() ? "i" + i : path + "/i" + i, depth + 1, maxDepth, needle,
 						maxResults, includeItems, includeRows, includeMetrics, into, total);
 			}
 		}
@@ -142,7 +142,7 @@ public final class GetWidgetTreeTool implements IMcpTool {
 		}
 		Control[] children = composite.getChildren();
 		for (int i = 0; i < children.length; i++) {
-			walk(children[i], path.isEmpty() ? String.valueOf(i) : path + "/" + i, depth + 1, maxDepth, needle, //$NON-NLS-1$
+			walk(children[i], path.isEmpty() ? String.valueOf(i) : path + "/" + i, depth + 1, maxDepth, needle,
 					maxResults, includeItems, includeRows, includeMetrics, into, total);
 		}
 	}
@@ -173,7 +173,7 @@ public final class GetWidgetTreeTool implements IMcpTool {
 		}
 		// a row is reported even under a class filter that a Table did not match, so
 		// the caller that asked for rows gets them; the filter still gates controls
-		boolean wanted = needle == null || "tableitem".contains(needle) || "treeitem".contains(needle); //$NON-NLS-1$ //$NON-NLS-2$
+		boolean wanted = needle == null || "tableitem".contains(needle) || "treeitem".contains(needle);
 		if (!wanted) {
 			return;
 		}
@@ -185,7 +185,7 @@ public final class GetWidgetTreeTool implements IMcpTool {
 			String path, Set<Widget> selected, int maxResults, JsonArray into, int[] total) {
 		Shell shell = table.getShell();
 		for (int i = 0; i < rows.length; i++) {
-			String rowPath = path + "/r" + i; //$NON-NLS-1$ //$NON-NLS-2$
+			String rowPath = path + "/r" + i;
 			boolean node = rows[i] instanceof org.eclipse.swt.widgets.TreeItem;
 			int children = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getItemCount() : 0;
 			boolean expanded = node && ((org.eclipse.swt.widgets.TreeItem) rows[i]).getExpanded();
@@ -194,32 +194,32 @@ public final class GetWidgetTreeTool implements IMcpTool {
 			if (into.size() < maxResults) {
 				org.eclipse.swt.graphics.Rectangle rowBounds = rowBounds(rows[i]);
 				org.eclipse.swt.graphics.Rectangle inShell = WidgetTools.mapToCapture(table.getDisplay(), table, shell, rowBounds);
-				JsonObject row = new JsonObject().put("path", rowPath) //$NON-NLS-1$
-						.put("kind", "row") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("class", rows[i].getClass().getName()) //$NON-NLS-1$
-						.put("text", rows[i].getText()) //$NON-NLS-1$
-						.put("selected", Boolean.valueOf(selected.contains(rows[i]))) //$NON-NLS-1$
-						.put("bounds", //$NON-NLS-1$
-								Bounds.describe(rowBounds)) //$NON-NLS-1$
-						.put("boundsInShell", Bounds.describe(inShell)) //$NON-NLS-1$
-						.put("boundsInDisplay", Bounds.describe(table.getDisplay().map(table, null, rowBounds))); //$NON-NLS-1$
+				JsonObject row = new JsonObject().put("path", rowPath)
+						.put("kind", "row")
+						.put("class", rows[i].getClass().getName())
+						.put("text", rows[i].getText())
+						.put("selected", Boolean.valueOf(selected.contains(rows[i])))
+						.put("bounds",
+								Bounds.describe(rowBounds))
+						.put("boundsInShell", Bounds.describe(inShell))
+						.put("boundsInDisplay", Bounds.describe(table.getDisplay().map(table, null, rowBounds)));
 				if ((table.getStyle() & SWT.CHECK) != 0) {
 					boolean checked = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getChecked()
 							: ((org.eclipse.swt.widgets.TableItem) rows[i]).getChecked();
 					boolean grayed = node ? ((org.eclipse.swt.widgets.TreeItem) rows[i]).getGrayed()
 							: ((org.eclipse.swt.widgets.TableItem) rows[i]).getGrayed();
-					row.put("checked", Boolean.valueOf(checked)).put("grayed", Boolean.valueOf(grayed)); //$NON-NLS-1$ //$NON-NLS-2$
+					row.put("checked", Boolean.valueOf(checked)).put("grayed", Boolean.valueOf(grayed));
 				}
 				JsonArray cells = WidgetTools.cellsOf(rows[i]);
 				if (cells != null) {
-					row.put("cells", cells); //$NON-NLS-1$
+					row.put("cells", cells);
 				}
 				if (node) {
-					row.put("childCount", Integer.valueOf(children)) //$NON-NLS-1$
-							.put("expanded", Boolean.valueOf(expanded)); //$NON-NLS-1$
+					row.put("childCount", Integer.valueOf(children))
+							.put("expanded", Boolean.valueOf(expanded));
 					if (children > 0 && !expanded) {
-						row.put("collapsedNote", //$NON-NLS-1$
-								"This node has children that are NOT rows yet, so no path here addresses them. Open it with eclipse_expand_row and ask again."); //$NON-NLS-1$
+						row.put("collapsedNote",
+								"This node has children that are NOT rows yet, so no path here addresses them. Open it with eclipse_expand_row and ask again.");
 					}
 				}
 				into.add(row);
@@ -260,7 +260,7 @@ public final class GetWidgetTreeTool implements IMcpTool {
 			return null;
 		}
 		// an editor's whole document would drown the tree it is one node of
-		return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) + "..." : text; //$NON-NLS-1$
+		return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) + "..." : text;
 	}
 
 	/** The tooltip, which is the only thing that tells icon-only tool items apart. */

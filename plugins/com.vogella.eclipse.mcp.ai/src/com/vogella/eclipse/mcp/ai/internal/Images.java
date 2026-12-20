@@ -8,15 +8,15 @@ import org.eclipse.jface.resource.ResourceLocator;
  */
 final class Images {
 
-	static final String NEW_SESSION = "icons/new_session.svg"; //$NON-NLS-1$
-	static final String SIDEBAR = "icons/sidebar.svg"; //$NON-NLS-1$
-	static final String SEARCH = "icons/search.svg"; //$NON-NLS-1$
-	static final String STATUS_BUSY = "icons/status_busy.svg"; //$NON-NLS-1$
-	static final String STATUS_IDLE = "icons/status_idle.svg"; //$NON-NLS-1$
-	static final String STATUS_WAITING = "icons/status_waiting.svg"; //$NON-NLS-1$
-	static final String STATUS_ENDED = "icons/status_ended.svg"; //$NON-NLS-1$
-	static final String FOLDER = "icons/folder.svg"; //$NON-NLS-1$
-	static final String FOLDER_DARK = "icons/folder_dark.svg"; //$NON-NLS-1$
+	static final String NEW_SESSION = "icons/new_session.svg";
+	static final String SIDEBAR = "icons/sidebar.svg";
+	static final String SEARCH = "icons/search.svg";
+	static final String STATUS_BUSY = "icons/status_busy.svg";
+	static final String STATUS_IDLE = "icons/status_idle.svg";
+	static final String STATUS_WAITING = "icons/status_waiting.svg";
+	static final String STATUS_ENDED = "icons/status_ended.svg";
+	static final String FOLDER = "icons/folder.svg";
+	static final String FOLDER_DARK = "icons/folder_dark.svg";
 
 	private Images() {
 	}

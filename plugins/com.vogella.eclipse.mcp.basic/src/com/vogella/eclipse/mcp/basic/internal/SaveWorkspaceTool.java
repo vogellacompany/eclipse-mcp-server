@@ -29,12 +29,12 @@ public final class SaveWorkspaceTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_save_workspace"; //$NON-NLS-1$
+		return "eclipse_save_workspace";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Saves the workspace and reports the status of each save participant. MODIFIES THE WORKSPACE METADATA; a full save also PRUNES LOCAL HISTORY, deleting file versions. Dry run by default. For timing compare saveMillis, not waitedForRuleMillis; repeated saves are much cheaper than the first."; //$NON-NLS-1$
+		return "Saves the workspace and reports the status of each save participant. MODIFIES THE WORKSPACE METADATA; a full save also PRUNES LOCAL HISTORY, deleting file versions. Dry run by default. For timing compare saveMillis, not waitedForRuleMillis; repeated saves are much cheaper than the first.";
 	}
 
 	@Override
@@ -48,15 +48,15 @@ public final class SaveWorkspaceTool implements IMcpTool {
 				    "dryRun":         {"type":"boolean","default":true,"description":"Report what a save would do; false saves."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean full = !"snapshot".equals(args.getString("mode", "full")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		int timeoutSeconds = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 25, 1, 600)); //$NON-NLS-1$
-		if (args.getBoolean("dryRun", true)) { //$NON-NLS-1$
+		boolean full = !"snapshot".equals(args.getString("mode", "full"));
+		int timeoutSeconds = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 25, 1, 600));
+		if (args.getBoolean("dryRun", true)) {
 			return McpToolResult.of(preview(full).toString());
 		}
 
@@ -68,7 +68,7 @@ public final class SaveWorkspaceTool implements IMcpTool {
 		long[] waitedForRule = new long[1];
 		JsonObject before = WorkspaceJobs.snapshot();
 		long requestedAt = Deadline.now();
-		Job job = Job.create("MCP workspace save", progress -> { //$NON-NLS-1$
+		Job job = Job.create("MCP workspace save", progress -> {
 			waitedForRule[0] = Deadline.millisSince(requestedAt);
 			long startedAt = Deadline.now();
 			try {
@@ -92,24 +92,24 @@ public final class SaveWorkspaceTool implements IMcpTool {
 			finished = done.await(timeoutSeconds, TimeUnit.SECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return McpToolResult.error("Interrupted while waiting for the save."); //$NON-NLS-1$
+			return McpToolResult.error("Interrupted while waiting for the save.");
 		}
-		JsonObject result = new JsonObject().put("mode", full ? "full" : "snapshot") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("jobsWhenRequested", before); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("mode", full ? "full" : "snapshot")
+				.put("jobsWhenRequested", before);
 		if (!finished) {
-			return McpToolResult.of(result.put("state", "running") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("waitedSeconds", Integer.valueOf(timeoutSeconds)) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"Still saving after %d seconds, and it holds the workspace rule until it finishes, so anything else touching the workspace waits. Ask again with a longer timeoutSeconds to see the outcome." //$NON-NLS-1$
+			return McpToolResult.of(result.put("state", "running")
+					.put("waitedSeconds", Integer.valueOf(timeoutSeconds))
+					.put("note",
+							"Still saving after %d seconds, and it holds the workspace rule until it finishes, so anything else touching the workspace waits. Ask again with a longer timeoutSeconds to see the outcome."
 									.formatted(Integer.valueOf(timeoutSeconds)))
 					.toString());
 		}
-		return McpToolResult.of(result.put("state", "done") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("saveMillis", Long.valueOf(saveMillis[0])) //$NON-NLS-1$
-				.put("waitedForRuleMillis", Long.valueOf(waitedForRule[0])) //$NON-NLS-1$
-				.put("elapsedMillis", Long.valueOf(saveMillis[0] + waitedForRule[0])) //$NON-NLS-1$
-				.put("status", describe(outcome[0])) //$NON-NLS-1$
-				.put("note", note(full) + timing(waitedForRule[0], before)) //$NON-NLS-1$
+		return McpToolResult.of(result.put("state", "done")
+				.put("saveMillis", Long.valueOf(saveMillis[0]))
+				.put("waitedForRuleMillis", Long.valueOf(waitedForRule[0]))
+				.put("elapsedMillis", Long.valueOf(saveMillis[0] + waitedForRule[0]))
+				.put("status", describe(outcome[0]))
+				.put("note", note(full) + timing(waitedForRule[0], before))
 				.toString());
 	}
 
@@ -127,17 +127,17 @@ public final class SaveWorkspaceTool implements IMcpTool {
 				open++;
 			}
 		}
-		JsonObject json = new JsonObject().put("mode", full ? "full" : "snapshot") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("dryRun", Boolean.TRUE) //$NON-NLS-1$
-				.put("projects", new JsonObject().put("total", //$NON-NLS-1$ //$NON-NLS-2$
-						Integer.valueOf(workspace.getRoot().getProjects().length)).put("open", Integer.valueOf(open))) //$NON-NLS-1$
-				.put("markers", markers()) //$NON-NLS-1$
-				.put("autoBuilding", Boolean.valueOf(workspace.isAutoBuilding())) //$NON-NLS-1$
-				.put("jobs", WorkspaceJobs.snapshot()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("mode", full ? "full" : "snapshot")
+				.put("dryRun", Boolean.TRUE)
+				.put("projects", new JsonObject().put("total",
+						Integer.valueOf(workspace.getRoot().getProjects().length)).put("open", Integer.valueOf(open)))
+				.put("markers", markers())
+				.put("autoBuilding", Boolean.valueOf(workspace.isAutoBuilding()))
+				.put("jobs", WorkspaceJobs.snapshot());
 		if (full) {
-			json.put("localHistory", history(description)); //$NON-NLS-1$
+			json.put("localHistory", history(description));
 		}
-		return json.put("note", "Nothing was saved. " + note(full) + " Pass dryRun false to carry it out."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return json.put("note", "Nothing was saved. " + note(full) + " Pass dryRun false to carry it out.");
 	}
 
 	/** The markers a full save writes out, which is the bulk of visitAndSave. */
@@ -156,17 +156,17 @@ public final class SaveWorkspaceTool implements IMcpTool {
 	 */
 	private static JsonObject history(org.eclipse.core.resources.IWorkspaceDescription description) {
 		JsonObject json = new JsonObject()
-				.put("maxFileStates", Integer.valueOf(description.getMaxFileStates())) //$NON-NLS-1$
-				.put("maxFileStateSize", Long.valueOf(description.getMaxFileStateSize())) //$NON-NLS-1$
-				.put("longevityDays", Long.valueOf(description.getFileStateLongevity() / (24L * 60 * 60 * 1000))); //$NON-NLS-1$
+				.put("maxFileStates", Integer.valueOf(description.getMaxFileStates()))
+				.put("maxFileStateSize", Long.valueOf(description.getMaxFileStateSize()))
+				.put("longevityDays", Long.valueOf(description.getFileStateLongevity() / (24L * 60 * 60 * 1000)));
 		var location = ResourcesPlugin.getWorkspace().getRoot().getLocation();
 		if (location == null) {
 			return json;
 		}
 		Path store = location.toFile().toPath()
-				.resolve(".metadata/.plugins/org.eclipse.core.resources/.history"); //$NON-NLS-1$
+				.resolve(".metadata/.plugins/org.eclipse.core.resources/.history");
 		if (!Files.isDirectory(store)) {
-			return json.put("bytes", Long.valueOf(0)).put("files", Integer.valueOf(0)); //$NON-NLS-1$ //$NON-NLS-2$
+			return json.put("bytes", Long.valueOf(0)).put("files", Integer.valueOf(0));
 		}
 		long bytes = 0;
 		int files = 0;
@@ -176,27 +176,27 @@ public final class SaveWorkspaceTool implements IMcpTool {
 				bytes += it.next().toFile().length();
 			}
 		} catch (IOException | RuntimeException e) {
-			return json.put("note", "The history store could not be measured: " + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+			return json.put("note", "The history store could not be measured: " + e.getMessage());
 		}
-		return json.put("bytes", Long.valueOf(bytes)).put("files", Integer.valueOf(files)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("note", //$NON-NLS-1$
-						"A full save applies the policy above to these files and deletes what falls outside it. That is the one part of a save that removes something a person might want back."); //$NON-NLS-1$
+		return json.put("bytes", Long.valueOf(bytes)).put("files", Integer.valueOf(files))
+				.put("note",
+						"A full save applies the policy above to these files and deletes what falls outside it. That is the one part of a save that removes something a person might want back.");
 	}
 
 	/** Says whether the number can be compared with another one. */
 	private static String timing(long waitedForRule, JsonObject before) {
 		if (waitedForRule < 200) {
-			return " The save took the workspace rule immediately, so saveMillis is the save alone."; //$NON-NLS-1$
+			return " The save took the workspace rule immediately, so saveMillis is the save alone.";
 		}
-		return " It waited %d ms for the workspace rule before saving anything, which is time that belongs to whatever held the rule, a build above all; jobsWhenRequested says what was running. Compare saveMillis, not elapsedMillis." //$NON-NLS-1$
+		return " It waited %d ms for the workspace rule before saving anything, which is time that belongs to whatever held the rule, a build above all; jobsWhenRequested says what was running. Compare saveMillis, not elapsedMillis."
 				.formatted(Long.valueOf(waitedForRule));
 	}
 
 	private static String note(boolean full) {
 		if (full) {
-			return "This was the full save an exit performs: the tree, the markers and the sync info of every project were rewritten, the snapshots were reset and the local history was pruned by policy. Running it again measures the same work, which is what makes it usable for profiling; each run also does that work for real."; //$NON-NLS-1$
+			return "This was the full save an exit performs: the tree, the markers and the sync info of every project were rewritten, the snapshots were reset and the local history was pruned by policy. Running it again measures the same work, which is what makes it usable for profiling; each run also does that work for real.";
 		}
-		return "A snapshot appends what changed since the last full save and prunes nothing, so it is cheap and is what the workspace does on its own from time to time."; //$NON-NLS-1$
+		return "A snapshot appends what changed since the last full save and prunes nothing, so it is cheap and is what the workspace does on its own from time to time.";
 	}
 
 	/**
@@ -208,29 +208,29 @@ public final class SaveWorkspaceTool implements IMcpTool {
 		if (status == null) {
 			return null;
 		}
-		JsonObject json = new JsonObject().put("severity", severity(status.getSeverity())) //$NON-NLS-1$
-				.put("plugin", status.getPlugin()) //$NON-NLS-1$
-				.put("message", status.getMessage()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("severity", severity(status.getSeverity()))
+				.put("plugin", status.getPlugin())
+				.put("message", status.getMessage());
 		if (status.getException() != null) {
-			json.put("exception", String.valueOf(status.getException())); //$NON-NLS-1$
+			json.put("exception", String.valueOf(status.getException()));
 		}
 		if (status.getChildren().length > 0) {
 			JsonArray children = new JsonArray();
 			for (IStatus child : status.getChildren()) {
 				children.add(describe(child));
 			}
-			json.put("children", children); //$NON-NLS-1$
+			json.put("children", children);
 		}
 		return json;
 	}
 
 	private static String severity(int severity) {
 		return switch (severity) {
-		case IStatus.ERROR -> "error"; //$NON-NLS-1$
-		case IStatus.WARNING -> "warning"; //$NON-NLS-1$
-		case IStatus.INFO -> "info"; //$NON-NLS-1$
-		case IStatus.CANCEL -> "cancel"; //$NON-NLS-1$
-		default -> "ok"; //$NON-NLS-1$
+		case IStatus.ERROR -> "error";
+		case IStatus.WARNING -> "warning";
+		case IStatus.INFO -> "info";
+		case IStatus.CANCEL -> "cancel";
+		default -> "ok";
 		};
 	}
 }

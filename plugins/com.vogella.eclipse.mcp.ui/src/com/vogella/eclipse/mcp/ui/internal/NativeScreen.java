@@ -22,7 +22,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class NativeScreen {
 
-	private static final String PACKAGE = "org.eclipse.swt.internal.win32."; //$NON-NLS-1$
+	private static final String PACKAGE = "org.eclipse.swt.internal.win32.";
 
 	private static final int GA_ROOT = 2;
 
@@ -34,7 +34,7 @@ public final class NativeScreen {
 	private static final int GRID = 9;
 
 	/** Not popups of a widget: hover help, native dialogs, which have their own tools, IME windows and drop shadows. */
-	private static final Set<String> NOT_POPUPS = Set.of("tooltips_class32", "#32770", "IME", "MSCTFIME UI", "SysShadow"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+	private static final Set<String> NOT_POPUPS = Set.of("tooltips_class32", "#32770", "IME", "MSCTFIME UI", "SysShadow");
 
 	private NativeScreen() {
 	}
@@ -56,8 +56,8 @@ public final class NativeScreen {
 		Rectangle grown = area;
 		for (Popup popup : popups(display)) {
 			boolean included = touches(area, popup.bounds());
-			found.add(new JsonObject().put("className", popup.className()) //$NON-NLS-1$
-					.put("bounds", Bounds.describe(popup.bounds())).put("included", Boolean.valueOf(included))); //$NON-NLS-1$ //$NON-NLS-2$
+			found.add(new JsonObject().put("className", popup.className())
+					.put("bounds", Bounds.describe(popup.bounds())).put("included", Boolean.valueOf(included)));
 			if (included) {
 				grown = grown.union(popup.bounds());
 			}
@@ -99,11 +99,11 @@ public final class NativeScreen {
 		try {
 			Class<?> os = os();
 			ScreenMap map = map(display);
-			long thread = ((Integer) os.getMethod("GetCurrentThreadId").invoke(null)).longValue(); //$NON-NLS-1$
-			var getWindow = os.getMethod("GetWindow", long.class, int.class); //$NON-NLS-1$
-			Method visible = os.getMethod("IsWindowVisible", long.class); //$NON-NLS-1$
-			Method threadOf = os.getMethod("GetWindowThreadProcessId", long.class, int[].class); //$NON-NLS-1$
-			long desktop = (Long) os.getMethod("GetDesktopWindow").invoke(null); //$NON-NLS-1$
+			long thread = ((Integer) os.getMethod("GetCurrentThreadId").invoke(null)).longValue();
+			var getWindow = os.getMethod("GetWindow", long.class, int.class);
+			Method visible = os.getMethod("IsWindowVisible", long.class);
+			Method threadOf = os.getMethod("GetWindowThreadProcessId", long.class, int[].class);
+			long desktop = (Long) os.getMethod("GetDesktopWindow").invoke(null);
 			long window = (Long) getWindow.invoke(null, Long.valueOf(desktop), Integer.valueOf(GW_CHILD));
 			while (window != 0) {
 				Long handle = Long.valueOf(window);
@@ -133,14 +133,14 @@ public final class NativeScreen {
 		}
 		try {
 			Class<?> os = os();
-			Class<?> pointClass = Class.forName(PACKAGE + "POINT", true, os.getClassLoader()); //$NON-NLS-1$
-			int own = (Integer) os.getMethod("GetCurrentProcessId").invoke(null); //$NON-NLS-1$
+			Class<?> pointClass = Class.forName(PACKAGE + "POINT", true, os.getClassLoader());
+			int own = (Integer) os.getMethod("GetCurrentProcessId").invoke(null);
 			var newPoint = pointClass.getConstructor();
-			Field x = pointClass.getField("x"); //$NON-NLS-1$
-			Field y = pointClass.getField("y"); //$NON-NLS-1$
-			Method fromPoint = os.getMethod("WindowFromPoint", pointClass); //$NON-NLS-1$
-			Method ancestor = os.getMethod("GetAncestor", long.class, int.class); //$NON-NLS-1$
-			Method processOf = os.getMethod("GetWindowThreadProcessId", long.class, int[].class); //$NON-NLS-1$
+			Field x = pointClass.getField("x");
+			Field y = pointClass.getField("y");
+			Method fromPoint = os.getMethod("WindowFromPoint", pointClass);
+			Method ancestor = os.getMethod("GetAncestor", long.class, int.class);
+			Method processOf = os.getMethod("GetWindowThreadProcessId", long.class, int[].class);
 			Map<Long, Integer> found = new LinkedHashMap<>();
 			List<int[]> points = gridPoints(pixelsOf(display, area));
 			for (int[] point : points) {
@@ -160,10 +160,10 @@ public final class NativeScreen {
 			JsonArray windows = new JsonArray();
 			for (Map.Entry<Long, Integer> entry : found.entrySet()) {
 				long window = entry.getKey().longValue();
-				windows.add(new JsonObject().put("title", text(os, window)).put("className", className(os, window)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("samples", entry.getValue())); //$NON-NLS-1$
+				windows.add(new JsonObject().put("title", text(os, window)).put("className", className(os, window))
+						.put("samples", entry.getValue()));
 			}
-			return new JsonObject().put("samplesTested", Integer.valueOf(points.size())).put("windows", windows); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("samplesTested", Integer.valueOf(points.size())).put("windows", windows);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 			return null;
 		}
@@ -215,47 +215,47 @@ public final class NativeScreen {
 
 	private static ScreenMap map(Display display) throws ReflectiveOperationException {
 		Class<?> os = os();
-		Class<?> infoClass = Class.forName(PACKAGE + "MONITORINFO", true, os.getClassLoader()); //$NON-NLS-1$
-		Field handle = Monitor.class.getDeclaredField("handle"); //$NON-NLS-1$
+		Class<?> infoClass = Class.forName(PACKAGE + "MONITORINFO", true, os.getClassLoader());
+		Field handle = Monitor.class.getDeclaredField("handle");
 		handle.setAccessible(true);
 		List<ScreenMap.Screen> screens = new ArrayList<>();
 		for (Monitor monitor : display.getMonitors()) {
 			Object info = infoClass.getConstructor().newInstance();
-			infoClass.getField("cbSize").setInt(info, infoClass.getField("sizeof").getInt(null)); //$NON-NLS-1$ //$NON-NLS-2$
-			if (!Boolean.TRUE.equals(os.getMethod("GetMonitorInfo", long.class, infoClass).invoke(null, Long.valueOf(handle.getLong(monitor)), info))) { //$NON-NLS-1$
-				throw new IllegalStateException("GetMonitorInfo returned false"); //$NON-NLS-1$
+			infoClass.getField("cbSize").setInt(info, infoClass.getField("sizeof").getInt(null));
+			if (!Boolean.TRUE.equals(os.getMethod("GetMonitorInfo", long.class, infoClass).invoke(null, Long.valueOf(handle.getLong(monitor)), info))) {
+				throw new IllegalStateException("GetMonitorInfo returned false");
 			}
-			int left = infoClass.getField("rcMonitor_left").getInt(info); //$NON-NLS-1$
-			int top = infoClass.getField("rcMonitor_top").getInt(info); //$NON-NLS-1$
+			int left = infoClass.getField("rcMonitor_left").getInt(info);
+			int top = infoClass.getField("rcMonitor_top").getInt(info);
 			screens.add(new ScreenMap.Screen(monitor.getBounds(), new Rectangle(left, top,
-					infoClass.getField("rcMonitor_right").getInt(info) - left, infoClass.getField("rcMonitor_bottom").getInt(info) - top))); //$NON-NLS-1$ //$NON-NLS-2$
+					infoClass.getField("rcMonitor_right").getInt(info) - left, infoClass.getField("rcMonitor_bottom").getInt(info) - top)));
 		}
 		return new ScreenMap(screens);
 	}
 
 	private static Class<?> os() throws ClassNotFoundException {
-		return Class.forName(PACKAGE + "OS", true, Display.class.getClassLoader()); //$NON-NLS-1$
+		return Class.forName(PACKAGE + "OS", true, Display.class.getClassLoader());
 	}
 
 	private static int[] rectangle(Class<?> os, long window) throws ReflectiveOperationException {
-		Class<?> rectClass = Class.forName(PACKAGE + "RECT", true, os.getClassLoader()); //$NON-NLS-1$
+		Class<?> rectClass = Class.forName(PACKAGE + "RECT", true, os.getClassLoader());
 		Object rect = rectClass.getConstructor().newInstance();
-		os.getMethod("GetWindowRect", long.class, rectClass).invoke(null, Long.valueOf(window), rect); //$NON-NLS-1$
-		return new int[] { rectClass.getField("left").getInt(rect), rectClass.getField("top").getInt(rect), //$NON-NLS-1$ //$NON-NLS-2$
-				rectClass.getField("right").getInt(rect), rectClass.getField("bottom").getInt(rect) }; //$NON-NLS-1$ //$NON-NLS-2$
+		os.getMethod("GetWindowRect", long.class, rectClass).invoke(null, Long.valueOf(window), rect);
+		return new int[] { rectClass.getField("left").getInt(rect), rectClass.getField("top").getInt(rect),
+				rectClass.getField("right").getInt(rect), rectClass.getField("bottom").getInt(rect) };
 	}
 
 	private static String className(Class<?> os, long window) throws ReflectiveOperationException {
 		// the longest class name Windows allows
 		char[] name = new char[256];
-		int read = (Integer) os.getMethod("GetClassName", long.class, char[].class, int.class) //$NON-NLS-1$
+		int read = (Integer) os.getMethod("GetClassName", long.class, char[].class, int.class)
 				.invoke(null, Long.valueOf(window), name, Integer.valueOf(name.length));
 		return new String(name, 0, Math.max(read, 0));
 	}
 
 	private static String text(Class<?> os, long window) throws ReflectiveOperationException {
 		char[] title = new char[256];
-		int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class) //$NON-NLS-1$
+		int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class)
 				.invoke(null, Long.valueOf(window), title, Integer.valueOf(title.length));
 		return new String(title, 0, Math.max(read, 0));
 	}

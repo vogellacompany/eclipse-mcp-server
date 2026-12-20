@@ -36,26 +36,26 @@ import reactor.core.scheduler.Schedulers;
  */
 public final class TasksFeature implements McpFeature {
 
-	public static final String EXTENSION = "io.modelcontextprotocol/tasks"; //$NON-NLS-1$
+	public static final String EXTENSION = "io.modelcontextprotocol/tasks";
 
-	static final String GET = "tasks/get"; //$NON-NLS-1$
+	static final String GET = "tasks/get";
 
-	static final String UPDATE = "tasks/update"; //$NON-NLS-1$
+	static final String UPDATE = "tasks/update";
 
-	static final String CANCEL = "tasks/cancel"; //$NON-NLS-1$
+	static final String CANCEL = "tasks/cancel";
 
 	/** How long the server keeps a task from its creation. */
 	static final Duration TTL = Duration.ofHours(1);
 
 	static final long POLL_INTERVAL_MILLIS = 1_000;
 
-	private static final String WORKING = "working"; //$NON-NLS-1$
+	private static final String WORKING = "working";
 
-	private static final String COMPLETED = "completed"; //$NON-NLS-1$
+	private static final String COMPLETED = "completed";
 
-	private static final String FAILED = "failed"; //$NON-NLS-1$
+	private static final String FAILED = "failed";
 
-	private static final String CANCELLED = "cancelled"; //$NON-NLS-1$
+	private static final String CANCELLED = "cancelled";
 
 	/** One running or finished call. Its state changes once, from working to a terminal status. */
 	private static final class Task {
@@ -146,15 +146,15 @@ public final class TasksFeature implements McpFeature {
 						ClientCapabilities.builder().extensions(Map.of(EXTENSION, Map.of())).build());
 			}
 			purge();
-			Task task = params instanceof Map<?, ?> map && map.get("taskId") instanceof String id ? tasks.get(id) : null; //$NON-NLS-1$
+			Task task = params instanceof Map<?, ?> map && map.get("taskId") instanceof String id ? tasks.get(id) : null;
 			if (task == null) {
-				throw McpException.invalidParams("Unknown or expired task"); //$NON-NLS-1$
+				throw McpException.invalidParams("Unknown or expired task");
 			}
 			return switch (method) {
 				case GET -> McpAsyncResponse.result(state(task, ResultType.COMPLETE));
 				case CANCEL -> {
 					CompletableFuture<?> work = task.work;
-					if (task.finish(CANCELLED, "Cancelled by the client", null, null) && work != null) { //$NON-NLS-1$
+					if (task.finish(CANCELLED, "Cancelled by the client", null, null) && work != null) {
 						// interrupts the call, whose tool monitor is then cancelled
 						work.cancel(true);
 					}
@@ -168,7 +168,7 @@ public final class TasksFeature implements McpFeature {
 
 	/** Runs the call off the request thread and answers with its result or, once it runs long, a task. */
 	private Mono<McpAsyncResponse<? extends Result>> call(McpRequestContext ctx, Object params) {
-		String tool = params instanceof Map<?, ?> map && map.get("name") instanceof String name ? name : "?"; //$NON-NLS-1$ //$NON-NLS-2$
+		String tool = params instanceof Map<?, ?> map && map.get("name") instanceof String name ? name : "?";
 		CompletableFuture<McpAsyncResponse<? extends Result>> work = tools.handle(ctx, params)
 				.<McpAsyncResponse<? extends Result>>map(response -> response)
 				.subscribeOn(Schedulers.boundedElastic()).toFuture();
@@ -195,15 +195,15 @@ public final class TasksFeature implements McpFeature {
 		} else if (cause instanceof McpException mcp) {
 			task.finish(FAILED, mcp.getMessage(), null, error(mcp.error()));
 		} else if (cause != null) {
-			ILog.get().error("The task for a call to '%s' failed".formatted(task.tool), cause); //$NON-NLS-1$
-			task.finish(FAILED, "Internal error", null, //$NON-NLS-1$
-					error(new JSONRPCError(McpSchema.ErrorCodes.INTERNAL_ERROR, "Internal error", null))); //$NON-NLS-1$
+			ILog.get().error("The task for a call to '%s' failed".formatted(task.tool), cause);
+			task.finish(FAILED, "Internal error", null,
+					error(new JSONRPCError(McpSchema.ErrorCodes.INTERNAL_ERROR, "Internal error", null)));
 		} else if (response instanceof McpAsyncResponse.Result<? extends Result> answer) {
 			task.finish(COMPLETED, null, jsonMapper.convertValue(answer.result(), MAP), null);
 		} else {
 			// a streaming answer needs the request's stream, which a task no longer has
-			task.finish(FAILED, "The tool answered with a stream, which a task cannot carry", null, //$NON-NLS-1$
-					error(new JSONRPCError(McpSchema.ErrorCodes.INTERNAL_ERROR, "Internal error", null))); //$NON-NLS-1$
+			task.finish(FAILED, "The tool answered with a stream, which a task cannot carry", null,
+					error(new JSONRPCError(McpSchema.ErrorCodes.INTERNAL_ERROR, "Internal error", null)));
 		}
 	}
 
@@ -212,10 +212,10 @@ public final class TasksFeature implements McpFeature {
 
 	private Map<String, Object> error(JSONRPCError error) {
 		Map<String, Object> map = new LinkedHashMap<>();
-		map.put("code", error.code()); //$NON-NLS-1$
-		map.put("message", error.message()); //$NON-NLS-1$
+		map.put("code", error.code());
+		map.put("message", error.message());
 		if (error.data() != null) {
-			map.put("data", jsonMapper.convertValue(error.data(), Object.class)); //$NON-NLS-1$
+			map.put("data", jsonMapper.convertValue(error.data(), Object.class));
 		}
 		return map;
 	}

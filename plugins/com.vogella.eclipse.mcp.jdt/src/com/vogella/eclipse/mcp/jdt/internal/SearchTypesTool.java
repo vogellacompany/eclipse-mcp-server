@@ -36,12 +36,12 @@ public final class SearchTypesTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_search_types"; //$NON-NLS-1$
+		return "eclipse_search_types";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Finds Java types by name in the workspace and classpaths, including jars."; //$NON-NLS-1$
+		return "Finds Java types by name in the workspace and classpaths, including jars.";
 	}
 
 	@Override
@@ -56,18 +56,18 @@ public final class SearchTypesTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String pattern = args.getString("pattern"); //$NON-NLS-1$
+		String pattern = args.getString("pattern");
 		if (pattern == null) {
-			return ToolErrors.missingArgument("pattern"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("pattern");
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 
 		IJavaSearchScope scope;
 		try {
@@ -97,22 +97,22 @@ public final class SearchTypesTool implements IMcpTool {
 					IJavaSearchConstants.TYPE, scope, requestor, IJavaSearchConstants.WAIT_UNTIL_READY_TO_SEARCH,
 					monitor);
 		} catch (JavaModelException e) {
-			throw new McpToolException("The JDT type search for '%s' failed".formatted(pattern), e); //$NON-NLS-1$
+			throw new McpToolException("The JDT type search for '%s' failed".formatted(pattern), e);
 		}
 		matches.sort(Comparator.comparing(TypeNameMatch::getFullyQualifiedName));
 
 		JsonArray types = new JsonArray();
 		for (TypeNameMatch match : matches.subList(0, Math.min(maxResults, matches.size()))) {
-			types.add(new JsonObject().put("fullyQualifiedName", match.getFullyQualifiedName()) //$NON-NLS-1$
-					.put("simpleName", match.getSimpleTypeName()) //$NON-NLS-1$
-					.put("packageName", match.getPackageName()) //$NON-NLS-1$
-					.put("path", pathOf(match)) //$NON-NLS-1$
-					.put("binary", isBinary(match))); //$NON-NLS-1$
+			types.add(new JsonObject().put("fullyQualifiedName", match.getFullyQualifiedName())
+					.put("simpleName", match.getSimpleTypeName())
+					.put("packageName", match.getPackageName())
+					.put("path", pathOf(match))
+					.put("binary", isBinary(match)));
 		}
 
-		JsonObject result = new JsonObject().put("total", matches.size()) //$NON-NLS-1$
-				.put("truncated", matches.size() > types.size()) //$NON-NLS-1$
-				.put("types", types); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("total", matches.size())
+				.put("truncated", matches.size() > types.size())
+				.put("types", types);
 		return McpToolResult.of(result.toString());
 	}
 

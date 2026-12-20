@@ -19,12 +19,12 @@ public final class SelectTabTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_select_tab"; //$NON-NLS-1$
+		return "eclipse_select_tab";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Selects a CTabFolder or TabFolder tab, e.g. a page of a multi page editor, so it gets rendered. Name it by path or find text. CHANGES WHAT IS ON SCREEN."; //$NON-NLS-1$
+		return "Selects a CTabFolder or TabFolder tab, e.g. a page of a multi page editor, so it gets rendered. Name it by path or find text. CHANGES WHAT IS ON SCREEN.";
 	}
 
 	@Override
@@ -42,51 +42,51 @@ public final class SelectTabTool implements IMcpTool {
 				    "notify":{"type":"boolean","default":true,"description":"Fire the selection event; without it the page may not be built."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String partId = args.getString("part"); //$NON-NLS-1$
+		String partId = args.getString("part");
 		String shellTitle = Shells.spec(args);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String find = args.getString("find"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String find = args.getString("find");
 		if (path == null && find == null) {
-			return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeItems reports the paths."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree with includeItems reports the paths.");
 		}
-		if (find != null && args.has("index")) { //$NON-NLS-1$
-			return McpToolResult.error("'index' goes with the path of a folder, not with 'find'."); //$NON-NLS-1$
+		if (find != null && args.has("index")) {
+			return McpToolResult.error("'index' goes with the path of a folder, not with 'find'.");
 		}
-		Integer index = args.has("index") ? Integer.valueOf(args.getInt("index", 0, 0, 200)) : null; //$NON-NLS-1$ //$NON-NLS-2$
+		Integer index = args.has("index") ? Integer.valueOf(args.getInt("index", 0, 0, 200)) : null;
 		return UiThread.call(15,
-				() -> select(partId, shellTitle, path, find, index, args.getBoolean("notify", true))); //$NON-NLS-1$
+				() -> select(partId, shellTitle, path, find, index, args.getBoolean("notify", true)));
 	}
 
 	private static JsonObject select(String partId, String shellTitle, String path, String find, Integer index,
 			boolean notify) {
 		Control root = WidgetTools.rootOf(partId, shellTitle, false);
 		if (root == null) {
-			return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("selected", Boolean.FALSE)
+					.put("reason", "No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 		}
 		if (find != null) {
 			WidgetLocator.Located found = WidgetLocator.locate(root, path, find, WidgetLocator.Target.TAB);
 			if (found.widget() == null) {
-				return found.describe(new JsonObject().put("selected", Boolean.FALSE)); //$NON-NLS-1$
+				return found.describe(new JsonObject().put("selected", Boolean.FALSE));
 			}
 			return found.describe(select(found.widget(), found.path(), notify));
 		}
 		Widget target = WidgetTools.resolve(root, path);
 		if (target == null) {
-			return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The path '%s' does not resolve under this part.".formatted(path)); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("selected", Boolean.FALSE)
+					.put("reason", "The path '%s' does not resolve under this part.".formatted(path));
 		}
 		if (index != null) {
 			Widget[] items = WidgetTools.itemsOf(target);
 			if (index.intValue() >= items.length) {
-				return new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "That folder has %d items, so index %d is out of range." //$NON-NLS-1$
+				return new JsonObject().put("selected", Boolean.FALSE)
+						.put("reason", "That folder has %d items, so index %d is out of range."
 								.formatted(Integer.valueOf(items.length), index));
 			}
 			target = items[index.intValue()];
@@ -98,9 +98,9 @@ public final class SelectTabTool implements IMcpTool {
 		return switch (target) {
 		case org.eclipse.swt.custom.CTabItem item -> apply(item.getParent(), item, notify);
 		case org.eclipse.swt.widgets.TabItem item -> apply(item.getParent(), item, notify);
-		default -> new JsonObject().put("selected", Boolean.FALSE) //$NON-NLS-1$
-				.put("reason", //$NON-NLS-1$
-						"'%s' is a %s, not a tab item. Ask eclipse_get_widget_tree with includeItems for the item paths, which carry an i prefix." //$NON-NLS-1$
+		default -> new JsonObject().put("selected", Boolean.FALSE)
+				.put("reason",
+						"'%s' is a %s, not a tab item. Ask eclipse_get_widget_tree with includeItems for the item paths, which carry an i prefix."
 								.formatted(path, target.getClass().getSimpleName()));
 		};
 	}
@@ -156,19 +156,19 @@ public final class SelectTabTool implements IMcpTool {
 
 	private static JsonObject report(int before, int after, String text, boolean notified, String failure,
 			boolean folderDisposed) {
-		JsonObject answer = new JsonObject().put("selected", Boolean.TRUE) //$NON-NLS-1$
-				.put("previousIndex", Integer.valueOf(before)) //$NON-NLS-1$
-				.put("index", Integer.valueOf(after)) //$NON-NLS-1$
-				.put("text", text) //$NON-NLS-1$
-				.put("listenersNotified", Boolean.valueOf(notified)); //$NON-NLS-1$
+		JsonObject answer = new JsonObject().put("selected", Boolean.TRUE)
+				.put("previousIndex", Integer.valueOf(before))
+				.put("index", Integer.valueOf(after))
+				.put("text", text)
+				.put("listenersNotified", Boolean.valueOf(notified));
 		if (failure != null) {
-			answer.put("listenerFailure", failure); //$NON-NLS-1$
+			answer.put("listenerFailure", failure);
 		}
 		if (folderDisposed) {
-			return answer.put("folderDisposed", Boolean.TRUE).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-					"A listener disposed the tab folder, so its paths are gone: ask eclipse_get_widget_tree again."); //$NON-NLS-1$
+			return answer.put("folderDisposed", Boolean.TRUE).put("note",
+					"A listener disposed the tab folder, so its paths are gone: ask eclipse_get_widget_tree again.");
 		}
-		return answer.put("note", //$NON-NLS-1$
-				"The page is rendered now, so eclipse_screenshot and eclipse_get_widget_tree report it with real bounds. Selecting another tab hides it again the same way."); //$NON-NLS-1$
+		return answer.put("note",
+				"The page is rendered now, so eclipse_screenshot and eclipse_get_widget_tree report it with real bounds. Selecting another tab hides it again the same way.");
 	}
 }

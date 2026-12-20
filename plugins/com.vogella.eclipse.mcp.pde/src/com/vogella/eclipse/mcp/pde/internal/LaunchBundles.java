@@ -46,14 +46,14 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 @SuppressWarnings("restriction")
 final class LaunchBundles {
 
-	static final String ECLIPSE_APPLICATION = "org.eclipse.pde.ui.RuntimeWorkbench"; //$NON-NLS-1$
+	static final String ECLIPSE_APPLICATION = "org.eclipse.pde.ui.RuntimeWorkbench";
 
 	static final String OSGI_FRAMEWORK = IPDELauncherConstants.OSGI_CONFIGURATION_TYPE;
 
-	private static final String FRAMEWORK_BUNDLE = "org.eclipse.osgi"; //$NON-NLS-1$
+	private static final String FRAMEWORK_BUNDLE = "org.eclipse.osgi";
 
 	/** PDE adds org.eclipse.osgi only for this framework; a contributed one has its own launch delegate. */
-	private static final String EQUINOX_FRAMEWORK = "org.eclipse.pde.ui.EquinoxFramework"; //$NON-NLS-1$
+	private static final String EQUINOX_FRAMEWORK = "org.eclipse.pde.ui.EquinoxFramework";
 
 	private static final int MAX_NAMES = 5;
 
@@ -90,33 +90,33 @@ final class LaunchBundles {
 		Map<IPluginModelBase, String> bundles = BundleLauncherHelper.getMergedBundleMap(configuration, osgi);
 		Validation validation = run(configuration, bundles.keySet(), monitor);
 
-		JsonObject json = new JsonObject().put("name", configuration.getName()) //$NON-NLS-1$
-				.put("type", osgi ? "OSGi Framework" : "Eclipse Application") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("selection", useDefault ? "all" : features ? "features" : "plug-ins") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-				.put("bundleCount", bundles.size()) //$NON-NLS-1$
-				.put("workspaceBundleCount", //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("name", configuration.getName())
+				.put("type", osgi ? "OSGi Framework" : "Eclipse Application")
+				.put("selection", useDefault ? "all" : features ? "features" : "plug-ins")
+				.put("bundleCount", bundles.size())
+				.put("workspaceBundleCount",
 						bundles.keySet().stream().filter(model -> model.getUnderlyingResource() != null).count());
 		List<String> requirements = osgi ? List.of() : missingRequirements(configuration, validation.state());
 		Map<Object, Object[]> errors = validation.getInput();
-		json.put("resolves", !bundles.isEmpty() && errors.isEmpty() && requirements.isEmpty()); //$NON-NLS-1$
+		json.put("resolves", !bundles.isEmpty() && errors.isEmpty() && requirements.isEmpty());
 		if (bundles.isEmpty()) {
-			json.put("note", "The configuration selects no bundle at all."); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("note", "The configuration selects no bundle at all.");
 		}
 		if (!osgi) {
-			putStrings(json, "missingRequirements", requirements, maxResults); //$NON-NLS-1$
+			putStrings(json, "missingRequirements", requirements, maxResults);
 		}
 		putUnresolved(json, errors, validation.state(), maxResults);
 		if (!useDefault) {
 			putConfigured(json, configuration, features, bundles.keySet(), maxResults);
-			json.put("automaticIncludeRequirements", //$NON-NLS-1$
+			json.put("automaticIncludeRequirements",
 					configuration.getAttribute(IPDELauncherConstants.AUTOMATIC_INCLUDE_REQUIREMENTS, features));
 		}
 		if (!useDefault && !features) {
-			json.put("automaticAdd", automaticAdd); //$NON-NLS-1$
+			json.put("automaticAdd", automaticAdd);
 			if (automaticAdd) {
 				Set<String> selected = ids(entries(configuration, IPDELauncherConstants.SELECTED_WORKSPACE_BUNDLES,
 						osgi ? IPDELauncherConstants.WORKSPACE_BUNDLES : IPDELauncherConstants.SELECTED_WORKSPACE_PLUGINS));
-				putStrings(json, "addedByAutomaticAdd", bundles.keySet().stream() //$NON-NLS-1$
+				putStrings(json, "addedByAutomaticAdd", bundles.keySet().stream()
 						.filter(model -> model.getUnderlyingResource() != null)
 						.map(model -> model.getPluginBase().getId()).filter(id -> id != null && !selected.contains(id)).sorted()
 						.toList(), maxResults);
@@ -139,7 +139,7 @@ final class LaunchBundles {
 	private static List<String> missingRequirements(ILaunchConfiguration configuration, State state)
 			throws CoreException {
 		return RequirementHelper.getApplicationLaunchRequirements(configuration).stream()
-				.filter(id -> state.getBundle(id, null) == null).map(id -> id + " is missing").toList(); //$NON-NLS-1$
+				.filter(id -> state.getBundle(id, null) == null).map(id -> id + " is missing").toList();
 	}
 
 	/** An OSGi launch adds the framework bundle itself, which the Validate button does not. */
@@ -150,7 +150,7 @@ final class LaunchBundles {
 		}
 		Map<IPluginModelBase, String> launched = new LinkedHashMap<>(configured);
 		if (!RequirementHelper.addApplicationLaunchRequirements(List.of(FRAMEWORK_BUNDLE), configuration, launched)) {
-			json.put("launchNote", "Neither the target nor the workspace has org.eclipse.osgi, so PDE refuses the launch."); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("launchNote", "Neither the target nor the workspace has org.eclipse.osgi, so PDE refuses the launch.");
 			return;
 		}
 		List<String> added = launched.keySet().stream().filter(model -> !configured.containsKey(model))
@@ -160,12 +160,12 @@ final class LaunchBundles {
 		}
 		Validation validation = run(configuration, launched.keySet(), monitor);
 		Map<Object, Object[]> errors = validation.getInput();
-		JsonObject atLaunch = new JsonObject().put("resolves", errors.isEmpty()); //$NON-NLS-1$
+		JsonObject atLaunch = new JsonObject().put("resolves", errors.isEmpty());
 		putUnresolved(atLaunch, errors, validation.state(), maxResults);
-		putStrings(json, "addedAtLaunch", added, maxResults); //$NON-NLS-1$
-		json.put("atLaunch", atLaunch) //$NON-NLS-1$
-				.put("launchNote", //$NON-NLS-1$
-						"The configuration does not select these bundles; PDE adds them when it launches. atLaunch is the resolution with them."); //$NON-NLS-1$
+		putStrings(json, "addedAtLaunch", added, maxResults);
+		json.put("atLaunch", atLaunch)
+				.put("launchNote",
+						"The configuration does not select these bundles; PDE adds them when it launches. atLaunch is the resolution with them.");
 	}
 
 	private static void putUnresolved(JsonObject json, Map<Object, Object[]> errors, State state, int maxResults) {
@@ -177,14 +177,14 @@ final class LaunchBundles {
 		for (Map.Entry<BundleDescription, Object[]> entry : failed.subList(0, Math.min(maxResults, failed.size()))) {
 			BundleDescription bundle = entry.getKey();
 			List<String> constraints = Arrays.stream(entry.getValue()).map(LaunchBundles::describe).sorted().toList();
-			JsonObject row = new JsonObject().put("bundle", bundle.getSymbolicName()) //$NON-NLS-1$
-					.put("version", String.valueOf(bundle.getVersion())) //$NON-NLS-1$
-					.put("location", bundle.getLocation()); //$NON-NLS-1$
-			putStrings(row, "constraints", constraints, maxResults); //$NON-NLS-1$
+			JsonObject row = new JsonObject().put("bundle", bundle.getSymbolicName())
+					.put("version", String.valueOf(bundle.getVersion()))
+					.put("location", bundle.getLocation());
+			putStrings(row, "constraints", constraints, maxResults);
 			unresolved.add(row);
 		}
-		json.put("unresolved", unresolved).put("unresolvedTotal", failed.size()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("unresolvedTruncated", failed.size() > unresolved.size()); //$NON-NLS-1$
+		json.put("unresolved", unresolved).put("unresolvedTotal", failed.size())
+				.put("unresolvedTruncated", failed.size() > unresolved.size());
 		putRootCauses(json, failed.stream().map(Map.Entry::getKey).filter(bundle -> !bundle.isResolved())
 				.toArray(BundleDescription[]::new), state, maxResults);
 	}
@@ -206,13 +206,13 @@ final class LaunchBundles {
 				.toList();
 		JsonArray causes = new JsonArray();
 		for (String text : sorted.subList(0, Math.min(maxResults, sorted.size()))) {
-			JsonObject cause = new JsonObject().put("constraint", text); //$NON-NLS-1$
-			putStrings(cause, "requiredBy", requiredBy.get(text).stream().sorted().toList(), MAX_NAMES); //$NON-NLS-1$
-			putStrings(cause, "providedBy", providers(constraints.get(text)), MAX_NAMES); //$NON-NLS-1$
+			JsonObject cause = new JsonObject().put("constraint", text);
+			putStrings(cause, "requiredBy", requiredBy.get(text).stream().sorted().toList(), MAX_NAMES);
+			putStrings(cause, "providedBy", providers(constraints.get(text)), MAX_NAMES);
 			causes.add(cause);
 		}
-		json.put("rootCauses", causes).put("rootCausesTotal", sorted.size()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("rootCausesTruncated", sorted.size() > causes.size()); //$NON-NLS-1$
+		json.put("rootCauses", causes).put("rootCausesTotal", sorted.size())
+				.put("rootCausesTruncated", sorted.size() > causes.size());
 	}
 
 	/** The bundles of the workspace and target that could satisfy the constraint. */
@@ -250,7 +250,7 @@ final class LaunchBundles {
 		}
 		if (error instanceof org.eclipse.core.runtime.IStatus status) {
 			return Arrays.stream(status.getChildren()).map(org.eclipse.core.runtime.IStatus::getMessage)
-					.collect(Collectors.joining(", ", status.getMessage() + ": ", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					.collect(Collectors.joining(", ", status.getMessage() + ": ", ""));
 		}
 		return String.valueOf(error);
 	}
@@ -265,17 +265,17 @@ final class LaunchBundles {
 		List<JsonObject> leftOut = new ArrayList<>();
 		if (features) {
 			for (String entry : configuration.getAttribute(IPDELauncherConstants.SELECTED_FEATURES, Set.of())) {
-				String id = entry.split(":", 2)[0]; //$NON-NLS-1$
+				String id = entry.split(":", 2)[0];
 				FeatureModelManager manager = PDECore.getDefault().getFeatureModelManager();
 				if (Stream.of(manager.getWorkspaceModels(), manager.getExternalModels()).flatMap(Arrays::stream)
 						.noneMatch(model -> id.equals(model.getFeature().getId()))) {
-					missing.add(configured(id, "feature")); //$NON-NLS-1$
+					missing.add(configured(id, "feature"));
 				}
 			}
 			for (String entry : configuration.getAttribute(IPDELauncherConstants.ADDITIONAL_PLUGINS, Set.of())) {
-				String[] data = entry.split(":"); //$NON-NLS-1$
+				String[] data = entry.split(":");
 				if (data.length > 3 && Boolean.parseBoolean(data[3])) {
-					check(data[0], "additional plug-in", launchedIds, missing, leftOut); //$NON-NLS-1$
+					check(data[0], "additional plug-in", launchedIds, missing, leftOut);
 				}
 			}
 		} else {
@@ -284,16 +284,16 @@ final class LaunchBundles {
 				for (String id : ids(entries(configuration, IPDELauncherConstants.SELECTED_WORKSPACE_BUNDLES,
 						osgi ? IPDELauncherConstants.WORKSPACE_BUNDLES
 								: IPDELauncherConstants.SELECTED_WORKSPACE_PLUGINS))) {
-					check(id, "workspace", launchedIds, missing, leftOut); //$NON-NLS-1$
+					check(id, "workspace", launchedIds, missing, leftOut);
 				}
 			}
 			for (String id : ids(entries(configuration, IPDELauncherConstants.SELECTED_TARGET_BUNDLES,
 					osgi ? IPDELauncherConstants.TARGET_BUNDLES : IPDELauncherConstants.SELECTED_TARGET_PLUGINS))) {
-				check(id, "target", launchedIds, missing, leftOut); //$NON-NLS-1$
+				check(id, "target", launchedIds, missing, leftOut);
 			}
 		}
-		putObjects(json, "missingBundles", missing, maxResults); //$NON-NLS-1$
-		putObjects(json, "leftOutBundles", leftOut, maxResults); //$NON-NLS-1$
+		putObjects(json, "missingBundles", missing, maxResults);
+		putObjects(json, "leftOutBundles", leftOut, maxResults);
 	}
 
 	private static void check(String id, String configuredAs, Set<String> launchedIds, List<JsonObject> missing,
@@ -308,16 +308,16 @@ final class LaunchBundles {
 		}
 		JsonArray availableIn = new JsonArray();
 		if (entry.hasWorkspaceModels()) {
-			availableIn.add("workspace"); //$NON-NLS-1$
+			availableIn.add("workspace");
 		}
 		if (entry.hasExternalModels()) {
-			availableIn.add("target"); //$NON-NLS-1$
+			availableIn.add("target");
 		}
-		leftOut.add(configured(id, configuredAs).put("availableIn", availableIn)); //$NON-NLS-1$
+		leftOut.add(configured(id, configuredAs).put("availableIn", availableIn));
 	}
 
 	private static JsonObject configured(String id, String configuredAs) {
-		return new JsonObject().put("id", id).put("configuredAs", configuredAs); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("id", id).put("configuredAs", configuredAs);
 	}
 
 	private static Set<String> entries(ILaunchConfiguration configuration, String attribute, String legacy)
@@ -325,27 +325,27 @@ final class LaunchBundles {
 		if (configuration.hasAttribute(attribute)) {
 			return configuration.getAttribute(attribute, Set.of());
 		}
-		String joined = configuration.getAttribute(legacy, ""); //$NON-NLS-1$
-		return joined.isBlank() ? Set.of() : new LinkedHashSet<>(List.of(joined.split(","))); //$NON-NLS-1$
+		String joined = configuration.getAttribute(legacy, "");
+		return joined.isBlank() ? Set.of() : new LinkedHashSet<>(List.of(joined.split(",")));
 	}
 
 	/** The symbolic names of entries written as {@code id*version@level:autostart}. */
 	private static Set<String> ids(Set<String> entries) {
-		return entries.stream().map(entry -> entry.split("[@*]", 2)[0].strip()).filter(id -> !id.isEmpty()).sorted() //$NON-NLS-1$
+		return entries.stream().map(entry -> entry.split("[@*]", 2)[0].strip()).filter(id -> !id.isEmpty()).sorted()
 				.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	private static void putStrings(JsonObject json, String name, List<String> values, int maxResults) {
 		JsonArray array = new JsonArray();
 		values.stream().limit(maxResults).forEach(array::add);
-		json.put(name, array).put(name + "Total", values.size()) //$NON-NLS-1$
-				.put(name + "Truncated", values.size() > array.size()); //$NON-NLS-1$
+		json.put(name, array).put(name + "Total", values.size())
+				.put(name + "Truncated", values.size() > array.size());
 	}
 
 	private static void putObjects(JsonObject json, String name, List<JsonObject> values, int maxResults) {
 		JsonArray array = new JsonArray();
 		values.stream().limit(maxResults).forEach(array::add);
-		json.put(name, array).put(name + "Total", values.size()) //$NON-NLS-1$
-				.put(name + "Truncated", values.size() > array.size()); //$NON-NLS-1$
+		json.put(name, array).put(name + "Total", values.size())
+				.put(name + "Truncated", values.size() > array.size());
 	}
 }

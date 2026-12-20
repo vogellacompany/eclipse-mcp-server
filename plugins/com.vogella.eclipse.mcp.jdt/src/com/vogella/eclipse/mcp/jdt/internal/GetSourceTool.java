@@ -29,12 +29,12 @@ public final class GetSourceTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_source"; //$NON-NLS-1$
+		return "eclipse_get_source";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns source and Javadoc of a Java type or members, including libraries with attached source."; //$NON-NLS-1$
+		return "Returns source and Javadoc of a Java type or members, including libraries with attached source.";
 	}
 
 	@Override
@@ -51,7 +51,7 @@ public final class GetSourceTool implements IMcpTool {
 				    "maxLength":  {"type":"integer","default":40000,"minimum":100,"maximum":200000,"description":"Max characters per element."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -62,13 +62,13 @@ public final class GetSourceTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
 		if (typeName == null) {
-			return ToolErrors.missingArgument("typeName"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("typeName");
 		}
-		String memberName = args.getString("memberName"); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		int maxLength = args.getInt("maxLength", DEFAULT_MAX_LENGTH, 100, 200000); //$NON-NLS-1$
+		String memberName = args.getString("memberName");
+		String projectName = args.getString("project");
+		int maxLength = args.getInt("maxLength", DEFAULT_MAX_LENGTH, 100, 200000);
 		List<String> paramTypes;
 		try {
 			paramTypes = JavaModelSupport.paramTypes(arguments);
@@ -76,7 +76,7 @@ public final class GetSourceTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		if (paramTypes != null && memberName == null) {
-			return McpToolResult.error("'paramTypes' selects an overload and needs 'memberName'."); //$NON-NLS-1$
+			return McpToolResult.error("'paramTypes' selects an overload and needs 'memberName'.");
 		}
 
 		IType type;
@@ -84,7 +84,7 @@ public final class GetSourceTool implements IMcpTool {
 		try {
 			List<IJavaProject> projects = JavaModelSupport.javaProjects(projectName);
 			if (projects.isEmpty()) {
-				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+				return McpToolResult.error("The workspace contains no open Java project.");
 			}
 			type = JavaModelSupport.resolveType(typeName, projects, monitor);
 			members = memberName == null ? List.of(type) : JavaModelSupport.findMembers(type, memberName);
@@ -101,20 +101,20 @@ public final class GetSourceTool implements IMcpTool {
 			String source = JavaModelSupport.sourceOf(member);
 			anySource |= source != null;
 			boolean truncated = source != null && source.length() > maxLength;
-			elements.add(new JsonObject().put("element", JavaModelSupport.describe(member)) //$NON-NLS-1$
-					.put("line", lineOrNull(member)) //$NON-NLS-1$
-					.put("endLine", endLineOrNull(member)) //$NON-NLS-1$
-					.put("source", truncated ? source.substring(0, maxLength) : source) //$NON-NLS-1$
-					.put("truncated", truncated)); //$NON-NLS-1$
+			elements.add(new JsonObject().put("element", JavaModelSupport.describe(member))
+					.put("line", lineOrNull(member))
+					.put("endLine", endLineOrNull(member))
+					.put("source", truncated ? source.substring(0, maxLength) : source)
+					.put("truncated", truncated));
 		}
 
-		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName()) //$NON-NLS-1$
-				.put("binary", type.isBinary()) //$NON-NLS-1$
-				.put("path", type.getPath() == null ? null : type.getPath().toString()) //$NON-NLS-1$
-				.put("sourceAvailable", anySource) //$NON-NLS-1$
-				.put("elements", elements); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName())
+				.put("binary", type.isBinary())
+				.put("path", type.getPath() == null ? null : type.getPath().toString())
+				.put("sourceAvailable", anySource)
+				.put("elements", elements);
 		if (!anySource) {
-			result.put("hint", //$NON-NLS-1$
+			result.put("hint",
 					"No source is attached for this type. Attach a sources jar to the classpath entry to read it.");
 		}
 		return McpToolResult.of(result.toString());
@@ -129,26 +129,26 @@ public final class GetSourceTool implements IMcpTool {
 		if (matches.size() == 1) {
 			return List.of(matches.get(0));
 		}
-		String call = "%s(%s)".formatted(members.get(0).getElementName(), String.join(", ", wanted)); //$NON-NLS-1$ //$NON-NLS-2$
+		String call = "%s(%s)".formatted(members.get(0).getElementName(), String.join(", ", wanted));
 		if (matches.isEmpty()) {
-			throw new ToolInputException("%s has no %s. Overloads: %s".formatted(type.getFullyQualifiedName(), call, //$NON-NLS-1$
-					methods.isEmpty() ? "none, it is not a method" : signatures(methods))); //$NON-NLS-1$
+			throw new ToolInputException("%s has no %s. Overloads: %s".formatted(type.getFullyQualifiedName(), call,
+					methods.isEmpty() ? "none, it is not a method" : signatures(methods)));
 		}
-		throw new ToolInputException("%s matches %d overloads of %s, qualify the parameter types: %s".formatted(call, //$NON-NLS-1$
+		throw new ToolInputException("%s matches %d overloads of %s, qualify the parameter types: %s".formatted(call,
 				Integer.valueOf(matches.size()), type.getFullyQualifiedName(), qualifiedSignatures(matches)));
 	}
 
 	/** The overloads by simple parameter names, or qualified where two would read the same. */
 	private static String signatures(List<IMethod> methods) {
 		List<String> simple = methods.stream().map(JavaModelSupport::signatureOf).toList();
-		return simple.stream().distinct().count() == simple.size() ? String.join(", ", simple) //$NON-NLS-1$
+		return simple.stream().distinct().count() == simple.size() ? String.join(", ", simple)
 				: qualifiedSignatures(methods);
 	}
 
 	private static String qualifiedSignatures(List<IMethod> methods) {
-		StringJoiner all = new StringJoiner(", "); //$NON-NLS-1$
+		StringJoiner all = new StringJoiner(", ");
 		for (IMethod method : methods) {
-			StringJoiner parameters = new StringJoiner(", ", method.getElementName() + '(', ")"); //$NON-NLS-1$ //$NON-NLS-2$
+			StringJoiner parameters = new StringJoiner(", ", method.getElementName() + '(', ")");
 			for (String parameter : method.getParameterTypes()) {
 				String erased = Signature.getTypeErasure(parameter);
 				String qualified = JavaModelSupport.qualifiedTypeNameOf(method, erased);

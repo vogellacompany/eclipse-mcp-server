@@ -37,12 +37,12 @@ public final class ExitTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_exit"; //$NON-NLS-1$
+		return "eclipse_exit";
 	}
 
 	@Override
 	public String getDescription() {
-		return "SHUTS THE IDE DOWN. This server ends with it; starting it again is the caller's job. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME: the IDE closes a few seconds later, so confirm from outside. Terminates builds and launches this server started. Refuses on unsaved changes or an open modal dialog unless save or force is passed. A vetoed or held exit is reported as previousExitFailed by the next call."; //$NON-NLS-1$
+		return "SHUTS THE IDE DOWN. This server ends with it; starting it again is the caller's job. THE ANSWER REPORTS WHAT WAS REQUESTED, NOT THE OUTCOME: the IDE closes a few seconds later, so confirm from outside. Terminates builds and launches this server started. Refuses on unsaved changes or an open modal dialog unless save or force is passed. A vetoed or held exit is reported as previousExitFailed by the next call.";
 	}
 
 	@Override
@@ -55,7 +55,7 @@ public final class ExitTool implements IMcpTool {
 				    "force": {"type":"boolean","default":false,"description":"DISCARDS unsaved changes, exits despite modal dialogs and answers Yes or OK to an exit confirmation."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -64,29 +64,29 @@ public final class ExitTool implements IMcpTool {
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean save = args.getBoolean("save", false); //$NON-NLS-1$
-		boolean force = args.getBoolean("force", false); //$NON-NLS-1$
+		boolean save = args.getBoolean("save", false);
+		boolean force = args.getBoolean("force", false);
 		// a refusal must arrive as an error, or a client checking only isError reads "exiting: false" as a shutdown in progress
 		UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS, () -> prepare(save, force));
 		if (outcome.error() != null) {
 			return McpToolResult.error(outcome.error());
 		}
 		JsonObject result = outcome.value();
-		return Boolean.TRUE.equals(result.remove("exiting")) ? McpToolResult.of(result.toString()) //$NON-NLS-1$
+		return Boolean.TRUE.equals(result.remove("exiting")) ? McpToolResult.of(result.toString())
 				: McpToolResult.error(result.toString());
 	}
 
 	private static JsonObject prepare(boolean save, boolean force) {
 		if (closing) {
 			// a second close would nest inside the dialog that holds the first
-			JsonObject refusal = new JsonObject().put("exiting", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "An exit is already in progress; answer whatever holds it with eclipse_dismiss_dialog."); //$NON-NLS-1$ //$NON-NLS-2$
+			JsonObject refusal = new JsonObject().put("exiting", Boolean.FALSE)
+					.put("reason", "An exit is already in progress; answer whatever holds it with eclipse_dismiss_dialog.");
 			addLastFailure(refusal);
 			return refusal;
 		}
-		RestartTool.CloseGuard guard = RestartTool.guard(save, force, "exiting", "exiting"); //$NON-NLS-1$ //$NON-NLS-2$
+		RestartTool.CloseGuard guard = RestartTool.guard(save, force, "exiting", "exiting");
 		if (guard.refusal() != null) {
-			JsonObject refusal = guard.refusal().put("exiting", Boolean.FALSE); //$NON-NLS-1$
+			JsonObject refusal = guard.refusal().put("exiting", Boolean.FALSE);
 			addLastFailure(refusal);
 			return refusal;
 		}
@@ -96,14 +96,14 @@ public final class ExitTool implements IMcpTool {
 		lastFailure = null;
 		closing = true;
 		UiThread.later(display, EXIT_DELAY_MILLIS, () -> performExit(force));
-		JsonObject result = new JsonObject().put("exiting", Boolean.TRUE) //$NON-NLS-1$
-				.put("inMillis", Integer.valueOf(EXIT_DELAY_MILLIS)) //$NON-NLS-1$
-				.put("cleared", cleared) //$NON-NLS-1$
-				.put("discarded", discarded) //$NON-NLS-1$
-				.put("savedEditors", Boolean.valueOf(save)) //$NON-NLS-1$
-				.put("workspace", RestartTool.workspaceLocationForAnswer()) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"REQUESTED, NOT YET DONE: this answer is sent BEFORE the shutdown, so it reports what was asked for and cannot report the outcome. The server keeps answering for a couple of seconds, so a reachability check right after this succeeds against the process that is about to die; watch the process or the port from outside instead. THIS SERVER CANNOT START THE IDE AGAIN, so whatever launched it has to. An exit the platform refuses, or a dialog the product raises while closing, leaves the IDE up and is written to the Error Log; the next call to this tool reports it as previousExitFailed."); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("exiting", Boolean.TRUE)
+				.put("inMillis", Integer.valueOf(EXIT_DELAY_MILLIS))
+				.put("cleared", cleared)
+				.put("discarded", discarded)
+				.put("savedEditors", Boolean.valueOf(save))
+				.put("workspace", RestartTool.workspaceLocationForAnswer())
+				.put("note",
+						"REQUESTED, NOT YET DONE: this answer is sent BEFORE the shutdown, so it reports what was asked for and cannot report the outcome. The server keeps answering for a couple of seconds, so a reachability check right after this succeeds against the process that is about to die; watch the process or the port from outside instead. THIS SERVER CANNOT START THE IDE AGAIN, so whatever launched it has to. An exit the platform refuses, or a dialog the product raises while closing, leaves the IDE up and is written to the Error Log; the next call to this tool reports it as previousExitFailed.");
 		addLastFailure(result);
 		return result;
 	}
@@ -118,7 +118,7 @@ public final class ExitTool implements IMcpTool {
 	private static void performExit(boolean force) {
 		boolean closed = false;
 		Throwable failure = null;
-		CloseWatch watch = CloseWatch.start(Workbenches.display(), force, "exit", held -> lastFailure = held); //$NON-NLS-1$
+		CloseWatch watch = CloseWatch.start(Workbenches.display(), force, "exit", held -> lastFailure = held);
 		try {
 			closed = PlatformUI.getWorkbench().close();
 		} catch (Throwable e) {
@@ -130,21 +130,21 @@ public final class ExitTool implements IMcpTool {
 		if (closed) {
 			return;
 		}
-		String reason = failure != null ? "the workbench threw while closing, which leaves it running" //$NON-NLS-1$
-				: "the workbench refused to close, which a save prompt or a listener veto does; the IDE is still up"; //$NON-NLS-1$
-		lastFailure = new JsonObject().put("at", Instant.now().toString()) //$NON-NLS-1$
-				.put("reason", reason) //$NON-NLS-1$
-				.put("answeredDialogs", watch.answered().size() == 0 ? null : watch.answered()) //$NON-NLS-1$
-				.put("cause", failure == null ? null : String.valueOf(failure)); //$NON-NLS-1$
-		ILog.get().error("The exit did not take: " + reason, failure); //$NON-NLS-1$
+		String reason = failure != null ? "the workbench threw while closing, which leaves it running"
+				: "the workbench refused to close, which a save prompt or a listener veto does; the IDE is still up";
+		lastFailure = new JsonObject().put("at", Instant.now().toString())
+				.put("reason", reason)
+				.put("answeredDialogs", watch.answered().size() == 0 ? null : watch.answered())
+				.put("cause", failure == null ? null : String.valueOf(failure));
+		ILog.get().error("The exit did not take: " + reason, failure);
 	}
 
 	private static void addLastFailure(JsonObject result) {
 		JsonObject failure = lastFailure;
 		if (failure != null) {
-			result.put("previousExitFailed", failure) //$NON-NLS-1$
-					.put("previousExitNote", //$NON-NLS-1$
-							"An earlier exit from this tool did not take; the IDE stayed up. Its reason is above."); //$NON-NLS-1$
+			result.put("previousExitFailed", failure)
+					.put("previousExitNote",
+							"An earlier exit from this tool did not take; the IDE stayed up. Its reason is above.");
 		}
 	}
 }

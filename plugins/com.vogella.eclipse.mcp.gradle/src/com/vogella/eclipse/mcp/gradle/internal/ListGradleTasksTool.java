@@ -30,12 +30,12 @@ public final class ListGradleTasksTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_list_gradle_tasks"; //$NON-NLS-1$
+		return "eclipse_list_gradle_tasks";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists Gradle tasks of a project and subprojects. RUNS GRADLE configuration, executing build scripts and possibly downloading. If state is running, call again."; //$NON-NLS-1$
+		return "Lists Gradle tasks of a project and subprojects. RUNS GRADLE configuration, executing build scripts and possibly downloading. If state is running, call again.";
 	}
 
 	@Override
@@ -51,7 +51,7 @@ public final class ListGradleTasksTool implements IMcpTool {
 				  },
 				  "required": ["project"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -60,7 +60,7 @@ public final class ListGradleTasksTool implements IMcpTool {
 			return McpToolResult.error(Buildship.unavailable());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		Buildship.Lookup found = Buildship.find(args.getString("project")); //$NON-NLS-1$
+		Buildship.Lookup found = Buildship.find(args.getString("project"));
 		if (found.failed()) {
 			return McpToolResult.error(found.error());
 		}
@@ -71,16 +71,16 @@ public final class ListGradleTasksTool implements IMcpTool {
 		try {
 			tasks = request.get(Math.max(1, CallBudget.boundedWaitSeconds(CallBudget.maxWaitSeconds())), TimeUnit.SECONDS);
 		} catch (TimeoutException e) {
-			return McpToolResult.of(new JsonObject().put("project", project.getName()).put("state", "running") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("note", "Gradle is still loading the model, which the call timeout does not wait for. Ask again for the list.") //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(new JsonObject().put("project", project.getName()).put("state", "running")
+					.put("note", "Gradle is still loading the model, which the call timeout does not wait for. Ask again for the list.")
 					.toString());
 		} catch (ExecutionException e) {
 			PENDING.remove(project.getName(), request);
-			return McpToolResult.error("Could not read the Gradle tasks of '%s': %s".formatted(project.getName(), //$NON-NLS-1$
+			return McpToolResult.error("Could not read the Gradle tasks of '%s': %s".formatted(project.getName(),
 					GradleRuns.describe(e.getCause())));
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			return McpToolResult.error("Interrupted while reading the Gradle tasks."); //$NON-NLS-1$
+			return McpToolResult.error("Interrupted while reading the Gradle tasks.");
 		}
 		PENDING.remove(project.getName(), request);
 		return McpToolResult.of(describe(project, tasks, args).toString());
@@ -88,7 +88,7 @@ public final class ListGradleTasksTool implements IMcpTool {
 
 	private static CompletableFuture<List<GradleTaskInfo>> load(IProject project) {
 		CompletableFuture<List<GradleTaskInfo>> future = new CompletableFuture<>();
-		Job job = Job.create("Listing Gradle tasks of " + project.getName(), (IProgressMonitor jobMonitor) -> { //$NON-NLS-1$
+		Job job = Job.create("Listing Gradle tasks of " + project.getName(), (IProgressMonitor jobMonitor) -> {
 			try {
 				future.complete(GradleOperations.listTasks(project, jobMonitor));
 			} catch (Exception | LinkageError e) {
@@ -102,9 +102,9 @@ public final class ListGradleTasksTool implements IMcpTool {
 	}
 
 	private static JsonObject describe(IProject project, List<GradleTaskInfo> tasks, ToolArguments args) {
-		String projectPath = args.getString("projectPath"); //$NON-NLS-1$
-		boolean all = args.getBoolean("includeAll", false); //$NON-NLS-1$
-		int max = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		String projectPath = args.getString("projectPath");
+		boolean all = args.getBoolean("includeAll", false);
+		int max = args.getInt("maxResults", 200, 1, 2000);
 		List<GradleTaskInfo> selected = tasks.stream()
 				.filter(task -> projectPath == null || projectPath.equals(task.project()))
 				.filter(task -> all || task.isPublic()).toList();
@@ -113,13 +113,13 @@ public final class ListGradleTasksTool implements IMcpTool {
 			if (listed.size() >= max) {
 				break;
 			}
-			listed.add(new JsonObject().put("path", task.path()).put("name", task.name()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("project", task.project()).put("group", task.group()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("description", task.description())); //$NON-NLS-1$
+			listed.add(new JsonObject().put("path", task.path()).put("name", task.name())
+					.put("project", task.project()).put("group", task.group())
+					.put("description", task.description()));
 		}
-		return new JsonObject().put("project", project.getName()) //$NON-NLS-1$
-				.put("total", Integer.valueOf(selected.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(selected.size() > listed.size())) //$NON-NLS-1$
-				.put("tasks", listed); //$NON-NLS-1$
+		return new JsonObject().put("project", project.getName())
+				.put("total", Integer.valueOf(selected.size()))
+				.put("truncated", Boolean.valueOf(selected.size() > listed.size()))
+				.put("tasks", listed);
 	}
 }

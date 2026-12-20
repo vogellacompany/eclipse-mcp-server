@@ -43,12 +43,12 @@ public final class EditManifestTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_edit_manifest"; //$NON-NLS-1$
+		return "eclipse_edit_manifest";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Adds and removes Require-Bundle, Import-Package and Export-Package entries of a plug-in project. MODIFIES MANIFEST.MF; DRY RUN unless dryRun is false. Removing an export or required bundle that workspace bundles consume is refused unless force."; //$NON-NLS-1$
+		return "Adds and removes Require-Bundle, Import-Package and Export-Package entries of a plug-in project. MODIFIES MANIFEST.MF; DRY RUN unless dryRun is false. Removing an export or required bundle that workspace bundles consume is refused unless force.";
 	}
 
 	@Override
@@ -79,28 +79,28 @@ public final class EditManifestTool implements IMcpTool {
 				    "force":  {"type":"boolean","default":false,"description":"Remove even if still consumed."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String projectName = args.getString("project");
 		if (projectName == null) {
-			return ToolErrors.missingArgument("project"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("project");
 		}
 		IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
 		if (!project.isAccessible()) {
 			return ToolErrors.noOpenProject(projectName);
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean force = args.getBoolean("force", false); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean force = args.getBoolean("force", false);
 
 		try {
-			return PdeServices.with(IBundleProjectService.class, "bundle project service", //$NON-NLS-1$
+			return PdeServices.with(IBundleProjectService.class, "bundle project service",
 					service -> edit(service, project, arguments, dryRun, force, monitor));
 		} catch (CoreException e) {
-			throw new McpToolException("Could not edit the manifest of " + projectName, e); //$NON-NLS-1$
+			throw new McpToolException("Could not edit the manifest of " + projectName, e);
 		}
 	}
 
@@ -108,7 +108,7 @@ public final class EditManifestTool implements IMcpTool {
 			boolean dryRun, boolean force, IProgressMonitor monitor) throws CoreException {
 		IBundleProjectDescription description = service.getDescription(project);
 		if (description.getSymbolicName() == null) {
-			return McpToolResult.error("'%s' is not a plug-in project; it has no bundle manifest." //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a plug-in project; it has no bundle manifest."
 					.formatted(project.getName()));
 		}
 		// apply() writes the whole PDE model back and drops any attribute or directive
@@ -126,13 +126,13 @@ public final class EditManifestTool implements IMcpTool {
 		List<IPackageImportDescription> importsBefore = List
 				.of(description.getPackageImports() == null ? new IPackageImportDescription[0]
 						: description.getPackageImports());
-		List<String> removeExports = strings(arguments, "removeExportPackage"); //$NON-NLS-1$
-		List<String> removeRequires = strings(arguments, "removeRequireBundle"); //$NON-NLS-1$
-		List<String> removeImports = strings(arguments, "removeImportPackage"); //$NON-NLS-1$
+		List<String> removeExports = strings(arguments, "removeExportPackage");
+		List<String> removeRequires = strings(arguments, "removeRequireBundle");
+		List<String> removeImports = strings(arguments, "removeImportPackage");
 
-		JsonObject result = new JsonObject().put("project", project.getName()) //$NON-NLS-1$
-				.put("bundle", description.getSymbolicName()) //$NON-NLS-1$
-				.put("dryRun", Boolean.valueOf(dryRun)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("project", project.getName())
+				.put("bundle", description.getSymbolicName())
+				.put("dryRun", Boolean.valueOf(dryRun));
 
 		// who would break, computed before anything is changed
 		JsonArray blocked = new JsonArray();
@@ -141,40 +141,40 @@ public final class EditManifestTool implements IMcpTool {
 		for (String exported : removeExports) {
 			List<String> importers = importersOf(exported, description.getSymbolicName());
 			if (!importers.isEmpty()) {
-				blocked.add(new JsonObject().put("removing", "Export-Package " + exported) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("importedBy", array(importers))); //$NON-NLS-1$
+				blocked.add(new JsonObject().put("removing", "Export-Package " + exported)
+						.put("importedBy", array(importers)));
 			}
 			if (!requiring.isEmpty()) {
 				// Require-Bundle dependents only MIGHT use the package; blocking on them
 				// refused almost every removal on a platform bundle
-				dependents.add(new JsonObject().put("package", exported) //$NON-NLS-1$
-						.put("requireBundleDependents", array(requiring)) //$NON-NLS-1$
-						.put("note", //$NON-NLS-1$
-								"These require this bundle rather than importing the package, so they may or may not use it. Confirm with eclipse_find_references on a type of the package before removing the export; this does not block.")); //$NON-NLS-1$
+				dependents.add(new JsonObject().put("package", exported)
+						.put("requireBundleDependents", array(requiring))
+						.put("note",
+								"These require this bundle rather than importing the package, so they may or may not use it. Confirm with eclipse_find_references on a type of the package before removing the export; this does not block."));
 			}
 		}
 		if (dependents.size() > 0) {
-			result.put("mightAlsoUseIt", dependents); //$NON-NLS-1$
+			result.put("mightAlsoUseIt", dependents);
 		}
 		// removing what THIS bundle requires cannot break anyone else, so only
 		// exports are checked for consumers
 		if (blocked.size() > 0) {
-			result.put("wouldBreak", blocked); //$NON-NLS-1$
+			result.put("wouldBreak", blocked);
 			if (!force) {
-				return McpToolResult.of(result.put("applied", Boolean.FALSE) //$NON-NLS-1$
-						.put("refusedBecause", //$NON-NLS-1$
-								"Workspace bundles still consume what you are removing. They keep compiling and fail to resolve at runtime, which is why this is refused rather than warned about. Pass force to do it anyway.") //$NON-NLS-1$
+				return McpToolResult.of(result.put("applied", Boolean.FALSE)
+						.put("refusedBecause",
+								"Workspace bundles still consume what you are removing. They keep compiling and fail to resolve at runtime, which is why this is refused rather than warned about. Pass force to do it anyway.")
 						.toString());
 			}
 		}
 
 		List<IPackageExportDescription> exports = new ArrayList<>(exportsBefore);
 		exports.removeIf(export -> removeExports.contains(export.getName()));
-		for (Map<String, Object> entry : objects(arguments, "addExportPackage")) { //$NON-NLS-1$
-			String name = string(entry, "package"); //$NON-NLS-1$
-			String version = string(entry, "version"); //$NON-NLS-1$
-			List<String> friends = strings(entry, "friends"); //$NON-NLS-1$
-			boolean internal = Boolean.TRUE.equals(entry.get("internal")); //$NON-NLS-1$
+		for (Map<String, Object> entry : objects(arguments, "addExportPackage")) {
+			String name = string(entry, "package");
+			String version = string(entry, "version");
+			List<String> friends = strings(entry, "friends");
+			boolean internal = Boolean.TRUE.equals(entry.get("internal"));
 			exports.removeIf(export -> export.getName().equals(name));
 			// api false is what PDE writes as x-internal, and a friend list is written
 			// as x-friends; the two are alternatives rather than independent flags
@@ -186,78 +186,78 @@ public final class EditManifestTool implements IMcpTool {
 
 		List<IRequiredBundleDescription> requires = new ArrayList<>(requiresBefore);
 		requires.removeIf(required -> removeRequires.contains(required.getName()));
-		for (Map<String, Object> entry : objects(arguments, "addRequireBundle")) { //$NON-NLS-1$
-			String name = string(entry, "bundle"); //$NON-NLS-1$
-			String range = string(entry, "versionRange"); //$NON-NLS-1$
+		for (Map<String, Object> entry : objects(arguments, "addRequireBundle")) {
+			String name = string(entry, "bundle");
+			String range = string(entry, "versionRange");
 			requires.removeIf(required -> required.getName().equals(name));
 			requires.add(service.newRequiredBundle(name, range == null ? null : new VersionRange(range),
-					Boolean.TRUE.equals(entry.get("optional")), Boolean.TRUE.equals(entry.get("reexport")))); //$NON-NLS-1$ //$NON-NLS-2$
+					Boolean.TRUE.equals(entry.get("optional")), Boolean.TRUE.equals(entry.get("reexport"))));
 		}
 
 		List<IPackageImportDescription> imports = new ArrayList<>(importsBefore);
 		imports.removeIf(imported -> removeImports.contains(imported.getName()));
-		for (Map<String, Object> entry : objects(arguments, "addImportPackage")) { //$NON-NLS-1$
-			String name = string(entry, "package"); //$NON-NLS-1$
-			String range = string(entry, "versionRange"); //$NON-NLS-1$
+		for (Map<String, Object> entry : objects(arguments, "addImportPackage")) {
+			String name = string(entry, "package");
+			String range = string(entry, "versionRange");
 			imports.removeIf(imported -> imported.getName().equals(name));
 			imports.add(service.newPackageImport(name, range == null ? null : new VersionRange(range),
-					Boolean.TRUE.equals(entry.get("optional")))); //$NON-NLS-1$
+					Boolean.TRUE.equals(entry.get("optional"))));
 		}
 
 		// the change only: a whole platform manifest is tens of kilobytes of JSON
 		JsonObject changes = new JsonObject()
-				.put("exportPackage", //$NON-NLS-1$
+				.put("exportPackage",
 						difference(exportsBefore, exports, IPackageExportDescription::getName,
 								EditManifestTool::exportJson))
-				.put("requireBundle", //$NON-NLS-1$
+				.put("requireBundle",
 						difference(requiresBefore, requires, IRequiredBundleDescription::getName,
 								EditManifestTool::requireJson))
-				.put("importPackage", //$NON-NLS-1$
+				.put("importPackage",
 						difference(importsBefore, imports, IPackageImportDescription::getName,
 								EditManifestTool::importJson));
-		result.put("changes", changes); //$NON-NLS-1$
-		if (ToolArguments.of(arguments).getBoolean("includeFullHeaders", false)) { //$NON-NLS-1$
-			result.put("exportPackage", exportsJson(exports)) //$NON-NLS-1$
-					.put("requireBundle", requiresJson(requires)) //$NON-NLS-1$
-					.put("importPackage", importsJson(imports)); //$NON-NLS-1$
+		result.put("changes", changes);
+		if (ToolArguments.of(arguments).getBoolean("includeFullHeaders", false)) {
+			result.put("exportPackage", exportsJson(exports))
+					.put("requireBundle", requiresJson(requires))
+					.put("importPackage", importsJson(imports));
 		}
 		if (dryRun) {
-			return McpToolResult.of(result.put("applied", Boolean.FALSE) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"Nothing was written. 'changes' is what would differ; pass includeFullHeaders to see every entry of the resulting headers, and dryRun false to write it.") //$NON-NLS-1$
+			return McpToolResult.of(result.put("applied", Boolean.FALSE)
+					.put("note",
+							"Nothing was written. 'changes' is what would differ; pass includeFullHeaders to see every entry of the resulting headers, and dryRun false to write it.")
 					.toString());
 		}
 		description.setPackageExports(exports.toArray(IPackageExportDescription[]::new));
 		description.setRequiredBundles(requires.toArray(IRequiredBundleDescription[]::new));
 		description.setPackageImports(imports.isEmpty() ? null : imports.toArray(IPackageImportDescription[]::new));
 		description.apply(monitor);
-		return McpToolResult.of(result.put("applied", Boolean.TRUE).toString()); //$NON-NLS-1$
+		return McpToolResult.of(result.put("applied", Boolean.TRUE).toString());
 	}
 
 	/** Attributes and directives PDE's project model can carry, per header. */
 	private static final Map<String, Set<String>> SUPPORTED = Map.of( //
-			"Export-Package", Set.of("version", "x-internal", "x-friends"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			"Require-Bundle", Set.of("bundle-version", "visibility", "resolution"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			"Import-Package", Set.of("version", "resolution")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			"Export-Package", Set.of("version", "x-internal", "x-friends"),
+			"Require-Bundle", Set.of("bundle-version", "visibility", "resolution"),
+			"Import-Package", Set.of("version", "resolution"));
 
 	/**
 	 * The first thing in this manifest that a write would destroy, or {@code null}
 	 * when the file only uses what the model can hold.
 	 */
 	private static String unsupported(IProject project) {
-		org.eclipse.core.resources.IFile file = project.getFile("META-INF/MANIFEST.MF"); //$NON-NLS-1$
+		org.eclipse.core.resources.IFile file = project.getFile("META-INF/MANIFEST.MF");
 		String content;
 		try (InputStream in = file.getContents(true)) {
 			content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		} catch (CoreException | IOException e) {
-			return "Could not read the manifest of %s: %s".formatted(project.getName(), e.getMessage()); //$NON-NLS-1$
+			return "Could not read the manifest of %s: %s".formatted(project.getName(), e.getMessage());
 		}
 		// continuation lines start with a single space
-		String unfolded = content.replace("\r\n", "\n").replace("\n ", ""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		String unfolded = content.replace("\r\n", "\n").replace("\n ", "");
 		for (Map.Entry<String, Set<String>> header : SUPPORTED.entrySet()) {
 			String value = null;
-			for (String line : unfolded.split("\n")) { //$NON-NLS-1$
-				if (line.startsWith(header.getKey() + ":")) { //$NON-NLS-1$
+			for (String line : unfolded.split("\n")) {
+				if (line.startsWith(header.getKey() + ":")) {
 					value = line.substring(header.getKey().length() + 1).trim();
 				}
 			}
@@ -268,7 +268,7 @@ public final class EditManifestTool implements IMcpTool {
 			try {
 				elements = org.eclipse.osgi.util.ManifestElement.parseHeader(header.getKey(), value);
 			} catch (org.osgi.framework.BundleException e) {
-				return "The %s header of %s could not be parsed, so this tool will not rewrite it: %s" //$NON-NLS-1$
+				return "The %s header of %s could not be parsed, so this tool will not rewrite it: %s"
 						.formatted(header.getKey(), project.getName(), e.getMessage());
 			}
 			for (org.eclipse.osgi.util.ManifestElement element : elements == null
@@ -278,14 +278,14 @@ public final class EditManifestTool implements IMcpTool {
 						? Collections.<String>emptyEnumeration()
 						: element.getKeys())) {
 					if (!header.getValue().contains(key)) {
-						return refusal(project, header.getKey(), element.getValue(), key, "attribute"); //$NON-NLS-1$
+						return refusal(project, header.getKey(), element.getValue(), key, "attribute");
 					}
 				}
 				for (String key : Collections.list(element.getDirectiveKeys() == null
 						? Collections.<String>emptyEnumeration()
 						: element.getDirectiveKeys())) {
 					if (!header.getValue().contains(key)) {
-						return refusal(project, header.getKey(), element.getValue(), key, "directive"); //$NON-NLS-1$
+						return refusal(project, header.getKey(), element.getValue(), key, "directive");
 					}
 				}
 			}
@@ -339,11 +339,11 @@ public final class EditManifestTool implements IMcpTool {
 	}
 
 	private static JsonObject exportJson(IPackageExportDescription export) {
-		JsonObject entry = new JsonObject().put("package", export.getName()) //$NON-NLS-1$
-				.put("version", export.getVersion() == null ? null : export.getVersion().toString()) //$NON-NLS-1$
-				.put("visibility", export.isApi() ? "public" : "x-internal"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		JsonObject entry = new JsonObject().put("package", export.getName())
+				.put("version", export.getVersion() == null ? null : export.getVersion().toString())
+				.put("visibility", export.isApi() ? "public" : "x-internal");
 		if (export.getFriends() != null && export.getFriends().length > 0) {
-			entry.put("visibility", "x-friends").put("friends", array(List.of(export.getFriends()))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			entry.put("visibility", "x-friends").put("friends", array(List.of(export.getFriends())));
 		}
 		return entry;
 	}
@@ -355,11 +355,11 @@ public final class EditManifestTool implements IMcpTool {
 	}
 
 	private static JsonObject requireJson(IRequiredBundleDescription required) {
-		return new JsonObject().put("bundle", required.getName()) //$NON-NLS-1$
-				.put("versionRange", //$NON-NLS-1$
+		return new JsonObject().put("bundle", required.getName())
+				.put("versionRange",
 						required.version() == null ? null : required.version().toString())
-				.put("optional", Boolean.valueOf(required.isOptional())) //$NON-NLS-1$
-				.put("reexport", Boolean.valueOf(required.isExported())); //$NON-NLS-1$
+				.put("optional", Boolean.valueOf(required.isOptional()))
+				.put("reexport", Boolean.valueOf(required.isExported()));
 	}
 
 	private static JsonArray requiresJson(List<IRequiredBundleDescription> requires) {
@@ -369,10 +369,10 @@ public final class EditManifestTool implements IMcpTool {
 	}
 
 	private static JsonObject importJson(IPackageImportDescription imported) {
-		return new JsonObject().put("package", imported.getName()) //$NON-NLS-1$
-				.put("versionRange", //$NON-NLS-1$
+		return new JsonObject().put("package", imported.getName())
+				.put("versionRange",
 						imported.version() == null ? null : imported.version().toString())
-				.put("optional", Boolean.valueOf(imported.isOptional())); //$NON-NLS-1$
+				.put("optional", Boolean.valueOf(imported.isOptional()));
 	}
 
 	private static JsonArray importsJson(List<IPackageImportDescription> imports) {
@@ -405,7 +405,7 @@ public final class EditManifestTool implements IMcpTool {
 			} else {
 				JsonObject then = render.apply(previous);
 				if (!then.toString().equals(now.toString())) {
-					changed.add(new JsonObject().put("from", then).put("to", now)); //$NON-NLS-1$ //$NON-NLS-2$
+					changed.add(new JsonObject().put("from", then).put("to", now));
 				}
 			}
 		}
@@ -416,13 +416,13 @@ public final class EditManifestTool implements IMcpTool {
 		}
 		JsonObject difference = new JsonObject();
 		if (added.size() > 0) {
-			difference.put("added", added); //$NON-NLS-1$
+			difference.put("added", added);
 		}
 		if (removed.size() > 0) {
-			difference.put("removed", removed); //$NON-NLS-1$
+			difference.put("removed", removed);
 		}
 		if (changed.size() > 0) {
-			difference.put("changed", changed); //$NON-NLS-1$
+			difference.put("changed", changed);
 		}
 		return difference;
 	}

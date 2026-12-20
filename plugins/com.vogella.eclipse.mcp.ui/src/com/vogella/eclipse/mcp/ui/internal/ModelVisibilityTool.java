@@ -36,12 +36,12 @@ public final class ModelVisibilityTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_model_visibility"; //$NON-NLS-1$
+		return "eclipse_set_model_visibility";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Shows or hides an e4 application model element by id (trim bars, menus, model menu and toolbar items, windows). CHANGES WHAT THE USER SEES AND PERSISTS across restarts; dry run by default. Hiding the only window leaves the IDE invisible on every later start."; //$NON-NLS-1$
+		return "Shows or hides an e4 application model element by id (trim bars, menus, model menu and toolbar items, windows). CHANGES WHAT THE USER SEES AND PERSISTS across restarts; dry run by default. Hiding the only window leaves the IDE invisible on every later start.";
 	}
 
 	@Override
@@ -58,7 +58,7 @@ public final class ModelVisibilityTool implements IMcpTool {
 				    "maxResults":   {"type":"integer","default":20,"minimum":1,"maximum":200}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -67,25 +67,25 @@ public final class ModelVisibilityTool implements IMcpTool {
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String elementId = args.getString("elementId"); //$NON-NLS-1$
+		String elementId = args.getString("elementId");
 		if (elementId == null) {
-			return McpToolResult.error("The argument 'elementId' is required. eclipse_get_widget_tree and the Model Spy show the ids."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'elementId' is required. eclipse_get_widget_tree and the Model Spy show the ids.");
 		}
-		Boolean visible = args.has("visible") ? Boolean.valueOf(args.getBoolean("visible", true)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-		Boolean rendered = args.has("toBeRendered") ? Boolean.valueOf(args.getBoolean("toBeRendered", true)) : null; //$NON-NLS-1$ //$NON-NLS-2$
+		Boolean visible = args.has("visible") ? Boolean.valueOf(args.getBoolean("visible", true)) : null;
+		Boolean rendered = args.has("toBeRendered") ? Boolean.valueOf(args.getBoolean("toBeRendered", true)) : null;
 		if (visible == null && rendered == null) {
-			return McpToolResult.error("Nothing to change: pass 'visible', 'toBeRendered', or both."); //$NON-NLS-1$
+			return McpToolResult.error("Nothing to change: pass 'visible', 'toBeRendered', or both.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 20, 1, 200); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		int maxResults = args.getInt("maxResults", 20, 1, 200);
 
 		UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS,
 				() -> apply(elementId, visible, rendered, dryRun, maxResults));
 		if (outcome.error() != null) {
-			return McpToolResult.error("Could not change the model: " + outcome.error()); //$NON-NLS-1$
+			return McpToolResult.error("Could not change the model: " + outcome.error());
 		}
 		JsonObject result = outcome.value();
-		return Boolean.FALSE.equals(result.remove("ok")) ? McpToolResult.error(result.toString()) //$NON-NLS-1$
+		return Boolean.FALSE.equals(result.remove("ok")) ? McpToolResult.error(result.toString())
 				: McpToolResult.of(result.toString());
 	}
 
@@ -95,14 +95,14 @@ public final class ModelVisibilityTool implements IMcpTool {
 		EModelService modelService = context == null ? null : context.get(EModelService.class);
 		MApplication application = context == null ? null : context.get(MApplication.class);
 		if (modelService == null || application == null) {
-			return new JsonObject().put("ok", Boolean.FALSE) //$NON-NLS-1$
-					.put("error", "This workbench exposes no e4 model service."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("ok", Boolean.FALSE)
+					.put("error", "This workbench exposes no e4 model service.");
 		}
 		List<MUIElement> found = find(modelService, application, elementId);
 		if (found.isEmpty()) {
-			return new JsonObject().put("ok", Boolean.FALSE) //$NON-NLS-1$
-					.put("error", //$NON-NLS-1$
-							"No model element with id '%s'. eclipse_get_widget_tree and the Model Spy list the ids; a view's id is the part id." //$NON-NLS-1$
+			return new JsonObject().put("ok", Boolean.FALSE)
+					.put("error",
+							"No model element with id '%s'. eclipse_get_widget_tree and the Model Spy list the ids; a view's id is the part id."
 									.formatted(elementId));
 		}
 		JsonArray elements = new JsonArray();
@@ -110,21 +110,21 @@ public final class ModelVisibilityTool implements IMcpTool {
 		for (MUIElement element : found) {
 			// every match is changed; maxResults only caps what is reported
 			boolean report = elements.size() < maxResults;
-			JsonObject entry = new JsonObject().put("id", element.getElementId()) //$NON-NLS-1$
-					.put("type", element.getClass().getInterfaces().length == 0 ? element.getClass().getSimpleName() //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("id", element.getElementId())
+					.put("type", element.getClass().getInterfaces().length == 0 ? element.getClass().getSimpleName()
 							: element.getClass().getInterfaces()[0].getSimpleName())
-					.put("wasVisible", Boolean.valueOf(element.isVisible())) //$NON-NLS-1$
-					.put("wasToBeRendered", Boolean.valueOf(element.isToBeRendered())); //$NON-NLS-1$
+					.put("wasVisible", Boolean.valueOf(element.isVisible()))
+					.put("wasToBeRendered", Boolean.valueOf(element.isToBeRendered()));
 			String part = owningPart(modelService, element);
 			if (part != null) {
-				entry.put("part", part); //$NON-NLS-1$
+				entry.put("part", part);
 			}
 			boolean isWindow = element instanceof org.eclipse.e4.ui.model.application.ui.basic.MWindow;
 			if (rendered != null && !rendered.booleanValue() && isWindow) {
 				if (report) {
-					elements.add(entry.put("changed", Boolean.FALSE) //$NON-NLS-1$
-							.put("refusedBecause", //$NON-NLS-1$
-									"Discarding a window's widget leaves the workbench without one, and the model remembers it. Hide the IDE with eclipse_set_ide_visibility instead, which does not persist.")); //$NON-NLS-1$
+					elements.add(entry.put("changed", Boolean.FALSE)
+							.put("refusedBecause",
+									"Discarding a window's widget leaves the workbench without one, and the model remembers it. Hide the IDE with eclipse_set_ide_visibility instead, which does not persist."));
 				}
 				continue;
 			}
@@ -138,17 +138,17 @@ public final class ModelVisibilityTool implements IMcpTool {
 				changed++;
 			}
 			if (report) {
-				elements.add(entry.put("changed", Boolean.valueOf(!dryRun)) //$NON-NLS-1$
-						.put("visible", visible == null ? Boolean.valueOf(element.isVisible()) : visible) //$NON-NLS-1$
-						.put("toBeRendered", rendered == null ? Boolean.valueOf(element.isToBeRendered()) : rendered)); //$NON-NLS-1$
+				elements.add(entry.put("changed", Boolean.valueOf(!dryRun))
+						.put("visible", visible == null ? Boolean.valueOf(element.isVisible()) : visible)
+						.put("toBeRendered", rendered == null ? Boolean.valueOf(element.isToBeRendered()) : rendered));
 			}
 		}
-		return new JsonObject().put("elementId", elementId) //$NON-NLS-1$
-				.put("matched", Integer.valueOf(found.size())) //$NON-NLS-1$
-				.put("changed", Integer.valueOf(changed)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(found.size() > elements.size())) //$NON-NLS-1$
-				.put("elements", elements) //$NON-NLS-1$
-				.put("note", note(dryRun, visible)); //$NON-NLS-1$
+		return new JsonObject().put("elementId", elementId)
+				.put("matched", Integer.valueOf(found.size()))
+				.put("changed", Integer.valueOf(changed))
+				.put("truncated", Boolean.valueOf(found.size() > elements.size()))
+				.put("elements", elements)
+				.put("note", note(dryRun, visible));
 	}
 
 	/** Every element with the id, including the menus and toolbars of parts. */
@@ -172,11 +172,11 @@ public final class ModelVisibilityTool implements IMcpTool {
 
 	private static String note(boolean dryRun, Boolean visible) {
 		if (dryRun) {
-			return "Nothing was changed. Pass dryRun false to apply it, and note that the workbench saves the model on exit, so this outlives the session."; //$NON-NLS-1$
+			return "Nothing was changed. Pass dryRun false to apply it, and note that the workbench saves the model on exit, so this outlives the session.";
 		}
 		if (Boolean.FALSE.equals(visible)) {
-			return "THIS IS REMEMBERED: the workbench saves the model when it exits, so the element stays hidden after a restart. Call this again with visible true to bring it back; nothing in the IDE's own menus will."; //$NON-NLS-1$
+			return "THIS IS REMEMBERED: the workbench saves the model when it exits, so the element stays hidden after a restart. Call this again with visible true to bring it back; nothing in the IDE's own menus will.";
 		}
-		return "The model was changed, and the workbench saves it on exit, so this survives a restart."; //$NON-NLS-1$
+		return "The model was changed, and the workbench saves it on exit, so this survives a restart.";
 	}
 }

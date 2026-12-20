@@ -22,13 +22,13 @@ final class InjectionAnnotations {
 	/**
 	 * Matched on the simple name, since that is what source carries once imported; a false positive costs a sentence.
 	 */
-	private static final Set<String> SIMPLE_NAMES = Set.of("Reference", //$NON-NLS-1$
-			"Activate", "Deactivate", "Modified", // OSGi declarative services //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"Inject", "PostConstruct", "PreDestroy", // jakarta and javax inject //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"Execute", "CanExecute", "Optional", // e4 dependency injection //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"Preference", "EventTopic", "Service", "UIEventTopic", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			"Autowired", "Value", "Bean", // Spring //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"Entity", "Column", "Id", "XmlElement", "XmlAttribute"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+	private static final Set<String> SIMPLE_NAMES = Set.of("Reference",
+			"Activate", "Deactivate", "Modified", // OSGi declarative services
+			"Inject", "PostConstruct", "PreDestroy", // jakarta and javax inject
+			"Execute", "CanExecute", "Optional", // e4 dependency injection
+			"Preference", "EventTopic", "Service", "UIEventTopic",
+			"Autowired", "Value", "Bean", // Spring
+			"Entity", "Column", "Id", "XmlElement", "XmlAttribute");
 
 	private InjectionAnnotations() {
 	}
@@ -53,7 +53,7 @@ final class InjectionAnnotations {
 
 	/** What to tell a caller who is about to read a zero reference count as "dead". */
 	static String warning(List<String> annotations) {
-		return "This member declares %s, which means a framework reads or writes it from outside any compilation unit. A reference count of zero therefore does NOT mean it is unused: JDT cannot see the injection, and neither can a text search. Check what wires it before removing it." //$NON-NLS-1$
-				.formatted(annotations.stream().map(name -> "@" + name).collect(Collectors.joining(", "))); //$NON-NLS-1$ //$NON-NLS-2$
+		return "This member declares %s, which means a framework reads or writes it from outside any compilation unit. A reference count of zero therefore does NOT mean it is unused: JDT cannot see the injection, and neither can a text search. Check what wires it before removing it."
+				.formatted(annotations.stream().map(name -> "@" + name).collect(Collectors.joining(", ")));
 	}
 }

@@ -23,12 +23,12 @@ public final class FocusTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_focus"; //$NON-NLS-1$
+		return "eclipse_get_focus";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports keyboard focus without sending input: focus control (class, text, path, bounds), active shell, whether the IDE is in the foreground, and focusCues (Windows only). On Cocoa appKit has active, keyWindow, firstResponder (nativeClass, widgetClass, path, isFocusControl), responderWindow and unreadable; null elsewhere. Read-only."; //$NON-NLS-1$
+		return "Reports keyboard focus without sending input: focus control (class, text, path, bounds), active shell, whether the IDE is in the foreground, and focusCues (Windows only). On Cocoa appKit has active, keyWindow, firstResponder (nativeClass, widgetClass, path, isFocusControl), responderWindow and unreadable; null elsewhere. Read-only.";
 	}
 
 	@Override
@@ -38,13 +38,13 @@ public final class FocusTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {},
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		if (!Workbenches.running()) {
-			return McpToolResult.error("There is no running workbench."); //$NON-NLS-1$
+			return McpToolResult.error("There is no running workbench.");
 		}
 		Display display = Workbenches.display();
 		return UiThread.call(10, () -> describe(display));
@@ -53,35 +53,35 @@ public final class FocusTool implements IMcpTool {
 	public static JsonObject describe(Display display) {
 		Control focus = display.getFocusControl();
 		Shell active = display.getActiveShell();
-		return new JsonObject().put("focusControl", focus == null || focus.isDisposed() ? null : control(focus)) //$NON-NLS-1$
-				.put("activeShell", active == null ? null : shell(display, active)) //$NON-NLS-1$
-				.put("foreground", Boolean.valueOf(NativeForeground.isForeground(display))) //$NON-NLS-1$
-				.put("appKit", NativeAppKit.describe(display, focus == null || focus.isDisposed() ? null : focus)) //$NON-NLS-1$
-				.put("focusCues", focusCues(focus != null ? focus.getShell() : active)); //$NON-NLS-1$
+		return new JsonObject().put("focusControl", focus == null || focus.isDisposed() ? null : control(focus))
+				.put("activeShell", active == null ? null : shell(display, active))
+				.put("foreground", Boolean.valueOf(NativeForeground.isForeground(display)))
+				.put("appKit", NativeAppKit.describe(display, focus == null || focus.isDisposed() ? null : focus))
+				.put("focusCues", focusCues(focus != null ? focus.getShell() : active));
 	}
 
 	private static JsonObject control(Control focus) {
 		Shell shell = focus.getShell();
-		JsonObject json = new JsonObject().put("class", focus.getClass().getName()) //$NON-NLS-1$
-				.put("text", clip(textOf(focus))) //$NON-NLS-1$
-				.put("message", focus instanceof org.eclipse.swt.widgets.Text text ? blankToNull(text.getMessage()) : null) //$NON-NLS-1$
-				.put("label", labelOf(focus)) //$NON-NLS-1$
-				.put("toolTip", blankToNull(focus.getToolTipText())) //$NON-NLS-1$
-				.put("path", WidgetTools.pathOf(shell, focus)) //$NON-NLS-1$
-				.put("shellTitle", shell.getText()) //$NON-NLS-1$
-				.put("bounds", Bounds.describe(focus.getBounds())) //$NON-NLS-1$
-				.put("boundsInDisplay", Bounds.describe( //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("class", focus.getClass().getName())
+				.put("text", clip(textOf(focus)))
+				.put("message", focus instanceof org.eclipse.swt.widgets.Text text ? blankToNull(text.getMessage()) : null)
+				.put("label", labelOf(focus))
+				.put("toolTip", blankToNull(focus.getToolTipText()))
+				.put("path", WidgetTools.pathOf(shell, focus))
+				.put("shellTitle", shell.getText())
+				.put("bounds", Bounds.describe(focus.getBounds()))
+				.put("boundsInDisplay", Bounds.describe(
 						focus.getDisplay().map(focus.getParent(), null, focus.getBounds())))
-				.put("nativeHandle", ControlMetrics.hasNativeHandle(focus)); //$NON-NLS-1$
+				.put("nativeHandle", ControlMetrics.hasNativeHandle(focus));
 		return json;
 	}
 
 	private static JsonObject shell(Display display, Shell shell) {
 		List<Shell> shells = Shells.ordered(display);
-		return new JsonObject().put("title", shell.getText()) //$NON-NLS-1$
-				.put("index", Integer.valueOf(shells.indexOf(shell))) //$NON-NLS-1$
-				.put("bounds", Bounds.describe(shell.getBounds())) //$NON-NLS-1$
-				.put("modal", Boolean.valueOf((shell.getStyle() //$NON-NLS-1$
+		return new JsonObject().put("title", shell.getText())
+				.put("index", Integer.valueOf(shells.indexOf(shell)))
+				.put("bounds", Bounds.describe(shell.getBounds()))
+				.put("modal", Boolean.valueOf((shell.getStyle()
 						& (SWT.APPLICATION_MODAL | SWT.PRIMARY_MODAL | SWT.SYSTEM_MODAL)) != 0));
 	}
 
@@ -104,7 +104,7 @@ public final class FocusTool implements IMcpTool {
 		Control[] siblings = control.getParent().getChildren();
 		for (int i = List.of(siblings).indexOf(control) - 1; i >= 0; i--) {
 			if (siblings[i] instanceof Label label && !label.getText().isBlank()) {
-				return label.getText().replace("&", "").strip(); //$NON-NLS-1$ //$NON-NLS-2$
+				return label.getText().replace("&", "").strip();
 			}
 		}
 		return null;
@@ -112,15 +112,15 @@ public final class FocusTool implements IMcpTool {
 
 	/** Whether Windows draws focus rectangles in this shell right now; null off Windows or when unreadable. */
 	static Boolean focusCues(Shell shell) {
-		if (shell == null || !"win32".equals(SWT.getPlatform())) { //$NON-NLS-1$
+		if (shell == null || !"win32".equals(SWT.getPlatform())) {
 			return null;
 		}
 		try {
-			long handle = shell.getClass().getField("handle").getLong(shell); //$NON-NLS-1$
-			Class<?> os = Class.forName("org.eclipse.swt.internal.win32.OS", true, Display.class.getClassLoader()); //$NON-NLS-1$
-			int query = os.getField("WM_QUERYUISTATE").getInt(null); //$NON-NLS-1$
-			int hide = os.getField("UISF_HIDEFOCUS").getInt(null); //$NON-NLS-1$
-			long state = ((Long) os.getMethod("SendMessage", long.class, int.class, long.class, long.class) //$NON-NLS-1$
+			long handle = shell.getClass().getField("handle").getLong(shell);
+			Class<?> os = Class.forName("org.eclipse.swt.internal.win32.OS", true, Display.class.getClassLoader());
+			int query = os.getField("WM_QUERYUISTATE").getInt(null);
+			int hide = os.getField("UISF_HIDEFOCUS").getInt(null);
+			long state = ((Long) os.getMethod("SendMessage", long.class, int.class, long.class, long.class)
 					.invoke(null, Long.valueOf(handle), Integer.valueOf(query), Long.valueOf(0), Long.valueOf(0)))
 					.longValue();
 			return Boolean.valueOf((state & hide) == 0);
@@ -131,7 +131,7 @@ public final class FocusTool implements IMcpTool {
 
 	private static String clip(String text) {
 		String value = blankToNull(text);
-		return value == null || value.length() <= MAX_TEXT ? value : value.substring(0, MAX_TEXT) + "..."; //$NON-NLS-1$
+		return value == null || value.length() <= MAX_TEXT ? value : value.substring(0, MAX_TEXT) + "...";
 	}
 
 	private static String blankToNull(String text) {
