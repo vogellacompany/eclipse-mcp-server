@@ -162,7 +162,7 @@ public final class EvaluateTool implements IMcpTool {
 	 * <p>
 	 * The launch configuration is asked first, because it names the project the
 	 * caller launched and answers without touching the workspace. The scan is the
-	 * fallback for a session this server did not start.
+	 * fallback for a launch whose configuration names no project.
 	 */
 	static IJavaProject projectOf(IJavaStackFrame frame, DebugSessionRegistry.Session session) {
 		IJavaProject fromLaunch = launchProject(session);
@@ -179,11 +179,13 @@ public final class EvaluateTool implements IMcpTool {
 	}
 
 	/**
-	 * The first open Java project that resolves the type a stack frame names.
+	 * The Java project that declares the type a stack frame names.
 	 * <p>
 	 * The debug model names a generic type with its type parameters, as in
-	 * {@code p.Box<T>}, which {@code IJavaProject.findType} does not resolve, so
-	 * the parameters are cut off first.
+	 * {@code p.Box<T>}, which {@code IJavaProject.findType} does not resolve for a
+	 * top-level type, so the parameters are cut off first. A project that only sees
+	 * the type on its classpath answers with the project that owns it, so the
+	 * expression compiles against the declaring project whatever the scan order.
 	 */
 	public static IJavaProject projectDeclaring(String declaringTypeName) {
 		String typeName = withoutTypeParameters(declaringTypeName);
@@ -195,8 +197,9 @@ public final class EvaluateTool implements IMcpTool {
 					continue;
 				}
 				IJavaProject javaProject = org.eclipse.jdt.core.JavaCore.create(project);
-				if (javaProject != null && javaProject.findType(typeName) != null) {
-					return javaProject;
+				org.eclipse.jdt.core.IType type = javaProject == null ? null : javaProject.findType(typeName);
+				if (type != null) {
+					return type.getJavaProject();
 				}
 			} catch (org.eclipse.core.runtime.CoreException e) {
 				continue;
@@ -205,7 +208,7 @@ public final class EvaluateTool implements IMcpTool {
 		return null;
 	}
 
-	/** The type name up to its type parameters: {@code p.Box<K, V>} becomes {@code p.Box}. */
+	/** The type name up to its type parameters: {@code p.Box<K,V>} becomes {@code p.Box}. */
 	static String withoutTypeParameters(String typeName) {
 		int open = typeName.indexOf('<');
 		return open < 0 ? typeName : typeName.substring(0, open);
