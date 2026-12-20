@@ -464,4 +464,57 @@ class WebToolsTest {
 			browser.destroyForcibly().waitFor();
 		}
 	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void attachesToAnOpenPageWithoutLoadingOrClosingIt() throws Exception {
+		Path executable = Stream.of(String.valueOf(System.getenv("PATH")).split(File.pathSeparator))
+				.flatMap(dir -> Stream.of("google-chrome", "chromium", "chromium-browser").map(name -> Path.of(dir, name)))
+				.filter(Files::isExecutable).findFirst().orElse(null);
+		Assumptions.assumeTrue(executable != null, "No Chrome or Chromium on PATH");
+		TestFixture.call("eclipse_web_close", Map.of());
+		Path profile = Files.createTempDirectory("mcp-web-test-");
+		// the page is open before anything attaches, as a VS Code window is
+		Process browser = new ProcessBuilder(executable.toString(), "--headless=new", "--no-sandbox",
+				"--remote-debugging-port=0", "--user-data-dir=" + profile, base + "/").redirectErrorStream(true)
+				.redirectOutput(profile.resolve("log").toFile()).start();
+		try {
+			Path portFile = profile.resolve("DevToolsActivePort");
+			for (int i = 0; i < 200 && !(Files.isRegularFile(portFile) && Files.readAllLines(portFile).size() >= 2); i++) {
+				Thread.sleep(50);
+			}
+			Assumptions.assumeTrue(Files.isRegularFile(portFile) && Files.readAllLines(portFile).size() >= 2,
+					"The browser did not start here: " + (Files.exists(profile.resolve("log")) ? Files.readString(profile.resolve("log")) : ""));
+			String endpoint = "http://127.0.0.1:" + Files.readAllLines(portFile).get(0).trim();
+			Map<String, Object> attached = null;
+			for (int i = 0; i < 50 && attached == null; i++) {
+				McpToolResult result = TestFixture.call("eclipse_web_attach", Map.of("connectUrl", endpoint, "target", "greeter"));
+				if (!result.isError()) {
+					attached = TestFixture.parse(result.text());
+				} else {
+					// the page may still be loading its title
+					Thread.sleep(100);
+				}
+			}
+			assertTrue(attached != null, "attaching to the open page");
+			assertEquals("Greeter", attached.get("title"));
+			assertEquals("attached", ((Map<String, Object>) attached.get("browser")).get("mode"));
+			TestFixture.assertRefused(TestFixture.call("eclipse_web_attach", Map.of("connectUrl", endpoint, "target", "no such page")),
+					"\"title\":\"Greeter\"");
+			TestFixture.call("eclipse_web_click", Map.of("selector", "#name"));
+			// the keys first, select all and delete, then the text, then Enter submits the form
+			Map<String, Object> pressed = TestFixture.callAndParse("eclipse_web_press",
+					Map.of("keys", "Control+A Backspace", "text", "Grace", "submit", Boolean.TRUE));
+			assertEquals(Integer.valueOf(3), Integer.valueOf(((Number) pressed.get("pressed")).intValue()), pressed.toString());
+			assertEquals("input#name", pressed.get("focused"));
+			assertTrue(snapshot().contains("Submitted Grace"), snapshot());
+			TestFixture.assertRefused(TestFixture.call("eclipse_web_press", Map.of("keys", "Hyper+X")), "modifier");
+			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_close", Map.of()).get("closed"));
+			String pages = new String(java.net.URI.create(endpoint + "/json/list").toURL().openStream().readAllBytes(),
+					StandardCharsets.UTF_8);
+			assertTrue(pages.contains("Greeter"), "letting go must leave the page open: " + pages);
+		} finally {
+			browser.destroyForcibly().waitFor();
+		}
+	}
 }

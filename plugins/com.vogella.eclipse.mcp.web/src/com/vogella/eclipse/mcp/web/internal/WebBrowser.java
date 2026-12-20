@@ -20,11 +20,13 @@ import java.util.stream.Stream;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.json.Json;
+import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
- * The one browser page the web tools drive: a Chromium the IDE started, or a tab opened in a browser that already
- * listens for DevTools connections.
+ * The one browser page the web tools drive: a Chromium the IDE started, a tab opened in a browser that already
+ * listens for DevTools connections, or a page of such a browser or Electron application, such as a VS Code window,
+ * that the tools attached to as it is.
  * <p>
  * There is one page per IDE; the tools run one at a time through {@link WebPage#exclusive}, so two clients take turns
  * on it rather than acting on each other's element.
@@ -54,6 +56,8 @@ final class WebBrowser {
 	private final String targetId;
 	private final boolean headless;
 	private final CdpConnection page;
+	/** Whether this is a page that was already open, which the tools neither navigate on their own nor close. */
+	private boolean attached;
 	/** Pixels per CSS pixel this browser was started with; 1 for a connected one, whose own setting is not known. */
 	private double scale = 1;
 
@@ -116,7 +120,11 @@ final class WebBrowser {
 		WebBrowser open = current();
 		if (open != null) {
 			boolean sameKind;
-			if (connectUrl != null) {
+			if (open.attached) {
+				// a page that was attached to, such as a VS Code window, is never navigated away by an open; the open
+				// gets a page of its own and the attached one is only let go
+				sameKind = false;
+			} else if (connectUrl != null) {
 				// localhost and 127.0.0.1 name the same browser; another spelling must not dispose the one just used
 				sameKind = sameEndpoint(connectUrl, open.endpoint);
 			} else if (open.process == null) {
@@ -142,6 +150,100 @@ final class WebBrowser {
 		}
 		instance = started;
 		return instance;
+	}
+
+	/**
+	 * Attaches to a page that is already open in the browser or Electron application listening at {@code endpoint},
+	 * without opening a tab or loading anything: the one whose id is {@code match}, or whose title or url contains it,
+	 * or the only page there is when {@code match} is {@code null}. It replaces the page the tools drove so far.
+	 *
+	 * @throws IOException when no page, or more than one, fits; the message lists the pages there are
+	 */
+	static synchronized WebBrowser attach(String endpoint, String match) throws IOException {
+		List<Map<String, Object>> candidates = pageTargets(endpoint);
+		List<Map<String, Object>> fitting = new ArrayList<>();
+		for (Map<String, Object> target : candidates) {
+			if (match == null || fits(target, match)) {
+				fitting.add(target);
+			}
+		}
+		if (match != null && fitting.size() > 1) {
+			// an id or an exact title names one page even where another page's title contains it
+			List<Map<String, Object>> exact = fitting.stream().filter(target -> match.equals(target.get("id")) //$NON-NLS-1$
+					|| match.equalsIgnoreCase(String.valueOf(target.get("title")))).toList(); //$NON-NLS-1$
+			if (exact.size() == 1) {
+				fitting = exact;
+			}
+		}
+		if (fitting.size() != 1) {
+			String listed = describeTargets(candidates).toString();
+			if (candidates.isEmpty()) {
+				throw new IOException("The application at " + endpoint + " has no page to attach to."); //$NON-NLS-1$ //$NON-NLS-2$
+			}
+			if (fitting.isEmpty()) {
+				throw new IOException("No page at " + endpoint + " has the id " + match //$NON-NLS-1$ //$NON-NLS-2$
+						+ " or a title or url that contains it. The pages there: " + listed); //$NON-NLS-1$
+			}
+			throw new IOException((match == null ? "The application at " + endpoint + " has " + fitting.size() + " pages" //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					: fitting.size() + " pages at " + endpoint + " fit " + match) //$NON-NLS-1$ //$NON-NLS-2$
+					+ "; pass target with the id or a part of the title of the one to attach to. The pages there: " //$NON-NLS-1$
+					+ listed);
+		}
+		Map<String, Object> target = fitting.get(0);
+		String targetId = String.valueOf(target.get("id")); //$NON-NLS-1$
+		WebBrowser open = current();
+		if (open != null && open.attached && targetId.equals(open.targetId) && sameEndpoint(endpoint, open.endpoint)) {
+			return open;
+		}
+		CdpConnection connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))), //$NON-NLS-1$
+				launchBudgetMillis(10_000));
+		WebBrowser browser = new WebBrowser(null, null, null, endpoint, targetId, false, connection);
+		browser.attached = true;
+		try {
+			browser.attach();
+		} catch (IOException | RuntimeException e) {
+			connection.close();
+			throw e;
+		}
+		if (open != null) {
+			open.dispose();
+		}
+		instance = browser;
+		return browser;
+	}
+
+	/** The pages at {@code endpoint} the tools can drive, in the order the application lists them. */
+	@SuppressWarnings("unchecked")
+	static List<Map<String, Object>> pageTargets(String endpoint) throws IOException {
+		List<Map<String, Object>> pages = new ArrayList<>();
+		if (Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets) { //$NON-NLS-1$ //$NON-NLS-2$
+			for (Object target : targets) {
+				// workers have no page, and a DevTools window is the debugger rather than the application
+				if (target instanceof Map<?, ?> map && ("page".equals(map.get("type")) || "webview".equals(map.get("type"))) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+						&& map.get("webSocketDebuggerUrl") != null //$NON-NLS-1$
+						&& !String.valueOf(map.get("url")).startsWith("devtools://")) { //$NON-NLS-1$ //$NON-NLS-2$
+					pages.add((Map<String, Object>) map);
+				}
+			}
+		}
+		return pages;
+	}
+
+	private static boolean fits(Map<String, Object> target, String match) {
+		String wanted = match.toLowerCase(Locale.ROOT);
+		return match.equals(target.get("id")) //$NON-NLS-1$
+				|| String.valueOf(target.get("title")).toLowerCase(Locale.ROOT).contains(wanted) //$NON-NLS-1$
+				|| String.valueOf(target.get("url")).toLowerCase(Locale.ROOT).contains(wanted); //$NON-NLS-1$
+	}
+
+	/** The id, type, title and url of each page, for an answer that lists them. */
+	static JsonArray describeTargets(List<Map<String, Object>> targets) {
+		JsonArray described = new JsonArray();
+		for (Map<String, Object> target : targets) {
+			described.add(new JsonObject().put("id", target.get("id")).put("type", target.get("type")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+					.put("title", target.get("title")).put("url", target.get("url"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		}
+		return described;
 	}
 
 	/** Closes the page and, when this IDE started it, the browser. Answers whether anything was open. */
@@ -662,6 +764,15 @@ final class WebBrowser {
 		return process != null;
 	}
 
+	/** Whether the tools attached to a page that was already open, which they leave open when they let it go. */
+	boolean isAttached() {
+		return attached;
+	}
+
+	String targetId() {
+		return targetId;
+	}
+
 	boolean isHeadless() {
 		return headless;
 	}
@@ -676,6 +787,10 @@ final class WebBrowser {
 
 	private void dispose() {
 		page.close();
+		if (attached) {
+			// not this IDE's page: letting go of it closes only the connection
+			return;
+		}
 		if (process == null) {
 			try {
 				http(endpoint + "/json/close/" + targetId, "GET"); //$NON-NLS-1$ //$NON-NLS-2$

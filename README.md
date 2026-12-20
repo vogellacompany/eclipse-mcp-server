@@ -241,7 +241,9 @@ Needs Buildship; without it the tools say so.
 |---|---|
 | ✎ `eclipse_web_open` | Load a URL in a browser the IDE drives, starting an installed Chrome, Chromium or Edge headless on first use, or a tab in one already running with `--remote-debugging-port` |
 | `eclipse_web_snapshot` | The page as an outline of roles, names, states and refs |
+| ✎ `eclipse_web_attach` | Drive a page that is already open in an app started with `--remote-debugging-port`, such as a VS Code window, without loading anything into it |
 | ✎ `eclipse_web_click`, `eclipse_web_type` | Click, type into a field or pick an option, then wait until the page settled |
+| ✎ `eclipse_web_press` | Press keys and shortcuts at the focus, such as `Mod+Shift+P` for VS Code's command palette |
 | `eclipse_web_screenshot` | PNG of the viewport, the whole page or one element |
 | ✎ `eclipse_web_close` | Close the page and the browser the IDE started |
 
@@ -249,6 +251,9 @@ The web tools talk to the browser over the Chrome DevTools Protocol with the JDK
 They look for Chrome, Chromium or Edge in the usual install locations, on `PATH` and in a Playwright browser cache; `-Dcom.vogella.eclipse.mcp.web.browser=<executable>` or the `browserPath` argument names another.
 A browser the IDE starts gets a fresh temporary profile, deleted when it closes or the IDE exits.
 In a container where Chromium cannot set up its sandbox, `-Dcom.vogella.eclipse.mcp.web.noSandbox=true` starts it without; as root that happens anyway.
+VS Code and other Electron apps are driven the same way: start VS Code with `code --remote-debugging-port=9222`, then `eclipse_web_attach` with `connectUrl` `http://localhost:9222` attaches to its window, and the snapshot, click, type, press and screenshot tools act on the workbench.
+With several windows open, `target` picks one by a part of its title, such as the folder it shows; the answer lists them.
+An attached window is never navigated: `eclipse_web_open` starts a page of its own instead, and `eclipse_web_close` only lets go of it.
 The bundle ships the `eclipse-web-testing` Agent Skill, which walks a model through testing a web application with these tools.
 
 **Installation**

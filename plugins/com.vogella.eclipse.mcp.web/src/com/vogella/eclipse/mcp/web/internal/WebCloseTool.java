@@ -20,7 +20,7 @@ public final class WebCloseTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "CLOSES the web page; a browser this IDE started is shut down and its temporary profile deleted, a connected browser keeps running."; //$NON-NLS-1$
+		return "CLOSES the web page; a browser this IDE started is shut down and its temporary profile deleted, a connected browser keeps running, and an attached page, such as a VS Code window, stays open."; //$NON-NLS-1$
 	}
 
 	@Override
