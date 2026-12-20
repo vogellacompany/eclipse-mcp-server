@@ -41,12 +41,12 @@ public final class WaitForTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_wait_for"; //$NON-NLS-1$
+		return "eclipse_wait_for";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Waits until shell, widget, selection, editor or jobs conditions hold; use instead of a pause. Read only. A timeout is a normal answer (met false, timedOut) with each condition's last state; with stillWaiting true, call again. It does not see unexpanded or unpopulated rows or work outside jobs."; //$NON-NLS-1$
+		return "Waits until shell, widget, selection, editor or jobs conditions hold; use instead of a pause. Read only. A timeout is a normal answer (met false, timedOut) with each condition's last state; with stillWaiting true, call again. It does not see unexpanded or unpopulated rows or work outside jobs.";
 	}
 
 	@Override
@@ -88,15 +88,15 @@ public final class WaitForTool implements IMcpTool {
 				  },
 				  "required": ["conditions"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
 		List<WaitCondition> conditions = new ArrayList<>();
-		if (!(arguments.get("conditions") instanceof List<?> list) || list.isEmpty()) { //$NON-NLS-1$
-			return McpToolResult.error("The argument 'conditions' is required: a list of objects with a kind of shell, widget, selection, editor or jobs."); //$NON-NLS-1$
+		if (!(arguments.get("conditions") instanceof List<?> list) || list.isEmpty()) {
+			return McpToolResult.error("The argument 'conditions' is required: a list of objects with a kind of shell, widget, selection, editor or jobs.");
 		}
 		try {
 			for (Object value : list) {
@@ -105,24 +105,24 @@ public final class WaitForTool implements IMcpTool {
 		} catch (IllegalArgumentException e) {
 			return McpToolResult.error(e.getMessage());
 		}
-		String match = args.getString("match", "all"); //$NON-NLS-1$ //$NON-NLS-2$
-		if (!"all".equals(match) && !"any".equals(match)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("'match' is all or any, not '%s'.".formatted(match)); //$NON-NLS-1$
+		String match = args.getString("match", "all");
+		if (!"all".equals(match) && !"any".equals(match)) {
+			return McpToolResult.error("'match' is all or any, not '%s'.".formatted(match));
 		}
 		if (!Workbenches.running()) {
 			return McpToolResult.error(UiThread.NO_WORKBENCH);
 		}
 		if (UiThread.onUiThread()) {
-			return McpToolResult.error("eclipse_wait_for cannot wait inside a batch of tools run in one UI turn, because the UI thread it would wait on is the one running the script."); //$NON-NLS-1$
+			return McpToolResult.error("eclipse_wait_for cannot wait inside a batch of tools run in one UI turn, because the UI thread it would wait on is the one running the script.");
 		}
-		int requested = args.getInt("timeoutSeconds", 10, 1, 900); //$NON-NLS-1$
-		int pollMillis = args.getInt("pollMillis", 100, 20, 2000); //$NON-NLS-1$
+		int requested = args.getInt("timeoutSeconds", 10, 1, 900);
+		int pollMillis = args.getInt("pollMillis", 100, 20, 2000);
 		int budget = CallBudget.boundedWaitSeconds(requested);
 		Display display = Workbenches.display();
 		if (display == null || display.isDisposed()) {
 			return McpToolResult.error(UiThread.NO_WORKBENCH);
 		}
-		return McpToolResult.of(waitFor(display, conditions, "any".equals(match), requested, budget, //$NON-NLS-1$
+		return McpToolResult.of(waitFor(display, conditions, "any".equals(match), requested, budget,
 				pollMillis, monitor).toString());
 	}
 
@@ -212,26 +212,26 @@ public final class WaitForTool implements IMcpTool {
 		boolean timedOut = !met && !cancelled;
 		JsonArray observed = new JsonArray();
 		for (int i = 0; i < conditions.size(); i++) {
-			observed.add(new JsonObject().put("kind", conditions.get(i).kind()) //$NON-NLS-1$
-					.put("met", Boolean.valueOf(last.get(i).met())).put("observed", last.get(i).observed())); //$NON-NLS-1$ //$NON-NLS-2$
+			observed.add(new JsonObject().put("kind", conditions.get(i).kind())
+					.put("met", Boolean.valueOf(last.get(i).met())).put("observed", last.get(i).observed()));
 		}
-		JsonObject answer = new JsonObject().put("met", Boolean.valueOf(met)).put("timedOut", Boolean.valueOf(timedOut)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("stillWaiting", Boolean.valueOf(timedOut && clamped)) //$NON-NLS-1$
-				.put("elapsedMillis", Long.valueOf(elapsed)).put("probes", Integer.valueOf(probes)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("requestedSeconds", Integer.valueOf(requested)).put("budgetSeconds", Integer.valueOf(budget)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("clamped", Boolean.valueOf(clamped)).put("conditions", observed); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject answer = new JsonObject().put("met", Boolean.valueOf(met)).put("timedOut", Boolean.valueOf(timedOut))
+				.put("stillWaiting", Boolean.valueOf(timedOut && clamped))
+				.put("elapsedMillis", Long.valueOf(elapsed)).put("probes", Integer.valueOf(probes))
+				.put("requestedSeconds", Integer.valueOf(requested)).put("budgetSeconds", Integer.valueOf(budget))
+				.put("clamped", Boolean.valueOf(clamped)).put("conditions", observed);
 		if (cancelled && !met) {
-			answer.put("cancelled", Boolean.TRUE); //$NON-NLS-1$
+			answer.put("cancelled", Boolean.TRUE);
 		}
 		if (uiBusyNanos > 0) {
-			answer.put("uiBusyMillis", Long.valueOf(TimeUnit.NANOSECONDS.toMillis(uiBusyNanos))); //$NON-NLS-1$
+			answer.put("uiBusyMillis", Long.valueOf(TimeUnit.NANOSECONDS.toMillis(uiBusyNanos)));
 		}
 		if (cancelled && !met) {
-			answer.put("note", "The call was cancelled before the conditions held; 'conditions' shows what each one last observed."); //$NON-NLS-1$ //$NON-NLS-2$
+			answer.put("note", "The call was cancelled before the conditions held; 'conditions' shows what each one last observed.");
 		} else if (timedOut) {
-			answer.put("note", clamped //$NON-NLS-1$
-					? "Not met within %d seconds, as long as one call may wait before the server's tool call timeout; call again to go on waiting.".formatted(Integer.valueOf(budget)) //$NON-NLS-1$
-					: "Not met within %d seconds; 'conditions' shows what each one last observed.".formatted(Integer.valueOf(budget))); //$NON-NLS-1$
+			answer.put("note", clamped
+					? "Not met within %d seconds, as long as one call may wait before the server's tool call timeout; call again to go on waiting.".formatted(Integer.valueOf(budget))
+					: "Not met within %d seconds; 'conditions' shows what each one last observed.".formatted(Integer.valueOf(budget)));
 		}
 		return answer;
 	}
@@ -287,7 +287,7 @@ public final class WaitForTool implements IMcpTool {
 						List<WaitCondition.Result> refreshed = offUi(display, conditions, results);
 						if (refreshed.stream().anyMatch(result -> result != null && result.met())) {
 							pending.cancel(false);
-							return new Probe(fill(refreshed, new JsonObject().put("uiBusy", Boolean.TRUE)), true); //$NON-NLS-1$
+							return new Probe(fill(refreshed, new JsonObject().put("uiBusy", Boolean.TRUE)), true);
 						}
 					}
 				}
@@ -295,16 +295,16 @@ public final class WaitForTool implements IMcpTool {
 		} catch (TimeoutException e) {
 			pending.cancel(false);
 			// the jobs results are as old as the wait on the UI thread, which can be the whole budget
-			return new Probe(fill(offUi(display, conditions, results), new JsonObject().put("uiBusy", Boolean.TRUE)), true); //$NON-NLS-1$
+			return new Probe(fill(offUi(display, conditions, results), new JsonObject().put("uiBusy", Boolean.TRUE)), true);
 		} catch (InterruptedException e) {
 			pending.cancel(false);
 			Thread.currentThread().interrupt();
-			return new Probe(fill(results, new JsonObject().put("interrupted", Boolean.TRUE)), false); //$NON-NLS-1$
+			return new Probe(fill(results, new JsonObject().put("interrupted", Boolean.TRUE)), false);
 		} catch (ExecutionException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
-			return new Probe(fill(results, new JsonObject().put("error", Workbenches.describe(cause))), false); //$NON-NLS-1$
+			return new Probe(fill(results, new JsonObject().put("error", Workbenches.describe(cause))), false);
 		} catch (SWTException e) {
-			return new Probe(fill(results, new JsonObject().put("error", "The display is disposed.")), false); //$NON-NLS-1$ //$NON-NLS-2$
+			return new Probe(fill(results, new JsonObject().put("error", "The display is disposed.")), false);
 		}
 	}
 

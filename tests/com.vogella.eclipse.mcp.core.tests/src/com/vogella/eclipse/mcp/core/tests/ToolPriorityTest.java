@@ -141,17 +141,17 @@ class ToolPriorityTest {
 
 		@Override
 		public String getDescription() {
-			return "The plain version."; //$NON-NLS-1$
+			return "The plain version.";
 		}
 
 		@Override
 		public String getInputSchema() {
-			return "{\"type\":\"object\",\"properties\":{}}"; //$NON-NLS-1$
+			return "{\"type\":\"object\",\"properties\":{}}";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-			return McpToolResult.of("{}"); //$NON-NLS-1$
+			return McpToolResult.of("{}");
 		}
 	}
 
@@ -159,7 +159,7 @@ class ToolPriorityTest {
 
 		@Override
 		public String getDescription() {
-			return "The richer version."; //$NON-NLS-1$
+			return "The richer version.";
 		}
 	}
 }

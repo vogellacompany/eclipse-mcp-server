@@ -11,14 +11,14 @@ import org.eclipse.core.runtime.Platform;
  */
 public final class CallBudget {
 
-	private static final String QUALIFIER = "com.vogella.eclipse.mcp.server"; //$NON-NLS-1$
+	private static final String QUALIFIER = "com.vogella.eclipse.mcp.server";
 
-	private static final String KEY = "callTimeoutSeconds"; //$NON-NLS-1$
+	private static final String KEY = "callTimeoutSeconds";
 
 	private static final int DEFAULT_CALL_TIMEOUT_SECONDS = 30;
 
 	/** The preference key of the UI wait, in the server's preference node. */
-	public static final String UI_WAIT_KEY = "uiWaitSeconds"; //$NON-NLS-1$
+	public static final String UI_WAIT_KEY = "uiWaitSeconds";
 
 	/** The default for {@link #uiWaitSeconds}, which fits inside the default call timeout. */
 	public static final int DEFAULT_UI_WAIT_SECONDS = 25;
@@ -101,7 +101,7 @@ public final class CallBudget {
 		if (bounded >= requested) {
 			return null;
 		}
-		return "Waited %d of the %d seconds asked for, because the server aborts any call that outlasts its %d second tool call timeout, which is set in Preferences > General > MCP Server. This is not a failure: poll %s, which is still running." //$NON-NLS-1$
+		return "Waited %d of the %d seconds asked for, because the server aborts any call that outlasts its %d second tool call timeout, which is set in Preferences > General > MCP Server. This is not a failure: poll %s, which is still running."
 				.formatted(Integer.valueOf(bounded), Integer.valueOf(requested),
 						Integer.valueOf(callTimeoutSeconds()), handleName);
 	}

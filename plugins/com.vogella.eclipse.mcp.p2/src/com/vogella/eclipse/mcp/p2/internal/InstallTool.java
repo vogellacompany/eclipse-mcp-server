@@ -34,12 +34,12 @@ public final class InstallTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_install"; //$NON-NLS-1$
+		return "eclipse_install";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Installs an installable unit. MODIFIES THE INSTALLATION BY FETCHING AND RUNNING CODE FROM THE NETWORK. Only already configured repositories; an unknown URL is refused rather than added. Returns an operationId to poll with eclipse_get_provisioning_status; active after restart. plan lists installed units that would change, and such an install is refused unless allowChangingInstalled. Not a dry run by default."; //$NON-NLS-1$
+		return "Installs an installable unit. MODIFIES THE INSTALLATION BY FETCHING AND RUNNING CODE FROM THE NETWORK. Only already configured repositories; an unknown URL is refused rather than added. Returns an operationId to poll with eclipse_get_provisioning_status; active after restart. plan lists installed units that would change, and such an install is refused unless allowChangingInstalled. Not a dry run by default.";
 	}
 
 	@Override
@@ -60,40 +60,40 @@ public final class InstallTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","default":25,"minimum":1,"maximum":3600,"description":"Wait limit when wait is true."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String unitId = args.getString("unit"); //$NON-NLS-1$
+		String unitId = args.getString("unit");
 		if (unitId == null) {
-			return ToolErrors.missingArgument("unit"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("unit");
 		}
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
-			return McpToolResult.error("No p2 provisioning agent is available, so nothing can be installed."); //$NON-NLS-1$
+			return McpToolResult.error("No p2 provisioning agent is available, so nothing can be installed.");
 		}
 		IMetadataRepositoryManager manager = agent.getService(IMetadataRepositoryManager.class);
 		if (manager == null) {
-			return McpToolResult.error("p2 has no metadata repository manager."); //$NON-NLS-1$
+			return McpToolResult.error("p2 has no metadata repository manager.");
 		}
 		List<URI> known = Provisioning.knownRepositories(agent);
 
 		List<URI> search = new ArrayList<>();
-		String repository = args.getString("repository"); //$NON-NLS-1$
+		String repository = args.getString("repository");
 		if (repository != null) {
 			URI uri;
 			try {
 				uri = new URI(repository.strip());
 			} catch (URISyntaxException e) {
-				return McpToolResult.error("'%s' is not a URL.".formatted(repository)); //$NON-NLS-1$
+				return McpToolResult.error("'%s' is not a URL.".formatted(repository));
 			}
 			if (known.stream().noneMatch(candidate -> candidate.equals(uri))) {
 				JsonArray configured = new JsonArray();
 				known.forEach(candidate -> configured.add(candidate.toString()));
 				return McpToolResult.error(
-						"Refused: '%s' is not among the repositories this IDE is configured with, and adding one fetches and runs code from a new source, which is a decision for the person at the IDE rather than for this server. Add it under Preferences > Install/Update > Available Software Sites first. Configured repositories: %s" //$NON-NLS-1$
+						"Refused: '%s' is not among the repositories this IDE is configured with, and adding one fetches and runs code from a new source, which is a decision for the person at the IDE rather than for this server. Add it under Preferences > Install/Update > Available Software Sites first. Configured repositories: %s"
 								.formatted(repository, configured));
 			}
 			search.add(uri);
@@ -101,10 +101,10 @@ public final class InstallTool implements IMcpTool {
 			search.addAll(known);
 		}
 		if (search.isEmpty()) {
-			return McpToolResult.error("This IDE has no configured update sites, so there is nothing to install from."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no configured update sites, so there is nothing to install from.");
 		}
 
-		String version = args.getString("version"); //$NON-NLS-1$
+		String version = args.getString("version");
 		List<IInstallableUnit> found = List.of();
 		URI source = null;
 		for (URI uri : search) {
@@ -127,11 +127,11 @@ public final class InstallTool implements IMcpTool {
 			}
 		}
 		if (found.isEmpty()) {
-			return McpToolResult.error("No unit '%s'%s in the configured repositories.".formatted(unitId, //$NON-NLS-1$
-					version == null ? "" : " at version " + version)); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.error("No unit '%s'%s in the configured repositories.".formatted(unitId,
+					version == null ? "" : " at version " + version));
 		}
 
-		boolean contactAllSites = args.getBoolean("contactAllSites", false); //$NON-NLS-1$
+		boolean contactAllSites = args.getBoolean("contactAllSites", false);
 		InstallOperation operation = new InstallOperation(new ProvisioningSession(agent), found);
 		ProvisioningContext context = new ProvisioningContext(agent);
 		if (!contactAllSites) {
@@ -141,49 +141,49 @@ public final class InstallTool implements IMcpTool {
 		operation.setProvisioningContext(context);
 		IStatus resolution = operation.resolveModal(monitor);
 		if (resolution.getSeverity() == IStatus.ERROR) {
-			String failure = ResolutionStatuses.failure("The install could not be resolved", resolution); //$NON-NLS-1$
+			String failure = ResolutionStatuses.failure("The install could not be resolved", resolution);
 			return McpToolResult.error(contactAllSites ? failure
-					: failure + " Only %s and the installed software were considered; pass contactAllSites true if the unit needs software from another configured site." //$NON-NLS-1$
+					: failure + " Only %s and the installed software were considered; pass contactAllSites true if the unit needs software from another configured site."
 							.formatted(source));
 		}
 		JsonArray changes = new JsonArray();
 		List<String> roots = new ArrayList<>();
 		for (IInstallableUnit unit : found) {
 			roots.add(unit.getId());
-			changes.add(new JsonObject().put("unit", unit.getId()) //$NON-NLS-1$
-					.put("toVersion", unit.getVersion().toString())); //$NON-NLS-1$
+			changes.add(new JsonObject().put("unit", unit.getId())
+					.put("toVersion", unit.getVersion().toString()));
 		}
 		PlanEffects effects = PlanEffects.of(operation.getProvisioningPlan(), roots);
 		JsonObject plan = effects.json() == null ? new JsonObject() : effects.json();
-		plan.put("repositories", contactAllSites ? "all configured" : source.toString()); //$NON-NLS-1$ //$NON-NLS-2$
+		plan.put("repositories", contactAllSites ? "all configured" : source.toString());
 		boolean upgrade = !Provisioning.installedUnits(agent, roots).isEmpty();
 		// an upgrade replaces the unit's own bundles, but never explains a removed unit or a second version
 		boolean refused = upgrade ? effects.removesOrDuplicates() : effects.changesInstalled();
-		boolean dryRun = args.getBoolean("dryRun", false); //$NON-NLS-1$
-		boolean refusedHere = refused && !args.getBoolean("allowChangingInstalled", false); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", false);
+		boolean refusedHere = refused && !args.getBoolean("allowChangingInstalled", false);
 		if (refusedHere && !dryRun) {
 			return McpToolResult.error(
-					"Refused: installing %s would also change software that is already installed, which can leave the IDE unable to start. Nothing was changed. Plan: %s. Pass allowChangingInstalled true to accept it." //$NON-NLS-1$
+					"Refused: installing %s would also change software that is already installed, which can leave the IDE unable to start. Nothing was changed. Plan: %s. Pass allowChangingInstalled true to accept it."
 							.formatted(roots, plan));
 		}
 		if (dryRun) {
-			Provisioning.Operation dry = Provisioning.record("install", "dryRun", //$NON-NLS-1$ //$NON-NLS-2$
+			Provisioning.Operation dry = Provisioning.record("install", "dryRun",
 					refusedHere
-							? "Nothing was changed. The install would be refused because it changes installed software; pass allowChangingInstalled true with dryRun false to accept the plan." //$NON-NLS-1$
-							: "Nothing was changed. This is what would be installed; pass dryRun false to install it.", //$NON-NLS-1$
+							? "Nothing was changed. The install would be refused because it changes installed software; pass allowChangingInstalled true with dryRun false to accept the plan."
+							: "Nothing was changed. This is what would be installed; pass dryRun false to install it.",
 					changes);
 			Provisioning.setPlan(dry, plan);
 			return McpToolResult.of(dry.toJson().toString());
 		}
-		boolean trustUnsigned = args.getBoolean("trustUnsigned", true); //$NON-NLS-1$
+		boolean trustUnsigned = args.getBoolean("trustUnsigned", true);
 		HeadlessTrust trust = new HeadlessTrust(trustUnsigned);
 		HeadlessTrust.install(agent, trust);
 		ProvisioningJob job = operation.getProvisioningJob(null);
 		if (job == null) {
 			HeadlessTrust.restore(agent, trust);
-			return McpToolResult.error("p2 produced no provisioning job for the resolved install."); //$NON-NLS-1$
+			return McpToolResult.error("p2 produced no provisioning job for the resolved install.");
 		}
-		Provisioning.Operation handle = Provisioning.start("install", tracked -> { //$NON-NLS-1$
+		Provisioning.Operation handle = Provisioning.start("install", tracked -> {
 			Provisioning.setChanges(tracked, changes);
 			Provisioning.setPlan(tracked, plan);
 			return job;
@@ -193,8 +193,8 @@ public final class InstallTool implements IMcpTool {
 			HeadlessTrust.restore(agent, trust);
 		});
 		String waitNote = null;
-		if (args.getBoolean("wait", false)) { //$NON-NLS-1$
-			int requested = args.getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
+		if (args.getBoolean("wait", false)) {
+			int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
 			int bounded = CallBudget.boundedWaitSeconds(requested);
 			boolean finished = false;
 			try {
@@ -202,11 +202,11 @@ public final class InstallTool implements IMcpTool {
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
-			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status"); //$NON-NLS-1$
+			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status");
 		}
 		JsonObject answer = handle.toJson();
 		if (waitNote != null) {
-			answer.put("waitNote", waitNote); //$NON-NLS-1$
+			answer.put("waitNote", waitNote);
 		}
 		return McpToolResult.of(answer.toString());
 	}

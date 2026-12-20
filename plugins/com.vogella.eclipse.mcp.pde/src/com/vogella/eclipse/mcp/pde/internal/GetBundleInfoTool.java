@@ -26,12 +26,12 @@ public final class GetBundleInfoTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_bundle_info"; //$NON-NLS-1$
+		return "eclipse_get_bundle_info";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports bundles as PDE resolved them against the target platform, including whether each requirement and import was satisfied and by what. Use it to diagnose unresolved plug-ins. Read-only."; //$NON-NLS-1$
+		return "Reports bundles as PDE resolved them against the target platform, including whether each requirement and import was satisfied and by what. Use it to diagnose unresolved plug-ins. Read-only.";
 	}
 
 	@Override
@@ -49,19 +49,19 @@ public final class GetBundleInfoTool implements IMcpTool {
 				    "maxResults":     {"type":"integer","default":100,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String symbolicName = args.getString("symbolicName"); //$NON-NLS-1$
-		Pattern namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		boolean workspaceOnly = args.getBoolean("workspaceOnly", true); //$NON-NLS-1$
-		boolean unresolvedOnly = args.getBoolean("unresolvedOnly", false); //$NON-NLS-1$
-		boolean includeConstraints = args.getBoolean("includeConstraints", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 2000); //$NON-NLS-1$
+		String symbolicName = args.getString("symbolicName");
+		Pattern namePattern = Globs.compile(args.getString("namePattern"));
+		String projectName = args.getString("project");
+		boolean workspaceOnly = args.getBoolean("workspaceOnly", true);
+		boolean unresolvedOnly = args.getBoolean("unresolvedOnly", false);
+		boolean includeConstraints = args.getBoolean("includeConstraints", true);
+		int maxResults = args.getInt("maxResults", 100, 1, 2000);
 
 		IPluginModelBase[] models = workspaceOnly ? PluginRegistry.getWorkspaceModels()
 				: PluginRegistry.getActiveModels(true);
@@ -69,7 +69,7 @@ public final class GetBundleInfoTool implements IMcpTool {
 		int matched = 0;
 		for (IPluginModelBase model : models) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			BundleDescription description = model.getBundleDescription();
 			if (description == null) {
@@ -99,27 +99,27 @@ public final class GetBundleInfoTool implements IMcpTool {
 				reported.add(describe(model, description, includeConstraints));
 			}
 		}
-		JsonObject result = new JsonObject().put("workspaceOnly", workspaceOnly) //$NON-NLS-1$
-				.put("total", matched) //$NON-NLS-1$
-				.put("truncated", matched > reported.size()) //$NON-NLS-1$
-				.put("bundles", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("workspaceOnly", workspaceOnly)
+				.put("total", matched)
+				.put("truncated", matched > reported.size())
+				.put("bundles", reported);
 		return McpToolResult.of(result.toString());
 	}
 
 	private static JsonObject describe(IPluginModelBase model, BundleDescription description,
 			boolean includeConstraints) {
-		JsonObject json = new JsonObject().put("symbolicName", description.getSymbolicName()) //$NON-NLS-1$
-				.put("version", description.getVersion() == null ? null : description.getVersion().toString()) //$NON-NLS-1$
-				.put("resolved", description.isResolved()) //$NON-NLS-1$
-				.put("location", model.getInstallLocation()) //$NON-NLS-1$
-				.put("workspace", model.getUnderlyingResource() != null) //$NON-NLS-1$
-				.put("platformFilter", description.getPlatformFilter()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("symbolicName", description.getSymbolicName())
+				.put("version", description.getVersion() == null ? null : description.getVersion().toString())
+				.put("resolved", description.isResolved())
+				.put("location", model.getInstallLocation())
+				.put("workspace", model.getUnderlyingResource() != null)
+				.put("platformFilter", description.getPlatformFilter());
 
 		HostSpecification host = description.getHost();
 		if (host != null) {
-			json.put("fragmentHost", new JsonObject().put("name", host.getName()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("versionRange", host.getVersionRange() == null ? null : host.getVersionRange().toString()) //$NON-NLS-1$
-					.put("resolved", host.isResolved())); //$NON-NLS-1$
+			json.put("fragmentHost", new JsonObject().put("name", host.getName())
+					.put("versionRange", host.getVersionRange() == null ? null : host.getVersionRange().toString())
+					.put("resolved", host.isResolved()));
 		}
 		// before the constraint guard on purpose: exports are not constraints, and
 		// they are what apiTier and every "can this have consumers" question rest on,
@@ -129,56 +129,56 @@ public final class GetBundleInfoTool implements IMcpTool {
 			// the directives, not just the name: x-internal and x-friends decide whether
 			// a package can have consumers outside this workspace at all, which is what
 			// makes a "no references" result mean something or nothing
-			Object internal = export.getDirective("x-internal"); //$NON-NLS-1$
-			Object friendly = export.getDirective("x-friends"); //$NON-NLS-1$
-			JsonObject entry = new JsonObject().put("package", export.getName()); //$NON-NLS-1$
+			Object internal = export.getDirective("x-internal");
+			Object friendly = export.getDirective("x-friends");
+			JsonObject entry = new JsonObject().put("package", export.getName());
 			if (friendly != null) {
 				JsonArray friends = new JsonArray();
 				for (Object friend : friendly instanceof Object[] many ? many : new Object[] { friendly }) {
 					friends.add(String.valueOf(friend));
 				}
-				entry.put("visibility", "x-friends").put("friends", friends); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				entry.put("visibility", "x-friends").put("friends", friends);
 			} else if (internal != null && Boolean.parseBoolean(String.valueOf(internal))) {
-				entry.put("visibility", "x-internal"); //$NON-NLS-1$ //$NON-NLS-2$
+				entry.put("visibility", "x-internal");
 			} else {
-				entry.put("visibility", "public"); //$NON-NLS-1$ //$NON-NLS-2$
+				entry.put("visibility", "public");
 			}
 			exports.add(entry);
 		}
-		json.put("exportPackage", exports); //$NON-NLS-1$
+		json.put("exportPackage", exports);
 		if (!includeConstraints) {
 			return json;
 		}
 
 		JsonArray required = new JsonArray();
 		for (BundleSpecification specification : description.getRequiredBundles()) {
-			required.add(new JsonObject().put("name", specification.getName()) //$NON-NLS-1$
-					.put("versionRange", //$NON-NLS-1$
+			required.add(new JsonObject().put("name", specification.getName())
+					.put("versionRange",
 							specification.getVersionRange() == null ? null : specification.getVersionRange().toString())
-					.put("optional", specification.isOptional()) //$NON-NLS-1$
+					.put("optional", specification.isOptional())
 					// visibility:=reexport, the other half of the directives this header
 					// carries. Without it a reexport cleanup has to parse manifests as
 					// text, and reexport is the whole subject of that question
-					.put("reexported", Boolean.valueOf(specification.isExported())) //$NON-NLS-1$
-					.put("resolved", specification.isResolved()) //$NON-NLS-1$
-					.put("boundTo", specification.getSupplier() == null ? null //$NON-NLS-1$
+					.put("reexported", Boolean.valueOf(specification.isExported()))
+					.put("resolved", specification.isResolved())
+					.put("boundTo", specification.getSupplier() == null ? null
 							: specification.getSupplier().toString()));
 		}
-		json.put("requireBundle", required); //$NON-NLS-1$
+		json.put("requireBundle", required);
 
 		JsonArray imports = new JsonArray();
 		for (ImportPackageSpecification specification : description.getImportPackages()) {
-			imports.add(new JsonObject().put("package", specification.getName()) //$NON-NLS-1$
-					.put("versionRange", //$NON-NLS-1$
+			imports.add(new JsonObject().put("package", specification.getName())
+					.put("versionRange",
 							specification.getVersionRange() == null ? null : specification.getVersionRange().toString())
-					.put("optional", //$NON-NLS-1$
+					.put("optional",
 							ImportPackageSpecification.RESOLUTION_OPTIONAL.equals(
 									specification.getDirective(org.osgi.framework.Constants.RESOLUTION_DIRECTIVE)))
-					.put("resolved", specification.isResolved()) //$NON-NLS-1$
-					.put("boundTo", specification.getSupplier() == null ? null //$NON-NLS-1$
+					.put("resolved", specification.isResolved())
+					.put("boundTo", specification.getSupplier() == null ? null
 							: specification.getSupplier().toString()));
 		}
-		json.put("importPackage", imports); //$NON-NLS-1$
+		json.put("importPackage", imports);
 
 		return json;
 	}

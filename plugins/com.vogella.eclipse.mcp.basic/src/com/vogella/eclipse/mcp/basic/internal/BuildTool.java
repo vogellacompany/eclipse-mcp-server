@@ -26,16 +26,16 @@ public final class BuildTool implements IMcpTool {
 	/** Below the default tool call timeout, so that waiting returns an answer rather than being killed. */
 	private static final int DEFAULT_TIMEOUT_SECONDS = 25;
 
-	private static final Set<String> KINDS = Set.of("incremental", "full", "clean"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final Set<String> KINDS = Set.of("incremental", "full", "clean");
 
 	@Override
 	public String getName() {
-		return "eclipse_build"; //$NON-NLS-1$
+		return "eclipse_build";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Builds the workspace or named projects and reports the outcome. MODIFIES THE WORKSPACE: builders RUN PROJECT CODE and write build output. With wait false it returns a buildId to poll with eclipse_get_build_status. builderFailures lists builder exceptions that create no problem marker."; //$NON-NLS-1$
+		return "Builds the workspace or named projects and reports the outcome. MODIFIES THE WORKSPACE: builders RUN PROJECT CODE and write build output. With wait false it returns a buildId to poll with eclipse_get_build_status. builderFailures lists builder exceptions that create no problem marker.";
 	}
 
 	@Override
@@ -55,15 +55,15 @@ public final class BuildTool implements IMcpTool {
 				    "buildAfterClean":{"type":"boolean","default":false,"description":"A clean only deletes build state; true builds again afterwards."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String kind = args.getString("kind", "incremental"); //$NON-NLS-1$ //$NON-NLS-2$
+		String kind = args.getString("kind", "incremental");
 		if (!KINDS.contains(kind)) {
-			return McpToolResult.error("Unknown kind '%s', expected one of incremental, full, clean.".formatted(kind)); //$NON-NLS-1$
+			return McpToolResult.error("Unknown kind '%s', expected one of incremental, full, clean.".formatted(kind));
 		}
 		List<String> projects = projectNames(arguments, args);
 		for (String name : projects) {
@@ -72,13 +72,13 @@ public final class BuildTool implements IMcpTool {
 				return ToolErrors.noOpenProject(name);
 			}
 		}
-		boolean wait = args.getBoolean("wait", true); //$NON-NLS-1$
-		int timeoutSeconds = args.getInt("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS, 1, 3600); //$NON-NLS-1$
-		boolean returnProblems = args.getBoolean("returnProblems", true); //$NON-NLS-1$
+		boolean wait = args.getBoolean("wait", true);
+		int timeoutSeconds = args.getInt("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS, 1, 3600);
+		boolean returnProblems = args.getBoolean("returnProblems", true);
 
 		BuildRegistry.Build build = BuildRegistry.getInstance()
-				.start(new BuildRegistry.Request(kind, projects, returnProblems, args.getBoolean("refresh", true), //$NON-NLS-1$
-						args.getBoolean("buildAfterClean", false))); //$NON-NLS-1$
+				.start(new BuildRegistry.Request(kind, projects, returnProblems, args.getBoolean("refresh", true),
+						args.getBoolean("buildAfterClean", false)));
 		String clamped = null;
 		if (wait) {
 			int bounded = CallBudget.boundedWaitSeconds(timeoutSeconds);
@@ -87,22 +87,22 @@ public final class BuildTool implements IMcpTool {
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
-			clamped = CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_build_status with this buildId"); //$NON-NLS-1$
+			clamped = CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_build_status with this buildId");
 		}
-		var json = GetBuildStatusTool.toJson(build, args.getBoolean("includeBuiltProjects", false)); //$NON-NLS-1$
-		if (clamped != null && "running".equals(build.state())) { //$NON-NLS-1$
-			json.put("waitNote", clamped); //$NON-NLS-1$
+		var json = GetBuildStatusTool.toJson(build, args.getBoolean("includeBuiltProjects", false));
+		if (clamped != null && "running".equals(build.state())) {
+			json.put("waitNote", clamped);
 		}
 		return McpToolResult.of(json.toString());
 	}
 
 	private static List<String> projectNames(Map<String, Object> arguments, ToolArguments args) {
 		List<String> names = new ArrayList<>();
-		String single = args.getString("project"); //$NON-NLS-1$
+		String single = args.getString("project");
 		if (single != null) {
 			names.add(single);
 		}
-		if (arguments != null && arguments.get("projects") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments != null && arguments.get("projects") instanceof List<?> list) {
 			for (Object entry : list) {
 				String name = String.valueOf(entry).trim();
 				if (!name.isEmpty() && !names.contains(name)) {

@@ -12,11 +12,11 @@ import org.eclipse.core.runtime.ILog;
  */
 public record McpToolAnnotations(boolean readOnly, boolean destructive, boolean idempotent, boolean openWorld) {
 
-	static final String ATTRIBUTE_EFFECT = "effect"; //$NON-NLS-1$
+	static final String ATTRIBUTE_EFFECT = "effect";
 
-	static final String ATTRIBUTE_IDEMPOTENT = "idempotent"; //$NON-NLS-1$
+	static final String ATTRIBUTE_IDEMPOTENT = "idempotent";
 
-	static final String ATTRIBUTE_OPEN_WORLD = "openWorld"; //$NON-NLS-1$
+	static final String ATTRIBUTE_OPEN_WORLD = "openWorld";
 
 	/** The annotations a contribution declares, empty when it names no effect or one that is not known. */
 	static Optional<McpToolAnnotations> of(IConfigurationElement element) {
@@ -27,11 +27,11 @@ public record McpToolAnnotations(boolean readOnly, boolean destructive, boolean 
 		boolean openWorld = flag(element, ATTRIBUTE_OPEN_WORLD);
 		boolean idempotent = flag(element, ATTRIBUTE_IDEMPOTENT);
 		return switch (effect.strip().toLowerCase(Locale.ROOT)) {
-			case "read" -> Optional.of(new McpToolAnnotations(true, false, true, openWorld)); //$NON-NLS-1$
-			case "write" -> Optional.of(new McpToolAnnotations(false, false, idempotent, openWorld)); //$NON-NLS-1$
-			case "destructive" -> Optional.of(new McpToolAnnotations(false, true, idempotent, openWorld)); //$NON-NLS-1$
+			case "read" -> Optional.of(new McpToolAnnotations(true, false, true, openWorld));
+			case "write" -> Optional.of(new McpToolAnnotations(false, false, idempotent, openWorld));
+			case "destructive" -> Optional.of(new McpToolAnnotations(false, true, idempotent, openWorld));
 			default -> {
-				ILog.get().warn("Tool contributed by %s has an unknown effect: %s" //$NON-NLS-1$
+				ILog.get().warn("Tool contributed by %s has an unknown effect: %s"
 						.formatted(element.getContributor().getName(), effect));
 				yield Optional.empty();
 			}
@@ -40,8 +40,8 @@ public record McpToolAnnotations(boolean readOnly, boolean destructive, boolean 
 
 	private static boolean flag(IConfigurationElement element, String attribute) {
 		String value = element.getAttribute(attribute);
-		if (value != null && !"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) { //$NON-NLS-1$ //$NON-NLS-2$
-			ILog.get().warn("Tool contributed by %s has a malformed %s: %s" //$NON-NLS-1$
+		if (value != null && !"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+			ILog.get().warn("Tool contributed by %s has a malformed %s: %s"
 					.formatted(element.getContributor().getName(), attribute, value));
 		}
 		return Boolean.parseBoolean(value);

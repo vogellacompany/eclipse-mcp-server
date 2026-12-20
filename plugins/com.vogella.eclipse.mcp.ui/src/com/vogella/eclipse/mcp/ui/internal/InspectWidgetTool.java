@@ -17,17 +17,17 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 public final class InspectWidgetTool implements IMcpTool {
 
-	private static final List<String> DEFAULT_PROPERTIES = List.of("background-color", "color", //$NON-NLS-1$ //$NON-NLS-2$
-			"font-family", "font-size", "font-weight", "border-color", "swt-selected-tab-fill"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+	private static final List<String> DEFAULT_PROPERTIES = List.of("background-color", "color",
+			"font-family", "font-size", "font-weight", "border-color", "swt-selected-tab-fill");
 
 	@Override
 	public String getName() {
-		return "eclipse_inspect_widget"; //$NON-NLS-1$
+		return "eclipse_inspect_widget";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports one widget: class, style bits, CSS element, id, classes, bounds, ancestors and CSS properties. 'computed' is the live value; only 'declared' and 'origin' show a rule set it. With backgroundImage set, the reported colors are not what is on screen. Read only."; //$NON-NLS-1$
+		return "Reports one widget: class, style bits, CSS element, id, classes, bounds, ancestors and CSS properties. 'computed' is the live value; only 'declared' and 'origin' show a rule set it. With backgroundImage set, the reported colors are not what is on screen. Read only.";
 	}
 
 	@Override
@@ -45,25 +45,25 @@ public final class InspectWidgetTool implements IMcpTool {
 				    "includeToolbar":{"type":"boolean","default":false,"description":"Start at the part stack."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String partId = args.getString("part"); //$NON-NLS-1$
+		String partId = args.getString("part");
 		String shellTitle = Shells.spec(args);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String pseudo = args.getString("pseudo"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String pseudo = args.getString("pseudo");
 		List<String> properties = new ArrayList<>();
-		if (arguments != null && arguments.get("properties") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments != null && arguments.get("properties") instanceof List<?> list) {
 			list.forEach(value -> properties.add(String.valueOf(value)));
 		}
 		if (properties.isEmpty()) {
 			properties.addAll(DEFAULT_PROPERTIES);
 		}
 		return UiThread.call(15, () -> inspect(partId, shellTitle, path, properties, pseudo,
-				args.getBoolean("includeToolbar", false))); //$NON-NLS-1$
+				args.getBoolean("includeToolbar", false)));
 	}
 
 	private static JsonArray styleNames(Widget widget) {
@@ -76,41 +76,41 @@ public final class InspectWidgetTool implements IMcpTool {
 			String pseudo, boolean includeToolbar) {
 		Control root = WidgetTools.rootOf(partId, shellTitle, includeToolbar);
 		if (root == null) {
-			return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
+			return new JsonObject().put("found", Boolean.FALSE)
+					.put("reason",
 							"No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 		}
 		Widget control = WidgetTools.resolve(root, path);
 		if (control == null) {
-			return new JsonObject().put("found", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
+			return new JsonObject().put("found", Boolean.FALSE)
+					.put("reason",
 							"The path '%s' does not resolve. Read a current one from eclipse_get_widget_tree."
 									.formatted(path));
 		}
 		JsonArray ancestors = new JsonArray();
 		for (Control parent = WidgetTools.parentOf(control); parent != null; parent = parent.getParent()) {
-			ancestors.add(CssStyling.describe(parent).put("class", parent.getClass().getName())); //$NON-NLS-1$
+			ancestors.add(CssStyling.describe(parent).put("class", parent.getClass().getName()));
 		}
-		JsonObject result = CssStyling.describe(control).put("found", Boolean.TRUE) //$NON-NLS-1$
-				.put("path", path == null || path.isBlank() ? "/" : path.strip()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("kind", WidgetTools.kindOf(control)) //$NON-NLS-1$
-				.put("class", control.getClass().getName()) //$NON-NLS-1$
-				.put("style", styleNames(control)) //$NON-NLS-1$
-				.put("styleBits", "0x" + Integer.toHexString(control.getStyle())) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("accessibleName", AccessibleNames.of(control)) //$NON-NLS-1$
-				.put("bounds", WidgetTools.bounds(control)) //$NON-NLS-1$
-				.put("visible", control instanceof Control visible ? Boolean.valueOf(visible.isVisible()) : null) //$NON-NLS-1$
-				.put("pseudo", pseudo); //$NON-NLS-1$
+		JsonObject result = CssStyling.describe(control).put("found", Boolean.TRUE)
+				.put("path", path == null || path.isBlank() ? "/" : path.strip())
+				.put("kind", WidgetTools.kindOf(control))
+				.put("class", control.getClass().getName())
+				.put("style", styleNames(control))
+				.put("styleBits", "0x" + Integer.toHexString(control.getStyle()))
+				.put("accessibleName", AccessibleNames.of(control))
+				.put("bounds", WidgetTools.bounds(control))
+				.put("visible", control instanceof Control visible ? Boolean.valueOf(visible.isVisible()) : null)
+				.put("pseudo", pseudo);
 		CssStyling.styles(control, properties, pseudo, result);
 		if (control instanceof Control painted && painted.getBackgroundImage() != null) {
 			// the image is on screen and the reported colour is not, and it is not the
 			// colour under the image either: CTabFolder.updateBkImages clears it
-			result.put("backgroundImage", Boolean.TRUE) //$NON-NLS-1$
-					.put("backgroundImageNote", //$NON-NLS-1$
+			result.put("backgroundImage", Boolean.TRUE)
+					.put("backgroundImageNote",
 							"This control paints a background image, so nothing reported here is what is on screen. Do not read the computed background-color as the colour under the image either: a CTabFolder handing its children a gradient calls setBackground(null) on each of them first, so the value read back is the window system's default for that widget and has no relationship to the theme. Three different colours are then in play for one widget, and the computed one is the least relevant.");
 		}
-		return result.put("ancestors", ancestors) //$NON-NLS-1$
-				.put("matchedRulesNote", //$NON-NLS-1$
+		return result.put("ancestors", ancestors)
+				.put("matchedRulesNote",
 						"Which rules matched, and from which stylesheet, is not reported: the engine keeps the merged declaration and not the rules it came from. 'declared' is that declaration, so it says whether a rule decided the property; finding the rule itself still means reading the stylesheets.");
 	}
 }

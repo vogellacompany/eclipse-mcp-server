@@ -27,13 +27,13 @@ public final class ProtocolRouter extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 
-	static final String PROTOCOL_VERSION_KEY = "io.modelcontextprotocol/protocolVersion"; //$NON-NLS-1$
+	static final String PROTOCOL_VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
 
-	static final String CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo"; //$NON-NLS-1$
+	static final String CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo";
 
-	private static final String SESSION_HEADER = "Mcp-Session-Id"; //$NON-NLS-1$
+	private static final String SESSION_HEADER = "Mcp-Session-Id";
 
-	private static final String VERSION_HEADER = "MCP-Protocol-Version"; //$NON-NLS-1$
+	private static final String VERSION_HEADER = "MCP-Protocol-Version";
 
 	/** The SDK transports' own default limit. */
 	private static final int MAX_BODY_BYTES = 16 * 1024 * 1024;
@@ -68,7 +68,7 @@ public final class ProtocolRouter extends HttpServlet {
 	protected void service(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 		// GET and DELETE exist only for sessions: the stream a session listens on, and ending it
-		if (!"POST".equals(request.getMethod()) || request.getHeader(SESSION_HEADER) != null) { //$NON-NLS-1$
+		if (!"POST".equals(request.getMethod()) || request.getHeader(SESSION_HEADER) != null) {
 			sessions.service(request, response);
 			return;
 		}
@@ -102,9 +102,9 @@ public final class ProtocolRouter extends HttpServlet {
 	/** Names a stateless client by its clientInfo, which is all such a request says about who sent it. */
 	static String clientIdentity(Object message) {
 		if (meta(message) instanceof Map<?, ?> meta && meta.get(CLIENT_INFO_KEY) instanceof Map<?, ?> info) {
-			return info.get("name") + "/" + info.get("version"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return info.get("name") + "/" + info.get("version");
 		}
-		return "anonymous"; //$NON-NLS-1$
+		return "anonymous";
 	}
 
 	private static Object versionOf(Object message) {
@@ -112,8 +112,8 @@ public final class ProtocolRouter extends HttpServlet {
 	}
 
 	private static Object meta(Object message) {
-		if (message instanceof Map<?, ?> map && map.get("params") instanceof Map<?, ?> params) { //$NON-NLS-1$
-			return params.get("_meta"); //$NON-NLS-1$
+		if (message instanceof Map<?, ?> map && map.get("params") instanceof Map<?, ?> params) {
+			return params.get("_meta");
 		}
 		return null;
 	}
@@ -165,7 +165,7 @@ public final class ProtocolRouter extends HttpServlet {
 
 				@Override
 				public void setReadListener(ReadListener listener) {
-					throw new IllegalStateException("The body has already been read"); //$NON-NLS-1$
+					throw new IllegalStateException("The body has already been read");
 				}
 			};
 		}

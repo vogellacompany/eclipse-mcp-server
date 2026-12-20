@@ -28,15 +28,15 @@ import com.vogella.eclipse.mcp.ui.internal.McpUiComponent;
  */
 class McpUiComponentTest {
 
-	private static final String DESCRIPTOR = "OSGI-INF/com.vogella.eclipse.mcp.ui.internal.McpUiComponent.xml"; //$NON-NLS-1$
+	private static final String DESCRIPTOR = "OSGI-INF/com.vogella.eclipse.mcp.ui.internal.McpUiComponent.xml";
 
 	@Test
 	void theDescriptorIsInTheBundleAndThereIsNoActivator() {
 		Bundle ui = FrameworkUtil.getBundle(McpUiComponent.class);
-		assertEquals(DESCRIPTOR, ui.getHeaders().get("Service-Component"), //$NON-NLS-1$
-				"The Service-Component header should name the descriptor"); //$NON-NLS-1$
-		assertNotNull(ui.getEntry(DESCRIPTOR), "The descriptor should be packaged"); //$NON-NLS-1$
-		assertNull(ui.getHeaders().get("Bundle-Activator"), "The hooks are registered by the component"); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(DESCRIPTOR, ui.getHeaders().get("Service-Component"),
+				"The Service-Component header should name the descriptor");
+		assertNotNull(ui.getEntry(DESCRIPTOR), "The descriptor should be packaged");
+		assertNull(ui.getHeaders().get("Bundle-Activator"), "The hooks are registered by the component");
 	}
 
 	@Test
@@ -46,9 +46,9 @@ class McpUiComponentTest {
 		try (InputStream in = ui.getEntry(DESCRIPTOR).openStream()) {
 			xml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
-		assertTrue(xml.contains("activate=\"activate\""), "activate should be wired"); //$NON-NLS-1$ //$NON-NLS-2$
-		assertTrue(xml.contains("deactivate=\"deactivate\""), "deactivate should be wired"); //$NON-NLS-1$ //$NON-NLS-2$
-		assertTrue(xml.contains("immediate=\"true\""), "the component should be immediate"); //$NON-NLS-1$ //$NON-NLS-2$
+		assertTrue(xml.contains("activate=\"activate\""), "activate should be wired");
+		assertTrue(xml.contains("deactivate=\"deactivate\""), "deactivate should be wired");
+		assertTrue(xml.contains("immediate=\"true\""), "the component should be immediate");
 	}
 
 	@Test
@@ -58,11 +58,11 @@ class McpUiComponentTest {
 		// asks SCR rather than probing a hook, since other tests replace the hooks
 		BundleContext context = ui.getBundleContext();
 		ServiceReference<ServiceComponentRuntime> reference = context.getServiceReference(ServiceComponentRuntime.class);
-		assertNotNull(reference, "SCR should be running"); //$NON-NLS-1$
+		assertNotNull(reference, "SCR should be running");
 		ServiceComponentRuntime scr = context.getService(reference);
 		try {
 			ComponentDescriptionDTO description = scr.getComponentDescriptionDTO(ui, McpUiComponent.class.getName());
-			assertNotNull(description, "SCR should know the component"); //$NON-NLS-1$
+			assertNotNull(description, "SCR should know the component");
 			int state = -1;
 			for (int i = 0; i < 100 && state != ComponentConfigurationDTO.ACTIVE; i++) {
 				Collection<ComponentConfigurationDTO> configurations = scr.getComponentConfigurationDTOs(description);
@@ -71,7 +71,7 @@ class McpUiComponentTest {
 					Thread.sleep(100);
 				}
 			}
-			assertEquals(ComponentConfigurationDTO.ACTIVE, state, "SCR should have activated the component"); //$NON-NLS-1$
+			assertEquals(ComponentConfigurationDTO.ACTIVE, state, "SCR should have activated the component");
 		} finally {
 			context.ungetService(reference);
 		}

@@ -29,12 +29,12 @@ final class PdeServices {
 		}
 		if (context == null) {
 			return McpToolResult.error(
-					"Neither this bundle nor PDE is active, so the %s cannot be reached.".formatted(label)); //$NON-NLS-1$
+					"Neither this bundle nor PDE is active, so the %s cannot be reached.".formatted(label));
 		}
 		ServiceReference<S> reference = context.getServiceReference(type);
 		S service = reference == null ? null : context.getService(reference);
 		if (service == null) {
-			return McpToolResult.error("PDE does not offer its %s in this IDE.".formatted(label)); //$NON-NLS-1$
+			return McpToolResult.error("PDE does not offer its %s in this IDE.".formatted(label));
 		}
 		try {
 			return body.apply(service);

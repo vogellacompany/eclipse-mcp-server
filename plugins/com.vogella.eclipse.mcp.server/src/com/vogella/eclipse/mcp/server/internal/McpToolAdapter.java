@@ -61,17 +61,17 @@ public final class McpToolAdapter {
 	private static final Map<String, Running> ABANDONED = new LinkedHashMap<>();
 
 	/** The tools that free the slots stuck calls hold, which therefore run even when every slot is taken. */
-	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit"); //$NON-NLS-1$ //$NON-NLS-2$
+	private static final Set<String> RECOVERY_TOOLS = Set.of("eclipse_restart", "eclipse_exit");
 
 	/** Tools a client that defers tool schemas should load up front, saving it a search round trip. */
-	private static final Set<String> ALWAYS_LOADED = Set.of("eclipse_find_references", "eclipse_get_problems", //$NON-NLS-1$ //$NON-NLS-2$
-			"eclipse_run_tests"); //$NON-NLS-1$
+	private static final Set<String> ALWAYS_LOADED = Set.of("eclipse_find_references", "eclipse_get_problems",
+			"eclipse_run_tests");
 
 	private McpToolAdapter() {
 	}
 
 	private static Map<String, Object> meta(IMcpTool tool) {
-		return ALWAYS_LOADED.contains(tool.getName()) ? Map.of("anthropic/alwaysLoad", Boolean.TRUE) : null; //$NON-NLS-1$
+		return ALWAYS_LOADED.contains(tool.getName()) ? Map.of("anthropic/alwaysLoad", Boolean.TRUE) : null;
 	}
 
 	/** The annotations of the registered tool of this name; a read tool leaves out the hints it implies. */
@@ -181,7 +181,7 @@ public final class McpToolAdapter {
 			pending = executor.submit(work);
 		} catch (RejectedExecutionException e) {
 			if (executor.isShutdown()) {
-				return McpToolResult.error("The server is stopping, so '%s' was not started.".formatted(tool.getName())); //$NON-NLS-1$
+				return McpToolResult.error("The server is stopping, so '%s' was not started.".formatted(tool.getName()));
 			}
 			// the calls that fill every slot must not keep out the restart that frees them
 			Future<McpToolResult> beside = null;
@@ -190,7 +190,7 @@ public final class McpToolAdapter {
 					beside = bounded.submitBeside(work);
 				} catch (RuntimeException | Error failure) {
 					// out of native threads, the state this path exists for
-					return McpToolResult.error("'%s' could not be started: %s".formatted(tool.getName(), describe(failure))); //$NON-NLS-1$
+					return McpToolResult.error("'%s' could not be started: %s".formatted(tool.getName(), describe(failure)));
 				}
 			}
 			if (beside == null) {
@@ -207,20 +207,20 @@ public final class McpToolAdapter {
 			pending.cancel(true);
 			int abandoned = abandon(tool.getName(), running);
 			return McpToolResult.error(
-					"The tool '%s' did not finish within %d seconds. Raise the timeout in Preferences > General > MCP Server if the operation is expected to take longer.%s" //$NON-NLS-1$
-							.formatted(tool.getName(), timeout.toSeconds(), abandoned <= 1 ? "" //$NON-NLS-1$
-									: " %d calls are now abandoned and still running in this IDE; they hold locks that block builds and refreshes, so a restart is worth considering." //$NON-NLS-1$
+					"The tool '%s' did not finish within %d seconds. Raise the timeout in Preferences > General > MCP Server if the operation is expected to take longer.%s"
+							.formatted(tool.getName(), timeout.toSeconds(), abandoned <= 1 ? ""
+									: " %d calls are now abandoned and still running in this IDE; they hold locks that block builds and refreshes, so a restart is worth considering."
 											.formatted(Integer.valueOf(abandoned))));
 		} catch (InterruptedException e) {
 			// a cancelled task interrupts its call, which has to stop a cooperative tool as a timeout does
 			monitor.setCanceled(true);
 			pending.cancel(true);
 			Thread.currentThread().interrupt();
-			return McpToolResult.error("The call to '%s' was interrupted.".formatted(tool.getName())); //$NON-NLS-1$
+			return McpToolResult.error("The call to '%s' was interrupted.".formatted(tool.getName()));
 		} catch (ExecutionException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
-			ILog.get().error("The MCP tool '%s' failed".formatted(tool.getName()), cause); //$NON-NLS-1$
-			return McpToolResult.error("The tool '%s' failed: %s%s".formatted(tool.getName(), describe(cause), //$NON-NLS-1$
+			ILog.get().error("The MCP tool '%s' failed".formatted(tool.getName()), cause);
+			return McpToolResult.error("The tool '%s' failed: %s%s".formatted(tool.getName(), describe(cause),
 					missingInstallation(cause, installation)));
 		}
 	}
@@ -232,16 +232,16 @@ public final class McpToolAdapter {
 	public static String missingInstallation(Throwable failure, Path installation) {
 		// notExists: a directory that merely cannot be checked is not reported as deleted
 		if (installation == null || !Files.notExists(installation)) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
 		Throwable current = failure;
 		for (int depth = 0; current != null && depth < MAX_CAUSES; depth++, current = current.getCause()) {
 			if (current instanceof LinkageError || current instanceof ClassNotFoundException) {
-				return " The installation this IDE was started from, %s, no longer exists on disk, so it cannot load any class it has not loaded yet. Restart the IDE from an existing installation." //$NON-NLS-1$
+				return " The installation this IDE was started from, %s, no longer exists on disk, so it cannot load any class it has not loaded yet. Restart the IDE from an existing installation."
 						.formatted(installation);
 			}
 		}
-		return ""; //$NON-NLS-1$
+		return "";
 	}
 
 	private static Path installation() {
@@ -261,11 +261,11 @@ public final class McpToolAdapter {
 		StringBuilder text = new StringBuilder();
 		for (Throwable current = throwable; current != null && text.length() < 500; current = current.getCause()) {
 			if (text.length() > 0) {
-				text.append(" caused by "); //$NON-NLS-1$
+				text.append(" caused by ");
 			}
 			text.append(current.getMessage() == null || current.getMessage().isBlank()
 					? current.getClass().getName()
-							+ (current.getStackTrace().length == 0 ? "" : " at " + current.getStackTrace()[0]) //$NON-NLS-1$ //$NON-NLS-2$
+							+ (current.getStackTrace().length == 0 ? "" : " at " + current.getStackTrace()[0])
 					: current.getMessage());
 			if (current.getCause() == current) {
 				break;
@@ -281,12 +281,12 @@ public final class McpToolAdapter {
 		// the executor's own limit, since the preference may have changed since the server started
 		// the limit, not a count read again after the refusal, which a call ending meanwhile would make look below it
 		String load = executor instanceof BoundedCallExecutor bounded
-				? (bounded.limit() == 1 ? "a tool call is already running, the most it runs at once" //$NON-NLS-1$
-						: "%d tool calls are already running, the most it runs at once".formatted(Integer.valueOf(bounded.limit()))) //$NON-NLS-1$
-				: "it runs as many tool calls as it can"; //$NON-NLS-1$
-		return "The server is busy: %s, so '%s' was not started. Call again once one has finished.%s" //$NON-NLS-1$
-				.formatted(load, name, abandoned == 0 ? "" //$NON-NLS-1$
-						: " %d calls outlived their timeout and still hold locks; a restart of the IDE frees them." //$NON-NLS-1$
+				? (bounded.limit() == 1 ? "a tool call is already running, the most it runs at once"
+						: "%d tool calls are already running, the most it runs at once".formatted(Integer.valueOf(bounded.limit())))
+				: "it runs as many tool calls as it can";
+		return "The server is busy: %s, so '%s' was not started. Call again once one has finished.%s"
+				.formatted(load, name, abandoned == 0 ? ""
+						: " %d calls outlived their timeout and still hold locks; a restart of the IDE frees them."
 								.formatted(Integer.valueOf(abandoned)));
 	}
 
@@ -301,9 +301,9 @@ public final class McpToolAdapter {
 		if (running.state.compareAndSet(Running.QUEUED, Running.DONE) || running.state.get() == Running.DONE) {
 			return ABANDONED.size();
 		}
-		ABANDONED.put(name + "@" + System.nanoTime(), running); //$NON-NLS-1$
+		ABANDONED.put(name + "@" + System.nanoTime(), running);
 		if (ABANDONED.size() > 1) {
-			ILog.get().warn("%d MCP tool calls are abandoned and still running: %s" //$NON-NLS-1$
+			ILog.get().warn("%d MCP tool calls are abandoned and still running: %s"
 					.formatted(Integer.valueOf(ABANDONED.size()), ABANDONED.keySet()));
 		}
 		return ABANDONED.size();

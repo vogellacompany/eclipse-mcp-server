@@ -38,12 +38,12 @@ public final class ViewTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_show_view"; //$NON-NLS-1$
+			return "eclipse_show_view";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Opens a view in the active perspective. CHANGES THE PERSPECTIVE LAYOUT, which persists across restarts."; //$NON-NLS-1$
+			return "Opens a view in the active perspective. CHANGES THE PERSPECTIVE LAYOUT, which persists across restarts.";
 		}
 
 		@Override
@@ -58,54 +58,54 @@ public final class ViewTools {
 					  },
 					  "required": ["view"],
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String wanted = args.getString("view"); //$NON-NLS-1$
+			String wanted = args.getString("view");
 			if (wanted == null) {
-				return ToolErrors.missingArgument("view"); //$NON-NLS-1$
+				return ToolErrors.missingArgument("view");
 			}
-			String secondaryId = args.getString("secondaryId"); //$NON-NLS-1$
-			boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
+			String secondaryId = args.getString("secondaryId");
+			boolean activate = args.getBoolean("activate", true);
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> show(wanted, secondaryId, activate));
 		}
 
 		private static JsonObject show(String wanted, String secondaryId, boolean activate) {
 			IWorkbenchPage page = activePage();
 			if (page == null) {
-				return new JsonObject().put("shown", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("shown", Boolean.FALSE)
+						.put("reason", "The workbench has no active page.");
 			}
 			List<IViewDescriptor> matches = match(wanted);
 			if (matches.isEmpty()) {
-				return new JsonObject().put("shown", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No registered view matches '%s'.".formatted(wanted)); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("shown", Boolean.FALSE)
+						.put("reason", "No registered view matches '%s'.".formatted(wanted));
 			}
 			if (matches.size() > 1) {
-				return new JsonObject().put("shown", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "'%s' matches %d views; name one of them exactly." //$NON-NLS-1$
+				return new JsonObject().put("shown", Boolean.FALSE)
+						.put("reason", "'%s' matches %d views; name one of them exactly."
 								.formatted(wanted, Integer.valueOf(matches.size())))
-						.put("candidates", describe(matches)); //$NON-NLS-1$
+						.put("candidates", describe(matches));
 			}
 			IViewDescriptor descriptor = matches.get(0);
 			boolean alreadyOpen = page.findViewReference(descriptor.getId(), secondaryId) != null;
 			try {
 				IViewPart view = page.showView(descriptor.getId(), secondaryId,
 						activate ? IWorkbenchPage.VIEW_ACTIVATE : IWorkbenchPage.VIEW_VISIBLE);
-				return new JsonObject().put("shown", Boolean.TRUE) //$NON-NLS-1$
-						.put("id", descriptor.getId()) //$NON-NLS-1$
-						.put("title", view.getTitle()) //$NON-NLS-1$
-						.put("secondaryId", secondaryId) //$NON-NLS-1$
-						.put("wasAlreadyOpen", Boolean.valueOf(alreadyOpen)) //$NON-NLS-1$
-						.put("activated", Boolean.valueOf(activate)) //$NON-NLS-1$
-						.put("perspective", perspective(page)); //$NON-NLS-1$
+				return new JsonObject().put("shown", Boolean.TRUE)
+						.put("id", descriptor.getId())
+						.put("title", view.getTitle())
+						.put("secondaryId", secondaryId)
+						.put("wasAlreadyOpen", Boolean.valueOf(alreadyOpen))
+						.put("activated", Boolean.valueOf(activate))
+						.put("perspective", perspective(page));
 			} catch (PartInitException e) {
-				return new JsonObject().put("shown", Boolean.FALSE) //$NON-NLS-1$
-						.put("id", descriptor.getId()) //$NON-NLS-1$
-						.put("reason", String.valueOf(e.getMessage())); //$NON-NLS-1$
+				return new JsonObject().put("shown", Boolean.FALSE)
+						.put("id", descriptor.getId())
+						.put("reason", String.valueOf(e.getMessage()));
 			}
 		}
 	}
@@ -115,12 +115,12 @@ public final class ViewTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_hide_view"; //$NON-NLS-1$
+			return "eclipse_hide_view";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Closes an open view (not an editor) in the active perspective. CHANGES THE PERSPECTIVE LAYOUT, which persists across restarts."; //$NON-NLS-1$
+			return "Closes an open view (not an editor) in the active perspective. CHANGES THE PERSPECTIVE LAYOUT, which persists across restarts.";
 		}
 
 		@Override
@@ -134,25 +134,25 @@ public final class ViewTools {
 					  },
 					  "required": ["view"],
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String wanted = args.getString("view"); //$NON-NLS-1$
+			String wanted = args.getString("view");
 			if (wanted == null) {
-				return ToolErrors.missingArgument("view"); //$NON-NLS-1$
+				return ToolErrors.missingArgument("view");
 			}
-			String secondaryId = args.getString("secondaryId"); //$NON-NLS-1$
+			String secondaryId = args.getString("secondaryId");
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> hide(wanted, secondaryId));
 		}
 
 		private static JsonObject hide(String wanted, String secondaryId) {
 			IWorkbenchPage page = activePage();
 			if (page == null) {
-				return new JsonObject().put("hidden", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("hidden", Boolean.FALSE)
+						.put("reason", "The workbench has no active page.");
 			}
 			// resolved against open views: a closed view cannot be closed, and the registered label is not the tab text with a secondary id
 			List<IViewReference> open = new ArrayList<>(List.of(page.getViewReferences()));
@@ -168,31 +168,31 @@ public final class ViewTools {
 			if (matches.isEmpty()) {
 				JsonArray openViews = new JsonArray();
 				for (IViewReference reference : open) {
-					openViews.add(new JsonObject().put("id", reference.getId()) //$NON-NLS-1$
-							.put("title", reference.getTitle()) //$NON-NLS-1$
-							.put("secondaryId", reference.getSecondaryId())); //$NON-NLS-1$
+					openViews.add(new JsonObject().put("id", reference.getId())
+							.put("title", reference.getTitle())
+							.put("secondaryId", reference.getSecondaryId()));
 				}
-				return new JsonObject().put("hidden", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "No open view matches '%s'.".formatted(wanted)) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("openViews", openViews); //$NON-NLS-1$
+				return new JsonObject().put("hidden", Boolean.FALSE)
+						.put("reason", "No open view matches '%s'.".formatted(wanted))
+						.put("openViews", openViews);
 			}
 			if (matches.size() > 1) {
 				JsonArray candidates = new JsonArray();
 				for (IViewReference reference : matches) {
-					candidates.add(new JsonObject().put("id", reference.getId()) //$NON-NLS-1$
-							.put("secondaryId", reference.getSecondaryId())); //$NON-NLS-1$
+					candidates.add(new JsonObject().put("id", reference.getId())
+							.put("secondaryId", reference.getSecondaryId()));
 				}
-				return new JsonObject().put("hidden", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "'%s' is open %d times; pass secondaryId to say which." //$NON-NLS-1$
+				return new JsonObject().put("hidden", Boolean.FALSE)
+						.put("reason", "'%s' is open %d times; pass secondaryId to say which."
 								.formatted(wanted, Integer.valueOf(matches.size())))
-						.put("candidates", candidates); //$NON-NLS-1$
+						.put("candidates", candidates);
 			}
 			IViewReference reference = matches.get(0);
-			JsonObject result = new JsonObject().put("hidden", Boolean.TRUE) //$NON-NLS-1$
-					.put("id", reference.getId()) //$NON-NLS-1$
-					.put("title", reference.getTitle()) //$NON-NLS-1$
-					.put("secondaryId", reference.getSecondaryId()) //$NON-NLS-1$
-					.put("perspective", perspective(page)); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("hidden", Boolean.TRUE)
+					.put("id", reference.getId())
+					.put("title", reference.getTitle())
+					.put("secondaryId", reference.getSecondaryId())
+					.put("perspective", perspective(page));
 			page.hideView(reference);
 			return result;
 		}
@@ -246,15 +246,15 @@ public final class ViewTools {
 	static JsonArray describe(List<IViewDescriptor> descriptors, int limit) {
 		JsonArray array = new JsonArray();
 		for (IViewDescriptor descriptor : descriptors.subList(0, Math.min(limit, descriptors.size()))) {
-			array.add(new JsonObject().put("id", descriptor.getId()) //$NON-NLS-1$
-					.put("label", descriptor.getLabel()) //$NON-NLS-1$
-					.put("category", category(descriptor))); //$NON-NLS-1$
+			array.add(new JsonObject().put("id", descriptor.getId())
+					.put("label", descriptor.getLabel())
+					.put("category", category(descriptor)));
 		}
 		return array;
 	}
 
 	private static String category(IViewDescriptor descriptor) {
 		String[] path = descriptor.getCategoryPath();
-		return path == null || path.length == 0 ? null : String.join("/", path); //$NON-NLS-1$
+		return path == null || path.length == 0 ? null : String.join("/", path);
 	}
 }

@@ -27,12 +27,12 @@ public final class SetProjectStateTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_project_state"; //$NON-NLS-1$
+		return "eclipse_set_project_state";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Opens or closes projects. MODIFIES THE WORKSPACE, reversibly. Dry run by default. Closing a project that open projects depend on breaks their build path and is refused unless force."; //$NON-NLS-1$
+		return "Opens or closes projects. MODIFIES THE WORKSPACE, reversibly. Dry run by default. Closing a project that open projects depend on breaks their build path and is refused unless force.";
 	}
 
 	@Override
@@ -51,31 +51,31 @@ public final class SetProjectStateTool implements IMcpTool {
 				  },
 				  "required": ["state"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String state = args.getString("state"); //$NON-NLS-1$
-		if (!"open".equals(state) && !"closed".equals(state)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("The argument 'state' is required and must be 'open' or 'closed'."); //$NON-NLS-1$
+		String state = args.getString("state");
+		if (!"open".equals(state) && !"closed".equals(state)) {
+			return McpToolResult.error("The argument 'state' is required and must be 'open' or 'closed'.");
 		}
 		Pattern namePattern;
 		try {
-			namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
+			namePattern = Globs.compile(args.getString("namePattern"));
 		} catch (PatternSyntaxException e) {
-			return McpToolResult.error("Could not read 'namePattern' as a glob: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read 'namePattern' as a glob: " + e.getMessage());
 		}
 		Set<String> named = ProjectSelection.names(arguments);
-		boolean platformMismatch = args.getBoolean("platformMismatch", false); //$NON-NLS-1$
+		boolean platformMismatch = args.getBoolean("platformMismatch", false);
 		if (named.isEmpty() && namePattern == null && !platformMismatch) {
 			return McpToolResult
-					.error("Select projects with 'projects', 'namePattern' or 'platformMismatch'; refusing to act on every project."); //$NON-NLS-1$
+					.error("Select projects with 'projects', 'namePattern' or 'platformMismatch'; refusing to act on every project.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		boolean force = args.getBoolean("force", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 200, 1, 2000); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		boolean force = args.getBoolean("force", false);
+		int maxResults = args.getInt("maxResults", 200, 1, 2000);
 
 		List<IProject> candidates = new ArrayList<>();
 		for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
@@ -89,7 +89,7 @@ public final class SetProjectStateTool implements IMcpTool {
 		}
 		for (String name : named) {
 			if (candidates.stream().noneMatch(project -> project.getName().equals(name))) {
-				return McpToolResult.error("No project named '%s' in this workspace.".formatted(name)); //$NON-NLS-1$
+				return McpToolResult.error("No project named '%s' in this workspace.".formatted(name));
 			}
 		}
 
@@ -104,7 +104,7 @@ public final class SetProjectStateTool implements IMcpTool {
 		int considered = 0;
 		for (IProject project : candidates) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			Outcome outcome = act(project, state, platformMismatch, dryRun, force, closingTogether);
 			if (outcome == null) {
@@ -120,13 +120,13 @@ public final class SetProjectStateTool implements IMcpTool {
 				reported.add(outcome.json());
 			}
 		}
-		JsonObject result = new JsonObject().put("state", state) //$NON-NLS-1$
-				.put("dryRun", dryRun) //$NON-NLS-1$
-				.put("total", considered) //$NON-NLS-1$
-				.put("changed", changed) //$NON-NLS-1$
-				.put("skipped", skipped) //$NON-NLS-1$
-				.put("truncated", considered > reported.size()) //$NON-NLS-1$
-				.put("projects", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("state", state)
+				.put("dryRun", dryRun)
+				.put("total", considered)
+				.put("changed", changed)
+				.put("skipped", skipped)
+				.put("truncated", considered > reported.size())
+				.put("projects", reported);
 		return McpToolResult.of(result.toString());
 	}
 
@@ -135,13 +135,13 @@ public final class SetProjectStateTool implements IMcpTool {
 	}
 
 	private static Outcome done(JsonObject entry, String newState) {
-		return new Outcome(entry.put("changed", Boolean.TRUE).put("newState", newState).put("skippedBecause", null), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return new Outcome(entry.put("changed", Boolean.TRUE).put("newState", newState).put("skippedBecause", null),
 				true);
 	}
 
 	private static Outcome skip(JsonObject entry, String currentState, String because) {
 		return new Outcome(
-				entry.put("changed", Boolean.FALSE).put("newState", currentState).put("skippedBecause", because), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				entry.put("changed", Boolean.FALSE).put("newState", currentState).put("skippedBecause", because),
 				false);
 	}
 
@@ -157,7 +157,7 @@ public final class SetProjectStateTool implements IMcpTool {
 	 * run as for a real one, where nothing has been closed yet either.
 	 */
 	private static Set<String> closingTogether(List<IProject> candidates, String state, boolean force) {
-		if (!"closed".equals(state)) { //$NON-NLS-1$
+		if (!"closed".equals(state)) {
 			return Set.of();
 		}
 		Set<String> closing = new LinkedHashSet<>();
@@ -186,20 +186,20 @@ public final class SetProjectStateTool implements IMcpTool {
 	/** Returns {@code null} when the project is not part of the selection at all. */
 	private static Outcome act(IProject project, String state, boolean platformMismatch, boolean dryRun,
 			boolean force, Set<String> closingTogether) {
-		String previous = project.isOpen() ? "open" : "closed"; //$NON-NLS-1$ //$NON-NLS-2$
+		String previous = project.isOpen() ? "open" : "closed";
 		PlatformFilters.Verdict verdict = platformMismatch ? PlatformFilters.evaluate(project) : null;
 		if (verdict != null && !verdict.mismatch()) {
 			return null;
 		}
-		JsonObject entry = new JsonObject().put("name", project.getName()).put("previousState", previous); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject entry = new JsonObject().put("name", project.getName()).put("previousState", previous);
 		if (verdict != null) {
-			entry.put("platformReason", verdict.reason()); //$NON-NLS-1$
+			entry.put("platformReason", verdict.reason());
 		}
 		if (previous.equals(state)) {
-			return skip(entry, previous, "It is already " + state + "."); //$NON-NLS-1$ //$NON-NLS-2$
+			return skip(entry, previous, "It is already " + state + ".");
 		}
 
-		if ("closed".equals(state)) { //$NON-NLS-1$
+		if ("closed".equals(state)) {
 			JsonArray dependents = new JsonArray();
 			JsonArray inBatch = new JsonArray();
 			for (IProject referencing : project.getReferencingProjects()) {
@@ -210,13 +210,13 @@ public final class SetProjectStateTool implements IMcpTool {
 				}
 			}
 			if (inBatch.size() > 0) {
-				entry.put("dependentsClosingTogether", inBatch); //$NON-NLS-1$
+				entry.put("dependentsClosingTogether", inBatch);
 			}
 			if (dependents.size() > 0) {
-				entry.put("openDependents", dependents); //$NON-NLS-1$
+				entry.put("openDependents", dependents);
 				if (!force) {
 					return skip(entry, previous,
-							"Open projects reference it that this call does not also close, and closing it would give them build path errors rather than removing errors. Pass force to close it anyway."); //$NON-NLS-1$
+							"Open projects reference it that this call does not also close, and closing it would give them build path errors rather than removing errors. Pass force to close it anyway.");
 				}
 			}
 		}
@@ -225,14 +225,14 @@ public final class SetProjectStateTool implements IMcpTool {
 			return done(entry, state);
 		}
 		try {
-			if ("closed".equals(state)) { //$NON-NLS-1$
+			if ("closed".equals(state)) {
 				project.close(null);
 			} else {
 				project.open(null);
 			}
 		} catch (CoreException e) {
-			return skip(entry, previous, "Eclipse refused: " + e.getMessage()); //$NON-NLS-1$
+			return skip(entry, previous, "Eclipse refused: " + e.getMessage());
 		}
-		return done(entry, project.isOpen() ? "open" : "closed"); //$NON-NLS-1$ //$NON-NLS-2$
+		return done(entry, project.isOpen() ? "open" : "closed");
 	}
 }

@@ -35,7 +35,7 @@ public final class Json {
 		Object value = parser.value();
 		parser.skipWhitespace();
 		if (!parser.atEnd()) {
-			throw parser.error("Unexpected trailing content"); //$NON-NLS-1$
+			throw parser.error("Unexpected trailing content");
 		}
 		return value;
 	}
@@ -52,16 +52,16 @@ public final class Json {
 		Object value() {
 			skipWhitespace();
 			if (atEnd()) {
-				throw error("Unexpected end of input"); //$NON-NLS-1$
+				throw error("Unexpected end of input");
 			}
 			char c = text.charAt(at);
 			return switch (c) {
 			case '{' -> object();
 			case '[' -> array();
 			case '"' -> string();
-			case 't' -> literal("true", Boolean.TRUE); //$NON-NLS-1$
-			case 'f' -> literal("false", Boolean.FALSE); //$NON-NLS-1$
-			case 'n' -> literal("null", null); //$NON-NLS-1$
+			case 't' -> literal("true", Boolean.TRUE);
+			case 'f' -> literal("false", Boolean.FALSE);
+			case 'n' -> literal("null", null);
 			default -> number();
 			};
 		}
@@ -77,7 +77,7 @@ public final class Json {
 			while (true) {
 				skipWhitespace();
 				if (peek() != '"') {
-					throw error("Expected a member name"); //$NON-NLS-1$
+					throw error("Expected a member name");
 				}
 				String name = string();
 				skipWhitespace();
@@ -118,7 +118,7 @@ public final class Json {
 			StringBuilder out = new StringBuilder();
 			while (true) {
 				if (atEnd()) {
-					throw error("Unterminated string"); //$NON-NLS-1$
+					throw error("Unterminated string");
 				}
 				char c = text.charAt(at++);
 				if (c == '"') {
@@ -129,7 +129,7 @@ public final class Json {
 					continue;
 				}
 				if (atEnd()) {
-					throw error("Unterminated escape"); //$NON-NLS-1$
+					throw error("Unterminated escape");
 				}
 				char escaped = text.charAt(at++);
 				switch (escaped) {
@@ -141,28 +141,28 @@ public final class Json {
 				case 't' -> out.append('\t');
 				case 'u' -> {
 					if (at + 4 > text.length()) {
-						throw error("Truncated unicode escape"); //$NON-NLS-1$
+						throw error("Truncated unicode escape");
 					}
 					try {
 						out.append((char) Integer.parseInt(text.substring(at, at + 4), 16));
 					} catch (NumberFormatException e) {
-						throw error("Invalid unicode escape"); //$NON-NLS-1$
+						throw error("Invalid unicode escape");
 					}
 					at += 4;
 				}
-				default -> throw error("Invalid escape"); //$NON-NLS-1$
+				default -> throw error("Invalid escape");
 				}
 			}
 		}
 
 		private Number number() {
 			int start = at;
-			while (!atEnd() && "+-0123456789.eE".indexOf(text.charAt(at)) >= 0) { //$NON-NLS-1$
+			while (!atEnd() && "+-0123456789.eE".indexOf(text.charAt(at)) >= 0) {
 				at++;
 			}
 			String token = text.substring(start, at);
 			if (token.isEmpty()) {
-				throw error("Unexpected character"); //$NON-NLS-1$
+				throw error("Unexpected character");
 			}
 			try {
 				if (token.indexOf('.') < 0 && token.indexOf('e') < 0 && token.indexOf('E') < 0) {
@@ -170,13 +170,13 @@ public final class Json {
 				}
 				return Double.valueOf(token);
 			} catch (NumberFormatException e) {
-				throw error("Invalid number"); //$NON-NLS-1$
+				throw error("Invalid number");
 			}
 		}
 
 		private Object literal(String word, Object value) {
 			if (!text.startsWith(word, at)) {
-				throw error("Unexpected character"); //$NON-NLS-1$
+				throw error("Unexpected character");
 			}
 			at += word.length();
 			return value;
@@ -184,7 +184,7 @@ public final class Json {
 
 		private void expect(char c) {
 			if (peek() != c) {
-				throw error("Expected '" + c + "'"); //$NON-NLS-1$ //$NON-NLS-2$
+				throw error("Expected '" + c + "'");
 			}
 			at++;
 		}
@@ -204,13 +204,13 @@ public final class Json {
 		}
 
 		IllegalArgumentException error(String message) {
-			return new IllegalArgumentException(message + " at offset " + at); //$NON-NLS-1$
+			return new IllegalArgumentException(message + " at offset " + at);
 		}
 	}
 
 	private static void writeValue(Object value, StringBuilder out) {
 		switch (value) {
-		case null -> out.append("null"); //$NON-NLS-1$
+		case null -> out.append("null");
 		case JsonRaw raw -> out.append(raw.json());
 		case JsonObject object -> writeObject(object.values(), out);
 		case JsonArray array -> writeArray(array.values(), out);
@@ -259,7 +259,7 @@ public final class Json {
 		// is still an exact number JSON can spell
 		boolean broken = (number instanceof Double || number instanceof Float)
 				&& (Double.isNaN(number.doubleValue()) || Double.isInfinite(number.doubleValue()));
-		out.append(broken ? "null" : number.toString()); //$NON-NLS-1$
+		out.append(broken ? "null" : number.toString());
 	}
 
 	private static void writeString(String value, StringBuilder out) {
@@ -267,16 +267,16 @@ public final class Json {
 		for (int i = 0; i < value.length(); i++) {
 			char c = value.charAt(i);
 			switch (c) {
-			case '"' -> out.append("\\\""); //$NON-NLS-1$
-			case '\\' -> out.append("\\\\"); //$NON-NLS-1$
-			case '\b' -> out.append("\\b"); //$NON-NLS-1$
-			case '\f' -> out.append("\\f"); //$NON-NLS-1$
-			case '\n' -> out.append("\\n"); //$NON-NLS-1$
-			case '\r' -> out.append("\\r"); //$NON-NLS-1$
-			case '\t' -> out.append("\\t"); //$NON-NLS-1$
+			case '"' -> out.append("\\\"");
+			case '\\' -> out.append("\\\\");
+			case '\b' -> out.append("\\b");
+			case '\f' -> out.append("\\f");
+			case '\n' -> out.append("\\n");
+			case '\r' -> out.append("\\r");
+			case '\t' -> out.append("\\t");
 			default -> {
 				if (c < 0x20) {
-					out.append("\\u%04x".formatted((int) c)); //$NON-NLS-1$
+					out.append("\\u%04x".formatted((int) c));
 				} else {
 					out.append(c);
 				}

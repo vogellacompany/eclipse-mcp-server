@@ -47,18 +47,18 @@ final class CssStyling {
 	static JsonObject describe(Widget widget) {
 		JsonObject result = new JsonObject();
 		try {
-			result.put("cssId", WidgetElement.getID(widget)) //$NON-NLS-1$
-					.put("cssClass", WidgetElement.getCSSClass(widget)); //$NON-NLS-1$
+			result.put("cssId", WidgetElement.getID(widget))
+					.put("cssClass", WidgetElement.getCSSClass(widget));
 			CSSEngine engine = WidgetElement.getEngine(widget);
 			if (engine == null) {
-				return result.put("cssElement", null) //$NON-NLS-1$
-						.put("cssNote", "No CSS engine is attached, so this widget is not styled by the theme engine."); //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("cssElement", null)
+						.put("cssNote", "No CSS engine is attached, so this widget is not styled by the theme engine.");
 			}
 			Element element = engine.getElement(widget);
-			result.put("cssElement", element == null ? null : element.getLocalName()); //$NON-NLS-1$
+			result.put("cssElement", element == null ? null : element.getLocalName());
 		} catch (LinkageError | RuntimeException e) {
-			result.put("cssNote", //$NON-NLS-1$
-					"The e4 CSS bundles are not available in this IDE, so only the SWT side can be reported."); //$NON-NLS-1$
+			result.put("cssNote",
+					"The e4 CSS bundles are not available in this IDE, so only the SWT side can be reported.");
 		}
 		return result;
 	}
@@ -76,20 +76,20 @@ final class CssStyling {
 		try {
 			engine = WidgetElement.getEngine(widget);
 		} catch (LinkageError | RuntimeException e) {
-			into.put("computedNote", //$NON-NLS-1$
-					"The e4 CSS bundles are not available in this IDE, so no computed values could be read."); //$NON-NLS-1$
+			into.put("computedNote",
+					"The e4 CSS bundles are not available in this IDE, so no computed values could be read.");
 			return;
 		}
 		if (engine == null) {
-			into.put("computedNote", //$NON-NLS-1$
-					"No CSS engine is attached to this widget, so nothing was computed for it."); //$NON-NLS-1$
+			into.put("computedNote",
+					"No CSS engine is attached to this widget, so nothing was computed for it.");
 			return;
 		}
 		if (engine.getElement(widget) == null) {
 			// retrieveCSSProperty dereferences the element without checking, so a
 			// widget the engine never wrapped has to be answered here
-			into.put("computedNote", //$NON-NLS-1$
-					"The CSS engine has no element for this widget, so nothing was computed for it."); //$NON-NLS-1$
+			into.put("computedNote",
+					"The CSS engine has no element for this widget, so nothing was computed for it.");
 			return;
 		}
 		Map<String, String> cascade = cascade(engine, widget, pseudo);
@@ -101,12 +101,12 @@ final class CssStyling {
 			String rule = cascade.get(property);
 			computed.put(property, value);
 			declared.put(property, rule);
-			origin.put(property, rule != null ? "css" : value != null ? "widget" : "unset"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			origin.put(property, rule != null ? "css" : value != null ? "widget" : "unset");
 		}
-		into.put("computed", computed) //$NON-NLS-1$
-				.put("declared", declared) //$NON-NLS-1$
-				.put("origin", origin) //$NON-NLS-1$
-				.put("cssDeclaration", cascade.isEmpty() ? null : text(cascade)); //$NON-NLS-1$
+		into.put("computed", computed)
+				.put("declared", declared)
+				.put("origin", origin)
+				.put("cssDeclaration", cascade.isEmpty() ? null : text(cascade));
 	}
 
 	/** The merged declaration the matching rules produce for this element. */
@@ -136,17 +136,17 @@ final class CssStyling {
 	private static CSSStyleDeclaration computedStyle(CSSEngine engine, Element element, String pseudo)
 			throws ReflectiveOperationException {
 		try {
-			Method compute = CSSEngine.class.getMethod("computeStyle", Element.class, String.class); //$NON-NLS-1$
+			Method compute = CSSEngine.class.getMethod("computeStyle", Element.class, String.class);
 			return (CSSStyleDeclaration) compute.invoke(engine, element, pseudo);
 		} catch (NoSuchMethodException e) {
-			Object view = CSSEngine.class.getMethod("getViewCSS").invoke(engine); //$NON-NLS-1$
+			Object view = CSSEngine.class.getMethod("getViewCSS").invoke(engine);
 			return view instanceof ViewCSS cascade ? cascade.getComputedStyle(element, pseudo) : null;
 		}
 	}
 
 	private static String text(Map<String, String> cascade) {
 		StringBuilder builder = new StringBuilder();
-		cascade.forEach((name, value) -> builder.append(name).append(": ").append(value).append("; ")); //$NON-NLS-1$ //$NON-NLS-2$
+		cascade.forEach((name, value) -> builder.append(name).append(": ").append(value).append("; "));
 		return builder.toString().strip();
 	}
 
@@ -165,27 +165,27 @@ final class CssStyling {
 		boolean themeReset = false;
 		if (themeEngine != null) {
 			try {
-				themeEngine.getClass().getMethod("resetCurrentTheme").invoke(themeEngine); //$NON-NLS-1$
+				themeEngine.getClass().getMethod("resetCurrentTheme").invoke(themeEngine);
 				themeReset = true;
 				snippet = null;
 			} catch (ReflectiveOperationException | RuntimeException e) {
-				errors.add("Resetting the theme failed: " + e); //$NON-NLS-1$
+				errors.add("Resetting the theme failed: " + e);
 			}
 		}
 		if (drop && !themeReset) {
-			return result.put("applied", Boolean.FALSE) //$NON-NLS-1$
-					.put("reset", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
+			return result.put("applied", Boolean.FALSE)
+					.put("reset", Boolean.FALSE)
+					.put("reason",
 							"The CSS theme engine could not be reached (an application started without a cssTheme has none), so a snippet cannot be taken back. Restarting the application drops it.")
-					.put("errors", errors); //$NON-NLS-1$
+					.put("errors", errors);
 		}
 		List<CSSEngine> engines = engines(themeEngine);
 		Parsed parsed = new Parsed(false, -1);
 		if (!drop && engines.isEmpty()) {
-			return result.put("applied", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", //$NON-NLS-1$
+			return result.put("applied", Boolean.FALSE)
+					.put("reason",
 							"No CSS engine is attached to this display, so this IDE is not styled by the theme engine at all.")
-					.put("errors", errors); //$NON-NLS-1$
+					.put("errors", errors);
 		}
 		if (!drop) {
 			for (CSSEngine engine : engines) {
@@ -194,7 +194,7 @@ final class CssStyling {
 				try {
 					engine.reapply();
 				} catch (RuntimeException e) {
-					errors.add("Re-applying the styles failed: " + e); //$NON-NLS-1$
+					errors.add("Re-applying the styles failed: " + e);
 				}
 			}
 			// a snippet the parser rejected is not in place, and saying it is would make
@@ -207,9 +207,9 @@ final class CssStyling {
 		if (!drop && parsed.ok()) {
 			for (PreferenceRules.Rule rule : PreferenceRules.scan(css)) {
 				if (themeEngine == null) {
-					ignoredRules.add(new JsonObject().put("selector", rule.selector()) //$NON-NLS-1$
-							.put("qualifier", rule.qualifier()) //$NON-NLS-1$
-							.put("reason", IGNORED_NOTE)); //$NON-NLS-1$
+					ignoredRules.add(new JsonObject().put("selector", rule.selector())
+							.put("qualifier", rule.qualifier())
+							.put("reason", IGNORED_NOTE));
 					continue;
 				}
 				PreferenceOutcome outcome = stylePreferences(themeEngine, rule);
@@ -218,40 +218,40 @@ final class CssStyling {
 			}
 		}
 		if (drop) {
-			result.put("reset", Boolean.TRUE); //$NON-NLS-1$
+			result.put("reset", Boolean.TRUE);
 		}
-		result.put("applied", Boolean.valueOf(!drop && parsed.ok() && preferencesApplied)) //$NON-NLS-1$
-				.put("previousSnippet", previous) //$NON-NLS-1$
-				.put("theme", activeThemeId(themeEngine)) //$NON-NLS-1$
-				.put("themeReapplied", Boolean.valueOf(themeReset)) //$NON-NLS-1$
-				.put("engines", Integer.valueOf(engines.size())) //$NON-NLS-1$
-				.put("rules", parsed.rules() < 0 ? null : Integer.valueOf(parsed.rules())) //$NON-NLS-1$
-				.put("errors", errors) //$NON-NLS-1$
-				.put("elapsedMillis", Long.valueOf((System.nanoTime() - start) / 1_000_000L)); //$NON-NLS-1$
+		result.put("applied", Boolean.valueOf(!drop && parsed.ok() && preferencesApplied))
+				.put("previousSnippet", previous)
+				.put("theme", activeThemeId(themeEngine))
+				.put("themeReapplied", Boolean.valueOf(themeReset))
+				.put("engines", Integer.valueOf(engines.size()))
+				.put("rules", parsed.rules() < 0 ? null : Integer.valueOf(parsed.rules()))
+				.put("errors", errors)
+				.put("elapsedMillis", Long.valueOf((System.nanoTime() - start) / 1_000_000L));
 		if (!ignoredRules.isEmpty()) {
-			result.put("ignoredRules", ignoredRules); //$NON-NLS-1$
+			result.put("ignoredRules", ignoredRules);
 		}
 		if (!preferenceRules.isEmpty()) {
-			result.put("preferenceRules", preferenceRules); //$NON-NLS-1$
+			result.put("preferenceRules", preferenceRules);
 		}
-		result.put("note", preferenceRules.isEmpty() ? note(themeReset) : PREFERENCE_NOTE + " " + note(themeReset)); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("note", preferenceRules.isEmpty() ? note(themeReset) : PREFERENCE_NOTE + " " + note(themeReset));
 		return result;
 	}
 
 	private static String note(boolean themeReset) {
 		return themeReset ? LIFETIME_NOTE
-				: "The CSS theme engine could not be reached (an application started without a cssTheme has none), so the snippet was added without re-applying the theme first and can only be taken back by restarting the application."; //$NON-NLS-1$
+				: "The CSS theme engine could not be reached (an application started without a cssTheme has none), so the snippet was added without re-applying the theme first and can only be taken back by restarting the application.";
 	}
 
-	private static final String LIFETIME_NOTE = "The snippet lives in memory only. It is gone on the next theme change, on eclipse_restart, and when this plug-in stops."; //$NON-NLS-1$
+	private static final String LIFETIME_NOTE = "The snippet lives in memory only. It is gone on the next theme change, on eclipse_restart, and when this plug-in stops.";
 
-	private static final String PREFERENCE_NOTE = "IEclipsePreferences blocks were styled through the theme engine's own preference path; preferenceRules says what took effect, and a theme change takes their overrides back like any other."; //$NON-NLS-1$
+	private static final String PREFERENCE_NOTE = "IEclipsePreferences blocks were styled through the theme engine's own preference path; preferenceRules says what took effect, and a theme change takes their overrides back like any other.";
 
 	/** What styling one preference block came to: the report and whether every key took. */
 	private record PreferenceOutcome(JsonObject json, boolean fullyApplied) {
 	}
 
-	private static final String IGNORED_NOTE = "Preference rules take effect when a theme is activated, which is the one thing this tool cannot do, and the theme engine could not be reached here either, so this block was not styled. eclipse_set_theme activates a theme and applies such blocks outright."; //$NON-NLS-1$
+	private static final String IGNORED_NOTE = "Preference rules take effect when a theme is activated, which is the one thing this tool cannot do, and the theme engine could not be reached here either, so this block was not styled. eclipse_set_theme activates a theme and applies such blocks outright.";
 
 	/**
 	 * Styles one {@code IEclipsePreferences} block through the same call the
@@ -262,10 +262,10 @@ final class CssStyling {
 	 * an unchanged key is reported as unchanged, with the value that is there now.
 	 */
 	private static PreferenceOutcome stylePreferences(Object themeEngine, PreferenceRules.Rule rule) {
-		JsonObject outcome = new JsonObject().put("selector", rule.selector()) //$NON-NLS-1$
-				.put("qualifier", rule.qualifier()); //$NON-NLS-1$
+		JsonObject outcome = new JsonObject().put("selector", rule.selector())
+				.put("qualifier", rule.qualifier());
 		if (rule.media() != null) {
-			outcome.put("media", rule.media()); //$NON-NLS-1$
+			outcome.put("media", rule.media());
 		}
 		JsonArray applied = new JsonArray();
 		JsonArray unchanged = new JsonArray();
@@ -274,35 +274,35 @@ final class CssStyling {
 			org.eclipse.core.runtime.preferences.IEclipsePreferences node = org.eclipse.core.runtime.preferences.InstanceScope.INSTANCE
 					.getNode(rule.qualifier());
 			// the entry point StylingPreferencesHandler drives, which keeps the override backup bookkeeping in platform code
-			themeEngine.getClass().getMethod("applyStyles", Object.class, boolean.class).invoke(themeEngine, node, //$NON-NLS-1$
+			themeEngine.getClass().getMethod("applyStyles", Object.class, boolean.class).invoke(themeEngine, node,
 					Boolean.FALSE);
 			if (rule.values().isEmpty()) {
 				recognised = false;
-				outcome.put("reason", "No 'key=value' pair was recognised in the block."); //$NON-NLS-1$ //$NON-NLS-2$
+				outcome.put("reason", "No 'key=value' pair was recognised in the block.");
 			}
 			for (Map.Entry<String, String> pair : rule.values().entrySet()) {
 				String actual = node.get(pair.getKey(), null);
 				if (pair.getValue().equals(actual)) {
 					applied.add(pair.getKey());
 				} else {
-					unchanged.add(new JsonObject().put("key", pair.getKey()) //$NON-NLS-1$
-							.put("requested", pair.getValue()) //$NON-NLS-1$
-							.put("current", actual)); //$NON-NLS-1$
+					unchanged.add(new JsonObject().put("key", pair.getKey())
+							.put("requested", pair.getValue())
+							.put("current", actual));
 				}
 			}
 		} catch (InvocationTargetException e) {
 			return new PreferenceOutcome(
-					outcome.put("error", "Styling the preferences failed: " + e.getCause()), false); //$NON-NLS-1$ //$NON-NLS-2$
+					outcome.put("error", "Styling the preferences failed: " + e.getCause()), false);
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			return new PreferenceOutcome(outcome.put("error", "Styling the preferences failed: " + e), false); //$NON-NLS-1$ //$NON-NLS-2$
+			return new PreferenceOutcome(outcome.put("error", "Styling the preferences failed: " + e), false);
 		}
-		outcome.put("appliedKeys", applied).put("unchangedKeys", unchanged); //$NON-NLS-1$ //$NON-NLS-2$
+		outcome.put("appliedKeys", applied).put("unchangedKeys", unchanged);
 		if (unchanged.size() > 0 && rule.media() != null) {
 			// both skips leave the keys exactly as they were, so only the caller can tell them apart
-			outcome.put("note", "These keys kept their value, and the block sits inside @media " + rule.media() //$NON-NLS-1$
-					+ ". Either that condition does not match this IDE, which makes the engine skip the block, or the theme engine left values it did not set itself alone, which it does until the theme has changed this session. Apply the block once without the @media wrapper: if the keys then take, the condition is what excluded it."); //$NON-NLS-1$
+			outcome.put("note", "These keys kept their value, and the block sits inside @media " + rule.media()
+					+ ". Either that condition does not match this IDE, which makes the engine skip the block, or the theme engine left values it did not set itself alone, which it does until the theme has changed this session. Apply the block once without the @media wrapper: if the keys then take, the condition is what excluded it.");
 		} else if (unchanged.size() > 0) {
-			outcome.put("note", "These keys kept their value: the theme engine overwrites a value it did not set itself only once the theme has changed this session. Activating another theme with eclipse_set_theme opens them up."); //$NON-NLS-1$ //$NON-NLS-2$
+			outcome.put("note", "These keys kept their value: the theme engine overwrites a value it did not set itself only once the theme has changed this session. Activating another theme with eclipse_set_theme opens them up.");
 		}
 		return new PreferenceOutcome(outcome,
 				recognised && unchanged.size() == 0 && applied.size() == rule.values().size());
@@ -325,16 +325,16 @@ final class CssStyling {
 		Diverted diverted = divertErrors(engine, reported);
 		try {
 			// Appended last, so the snippet wins the cascade ties it is written to win.
-			Object sheet = CSSEngine.class.getMethod("parseStyleSheet", Reader.class).invoke(engine, //$NON-NLS-1$
+			Object sheet = CSSEngine.class.getMethod("parseStyleSheet", Reader.class).invoke(engine,
 					new StringReader(css));
 			problems(sheet).forEach(problem -> errors.add(String.valueOf(problem)));
 			return new Parsed(true, rules(sheet));
 		} catch (InvocationTargetException e) {
 			// e4's parser throws unchecked as well, and the message carries line and column
-			errors.add("The snippet was not applied: " + e.getCause()); //$NON-NLS-1$
+			errors.add("The snippet was not applied: " + e.getCause());
 			return new Parsed(false, -1);
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			errors.add("The snippet was not applied: " + e); //$NON-NLS-1$
+			errors.add("The snippet was not applied: " + e);
 			return new Parsed(false, -1);
 		} finally {
 			reported.forEach(e -> errors.add(String.valueOf(e)));
@@ -361,9 +361,9 @@ final class CssStyling {
 	 */
 	private static Diverted divertErrors(CSSEngine engine, List<Exception> into) {
 		try {
-			Method getter = CSSEngine.class.getMethod("getErrorHandler"); //$NON-NLS-1$
+			Method getter = CSSEngine.class.getMethod("getErrorHandler");
 			Class<?> type = getter.getReturnType();
-			Method setter = CSSEngine.class.getMethod("setErrorHandler", type); //$NON-NLS-1$
+			Method setter = CSSEngine.class.getMethod("setErrorHandler", type);
 			Object handler = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
 					(proxy, method, args) -> {
 						if (args != null && args.length == 1 && args[0] instanceof Exception e) {
@@ -371,9 +371,9 @@ final class CssStyling {
 							return null;
 						}
 						return switch (method.getName()) {
-						case "hashCode" -> System.identityHashCode(proxy); //$NON-NLS-1$
-						case "equals" -> proxy == args[0]; //$NON-NLS-1$
-						case "toString" -> "eclipse_apply_css error handler"; //$NON-NLS-1$ //$NON-NLS-2$
+						case "hashCode" -> System.identityHashCode(proxy);
+						case "equals" -> proxy == args[0];
+						case "toString" -> "eclipse_apply_css error handler";
 						default -> null;
 						};
 					});
@@ -388,7 +388,7 @@ final class CssStyling {
 	/** The malformed rules a parsed sheet reports, where the sheet can say. */
 	private static Collection<?> problems(Object sheet) {
 		try {
-			return sheet.getClass().getMethod("getProblems").invoke(sheet) instanceof Collection<?> problems //$NON-NLS-1$
+			return sheet.getClass().getMethod("getProblems").invoke(sheet) instanceof Collection<?> problems
 					? problems
 					: List.of();
 		} catch (ReflectiveOperationException | RuntimeException e) {
@@ -402,7 +402,7 @@ final class CssStyling {
 			return parsed.getCssRules().getLength();
 		}
 		try {
-			return sheet.getClass().getMethod("getRules").invoke(sheet) instanceof Collection<?> parsed //$NON-NLS-1$
+			return sheet.getClass().getMethod("getRules").invoke(sheet) instanceof Collection<?> parsed
 					? parsed.size()
 					: -1;
 		} catch (ReflectiveOperationException | RuntimeException e) {
@@ -415,7 +415,7 @@ final class CssStyling {
 		List<CSSEngine> engines = new ArrayList<>();
 		if (themeEngine != null) {
 			try {
-				if (themeEngine.getClass().getMethod("getCSSEngines").invoke(themeEngine) instanceof Collection<?> known) { //$NON-NLS-1$
+				if (themeEngine.getClass().getMethod("getCSSEngines").invoke(themeEngine) instanceof Collection<?> known) {
 					known.forEach(each -> {
 						if (each instanceof CSSEngine engine) {
 							engines.add(engine);
@@ -446,7 +446,7 @@ final class CssStyling {
 	private static Object themeEngine() {
 		try {
 			IEclipseContext context = Workbenches.applicationContext();
-			return context == null ? null : context.get("org.eclipse.e4.ui.css.swt.theme.IThemeEngine"); //$NON-NLS-1$
+			return context == null ? null : context.get("org.eclipse.e4.ui.css.swt.theme.IThemeEngine");
 		} catch (LinkageError | RuntimeException e) {
 			return null;
 		}
@@ -462,8 +462,8 @@ final class CssStyling {
 			return null;
 		}
 		try {
-			Object theme = themeEngine.getClass().getMethod("getActiveTheme").invoke(themeEngine); //$NON-NLS-1$
-			return theme == null ? null : String.valueOf(theme.getClass().getMethod("getId").invoke(theme)); //$NON-NLS-1$
+			Object theme = themeEngine.getClass().getMethod("getActiveTheme").invoke(themeEngine);
+			return theme == null ? null : String.valueOf(theme.getClass().getMethod("getId").invoke(theme));
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			return null;
 		}
@@ -473,7 +473,7 @@ final class CssStyling {
 	record ThemeRef(String id, String label) {
 
 		JsonObject describe() {
-			return new JsonObject().put("id", id).put("label", label); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("id", id).put("label", label);
 		}
 	}
 
@@ -483,13 +483,13 @@ final class CssStyling {
 			return List.of();
 		}
 		try {
-			Object result = themeEngine.getClass().getMethod("getThemes").invoke(themeEngine); //$NON-NLS-1$
+			Object result = themeEngine.getClass().getMethod("getThemes").invoke(themeEngine);
 			List<ThemeRef> themes = new ArrayList<>();
 			if (result instanceof Collection<?> known) {
 				for (Object theme : known) {
-					String id = stringOf(theme, "getId"); //$NON-NLS-1$
+					String id = stringOf(theme, "getId");
 					if (id != null) {
-						themes.add(new ThemeRef(id, stringOf(theme, "getLabel"))); //$NON-NLS-1$
+						themes.add(new ThemeRef(id, stringOf(theme, "getLabel")));
 					}
 				}
 			}
@@ -549,13 +549,13 @@ final class CssStyling {
 		List<ThemeRef> all = registeredThemes(engine);
 		String active = activeThemeId(engine);
 		for (ThemeRef theme : all.subList(0, Math.min(maxResults, all.size()))) {
-			themes.add(theme.describe().put("active", Boolean.valueOf(theme.id().equals(active)))); //$NON-NLS-1$
+			themes.add(theme.describe().put("active", Boolean.valueOf(theme.id().equals(active))));
 		}
-		JsonObject result = new JsonObject().put("themes", themes) //$NON-NLS-1$
-				.put("total", Integer.valueOf(all.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(all.size() > maxResults)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("themes", themes)
+				.put("total", Integer.valueOf(all.size()))
+				.put("truncated", Boolean.valueOf(all.size() > maxResults));
 		if (engine == null || all.isEmpty()) {
-			result.put("reason", "The e4 CSS theme engine could not be reached, so no theme can be listed or switched."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("reason", "The e4 CSS theme engine could not be reached, so no theme can be listed or switched.");
 		}
 		return result;
 	}
@@ -570,41 +570,41 @@ final class CssStyling {
 	static JsonObject switchTheme(String wanted, boolean persist) {
 		Object engine = themeEngine();
 		if (engine == null) {
-			return new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The e4 CSS theme engine could not be reached."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("switched", Boolean.FALSE)
+					.put("reason", "The e4 CSS theme engine could not be reached.");
 		}
 		List<ThemeRef> all = registeredThemes(engine);
 		List<ThemeRef> matches = matchingThemes(all, wanted);
 		if (matches.size() > 1) {
-			return new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "'%s' matches %d themes; name one of them exactly." //$NON-NLS-1$
+			return new JsonObject().put("switched", Boolean.FALSE)
+					.put("reason", "'%s' matches %d themes; name one of them exactly."
 							.formatted(wanted, Integer.valueOf(matches.size())))
 					.put("candidates", candidates(matches));
 		}
 		if (matches.isEmpty()) {
-			return new JsonObject().put("switched", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "No registered theme matches '%s', so nothing was switched; handed an unregistered id the engine leaves the current theme up and logs a warning this answer would never show. Registered are:" //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("switched", Boolean.FALSE)
+					.put("reason", "No registered theme matches '%s', so nothing was switched; handed an unregistered id the engine leaves the current theme up and logs a warning this answer would never show. Registered are:"
 							.formatted(wanted))
 					.put("candidates", candidates(all));
 		}
 		ThemeRef target = matches.get(0);
 		String previous = activeThemeId(engine);
 		try {
-			engine.getClass().getMethod("setTheme", String.class, boolean.class).invoke(engine, target.id(), //$NON-NLS-1$
+			engine.getClass().getMethod("setTheme", String.class, boolean.class).invoke(engine, target.id(),
 					Boolean.valueOf(persist));
 		} catch (InvocationTargetException e) {
-			return new JsonObject().put("switched", Boolean.FALSE).put("theme", target.id()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("reason", "Switching the theme failed: " + e.getCause()); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("switched", Boolean.FALSE).put("theme", target.id())
+					.put("reason", "Switching the theme failed: " + e.getCause());
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			return new JsonObject().put("switched", Boolean.FALSE).put("theme", target.id()) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("reason", "Switching the theme failed: " + e); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("switched", Boolean.FALSE).put("theme", target.id())
+					.put("reason", "Switching the theme failed: " + e);
 		}
-		return new JsonObject().put("switched", Boolean.TRUE) //$NON-NLS-1$
-				.put("theme", target.id()) //$NON-NLS-1$
-				.put("label", target.label()) //$NON-NLS-1$
-				.put("previousThemeId", previous) //$NON-NLS-1$
-				.put("persist", Boolean.valueOf(persist)) //$NON-NLS-1$
-				.put("note", "Pass previousThemeId back to put the old theme as it was." //$NON-NLS-1$
+		return new JsonObject().put("switched", Boolean.TRUE)
+				.put("theme", target.id())
+				.put("label", target.label())
+				.put("previousThemeId", previous)
+				.put("persist", Boolean.valueOf(persist))
+				.put("note", "Pass previousThemeId back to put the old theme as it was."
 						+ (persist ? "" : " Without persist the switch lasts until the IDE restarts.")
 						+ " A theme change drops any snippet eclipse_apply_css put on top and takes its IEclipsePreferences overrides back with it.");
 	}
@@ -627,29 +627,29 @@ final class CssStyling {
 	static JsonObject registerTheme(String id, String label, String stylesheetUri) {
 		Object engine = themeEngine();
 		if (engine == null) {
-			return new JsonObject().put("registered", Boolean.FALSE) //$NON-NLS-1$
-					.put("reason", "The e4 CSS theme engine could not be reached."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("registered", Boolean.FALSE)
+					.put("reason", "The e4 CSS theme engine could not be reached.");
 		}
 		if (registeredThemes(engine).stream().anyMatch(theme -> theme.id().equals(id))) {
-			return new JsonObject().put("registered", Boolean.FALSE).put("id", id) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("reason", "A theme with the id '%s' is already registered; switch to it with eclipse_set_theme." //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("registered", Boolean.FALSE).put("id", id)
+					.put("reason", "A theme with the id '%s' is already registered; switch to it with eclipse_set_theme."
 							.formatted(id));
 		}
 		try {
-			engine.getClass().getMethod("registerTheme", String.class, String.class, String.class).invoke(engine, id, //$NON-NLS-1$
+			engine.getClass().getMethod("registerTheme", String.class, String.class, String.class).invoke(engine, id,
 					label, stylesheetUri);
 		} catch (InvocationTargetException e) {
-			return new JsonObject().put("registered", Boolean.FALSE).put("id", id) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("reason", "Registering the theme failed: " + e.getCause()); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("registered", Boolean.FALSE).put("id", id)
+					.put("reason", "Registering the theme failed: " + e.getCause());
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			return new JsonObject().put("registered", Boolean.FALSE).put("id", id) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("reason", "Registering the theme failed: " + e); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("registered", Boolean.FALSE).put("id", id)
+					.put("reason", "Registering the theme failed: " + e);
 		}
-		return new JsonObject().put("registered", Boolean.TRUE) //$NON-NLS-1$
-				.put("id", id) //$NON-NLS-1$
-				.put("label", label) //$NON-NLS-1$
-				.put("stylesheet", stylesheetUri) //$NON-NLS-1$
-				.put("note", "The registration lives for this session only and is gone when the IDE restarts. Nothing was installed: the stylesheet is read from where it is every time the theme activates, so the file has to stay where it is for as long as the theme is used. Switch to it with eclipse_set_theme."); //$NON-NLS-1$
+		return new JsonObject().put("registered", Boolean.TRUE)
+				.put("id", id)
+				.put("label", label)
+				.put("stylesheet", stylesheetUri)
+				.put("note", "The registration lives for this session only and is gone when the IDE restarts. Nothing was installed: the stylesheet is read from where it is every time the theme activates, so the file has to stay where it is for as long as the theme is used. Switch to it with eclipse_set_theme.");
 	}
 
 	/**

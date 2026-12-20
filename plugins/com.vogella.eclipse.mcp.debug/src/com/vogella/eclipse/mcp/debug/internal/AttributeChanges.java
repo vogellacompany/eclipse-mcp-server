@@ -17,27 +17,27 @@ record AttributeChanges(Map<String, Object> values, Set<String> removals) {
 
 	static AttributeChanges of(Map<String, Object> arguments, Map<String, Object> existing) throws McpToolException {
 		Map<String, Object> values = new LinkedHashMap<>();
-		for (Map.Entry<String, Object> entry : object(arguments, "attributes").entrySet()) { //$NON-NLS-1$
+		for (Map.Entry<String, Object> entry : object(arguments, "attributes").entrySet()) {
 			values.put(entry.getKey(), convert(entry.getKey(), entry.getValue(), existing.get(entry.getKey())));
 		}
-		for (Map.Entry<String, Object> entry : object(arguments, "stringSets").entrySet()) { //$NON-NLS-1$
+		for (Map.Entry<String, Object> entry : object(arguments, "stringSets").entrySet()) {
 			if (!(entry.getValue() instanceof List<?> list)) {
-				throw new McpToolException("stringSets '%s' must be an array of strings.".formatted(entry.getKey())); //$NON-NLS-1$
+				throw new McpToolException("stringSets '%s' must be an array of strings.".formatted(entry.getKey()));
 			}
 			if (values.put(entry.getKey(), new LinkedHashSet<>(strings(entry.getKey(), list))) != null) {
-				throw new McpToolException("'%s' is in both attributes and stringSets.".formatted(entry.getKey())); //$NON-NLS-1$
+				throw new McpToolException("'%s' is in both attributes and stringSets.".formatted(entry.getKey()));
 			}
 		}
 		Set<String> removals = new LinkedHashSet<>();
-		Object remove = arguments.get("removeAttributes"); //$NON-NLS-1$
+		Object remove = arguments.get("removeAttributes");
 		if (remove instanceof List<?> list) {
-			removals.addAll(strings("removeAttributes", list)); //$NON-NLS-1$
+			removals.addAll(strings("removeAttributes", list));
 		} else if (remove != null) {
-			throw new McpToolException("'removeAttributes' must be an array of strings."); //$NON-NLS-1$
+			throw new McpToolException("'removeAttributes' must be an array of strings.");
 		}
 		for (String key : removals) {
 			if (values.containsKey(key)) {
-				throw new McpToolException("'%s' is both set and removed.".formatted(key)); //$NON-NLS-1$
+				throw new McpToolException("'%s' is both set and removed.".formatted(key));
 			}
 		}
 		return new AttributeChanges(values, removals);
@@ -69,7 +69,7 @@ record AttributeChanges(Map<String, Object> values, Set<String> removals) {
 			return Map.of();
 		}
 		if (!(value instanceof Map<?, ?> map)) {
-			throw new McpToolException("'%s' must be an object.".formatted(name)); //$NON-NLS-1$
+			throw new McpToolException("'%s' must be an object.".formatted(name));
 		}
 		Map<String, Object> result = new LinkedHashMap<>();
 		map.forEach((key, item) -> result.put(String.valueOf(key), item));
@@ -92,14 +92,14 @@ record AttributeChanges(Map<String, Object> values, Set<String> removals) {
 			Map<String, String> result = new LinkedHashMap<>();
 			for (Map.Entry<?, ?> entry : map.entrySet()) {
 				if (!(entry.getValue() instanceof String text)) {
-					throw new McpToolException("Attribute '%s' is a map, so its values must be strings.".formatted(key)); //$NON-NLS-1$
+					throw new McpToolException("Attribute '%s' is a map, so its values must be strings.".formatted(key));
 				}
 				result.put(String.valueOf(entry.getKey()), text);
 			}
 			return result;
 		}
 		throw new McpToolException(
-				"Attribute '%s' must be a string, boolean, 32-bit integer, array or object; use removeAttributes to remove it." //$NON-NLS-1$
+				"Attribute '%s' must be a string, boolean, 32-bit integer, array or object; use removeAttributes to remove it."
 						.formatted(key));
 	}
 
@@ -107,7 +107,7 @@ record AttributeChanges(Map<String, Object> values, Set<String> removals) {
 		List<String> result = new ArrayList<>();
 		for (Object item : list) {
 			if (!(item instanceof String text)) {
-				throw new McpToolException("'%s' takes strings only.".formatted(key)); //$NON-NLS-1$
+				throw new McpToolException("'%s' takes strings only.".formatted(key));
 			}
 			result.add(text);
 		}

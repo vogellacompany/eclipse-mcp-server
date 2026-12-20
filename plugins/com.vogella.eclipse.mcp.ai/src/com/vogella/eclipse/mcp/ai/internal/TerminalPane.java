@@ -27,7 +27,7 @@ import org.eclipse.terminal.control.TerminalViewControlFactory;
  */
 final class TerminalPane {
 
-	private static final String PROCESS_CONNECTOR = "org.eclipse.terminal.connector.process.ProcessConnector"; //$NON-NLS-1$
+	private static final String PROCESS_CONNECTOR = "org.eclipse.terminal.connector.process.ProcessConnector";
 
 	private final TerminalSession session;
 	private final Composite composite;
@@ -45,7 +45,7 @@ final class TerminalPane {
 		try {
 			connector = connector(session);
 		} catch (CoreException e) {
-			ILog.of(TerminalPane.class).error("Cannot create the terminal", e); //$NON-NLS-1$
+			ILog.of(TerminalPane.class).error("Cannot create the terminal", e);
 			new Label(composite, SWT.WRAP).setText(e.getStatus().getMessage());
 			return;
 		}

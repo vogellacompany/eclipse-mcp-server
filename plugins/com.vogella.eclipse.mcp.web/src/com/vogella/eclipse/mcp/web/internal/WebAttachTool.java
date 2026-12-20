@@ -19,12 +19,12 @@ public final class WebAttachTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_web_attach"; //$NON-NLS-1$
+		return "eclipse_web_attach";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Attaches the web tools to a page already open in an app started with --remote-debugging-port: an Electron app such as VS Code (code --remote-debugging-port=9222), or a tab of Chrome or Edge. Nothing is loaded; the other eclipse_web_* tools then act on that page, and eclipse_web_close only lets go of it. With several pages, pass target; the answer lists them."; //$NON-NLS-1$
+		return "Attaches the web tools to a page already open in an app started with --remote-debugging-port: an Electron app such as VS Code (code --remote-debugging-port=9222), or a tab of Chrome or Edge. Nothing is loaded; the other eclipse_web_* tools then act on that page, and eclipse_web_close only lets go of it. With several pages, pass target; the answer lists them.";
 	}
 
 	@Override
@@ -38,7 +38,7 @@ public final class WebAttachTool implements IMcpTool {
 				  },
 				  "required": ["connectUrl"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -48,13 +48,13 @@ public final class WebAttachTool implements IMcpTool {
 
 	private static McpToolResult run(Map<String, Object> arguments) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String connect = args.getString("connectUrl"); //$NON-NLS-1$
+		String connect = args.getString("connectUrl");
 		String endpoint = connect == null ? null : WebOpenTool.endpoint(connect);
 		if (endpoint == null) {
-			return McpToolResult.error("connectUrl must be the http address of a DevTools endpoint, e.g. http://localhost:9222" //$NON-NLS-1$
-					+ (connect == null ? "." : ", not " + connect + ".")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			return McpToolResult.error("connectUrl must be the http address of a DevTools endpoint, e.g. http://localhost:9222"
+					+ (connect == null ? "." : ", not " + connect + "."));
 		}
-		String target = args.getString("target"); //$NON-NLS-1$
+		String target = args.getString("target");
 		if (target != null && target.isBlank()) {
 			target = null;
 		}
@@ -62,17 +62,17 @@ public final class WebAttachTool implements IMcpTool {
 			WebBrowser browser = WebBrowser.attach(endpoint, target);
 			JsonObject answer = browser.describe();
 			Map<String, Object> view = WebPage
-					.parse(browser.evaluate("JSON.stringify({width: innerWidth, height: innerHeight})")); //$NON-NLS-1$
-			answer.put("width", Long.valueOf(Math.round(WebPage.number(view.get("width"))))) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("height", Long.valueOf(Math.round(WebPage.number(view.get("height"))))); //$NON-NLS-1$ //$NON-NLS-2$
-			answer.put("browser", new JsonObject().put("mode", "attached").put("endpoint", browser.endpoint()) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-					.put("target", browser.targetId())); //$NON-NLS-1$
+					.parse(browser.evaluate("JSON.stringify({width: innerWidth, height: innerHeight})"));
+			answer.put("width", Long.valueOf(Math.round(WebPage.number(view.get("width")))))
+					.put("height", Long.valueOf(Math.round(WebPage.number(view.get("height")))));
+			answer.put("browser", new JsonObject().put("mode", "attached").put("endpoint", browser.endpoint())
+					.put("target", browser.targetId()));
 			List<Map<String, Object>> pages = WebBrowser.pageTargets(endpoint);
 			if (pages.size() > 1) {
-				answer.put("pages", WebBrowser.describeTargets(pages)); //$NON-NLS-1$
+				answer.put("pages", WebBrowser.describeTargets(pages));
 			}
-			answer.put("note", //$NON-NLS-1$
-					"eclipse_web_open never loads a url into this page; it starts a page of its own and lets go of this one, which stays open."); //$NON-NLS-1$
+			answer.put("note",
+					"eclipse_web_open never loads a url into this page; it starts a page of its own and lets go of this one, which stays open.");
 			WebPage.addDialogs(browser, answer);
 			return McpToolResult.of(answer.toString());
 		} catch (IOException e) {

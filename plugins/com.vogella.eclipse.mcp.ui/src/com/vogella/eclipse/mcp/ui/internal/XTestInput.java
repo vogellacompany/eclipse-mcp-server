@@ -29,12 +29,12 @@ final class XTestInput {
 
 	/** Why XTest cannot be used here, or {@code null} when it can. */
 	static String unavailableReason() {
-		if (!"gtk".equals(SWT.getPlatform())) { //$NON-NLS-1$
-			return "not GTK"; //$NON-NLS-1$
+		if (!"gtk".equals(SWT.getPlatform())) {
+			return "not GTK";
 		}
-		String display = System.getenv("DISPLAY"); //$NON-NLS-1$
+		String display = System.getenv("DISPLAY");
 		if (display == null || display.isBlank()) {
-			return "no X11 DISPLAY"; //$NON-NLS-1$
+			return "no X11 DISPLAY";
 		}
 		return null;
 	}
@@ -71,10 +71,10 @@ final class XTestInput {
 			}
 			int synced = (int) x.sync().invokeExact(connection, 0);
 			if (sent < times) {
-				return new Pressed(sent, sent == 0 ? "the X server has no XTest extension" //$NON-NLS-1$
-						: "the X server took %d of %d presses".formatted(Integer.valueOf(sent), Integer.valueOf(times))); //$NON-NLS-1$
+				return new Pressed(sent, sent == 0 ? "the X server has no XTest extension"
+						: "the X server took %d of %d presses".formatted(Integer.valueOf(sent), Integer.valueOf(times)));
 			}
-			return new Pressed(sent, synced >= 0 ? null : "XSync failed"); //$NON-NLS-1$
+			return new Pressed(sent, synced >= 0 ? null : "XSync failed");
 		});
 		return outcome instanceof Pressed pressed ? pressed : new Pressed(0, (String) outcome);
 	}
@@ -92,7 +92,7 @@ final class XTestInput {
 				sent = (int) x.fakeButton().invokeExact(connection, button, 0, 0L);
 			}
 			int synced = (int) x.sync().invokeExact(connection, 0);
-			return sent == 0 ? "the X server has no XTest extension" : synced >= 0 ? null : "XSync failed"; //$NON-NLS-1$ //$NON-NLS-2$
+			return sent == 0 ? "the X server has no XTest extension" : synced >= 0 ? null : "XSync failed";
 		});
 		return outcome instanceof String failure ? failure : null;
 	}
@@ -106,7 +106,7 @@ final class XTestInput {
 		Object outcome = withConnection((xlib, connection) -> {
 			int sent = (int) xlib.fakeMotion().invokeExact(connection, -1, x, y, 0L);
 			int synced = (int) xlib.sync().invokeExact(connection, 0);
-			return sent == 0 ? "the X server has no XTest extension" : synced >= 0 ? null : "XSync failed"; //$NON-NLS-1$ //$NON-NLS-2$
+			return sent == 0 ? "the X server has no XTest extension" : synced >= 0 ? null : "XSync failed";
 		});
 		return outcome instanceof String failure ? failure : null;
 	}
@@ -121,7 +121,7 @@ final class XTestInput {
 		Object outcome = withConnection((xlib, connection) -> {
 			int sent = (int) xlib.fakeMotion().invokeExact(connection, -1, x, y, 0L);
 			int flushed = (int) xlib.flush().invokeExact(connection);
-			return sent == 0 ? "the X server has no XTest extension" : flushed != 0 ? null : "XFlush failed"; //$NON-NLS-1$ //$NON-NLS-2$
+			return sent == 0 ? "the X server has no XTest extension" : flushed != 0 ? null : "XFlush failed";
 		});
 		return outcome instanceof String failure ? failure : null;
 	}
@@ -134,7 +134,7 @@ final class XTestInput {
 	static String sync() {
 		Object outcome = withConnection((x, connection) -> {
 			int synced = (int) x.sync().invokeExact(connection, 0);
-			return synced >= 0 ? null : "XSync failed"; //$NON-NLS-1$
+			return synced >= 0 ? null : "XSync failed";
 		});
 		return outcome instanceof String failure ? failure : null;
 	}
@@ -181,12 +181,12 @@ final class XTestInput {
 				// a window manager that is not EWMH aware still owns the selection of its screen
 				int screen = (int) x.defaultScreen().invokeExact(connection);
 				long manager = (long) x.internAtom().invokeExact(connection,
-						arena.allocateFrom("WM_S" + screen), 1); //$NON-NLS-1$
+						arena.allocateFrom("WM_S" + screen), 1);
 				if (manager != 0 && (long) x.selectionOwner().invokeExact(connection, manager) != 0) {
 					return Boolean.FALSE;
 				}
 				long atom = (long) x.internAtom().invokeExact(connection,
-						arena.allocateFrom("_NET_SUPPORTING_WM_CHECK"), 1); //$NON-NLS-1$
+						arena.allocateFrom("_NET_SUPPORTING_WM_CHECK"), 1);
 				if (atom == 0) {
 					// no client ever named it, so no window manager announced itself
 					return Boolean.TRUE;
@@ -230,35 +230,35 @@ final class XTestInput {
 		X x = handles;
 		if (x == null) {
 			Linker linker = Linker.nativeLinker();
-			SymbolLookup x11 = SymbolLookup.libraryLookup("libX11.so.6", Arena.global()); //$NON-NLS-1$
-			SymbolLookup xtst = SymbolLookup.libraryLookup("libXtst.so.6", Arena.global()); //$NON-NLS-1$
-			x = new X(linker.downcallHandle(x11.findOrThrow("XOpenDisplay"), //$NON-NLS-1$
+			SymbolLookup x11 = SymbolLookup.libraryLookup("libX11.so.6", Arena.global());
+			SymbolLookup xtst = SymbolLookup.libraryLookup("libXtst.so.6", Arena.global());
+			x = new X(linker.downcallHandle(x11.findOrThrow("XOpenDisplay"),
 					FunctionDescriptor.of(ADDRESS, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XSync"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XSync"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT)),
-					linker.downcallHandle(x11.findOrThrow("XFlush"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XFlush"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS)),
-					linker.downcallHandle(xtst.findOrThrow("XTestFakeButtonEvent"), //$NON-NLS-1$
+					linker.downcallHandle(xtst.findOrThrow("XTestFakeButtonEvent"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_LONG)),
-					linker.downcallHandle(xtst.findOrThrow("XTestFakeMotionEvent"), //$NON-NLS-1$
+					linker.downcallHandle(xtst.findOrThrow("XTestFakeMotionEvent"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_LONG)),
-					linker.downcallHandle(x11.findOrThrow("XDefaultRootWindow"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XDefaultRootWindow"),
 							FunctionDescriptor.of(JAVA_LONG, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XQueryPointer"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XQueryPointer"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS,
 									ADDRESS, ADDRESS, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XGetInputFocus"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XGetInputFocus"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XInternAtom"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XInternAtom"),
 							FunctionDescriptor.of(JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT)),
-					linker.downcallHandle(x11.findOrThrow("XGetWindowProperty"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XGetWindowProperty"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG,
 									JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XFree"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XFree"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XDefaultScreen"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XDefaultScreen"),
 							FunctionDescriptor.of(JAVA_INT, ADDRESS)),
-					linker.downcallHandle(x11.findOrThrow("XGetSelectionOwner"), //$NON-NLS-1$
+					linker.downcallHandle(x11.findOrThrow("XGetSelectionOwner"),
 							FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_LONG)));
 			handles = x;
 		}
@@ -288,7 +288,7 @@ final class XTestInput {
 				return call.run(x, connection);
 			}
 		} catch (Throwable e) {
-			return "libXtst is not usable: " + e; //$NON-NLS-1$
+			return "libXtst is not usable: " + e;
 		}
 	}
 
@@ -305,12 +305,12 @@ final class XTestInput {
 					try {
 						MemorySegment opened = (MemorySegment) x.open().invokeExact(MemorySegment.NULL);
 						if (opened.equals(MemorySegment.NULL)) {
-							failure.set("XOpenDisplay could not connect to " + System.getenv("DISPLAY")); //$NON-NLS-1$ //$NON-NLS-2$
+							failure.set("XOpenDisplay could not connect to " + System.getenv("DISPLAY"));
 						} else {
 							connection = opened;
 						}
 					} catch (Throwable e) {
-						failure.set("libX11 is not usable: " + e); //$NON-NLS-1$
+						failure.set("libX11 is not usable: " + e);
 					}
 				}
 			}

@@ -48,22 +48,22 @@ public final class FindReferencesTool implements IMcpTool {
 
 	private static final int DEFAULT_MAX_RESULTS = 200;
 
-	private static final String ALL = "all"; //$NON-NLS-1$
+	private static final String ALL = "all";
 
-	private static final String READ = "read"; //$NON-NLS-1$
+	private static final String READ = "read";
 
-	private static final String WRITE = "write"; //$NON-NLS-1$
+	private static final String WRITE = "write";
 
 	private static final Set<String> ACCESS_KINDS = Set.of(ALL, READ, WRITE);
 
 	@Override
 	public String getName() {
-		return "eclipse_find_references"; //$NON-NLS-1$
+		return "eclipse_find_references";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Finds references to a Java type, method or field across the workspace with the compiler's search, resolving overloads and inheritance. Matches are path, line and enclosing element; files lie under projectLocations."; //$NON-NLS-1$
+		return "Finds references to a Java type, method or field across the workspace with the compiler's search, resolving overloads and inheritance. Matches are path, line and enclosing element; files lie under projectLocations.";
 	}
 
 	@Override
@@ -86,7 +86,7 @@ public final class FindReferencesTool implements IMcpTool {
 				    """ + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -101,20 +101,20 @@ public final class FindReferencesTool implements IMcpTool {
 		if (!queries.isEmpty()) {
 			return countAll(queries, args, monitor);
 		}
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
 		if (typeName == null) {
-			return McpToolResult.error("Give 'typeName', or 'queries' to ask about many elements at once."); //$NON-NLS-1$
+			return McpToolResult.error("Give 'typeName', or 'queries' to ask about many elements at once.");
 		}
-		String memberName = args.getString("memberName"); //$NON-NLS-1$
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		Pattern within = Globs.compile(args.getString("within")); //$NON-NLS-1$
+		String memberName = args.getString("memberName");
+		String projectName = args.getString("project");
+		Pattern within = Globs.compile(args.getString("within"));
 		if (within != null && withinProjects(within).isEmpty()) {
-			return McpToolResult.error("No open Java project matches 'within'."); //$NON-NLS-1$
+			return McpToolResult.error("No open Java project matches 'within'.");
 		}
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
-		String accessKind = args.getString("accessKind", ALL); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
+		String accessKind = args.getString("accessKind", ALL);
 		if (!ACCESS_KINDS.contains(accessKind)) {
-			return McpToolResult.error("Unknown accessKind '%s', expected one of all, read, write.".formatted(accessKind)); //$NON-NLS-1$
+			return McpToolResult.error("Unknown accessKind '%s', expected one of all, read, write.".formatted(accessKind));
 		}
 		List<String> paramTypes;
 		try {
@@ -123,7 +123,7 @@ public final class FindReferencesTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		if (paramTypes != null && memberName == null) {
-			return McpToolResult.error("'paramTypes' picks one overload of 'memberName', so give a memberName too."); //$NON-NLS-1$
+			return McpToolResult.error("'paramTypes' picks one overload of 'memberName', so give a memberName too.");
 		}
 
 		List<IJavaProject> projects;
@@ -136,7 +136,7 @@ public final class FindReferencesTool implements IMcpTool {
 		try {
 			projects = JavaModelSupport.javaProjects(projectName);
 			if (projects.isEmpty()) {
-				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+				return McpToolResult.error("The workspace contains no open Java project.");
 			}
 			refreshed = refresh(args, projectName, within, monitor);
 			types = JavaModelSupport.findTypes(typeName, projects, monitor);
@@ -151,7 +151,7 @@ public final class FindReferencesTool implements IMcpTool {
 		}
 		if (!ALL.equals(accessKind) && fields.isEmpty()) {
 			return McpToolResult.error(
-					"Read and write accesses only exist for fields, and '%s' does not resolve to one. Use accessKind 'all'." //$NON-NLS-1$
+					"Read and write accesses only exist for fields, and '%s' does not resolve to one. Use accessKind 'all'."
 							.formatted(resolved));
 		}
 		List<Overload> searched = searchedFor(overloads, accessKind);
@@ -162,7 +162,7 @@ public final class FindReferencesTool implements IMcpTool {
 		boolean byName = type.isBinary() && memberName == null;
 		Found found = find(type, types, memberName, searched, accessKind, scope, monitor, resolved);
 		if (found == null) {
-			return McpToolResult.error("Could not build a search pattern for '%s'.".formatted(resolved)); //$NON-NLS-1$
+			return McpToolResult.error("Could not build a search pattern for '%s'.".formatted(resolved));
 		}
 		int rawTotal = found.rawTotal();
 		List<Hit> hits = found.hits();
@@ -178,7 +178,7 @@ public final class FindReferencesTool implements IMcpTool {
 		}
 
 		LineIndex lines = new LineIndex();
-		boolean detail = args.getBoolean("detail", false); //$NON-NLS-1$
+		boolean detail = args.getBoolean("detail", false);
 		JsonObject locations = new JsonObject();
 		JsonArray reported = new JsonArray();
 		for (Hit hit : hits.subList(0, Math.min(maxResults, hits.size()))) {
@@ -194,40 +194,40 @@ public final class FindReferencesTool implements IMcpTool {
 					: resource.getLocation().toString();
 			if (detail) {
 				JavaModelSupport.describeLocation(match, entry);
-				entry.put("offset", match.getOffset()); //$NON-NLS-1$
-				entry.put("length", match.getLength()); //$NON-NLS-1$
-				entry.put("location", location); //$NON-NLS-1$
+				entry.put("offset", match.getOffset());
+				entry.put("length", match.getLength());
+				entry.put("location", location);
 			} else if (isBinary(match)) {
 				JavaModelSupport.describeLocation(match, entry);
-				entry.remove("path"); //$NON-NLS-1$
-				entry.remove("project"); //$NON-NLS-1$
+				entry.remove("path");
+				entry.remove("project");
 			} else {
-				entry.put("path", resource == null ? null : resource.getFullPath().toString()); //$NON-NLS-1$
+				entry.put("path", resource == null ? null : resource.getFullPath().toString());
 				if (location != null) {
 					IProject project = resource.getProject();
 					String root = project.getLocation() == null ? null : project.getLocation().toString();
 					if (root != null && location.equals(root + '/' + resource.getProjectRelativePath())) {
 						locations.put(project.getName(), root);
 					} else {
-						entry.put("location", location); //$NON-NLS-1$
+						entry.put("location", location);
 					}
 				}
 			}
-			entry.put("line", line < 0 ? null : Integer.valueOf(line)); //$NON-NLS-1$
-			entry.put("enclosingElement", enclosing); //$NON-NLS-1$
+			entry.put("line", line < 0 ? null : Integer.valueOf(line));
+			entry.put("enclosingElement", enclosing);
 			if (detail || searched.size() > 1) {
-				entry.put("signature", hit.signature()); //$NON-NLS-1$
+				entry.put("signature", hit.signature());
 			}
 			if (detail || kind != null) {
-				entry.put("kind", kind); //$NON-NLS-1$
+				entry.put("kind", kind);
 			}
 			if (declarations.contains(locationOf(match))) {
-				entry.put("declaration", Boolean.TRUE); //$NON-NLS-1$
+				entry.put("declaration", Boolean.TRUE);
 			}
 			if (!hit.alsoIn().isEmpty()) {
 				JsonArray also = new JsonArray();
 				hit.alsoIn().forEach(also::add);
-				entry.put("alsoIn", also); //$NON-NLS-1$
+				entry.put("alsoIn", also);
 			}
 			reported.add(entry);
 		}
@@ -238,37 +238,37 @@ public final class FindReferencesTool implements IMcpTool {
 				binary++;
 			}
 		}
-		JsonObject result = new JsonObject().put("resolved", resolved) //$NON-NLS-1$
-				.put("resolvedFrom", JavaModelSupport.originOf(type)) //$NON-NLS-1$
-				.put("matchedBy", byName ? "name" : "binding") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("accessKind", accessKind) //$NON-NLS-1$
-				.put("total", hits.size()) //$NON-NLS-1$
-				.put("byOrigin", new JsonObject().put("source", hits.size() - binary).put("binary", binary)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("linkedDuplicates", Integer.valueOf(rawTotal - hits.size())) //$NON-NLS-1$
-				.put("truncated", hits.size() > reported.size()); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("resolved", resolved)
+				.put("resolvedFrom", JavaModelSupport.originOf(type))
+				.put("matchedBy", byName ? "name" : "binding")
+				.put("accessKind", accessKind)
+				.put("total", hits.size())
+				.put("byOrigin", new JsonObject().put("source", hits.size() - binary).put("binary", binary))
+				.put("linkedDuplicates", Integer.valueOf(rawTotal - hits.size()))
+				.put("truncated", hits.size() > reported.size());
 		// said here because a dead-code sweep reads total 0 and moves on
 		List<String> injection = searched.stream().flatMap(overload -> overload.members().stream())
 				.flatMap(one -> InjectionAnnotations.on(one).stream()).distinct().toList();
 		if (!injection.isEmpty()) {
 			JsonArray annotations = new JsonArray();
 			injection.forEach(annotations::add);
-			result.put("injectionAnnotations", annotations) //$NON-NLS-1$
-					.put("injectionNote", InjectionAnnotations.warning(injection)); //$NON-NLS-1$
+			result.put("injectionAnnotations", annotations)
+					.put("injectionNote", InjectionAnnotations.warning(injection));
 		}
 		if (types.size() > 1) {
 			JsonArray declaredIn = new JsonArray();
 			types.forEach(copy -> declaredIn.add(JavaModelSupport.originOf(copy)));
-			result.put("declaredIn", declaredIn) //$NON-NLS-1$
-					.put("declaredInNote", //$NON-NLS-1$
-							"'%s' is declared %d times in this workspace, once per platform fragment in a repository like SWT. All of them were searched, because a search bound to one copy answers nothing about references that resolve to another." //$NON-NLS-1$
+			result.put("declaredIn", declaredIn)
+					.put("declaredInNote",
+							"'%s' is declared %d times in this workspace, once per platform fragment in a repository like SWT. All of them were searched, because a search bound to one copy answers nothing about references that resolve to another."
 									.formatted(type.getFullyQualifiedName(), Integer.valueOf(types.size())));
 		}
 		if (!searched.isEmpty()) {
 			JsonArray byMember = byMember(searched, hits);
-			result.put("byMember", byMember); //$NON-NLS-1$
+			result.put("byMember", byMember);
 		}
 		if (reads != null) {
-			result.put("byKind", new JsonObject().put("read", reads.size()).put("write", writes.size())); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			result.put("byKind", new JsonObject().put("read", reads.size()).put("write", writes.size()));
 		} else if (!fields.isEmpty()) {
 			int declared = 0;
 			for (Hit hit : hits) {
@@ -276,23 +276,23 @@ public final class FindReferencesTool implements IMcpTool {
 					declared++;
 				}
 			}
-			result.put("byKind", new JsonObject().put(accessKind, hits.size() - declared) //$NON-NLS-1$
-					.put("declaration", Integer.valueOf(declared))); //$NON-NLS-1$
+			result.put("byKind", new JsonObject().put(accessKind, hits.size() - declared)
+					.put("declaration", Integer.valueOf(declared)));
 		}
 		if (type.isBinary() && memberName != null) {
-			result.put("caveat", //$NON-NLS-1$
-					"'%s' resolved to a compiled type in %s, and a member search binds to that one copy. If several jars supply this qualified name, references compiled against the others are not counted. Search the type without memberName for a name based count." //$NON-NLS-1$
+			result.put("caveat",
+					"'%s' resolved to a compiled type in %s, and a member search binds to that one copy. If several jars supply this qualified name, references compiled against the others are not counted. Search the type without memberName for a name based count."
 							.formatted(type.getFullyQualifiedName(), JavaModelSupport.originOf(type)));
 		} else if (JavaModelSupport.isBuildOutput(type)) {
-			result.put("caveat", //$NON-NLS-1$
-					"'%s' resolved to a copy inside build output (%s). No project compiles against that, so treat this count with suspicion." //$NON-NLS-1$
+			result.put("caveat",
+					"'%s' resolved to a copy inside build output (%s). No project compiles against that, so treat this count with suspicion."
 							.formatted(type.getFullyQualifiedName(), JavaModelSupport.originOf(type)));
 		}
 		refreshed.report(result);
 		if (!detail) {
-			result.put("projectLocations", locations); //$NON-NLS-1$
+			result.put("projectLocations", locations);
 		}
-		result.put("matches", reported); //$NON-NLS-1$
+		result.put("matches", reported);
 		return McpToolResult.of(result.toString());
 	}
 
@@ -387,13 +387,13 @@ public final class FindReferencesTool implements IMcpTool {
 		if (bySignature.isEmpty()) {
 			if (available.isEmpty()) {
 				throw missing == null
-						? new ToolInputException("No type declaring '%s' has a member named '%s'.".formatted( //$NON-NLS-1$
+						? new ToolInputException("No type declaring '%s' has a member named '%s'.".formatted(
 								types.get(0).getFullyQualifiedName(), memberName))
 						: missing;
 			}
-			throw new ToolInputException("No overload of '%s#%s' takes (%s). Overloads: %s".formatted( //$NON-NLS-1$
-					types.get(0).getFullyQualifiedName(), memberName, String.join(", ", paramTypes), //$NON-NLS-1$
-					String.join(", ", available))); //$NON-NLS-1$
+			throw new ToolInputException("No overload of '%s#%s' takes (%s). Overloads: %s".formatted(
+					types.get(0).getFullyQualifiedName(), memberName, String.join(", ", paramTypes),
+					String.join(", ", available)));
 		}
 		return bySignature.entrySet().stream().map(entry -> new Overload(entry.getKey(), entry.getValue())).toList();
 	}
@@ -407,8 +407,8 @@ public final class FindReferencesTool implements IMcpTool {
 					count++;
 				}
 			}
-			byMember.add(new JsonObject().put("signature", overload.signature()) //$NON-NLS-1$
-					.put("total", Integer.valueOf(count))); //$NON-NLS-1$
+			byMember.add(new JsonObject().put("signature", overload.signature())
+					.put("total", Integer.valueOf(count)));
 		}
 		return byMember;
 	}
@@ -427,7 +427,7 @@ public final class FindReferencesTool implements IMcpTool {
 		Map<String, Hit> unique = new LinkedHashMap<>();
 		for (Hit hit : hits) {
 			String key = locationOf(hit.match()) + ':' + hit.match().getLength() + ':'
-					+ (hit.signature() == null ? "" : hit.signature()); //$NON-NLS-1$
+					+ (hit.signature() == null ? "" : hit.signature());
 			Hit kept = unique.putIfAbsent(key, hit);
 			if (kept != null && hit.match().getResource() != null
 					&& hit.match().getResource().getProject() != null) {
@@ -468,7 +468,7 @@ public final class FindReferencesTool implements IMcpTool {
 		boolean read = reads.contains(location);
 		boolean written = writes.contains(location);
 		if (read && written) {
-			return "readWrite"; //$NON-NLS-1$
+			return "readWrite";
 		}
 		return read ? READ : written ? WRITE : null;
 	}
@@ -524,7 +524,7 @@ public final class FindReferencesTool implements IMcpTool {
 	/** Refreshes only the 'within' projects, since refreshing a large workspace costs more than the search. */
 	private static JavaModelSupport.Refreshed refresh(ToolArguments args, String projectName, Pattern within,
 			IProgressMonitor monitor) throws McpToolException {
-		if (within == null || projectName != null || !args.getBoolean("refresh", true)) { //$NON-NLS-1$
+		if (within == null || projectName != null || !args.getBoolean("refresh", true)) {
 			return JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
 		}
 		long start = System.nanoTime();
@@ -535,7 +535,7 @@ public final class FindReferencesTool implements IMcpTool {
 				note = note == null ? skipped : note;
 			}
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh the projects", e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh the projects", e);
 		}
 		return new JavaModelSupport.Refreshed(true, (System.nanoTime() - start) / 1_000_000, note);
 	}
@@ -546,7 +546,7 @@ public final class FindReferencesTool implements IMcpTool {
 	 */
 	private McpToolResult countAll(List<Map<String, Object>> queries, ToolArguments args, IProgressMonitor monitor)
 			throws McpToolException {
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String projectName = args.getString("project");
 		List<IJavaProject> projects;
 		try {
 			projects = JavaModelSupport.javaProjects(projectName);
@@ -554,48 +554,48 @@ public final class FindReferencesTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		if (projects.isEmpty()) {
-			return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+			return McpToolResult.error("The workspace contains no open Java project.");
 		}
-		Pattern within = Globs.compile(args.getString("within")); //$NON-NLS-1$
+		Pattern within = Globs.compile(args.getString("within"));
 		if (within != null && withinProjects(within).isEmpty()) {
-			return McpToolResult.error("No open Java project matches 'within'."); //$NON-NLS-1$
+			return McpToolResult.error("No open Java project matches 'within'.");
 		}
 		JavaModelSupport.Refreshed refreshed = refresh(args, projectName, within, monitor);
 		IJavaSearchScope scope = scope(projectName, projects, within);
 		JsonArray results = new JsonArray();
 		for (Map<String, Object> query : queries) {
 			if (monitor.isCanceled()) {
-				return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+				return McpToolResult.error("The request was cancelled.");
 			}
 			results.add(count(query, projects, scope, monitor));
 		}
-		return McpToolResult.of(refreshed.report(new JsonObject().put("total", Integer.valueOf(results.size())) //$NON-NLS-1$
-				.put("countsOnly", Boolean.TRUE) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"Counts only. Ask the single form about anything whose match locations you need.")) //$NON-NLS-1$
-				.put("results", results).toString()); //$NON-NLS-1$
+		return McpToolResult.of(refreshed.report(new JsonObject().put("total", Integer.valueOf(results.size()))
+				.put("countsOnly", Boolean.TRUE)
+				.put("note",
+						"Counts only. Ask the single form about anything whose match locations you need."))
+				.put("results", results).toString());
 	}
 
 	private JsonObject count(Map<String, Object> query, List<IJavaProject> projects, IJavaSearchScope scope,
 			IProgressMonitor monitor) throws McpToolException {
-		String typeName = String.valueOf(query.get("typeName")); //$NON-NLS-1$
-		Object member = query.get("memberName"); //$NON-NLS-1$
+		String typeName = String.valueOf(query.get("typeName"));
+		Object member = query.get("memberName");
 		String memberName = member == null || String.valueOf(member).isBlank() ? null
 				: String.valueOf(member).trim();
-		Object kind = query.get("accessKind"); //$NON-NLS-1$
+		Object kind = query.get("accessKind");
 		String accessKind = kind == null ? ALL : String.valueOf(kind);
-		JsonObject entry = new JsonObject().put("typeName", typeName).put("memberName", memberName); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject entry = new JsonObject().put("typeName", typeName).put("memberName", memberName);
 		if (!ACCESS_KINDS.contains(accessKind)) {
-			return entry.put("error", "Unknown accessKind '%s'.".formatted(accessKind)); //$NON-NLS-1$ //$NON-NLS-2$
+			return entry.put("error", "Unknown accessKind '%s'.".formatted(accessKind));
 		}
 		List<String> paramTypes;
 		try {
 			paramTypes = JavaModelSupport.paramTypes(query);
 		} catch (ToolInputException e) {
-			return entry.put("error", e.getMessage()); //$NON-NLS-1$
+			return entry.put("error", e.getMessage());
 		}
 		if (paramTypes != null && memberName == null) {
-			return entry.put("error", "'paramTypes' picks one overload of 'memberName', so give a memberName too."); //$NON-NLS-1$ //$NON-NLS-2$
+			return entry.put("error", "'paramTypes' picks one overload of 'memberName', so give a memberName too.");
 		}
 		List<IType> types;
 		IType type;
@@ -605,16 +605,16 @@ public final class FindReferencesTool implements IMcpTool {
 			type = types.get(0);
 			overloads = memberName == null ? List.of() : overloadsOf(types, memberName, paramTypes);
 		} catch (ToolInputException e) {
-			return entry.put("error", e.getMessage()); //$NON-NLS-1$
+			return entry.put("error", e.getMessage());
 		}
 		List<IMember> fields = fieldsOf(overloads);
 		if (!ALL.equals(accessKind) && fields.isEmpty()) {
-			return entry.put("error", "Read and write accesses only exist for fields."); //$NON-NLS-1$ //$NON-NLS-2$
+			return entry.put("error", "Read and write accesses only exist for fields.");
 		}
 		List<Overload> searched = searchedFor(overloads, accessKind);
 		Found found = find(type, types, memberName, searched, accessKind, scope, monitor, typeName);
 		if (found == null) {
-			return entry.put("error", "Could not build a search pattern."); //$NON-NLS-1$ //$NON-NLS-2$
+			return entry.put("error", "Could not build a search pattern.");
 		}
 		int rawTotal = found.rawTotal();
 		List<Hit> hits = found.hits();
@@ -629,18 +629,18 @@ public final class FindReferencesTool implements IMcpTool {
 				declared++;
 			}
 		}
-		entry.put("accessKind", accessKind) //$NON-NLS-1$
-				.put("total", Integer.valueOf(hits.size())) //$NON-NLS-1$
-				.put("source", Integer.valueOf(hits.size() - binary)) //$NON-NLS-1$
-				.put("binary", Integer.valueOf(binary)) //$NON-NLS-1$
-				.put("declaration", Integer.valueOf(declared)) //$NON-NLS-1$
-				.put("linkedDuplicates", Integer.valueOf(rawTotal - hits.size())); //$NON-NLS-1$
+		entry.put("accessKind", accessKind)
+				.put("total", Integer.valueOf(hits.size()))
+				.put("source", Integer.valueOf(hits.size() - binary))
+				.put("binary", Integer.valueOf(binary))
+				.put("declaration", Integer.valueOf(declared))
+				.put("linkedDuplicates", Integer.valueOf(rawTotal - hits.size()));
 		if (types.size() > 1) {
-			entry.put("declaredIn", Integer.valueOf(types.size())); //$NON-NLS-1$
+			entry.put("declaredIn", Integer.valueOf(types.size()));
 		}
 		if (searched.size() > 1) {
 			JsonArray byMember = byMember(searched, hits);
-			entry.put("byMember", byMember); //$NON-NLS-1$
+			entry.put("byMember", byMember);
 		}
 		return entry;
 	}
@@ -648,9 +648,9 @@ public final class FindReferencesTool implements IMcpTool {
 	@SuppressWarnings("unchecked")
 	private static List<Map<String, Object>> queries(Map<String, Object> arguments) {
 		List<Map<String, Object>> values = new ArrayList<>();
-		if (arguments.get("queries") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments.get("queries") instanceof List<?> list) {
 			for (Object value : list) {
-				if (value instanceof Map<?, ?> map && map.get("typeName") != null) { //$NON-NLS-1$
+				if (value instanceof Map<?, ?> map && map.get("typeName") != null) {
 					values.add((Map<String, Object>) map);
 				}
 			}
@@ -668,10 +668,10 @@ public final class FindReferencesTool implements IMcpTool {
 	 */
 	private static String locationOf(IResource resource, int offset) {
 		if (resource == null) {
-			return "?:" + offset; //$NON-NLS-1$
+			return "?:" + offset;
 		}
 		IPath path = resource.getLocation();
-		return (path == null ? resource.getFullPath() : path) + ":" + offset; //$NON-NLS-1$
+		return (path == null ? resource.getFullPath() : path) + ":" + offset;
 	}
 
 	private List<SearchMatch> search(SearchPattern pattern, IJavaSearchScope scope, IProgressMonitor monitor,
@@ -690,7 +690,7 @@ public final class FindReferencesTool implements IMcpTool {
 			new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
 					scope, requestor, monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("The JDT search for references to %s failed".formatted(resolved), e); //$NON-NLS-1$
+			throw new McpToolException("The JDT search for references to %s failed".formatted(resolved), e);
 		}
 		return matches;
 	}

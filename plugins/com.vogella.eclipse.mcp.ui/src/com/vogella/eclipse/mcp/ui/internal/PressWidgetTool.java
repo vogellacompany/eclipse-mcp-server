@@ -38,12 +38,12 @@ public final class PressWidgetTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_press_widget"; //$NON-NLS-1$
+		return "eclipse_press_widget";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Presses a Button, ToolItem or Tree/Table column header, or selects a Tree/Table row (or sets its check box with selected), by SWT events, so it works without OS focus and inside modal dialogs. CHANGES WHAT THE IDE DOES: whatever the listeners do. A listener that opens a dialog and waits in it answers dialogOpen with its title. Name the widget by path or find text. Answers widgetDisposed and shellClosed."; //$NON-NLS-1$
+		return "Presses a Button, ToolItem or Tree/Table column header, or selects a Tree/Table row (or sets its check box with selected), by SWT events, so it works without OS focus and inside modal dialogs. CHANGES WHAT THE IDE DOES: whatever the listeners do. A listener that opens a dialog and waits in it answers dialogOpen with its title. Name the widget by path or find text. Answers widgetDisposed and shellClosed.";
 	}
 
 	@Override
@@ -64,7 +64,7 @@ public final class PressWidgetTool implements IMcpTool {
 				    "timeoutSeconds":{"type":"integer","minimum":1,"maximum":25,"default":10}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	private record Request(String partId, String shell, String path, String find, String label, Boolean selected,
@@ -78,15 +78,15 @@ public final class PressWidgetTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
-		String find = args.getString("find"); //$NON-NLS-1$
+		String path = args.getString("path");
+		String find = args.getString("find");
 		if (find == null && (path == null || path.isBlank())) {
-			return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree reports the paths."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'path' or 'find' is required; eclipse_get_widget_tree reports the paths.");
 		}
-		Boolean selected = args.has("selected") ? Boolean.valueOf(args.getBoolean("selected", false)) : null; //$NON-NLS-1$ //$NON-NLS-2$
-		int timeout = args.getInt("timeoutSeconds", 10, 1, 25); //$NON-NLS-1$
-		Request request = new Request(args.getString("part"), Shells.spec(args), path, find, args.getString("label"), //$NON-NLS-1$ //$NON-NLS-2$
-				selected, args.getBoolean("defaultSelection", false), args.getBoolean("focus", false)); //$NON-NLS-1$ //$NON-NLS-2$
+		Boolean selected = args.has("selected") ? Boolean.valueOf(args.getBoolean("selected", false)) : null;
+		int timeout = args.getInt("timeoutSeconds", 10, 1, 25);
+		Request request = new Request(args.getString("part"), Shells.spec(args), path, find, args.getString("label"),
+				selected, args.getBoolean("defaultSelection", false), args.getBoolean("focus", false));
 		DialogWatch watch = new DialogWatch();
 		// a located row or button has its path only once it was found, and a dialog answer still names it
 		AtomicReference<String> pressing = new AtomicReference<>(path);
@@ -99,9 +99,9 @@ public final class PressWidgetTool implements IMcpTool {
 		}
 		if (outcome.timedOut()) {
 			// the request is not withdrawn, so a press still queued behind a busy UI thread happens later
-			return McpToolResult.of(new JsonObject().put("timedOut", Boolean.TRUE) //$NON-NLS-1$
-					.put("waitedSeconds", Integer.valueOf(timeout)) //$NON-NLS-1$
-					.put("note", "No answer within the wait. Either a listener is waiting in a dialog, or the UI thread was busy and the press still runs once it is free. Use eclipse_list_ui_targets to see a dialog and eclipse_dismiss_dialog to answer it.") //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(new JsonObject().put("timedOut", Boolean.TRUE)
+					.put("waitedSeconds", Integer.valueOf(timeout))
+					.put("note", "No answer within the wait. Either a listener is waiting in a dialog, or the UI thread was busy and the press still runs once it is free. Use eclipse_list_ui_targets to see a dialog and eclipse_dismiss_dialog to answer it.")
 					.toString());
 		}
 		return McpToolResult.of(outcome.value().toString());
@@ -109,25 +109,25 @@ public final class PressWidgetTool implements IMcpTool {
 
 	/** The answer for a press whose listener opened a dialog and has not returned from it. */
 	public static JsonObject dialogOpen(String path, DialogWatch.Seen dialog) {
-		return new JsonObject().put("path", path).put("pressed", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-				.put("dialog", dialog.title()) //$NON-NLS-1$
-				.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
-				.put("note", "The press has not returned, most likely because a listener is waiting in this dialog; the rest of the press follows once it closes, and a failure then goes to the Error Log. %s" //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("path", path).put("pressed", Boolean.TRUE)
+				.put("dialogOpen", Boolean.TRUE)
+				.put("dialog", dialog.title())
+				.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+				.put("note", "The press has not returned, most likely because a listener is waiting in this dialog; the rest of the press follows once it closes, and a failure then goes to the Error Log. %s"
 						.formatted(dialog.nativeDialog()
-								? "eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog answers it." //$NON-NLS-1$
-								: "Read it with eclipse_get_widget_tree and shellTitle, and answer it with eclipse_dismiss_dialog.")); //$NON-NLS-1$
+								? "eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog answers it."
+								: "Read it with eclipse_get_widget_tree and shellTitle, and answer it with eclipse_dismiss_dialog."));
 	}
 
 	private static JsonObject press(Request request, AtomicReference<String> pressing) {
 		Control root = WidgetTools.rootOf(request.partId(), request.shell(), false);
 		if (root == null) {
-			return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets."); //$NON-NLS-1$
+			return refusal("No such part or shell, or the part is not open. Use eclipse_list_ui_targets.");
 		}
 		if (request.find() != null) {
 			Located found = WidgetLocator.locate(root, request.path(), request.find(), WidgetLocator.Target.PRESSABLE);
 			if (found.widget() == null) {
-				return found.describe(new JsonObject().put("pressed", Boolean.FALSE)); //$NON-NLS-1$
+				return found.describe(new JsonObject().put("pressed", Boolean.FALSE));
 			}
 			pressing.set(found.path());
 			Request resolved = new Request(request.partId(), request.shell(), found.path(), null, request.label(),
@@ -139,13 +139,13 @@ public final class PressWidgetTool implements IMcpTool {
 
 	private static JsonObject press(Request request, Control root, Widget target) {
 		if (target == null || target.isDisposed()) {
-			return refusal("The path '%s' does not resolve under this part or shell.".formatted(request.path())); //$NON-NLS-1$
+			return refusal("The path '%s' does not resolve under this part or shell.".formatted(request.path()));
 		}
 		if (target instanceof TreeItem || target instanceof TableItem) {
 			if (request.selected() != null) {
 				if (request.defaultSelection() || request.focus()) {
-					return refusal("'%s' does not combine with 'selected' on a row, which only sets its check box." //$NON-NLS-1$
-							.formatted(request.focus() ? "focus" : "defaultSelection")); //$NON-NLS-1$ //$NON-NLS-2$
+					return refusal("'%s' does not combine with 'selected' on a row, which only sets its check box."
+							.formatted(request.focus() ? "focus" : "defaultSelection"));
 				}
 				return checkRow((Item) target, request.path(), request.label(), request.selected().booleanValue());
 			}
@@ -154,8 +154,8 @@ public final class PressWidgetTool implements IMcpTool {
 		}
 		if (target instanceof TableColumn || target instanceof TreeColumn) {
 			if (request.selected() != null || request.defaultSelection()) {
-				return refusal("'%s' does not apply to a column header; a press only sends Selection." //$NON-NLS-1$
-						.formatted(request.selected() != null ? "selected" : "defaultSelection")); //$NON-NLS-1$ //$NON-NLS-2$
+				return refusal("'%s' does not apply to a column header; a press only sends Selection."
+						.formatted(request.selected() != null ? "selected" : "defaultSelection"));
 			}
 			return pressColumn((Item) target, request.path(), request.label(), request.focus() ? new Focus(root) : null);
 		}
@@ -170,42 +170,42 @@ public final class PressWidgetTool implements IMcpTool {
 
 	private static JsonObject pressButton(Request request, Widget target, Control root) {
 		if (!(target instanceof Button || target instanceof ToolItem)) {
-			return refusal("'%s' is a %s, not a Button or ToolItem.%s".formatted(request.path(), //$NON-NLS-1$
+			return refusal("'%s' is a %s, not a Button or ToolItem.%s".formatted(request.path(),
 					target.getClass().getSimpleName(), target instanceof Tree || target instanceof Table
-							? " Address a row as an r path (includeRows) or a column header as an i path (includeItems)." //$NON-NLS-1$
+							? " Address a row as an r path (includeRows) or a column header as an i path (includeItems)."
 							: target instanceof Control
-									? " eclipse_set_widget_text drives text fields and combos, and a custom-painted control takes eclipse_click with this path." //$NON-NLS-1$
-									: "")); //$NON-NLS-1$
+									? " eclipse_set_widget_text drives text fields and combos, and a custom-painted control takes eclipse_click with this path."
+									: ""));
 		}
 		if ((target.getStyle() & SWT.SEPARATOR) != 0) {
-			return refusal("'%s' is a separator, which cannot be pressed.".formatted(request.path())); //$NON-NLS-1$
+			return refusal("'%s' is a separator, which cannot be pressed.".formatted(request.path()));
 		}
 		if (request.defaultSelection()) {
-			return refusal("'defaultSelection' applies to a row of a Tree or Table, and this is a %s.".formatted(kind(target))); //$NON-NLS-1$
+			return refusal("'defaultSelection' applies to a row of a Tree or Table, and this is a %s.".formatted(kind(target)));
 		}
-		if (request.label() != null && !label(target).equalsIgnoreCase(request.label().replace("&", "").trim())) { //$NON-NLS-1$ //$NON-NLS-2$
-			return refusal("The %s at '%s' is labelled '%s', not '%s'; the path may have changed since the widget tree was read." //$NON-NLS-1$
+		if (request.label() != null && !label(target).equalsIgnoreCase(request.label().replace("&", "").trim())) {
+			return refusal("The %s at '%s' is labelled '%s', not '%s'; the path may have changed since the widget tree was read."
 					.formatted(kind(target), request.path(), label(target), request.label()));
 		}
 		Control owner = target instanceof ToolItem item ? item.getParent() : (Control) target;
 		if (!enabled(target)) {
-			return refusal("The %s at '%s' is disabled.".formatted(kind(target), request.path())); //$NON-NLS-1$
+			return refusal("The %s at '%s' is disabled.".formatted(kind(target), request.path()));
 		}
 		if (!owner.isVisible()) {
-			return refusal("The %s at '%s' is not visible.".formatted(kind(target), request.path())); //$NON-NLS-1$
+			return refusal("The %s at '%s' is not visible.".formatted(kind(target), request.path()));
 		}
 		int style = target.getStyle();
 		boolean radio = (style & SWT.RADIO) != 0;
 		boolean twoState = (style & (SWT.CHECK | SWT.TOGGLE)) != 0;
 		if (request.selected() != null && !twoState) {
-			return refusal("'selected' applies to a check box, toggle, check ToolItem or a row of a CHECK Tree/Table, and this is a %s." //$NON-NLS-1$
+			return refusal("'selected' applies to a check box, toggle, check ToolItem or a row of a CHECK Tree/Table, and this is a %s."
 					.formatted(kind(target)));
 		}
 		Shell shell = owner.getShell();
 		boolean before = selection(target);
 		int listeners = target.getListeners(SWT.Selection).length;
-		JsonObject result = new JsonObject().put("widget", kind(target)).put("label", label(target)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("selectionListeners", Integer.valueOf(listeners)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("widget", kind(target)).put("label", label(target))
+				.put("selectionListeners", Integer.valueOf(listeners));
 		if (request.focus()) {
 			focus(result, owner, root, target instanceof ToolItem);
 			if (target.isDisposed()) {
@@ -213,7 +213,7 @@ public final class PressWidgetTool implements IMcpTool {
 			}
 		}
 		if (radio || twoState) {
-			result.put("selectedBefore", Boolean.valueOf(before)); //$NON-NLS-1$
+			result.put("selectedBefore", Boolean.valueOf(before));
 		}
 		int deselected = 0;
 		if (radio) {
@@ -233,10 +233,10 @@ public final class PressWidgetTool implements IMcpTool {
 				}
 			}
 			if (target.isDisposed()) {
-				return result.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("shellClosed", Boolean.valueOf(shell.isDisposed())) //$NON-NLS-1$
-						.put("radioDeselected", Integer.valueOf(deselected)) //$NON-NLS-1$
-						.put("reason", "A listener of a deselected radio button disposed this one before its own Selection was sent."); //$NON-NLS-1$ //$NON-NLS-2$
+				return result.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE)
+						.put("shellClosed", Boolean.valueOf(shell.isDisposed()))
+						.put("radioDeselected", Integer.valueOf(deselected))
+						.put("reason", "A listener of a deselected radio button disposed this one before its own Selection was sent.");
 			}
 		} else if (twoState) {
 			select(target, request.selected() != null ? request.selected().booleanValue() : !before);
@@ -245,16 +245,16 @@ public final class PressWidgetTool implements IMcpTool {
 			target.notifyListeners(SWT.Selection, new Event());
 		}
 		if (deselected > 0) {
-			result.put("radioDeselected", Integer.valueOf(deselected)); //$NON-NLS-1$
+			result.put("radioDeselected", Integer.valueOf(deselected));
 		}
 		boolean disposed = target.isDisposed();
-		result.put("pressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+		result.put("pressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed))
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()));
 		if (!disposed && (radio || twoState)) {
-			result.put("selectedAfter", Boolean.valueOf(selection(target))); //$NON-NLS-1$
+			result.put("selectedAfter", Boolean.valueOf(selection(target)));
 		}
 		if (listeners == 0) {
-			result.put("note", "The widget has no Selection listener, so the press reached nothing; the action may hang off a mouse listener instead, which only eclipse_click reaches."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "The widget has no Selection listener, so the press reached nothing; the action may hang off a mouse listener instead, which only eclipse_click reaches.");
 		}
 		return result;
 	}
@@ -267,51 +267,51 @@ public final class PressWidgetTool implements IMcpTool {
 	/** As {@link #pressColumn(Item, String, String)}, first moving the focus to the owning Tree or Table when asked. */
 	public static JsonObject pressColumn(Item column, String path, String label, Focus focus) {
 		if (!(column instanceof TableColumn || column instanceof TreeColumn)) {
-			return refusal("'%s' is not a Tree or Table column.".formatted(path)); //$NON-NLS-1$
+			return refusal("'%s' is not a Tree or Table column.".formatted(path));
 		}
 		Control owner = column instanceof TreeColumn tree ? tree.getParent() : ((TableColumn) column).getParent();
 		if (owner.isDisposed() || column.isDisposed()) {
-			return refusal("The column at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName())); //$NON-NLS-1$
+			return refusal("The column at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName()));
 		}
 		String text = column.getText();
 		String name = owner.getClass().getSimpleName();
 		if (!matchesLabel(text, label)) {
-			return refusal("The column at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read." //$NON-NLS-1$
+			return refusal("The column at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read."
 					.formatted(path, text, label));
 		}
 		if (!owner.isEnabled()) {
-			return refusal("The %s holding the column at '%s' is disabled.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the column at '%s' is disabled.".formatted(name, path));
 		}
 		if (!owner.isVisible()) {
-			return refusal("The %s holding the column at '%s' is not visible.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the column at '%s' is not visible.".formatted(name, path));
 		}
 		if (!(owner instanceof Tree tree ? tree.getHeaderVisible() : ((Table) owner).getHeaderVisible())) {
-			return refusal("The %s holding the column at '%s' has its header hidden, so no click could reach it.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the column at '%s' has its header hidden, so no click could reach it.".formatted(name, path));
 		}
 		if ((column instanceof TreeColumn tree ? tree.getWidth() : ((TableColumn) column).getWidth()) == 0) {
-			return refusal("The column at '%s' has zero width, so no click could reach it.".formatted(path)); //$NON-NLS-1$
+			return refusal("The column at '%s' has zero width, so no click could reach it.".formatted(path));
 		}
 		Shell shell = owner.getShell();
 		int listeners = column.getListeners(SWT.Selection).length;
-		JsonObject result = new JsonObject().put("widget", column.getClass().getSimpleName()) //$NON-NLS-1$
-				.put("label", text.replace("&", "").trim()) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("selectionListeners", Integer.valueOf(listeners)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("widget", column.getClass().getSimpleName())
+				.put("label", text.replace("&", "").trim())
+				.put("selectionListeners", Integer.valueOf(listeners));
 		if (focus != null) {
 			focus(result, owner, focus.root(), false);
 			if (owner.isDisposed() || column.isDisposed()) {
 				return focusDisposed(result, shell);
 			}
 		}
-		putSort(result, "Before", owner); //$NON-NLS-1$
+		putSort(result, "Before", owner);
 		column.notifyListeners(SWT.Selection, new Event());
 		boolean disposed = owner.isDisposed() || column.isDisposed();
-		result.put("pressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+		result.put("pressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed))
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()));
 		if (!owner.isDisposed()) {
-			putSort(result, "After", owner); //$NON-NLS-1$
+			putSort(result, "After", owner);
 		}
 		if (listeners == 0) {
-			result.put("note", "The column has no Selection listener, so the press reached nothing; the sorting may hang off a mouse listener instead, which only eclipse_click reaches."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "The column has no Selection listener, so the press reached nothing; the sorting may hang off a mouse listener instead, which only eclipse_click reaches.");
 		}
 		return result;
 	}
@@ -323,15 +323,15 @@ public final class PressWidgetTool implements IMcpTool {
 		}
 		String wanted = label.trim();
 		return text.trim().equalsIgnoreCase(wanted)
-				|| text.replace("&", "").trim().equalsIgnoreCase(wanted.replace("&", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				|| text.replace("&", "").trim().equalsIgnoreCase(wanted.replace("&", ""));
 	}
 
 	private static void putSort(JsonObject result, String suffix, Control owner) {
 		Item column = owner instanceof Tree tree ? tree.getSortColumn() : ((Table) owner).getSortColumn();
 		int direction = owner instanceof Tree tree ? tree.getSortDirection() : ((Table) owner).getSortDirection();
 		boolean live = column != null && !column.isDisposed();
-		result.put("sortColumn" + suffix, live ? column.getText().replace("&", "").trim() : null) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("sortDirection" + suffix, direction == SWT.UP ? "up" : direction == SWT.DOWN ? "down" : "none"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+		result.put("sortColumn" + suffix, live ? column.getText().replace("&", "").trim() : null)
+				.put("sortDirection" + suffix, direction == SWT.UP ? "up" : direction == SWT.DOWN ? "down" : "none");
 	}
 
 	/** Selects a row and notifies its Tree or Table as SWT does for a click. */
@@ -342,29 +342,29 @@ public final class PressWidgetTool implements IMcpTool {
 	/** As {@link #pressRow(Item, String, String, boolean)}, first moving the focus to the owning Tree or Table when asked. */
 	public static JsonObject pressRow(Item row, String path, String label, boolean defaultSelection, Focus focus) {
 		if (!(row instanceof TreeItem || row instanceof TableItem)) {
-			return refusal("'%s' is not a Tree or Table row.".formatted(path)); //$NON-NLS-1$
+			return refusal("'%s' is not a Tree or Table row.".formatted(path));
 		}
 		Control owner = row instanceof TreeItem tree ? tree.getParent() : ((TableItem) row).getParent();
 		if (owner.isDisposed() || row.isDisposed()) {
-			return refusal("The row at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName())); //$NON-NLS-1$
+			return refusal("The row at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName()));
 		}
 		String text = row.getText();
 		String name = owner.getClass().getSimpleName();
 		if (!matchesLabel(text, label)) {
-			return refusal("The row at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read." //$NON-NLS-1$
+			return refusal("The row at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read."
 					.formatted(path, text, label));
 		}
 		if (!owner.isEnabled()) {
-			return refusal("The %s holding the row at '%s' is disabled.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the row at '%s' is disabled.".formatted(name, path));
 		}
 		if (!owner.isVisible()) {
-			return refusal("The %s holding the row at '%s' is not visible.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the row at '%s' is not visible.".formatted(name, path));
 		}
 		Shell shell = owner.getShell();
 		int listeners = owner.getListeners(SWT.Selection).length;
-		JsonObject result = new JsonObject().put("widget", row.getClass().getSimpleName()) //$NON-NLS-1$
-				.put("selectedItem", text) //$NON-NLS-1$
-				.put("selectionListeners", Integer.valueOf(listeners)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("widget", row.getClass().getSimpleName())
+				.put("selectedItem", text)
+				.put("selectionListeners", Integer.valueOf(listeners));
 		if (focus != null) {
 			focus(result, owner, focus.root(), false);
 			if (owner.isDisposed() || row.isDisposed()) {
@@ -404,15 +404,15 @@ public final class PressWidgetTool implements IMcpTool {
 			owner.notifyListeners(SWT.DefaultSelection, open);
 		}
 		boolean disposed = owner.isDisposed() || row.isDisposed();
-		result.put("pressed", Boolean.TRUE) //$NON-NLS-1$
-				.put("widgetDisposed", Boolean.valueOf(disposed)) //$NON-NLS-1$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+		result.put("pressed", Boolean.TRUE)
+				.put("widgetDisposed", Boolean.valueOf(disposed))
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()));
 		if (!disposed) {
 			Widget[] selected = owner instanceof Tree tree ? tree.getSelection() : ((Table) owner).getSelection();
-			result.put("selectionHoldsItem", Boolean.valueOf(Arrays.asList(selected).contains(row))); //$NON-NLS-1$
+			result.put("selectionHoldsItem", Boolean.valueOf(Arrays.asList(selected).contains(row)));
 		}
 		if (listeners == 0) {
-			result.put("note", "The widget has no Selection listener, so the selection reached nothing; the action may hang off a mouse listener instead, which only eclipse_click reaches."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "The widget has no Selection listener, so the selection reached nothing; the action may hang off a mouse listener instead, which only eclipse_click reaches.");
 		}
 		return result;
 	}
@@ -423,37 +423,37 @@ public final class PressWidgetTool implements IMcpTool {
 	 */
 	public static JsonObject checkRow(Item row, String path, String label, boolean checked) {
 		if (!(row instanceof TreeItem || row instanceof TableItem)) {
-			return refusal("'%s' is not a Tree or Table row.".formatted(path)); //$NON-NLS-1$
+			return refusal("'%s' is not a Tree or Table row.".formatted(path));
 		}
 		Control owner = row instanceof TreeItem tree ? tree.getParent() : ((TableItem) row).getParent();
 		if (owner.isDisposed() || row.isDisposed()) {
-			return refusal("The row at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName())); //$NON-NLS-1$
+			return refusal("The row at '%s' or its %s is already disposed.".formatted(path, owner.getClass().getSimpleName()));
 		}
 		String name = owner.getClass().getSimpleName();
 		if ((owner.getStyle() & SWT.CHECK) == 0) {
-			return refusal("The %s holding the row at '%s' has no check boxes; without 'selected' a press selects the row.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the row at '%s' has no check boxes; without 'selected' a press selects the row.".formatted(name, path));
 		}
 		String text = row.getText();
 		if (!matchesLabel(text, label)) {
-			return refusal("The row at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read." //$NON-NLS-1$
+			return refusal("The row at '%s' reads '%s', not '%s'; the path may have changed since the widget tree was read."
 					.formatted(path, text, label));
 		}
 		if (!owner.isEnabled()) {
-			return refusal("The %s holding the row at '%s' is disabled.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the row at '%s' is disabled.".formatted(name, path));
 		}
 		if (!owner.isVisible()) {
-			return refusal("The %s holding the row at '%s' is not visible.".formatted(name, path)); //$NON-NLS-1$
+			return refusal("The %s holding the row at '%s' is not visible.".formatted(name, path));
 		}
 		boolean grayed = row instanceof TreeItem tree ? tree.getGrayed() : ((TableItem) row).getGrayed();
 		boolean before = row instanceof TreeItem tree ? tree.getChecked() : ((TableItem) row).getChecked();
-		JsonObject result = new JsonObject().put("widget", row.getClass().getSimpleName()) //$NON-NLS-1$
-				.put("item", text) //$NON-NLS-1$
-				.put("checkedBefore", Boolean.valueOf(before)) //$NON-NLS-1$
-				.put("grayedBefore", Boolean.valueOf(grayed)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("widget", row.getClass().getSimpleName())
+				.put("item", text)
+				.put("checkedBefore", Boolean.valueOf(before))
+				.put("grayedBefore", Boolean.valueOf(grayed));
 		// a grayed box is a partial state, which a tri-state viewer resolves on the check event
 		if (before == checked && !grayed) {
-			return result.put("changed", Boolean.FALSE).put("checked", Boolean.valueOf(checked)) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", "The check box already had this state, so no event was sent."); //$NON-NLS-1$ //$NON-NLS-2$
+			return result.put("changed", Boolean.FALSE).put("checked", Boolean.valueOf(checked))
+					.put("note", "The check box already had this state, so no event was sent.");
 		}
 		int listeners = owner.getListeners(SWT.Selection).length;
 		Shell shell = owner.getShell();
@@ -467,15 +467,15 @@ public final class PressWidgetTool implements IMcpTool {
 		event.detail = SWT.CHECK;
 		owner.notifyListeners(SWT.Selection, event);
 		boolean disposed = owner.isDisposed() || row.isDisposed();
-		result.put("pressed", Boolean.TRUE) //$NON-NLS-1$
-				.put("widgetDisposed", Boolean.valueOf(disposed)) //$NON-NLS-1$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())); //$NON-NLS-1$
+		result.put("pressed", Boolean.TRUE)
+				.put("widgetDisposed", Boolean.valueOf(disposed))
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()));
 		if (!disposed) {
-			result.put("checked", Boolean.valueOf(row instanceof TreeItem tree ? tree.getChecked() : ((TableItem) row).getChecked())) //$NON-NLS-1$
-					.put("grayed", Boolean.valueOf(row instanceof TreeItem tree ? tree.getGrayed() : ((TableItem) row).getGrayed())); //$NON-NLS-1$
+			result.put("checked", Boolean.valueOf(row instanceof TreeItem tree ? tree.getChecked() : ((TableItem) row).getChecked()))
+					.put("grayed", Boolean.valueOf(row instanceof TreeItem tree ? tree.getGrayed() : ((TableItem) row).getGrayed()));
 		}
 		if (listeners == 0) {
-			result.put("note", "The widget has no Selection listener, so only the box changed."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "The widget has no Selection listener, so only the box changed.");
 		}
 		return result;
 	}
@@ -488,38 +488,38 @@ public final class PressWidgetTool implements IMcpTool {
 		// sampled after the attempt so it belongs to the same moment as focusControlAfter
 		boolean active = !control.isDisposed() && control.getShell() == display.getActiveShell()
 				&& NativeForeground.isForeground(display);
-		result.put("focusControlBefore", before) //$NON-NLS-1$
-				.put("focusControlAfter", describe(display.getFocusControl(), root)) //$NON-NLS-1$
-				.put("focused", Boolean.valueOf(focused)) //$NON-NLS-1$
-				.put("shellActive", Boolean.valueOf(active)); //$NON-NLS-1$
+		result.put("focusControlBefore", before)
+				.put("focusControlAfter", describe(display.getFocusControl(), root))
+				.put("focused", Boolean.valueOf(focused))
+				.put("shellActive", Boolean.valueOf(active));
 		if (!focused && !control.isDisposed()) {
-			result.put("focusNote", viaToolBar && active //$NON-NLS-1$
-					? "Focus was refused although the IDE is the active window; a ToolBar does not always take the keyboard focus." //$NON-NLS-1$
-					: "Focus was refused, most likely because the IDE is not the foreground window; eclipse_set_ide_visibility with visible=true raises it."); //$NON-NLS-1$
+			result.put("focusNote", viaToolBar && active
+					? "Focus was refused although the IDE is the active window; a ToolBar does not always take the keyboard focus."
+					: "Focus was refused, most likely because the IDE is not the foreground window; eclipse_set_ide_visibility with visible=true raises it.");
 		}
 	}
 
 	private static JsonObject focusDisposed(JsonObject result, Shell shell) {
-		return result.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())) //$NON-NLS-1$
-				.put("reason", "A focus listener disposed the widget before it could be pressed."); //$NON-NLS-1$ //$NON-NLS-2$
+		return result.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE)
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()))
+				.put("reason", "A focus listener disposed the widget before it could be pressed.");
 	}
 
 	private static JsonObject describe(Control control, Control root) {
 		if (control == null || control.isDisposed()) {
 			return null;
 		}
-		return new JsonObject().put("class", control.getClass().getSimpleName()) //$NON-NLS-1$
-				.put("path", WidgetTools.pathOf(root, control)); //$NON-NLS-1$
+		return new JsonObject().put("class", control.getClass().getSimpleName())
+				.put("path", WidgetTools.pathOf(root, control));
 	}
 
 	private static JsonObject vanished(Item row, String text, int listeners, Shell shell, String path) {
-		return new JsonObject().put("widget", row.getClass().getSimpleName()) //$NON-NLS-1$
-				.put("selectedItem", text) //$NON-NLS-1$
-				.put("selectionListeners", Integer.valueOf(listeners)) //$NON-NLS-1$
-				.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("shellClosed", Boolean.valueOf(shell.isDisposed())) //$NON-NLS-1$
-				.put("reason", "A listener disposed the tree or the row at '%s' while its parents were being expanded.".formatted(path)); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("widget", row.getClass().getSimpleName())
+				.put("selectedItem", text)
+				.put("selectionListeners", Integer.valueOf(listeners))
+				.put("pressed", Boolean.FALSE).put("widgetDisposed", Boolean.TRUE)
+				.put("shellClosed", Boolean.valueOf(shell.isDisposed()))
+				.put("reason", "A listener disposed the tree or the row at '%s' while its parents were being expanded.".formatted(path));
 	}
 
 	/** The other radio widgets SWT would deselect for a click on {@code target}. */
@@ -571,19 +571,19 @@ public final class PressWidgetTool implements IMcpTool {
 		if ((text == null || text.isEmpty()) && widget instanceof ToolItem item) {
 			text = item.getToolTipText();
 		}
-		return text == null ? "" : text.replace("&", "").trim(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return text == null ? "" : text.replace("&", "").trim();
 	}
 
 	private static String kind(Widget widget) {
 		int style = widget.getStyle();
-		String type = (style & SWT.RADIO) != 0 ? "radio" //$NON-NLS-1$
-				: (style & SWT.CHECK) != 0 ? "check" //$NON-NLS-1$
-						: (style & SWT.TOGGLE) != 0 ? "toggle" //$NON-NLS-1$
-								: (style & SWT.DROP_DOWN) != 0 ? "drop-down" : "push"; //$NON-NLS-1$ //$NON-NLS-2$
-		return type + " " + widget.getClass().getSimpleName(); //$NON-NLS-1$
+		String type = (style & SWT.RADIO) != 0 ? "radio"
+				: (style & SWT.CHECK) != 0 ? "check"
+						: (style & SWT.TOGGLE) != 0 ? "toggle"
+								: (style & SWT.DROP_DOWN) != 0 ? "drop-down" : "push";
+		return type + " " + widget.getClass().getSimpleName();
 	}
 
 	private static JsonObject refusal(String reason) {
-		return new JsonObject().put("pressed", Boolean.FALSE).put("reason", reason); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("pressed", Boolean.FALSE).put("reason", reason);
 	}
 }

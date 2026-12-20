@@ -55,16 +55,16 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class GetCodeMetricsTool implements IMcpTool {
 
-	private static final Pattern TEST_ANNOTATION = Pattern.compile("(.*\\.)?(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)"); //$NON-NLS-1$
+	private static final Pattern TEST_ANNOTATION = Pattern.compile("(.*\\.)?(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)");
 
 	@Override
 	public String getName() {
-		return "eclipse_get_code_metrics"; //$NON-NLS-1$
+		return "eclipse_get_code_metrics";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Measures Java projects from source: lines, types, methods and test methods per project, test sources apart, and ranks the largest types and the longest and most complex methods (cyclomatic). Read-only."; //$NON-NLS-1$
+		return "Measures Java projects from source: lines, types, methods and test methods per project, test sources apart, and ranks the largest types and the longest and most complex methods (cyclomatic). Read-only.";
 	}
 
 	@Override
@@ -82,23 +82,23 @@ public final class GetCodeMetricsTool implements IMcpTool {
 				    %s
 				  },
 				  "additionalProperties": false
-				}""".formatted(JavaModelSupport.refreshProperty("Refresh the measured projects first.")); //$NON-NLS-1$
+				}""".formatted(JavaModelSupport.refreshProperty("Refresh the measured projects first."));
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		Pattern namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
-		boolean includeTests = args.getBoolean("includeTests", false); //$NON-NLS-1$
-		int longMethod = args.getInt("longMethod", 50, 1, Integer.MAX_VALUE); //$NON-NLS-1$
-		int complexMethod = args.getInt("complexMethod", 10, 1, Integer.MAX_VALUE); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 10, 1, 500); //$NON-NLS-1$
+		Pattern namePattern = Globs.compile(args.getString("namePattern"));
+		boolean includeTests = args.getBoolean("includeTests", false);
+		int longMethod = args.getInt("longMethod", 50, 1, Integer.MAX_VALUE);
+		int complexMethod = args.getInt("complexMethod", 10, 1, Integer.MAX_VALUE);
+		int maxResults = args.getInt("maxResults", 10, 1, 500);
 		List<String> named = new ArrayList<>();
-		if (arguments.get("projects") instanceof List<?> list) { //$NON-NLS-1$
+		if (arguments.get("projects") instanceof List<?> list) {
 			list.forEach(value -> named.add(String.valueOf(value)));
 		}
 		if (named.isEmpty() && namePattern == null) {
-			return McpToolResult.error("Name the projects with 'projects' or 'namePattern'."); //$NON-NLS-1$
+			return McpToolResult.error("Name the projects with 'projects' or 'namePattern'.");
 		}
 		List<IJavaProject> projects = new ArrayList<>();
 		for (String name : named) {
@@ -118,12 +118,12 @@ public final class GetCodeMetricsTool implements IMcpTool {
 		}
 		projects.removeIf(project -> project == null || !project.exists());
 		if (projects.isEmpty()) {
-			return McpToolResult.error("No open Java project matches."); //$NON-NLS-1$
+			return McpToolResult.error("No open Java project matches.");
 		}
 
 		long refreshStart = System.nanoTime();
 		String refreshNote = null;
-		boolean refresh = args.getBoolean("refresh", true); //$NON-NLS-1$
+		boolean refresh = args.getBoolean("refresh", true);
 		if (refresh) {
 			try {
 				for (IJavaProject project : projects) {
@@ -131,7 +131,7 @@ public final class GetCodeMetricsTool implements IMcpTool {
 					refreshNote = refreshNote == null ? note : refreshNote;
 				}
 			} catch (CoreException e) {
-				throw new McpToolException("Could not refresh the projects", e); //$NON-NLS-1$
+				throw new McpToolException("Could not refresh the projects", e);
 			}
 		}
 		long refreshMillis = (System.nanoTime() - refreshStart) / 1_000_000;
@@ -190,38 +190,38 @@ public final class GetCodeMetricsTool implements IMcpTool {
 					}
 				}
 				all.merge(totals);
-				perProject.add(totals.json().put("project", project.getElementName())); //$NON-NLS-1$
+				perProject.add(totals.json().put("project", project.getElementName()));
 			}
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the Java model", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the Java model", e);
 		}
 
 		types.sort(Comparator.comparingInt((TypeSize type) -> type.lines).reversed());
 		JsonArray largestTypes = new JsonArray();
-		types.stream().limit(maxResults).forEach(type -> largestTypes.add(new JsonObject().put("type", type.name) //$NON-NLS-1$
-				.put("lines", type.lines).put("methods", type.methods).put("path", type.path).put("line", type.line))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		types.stream().limit(maxResults).forEach(type -> largestTypes.add(new JsonObject().put("type", type.name)
+				.put("lines", type.lines).put("methods", type.methods).put("path", type.path).put("line", type.line)));
 		JsonArray longest = rank(methods, Comparator.comparingInt((MethodSize method) -> method.lines), maxResults);
 		JsonArray mostComplex = rank(methods, Comparator.comparingInt((MethodSize method) -> method.complexity),
 				maxResults);
 
-		JsonObject result = new JsonObject().put("projects", perProject) //$NON-NLS-1$
-				.put("total", all.json()) //$NON-NLS-1$
-				.put("ranked", new JsonObject().put("types", types.size()).put("methods", methods.size())) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("largestTypes", largestTypes) //$NON-NLS-1$
-				.put("longestMethods", longest) //$NON-NLS-1$
-				.put("mostComplexMethods", mostComplex) //$NON-NLS-1$
-				.put("longMethods", new JsonObject().put("threshold", longMethod).put("count", longCount)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("complexMethods", new JsonObject().put("threshold", complexMethod).put("count", complexCount)) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put("refreshed", refresh && refreshNote == null); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("projects", perProject)
+				.put("total", all.json())
+				.put("ranked", new JsonObject().put("types", types.size()).put("methods", methods.size()))
+				.put("largestTypes", largestTypes)
+				.put("longestMethods", longest)
+				.put("mostComplexMethods", mostComplex)
+				.put("longMethods", new JsonObject().put("threshold", longMethod).put("count", longCount))
+				.put("complexMethods", new JsonObject().put("threshold", complexMethod).put("count", complexCount))
+				.put("refreshed", refresh && refreshNote == null);
 		if (refresh && refreshNote == null) {
-			result.put("refreshMillis", refreshMillis); //$NON-NLS-1$
+			result.put("refreshMillis", refreshMillis);
 		}
 		if (refreshNote != null) {
-			result.put("refreshNote", refreshNote); //$NON-NLS-1$
+			result.put("refreshNote", refreshNote);
 		}
 		if (incomplete) {
-			result.put("incomplete", true).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-					"The call ran out of time and measured only part of the sources; name fewer projects."); //$NON-NLS-1$
+			result.put("incomplete", true).put("note",
+					"The call ran out of time and measured only part of the sources; name fewer projects.");
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -229,8 +229,8 @@ public final class GetCodeMetricsTool implements IMcpTool {
 	private static JsonArray rank(List<MethodSize> methods, Comparator<MethodSize> by, int maxResults) {
 		JsonArray ranked = new JsonArray();
 		methods.stream().sorted(by.reversed()).limit(maxResults)
-				.forEach(method -> ranked.add(new JsonObject().put("method", method.name).put("lines", method.lines) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("complexity", method.complexity).put("path", method.path).put("line", method.line))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				.forEach(method -> ranked.add(new JsonObject().put("method", method.name).put("lines", method.lines)
+						.put("complexity", method.complexity).put("path", method.path).put("line", method.line)));
 		return ranked;
 	}
 
@@ -249,7 +249,7 @@ public final class GetCodeMetricsTool implements IMcpTool {
 		parser.setResolveBindings(false);
 		CompilationUnit ast = (CompilationUnit) parser.createAST(null);
 		String path = unit.getResource() == null ? unit.getPath().toString() : unit.getResource().getFullPath().toString();
-		String packageName = ast.getPackage() == null ? "" : ast.getPackage().getName().getFullyQualifiedName() + "."; //$NON-NLS-1$ //$NON-NLS-2$
+		String packageName = ast.getPackage() == null ? "" : ast.getPackage().getName().getFullyQualifiedName() + ".";
 		ast.accept(new ASTVisitor() {
 			private final List<String> enclosing = new ArrayList<>();
 
@@ -257,7 +257,7 @@ public final class GetCodeMetricsTool implements IMcpTool {
 			public boolean preVisit2(ASTNode node) {
 				if (node instanceof AbstractTypeDeclaration type) {
 					enclosing.add(type.getName().getIdentifier());
-					String name = packageName + String.join("$", enclosing); //$NON-NLS-1$
+					String name = packageName + String.join("$", enclosing);
 					int methods = 0;
 					for (Object declaration : type.bodyDeclarations()) {
 						if (declaration instanceof MethodDeclaration) {
@@ -266,8 +266,8 @@ public final class GetCodeMetricsTool implements IMcpTool {
 					}
 					measured.types.add(new TypeSize(name, lines(ast, node), methods, path, ast.getLineNumber(type.getName().getStartPosition())));
 				} else if (node instanceof MethodDeclaration method && method.getBody() != null) {
-					String owner = packageName + String.join("$", enclosing); //$NON-NLS-1$
-					measured.methods.add(new MethodSize(owner + "#" + method.getName().getIdentifier(), lines(ast, node), //$NON-NLS-1$
+					String owner = packageName + String.join("$", enclosing);
+					measured.methods.add(new MethodSize(owner + "#" + method.getName().getIdentifier(), lines(ast, node),
 							complexity(method), path, ast.getLineNumber(method.getName().getStartPosition()), isTest(method)));
 				}
 				return true;
@@ -422,9 +422,9 @@ public final class GetCodeMetricsTool implements IMcpTool {
 		}
 
 		JsonObject json() {
-			return new JsonObject().put("files", files).put("lines", lines).put("codeLines", codeLines) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("types", types).put("methods", methods).put("testFiles", testFiles) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("testLines", testLines).put("testMethods", testMethods); //$NON-NLS-1$ //$NON-NLS-2$
+			return new JsonObject().put("files", files).put("lines", lines).put("codeLines", codeLines)
+					.put("types", types).put("methods", methods).put("testFiles", testFiles)
+					.put("testLines", testLines).put("testMethods", testMethods);
 		}
 	}
 }

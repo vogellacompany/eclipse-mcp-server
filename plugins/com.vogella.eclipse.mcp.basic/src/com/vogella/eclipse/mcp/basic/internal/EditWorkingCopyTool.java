@@ -37,12 +37,12 @@ public final class EditWorkingCopyTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_edit_working_copy"; //$NON-NLS-1$
+		return "eclipse_edit_working_copy";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Replaces one passage in the open editor buffer of a workspace file. CHANGES THE UNSAVED TEXT THE USER SEES AND DOES NOT SAVE IT. Refused if oldText matches nothing, or more than once without replaceAll. Also refused if unsaved changes conflict with a change on disk. workingCopy false means no buffer is open."; //$NON-NLS-1$
+		return "Replaces one passage in the open editor buffer of a workspace file. CHANGES THE UNSAVED TEXT THE USER SEES AND DOES NOT SAVE IT. Refused if oldText matches nothing, or more than once without replaceAll. Also refused if unsaved changes conflict with a change on disk. workingCopy false means no buffer is open.";
 	}
 
 	@Override
@@ -59,31 +59,31 @@ public final class EditWorkingCopyTool implements IMcpTool {
 				    "dryRun":     {"type":"boolean","default":false,"description":"Report the match count and context, change nothing."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
 		// not getString: it trims, and surrounding whitespace is what makes an edit unique
-		Object oldRaw = arguments == null ? null : arguments.get("oldText"); //$NON-NLS-1$
-		Object newRaw = arguments == null ? null : arguments.get("newText"); //$NON-NLS-1$
+		Object oldRaw = arguments == null ? null : arguments.get("oldText");
+		Object newRaw = arguments == null ? null : arguments.get("newText");
 		if (!(oldRaw instanceof String oldText) || oldText.isEmpty()) {
-			return McpToolResult.error("The argument 'oldText' is required and must not be empty."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'oldText' is required and must not be empty.");
 		}
 		if (!(newRaw instanceof String newText)) {
-			return McpToolResult.error("The argument 'newText' is required. Pass an empty string to delete the passage."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'newText' is required. Pass an empty string to delete the passage.");
 		}
-		boolean replaceAll = args.getBoolean("replaceAll", false); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", false); //$NON-NLS-1$
+		boolean replaceAll = args.getBoolean("replaceAll", false);
+		boolean dryRun = args.getBoolean("dryRun", false);
 
 		IPath workspacePath = IPath.fromPortableString(path);
 		if (workspacePath.segmentCount() < 2) {
-			return McpToolResult.error("'%s' is not a workspace file path; it needs a project and a file.".formatted(path)); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a workspace file path; it needs a project and a file.".formatted(path));
 		}
 		IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
 		IProject project = file.getProject();
@@ -115,18 +115,18 @@ public final class EditWorkingCopyTool implements IMcpTool {
 			}, CallBudget.uiWaitSeconds(0));
 		} catch (TimeoutException e) {
 			return McpToolResult.error(
-					"The UI thread did not hand over the working copy of '%s' in time, probably because a modal dialog is open or the IDE is busy. Nothing was changed." //$NON-NLS-1$
+					"The UI thread did not hand over the working copy of '%s' in time, probably because a modal dialog is open or the IDE is busy. Nothing was changed."
 							.formatted(path));
 		} catch (Exception e) {
-			return McpToolResult.error("Could not edit the working copy of '%s': %s".formatted(path, e)); //$NON-NLS-1$
+			return McpToolResult.error("Could not edit the working copy of '%s': %s".formatted(path, e));
 		}
 	}
 
 	private static McpToolResult noWorkingCopy(IFile file) {
-		return McpToolResult.of(new JsonObject().put("path", file.getFullPath().toString()) //$NON-NLS-1$
-				.put("edited", Boolean.FALSE) //$NON-NLS-1$
-				.put("workingCopy", Boolean.FALSE) //$NON-NLS-1$
-				.put("reason", "Nothing holds a working copy of this file, so there is no unsaved text to change. Edit the saved file with eclipse_edit_file.") //$NON-NLS-1$ //$NON-NLS-2$
+		return McpToolResult.of(new JsonObject().put("path", file.getFullPath().toString())
+				.put("edited", Boolean.FALSE)
+				.put("workingCopy", Boolean.FALSE)
+				.put("reason", "Nothing holds a working copy of this file, so there is no unsaved text to change. Edit the saved file with eclipse_edit_file.")
 				.toString());
 	}
 
@@ -134,7 +134,7 @@ public final class EditWorkingCopyTool implements IMcpTool {
 			boolean replaceAll, boolean dryRun) throws BadLocationException {
 		if (!buffer.isSynchronized()) {
 			return McpToolResult.error(
-					"The working copy of '%s' has unsaved changes and the file also changed on disk, so editing either would lose the other. Nothing was changed; the user has to save or revert the editor first." //$NON-NLS-1$
+					"The working copy of '%s' has unsaved changes and the file also changed on disk, so editing either would lose the other. Nothing was changed; the user has to save or revert the editor first."
 							.formatted(path));
 		}
 		IDocument document = buffer.getDocument();
@@ -146,12 +146,12 @@ public final class EditWorkingCopyTool implements IMcpTool {
 		int matches = EditFileTool.count(content, wanted);
 		if (matches == 0) {
 			return McpToolResult.error(
-					"'oldText' does not occur in the working copy of %s, so nothing was changed. It may have moved on since you read it, or the passage may differ in whitespace or line endings." //$NON-NLS-1$
+					"'oldText' does not occur in the working copy of %s, so nothing was changed. It may have moved on since you read it, or the passage may differ in whitespace or line endings."
 							.formatted(path));
 		}
 		if (matches > 1 && !replaceAll) {
 			return McpToolResult.error(
-					"'oldText' occurs %d times in the working copy of %s, so which one was meant is not decidable. Give more surrounding text, or pass replaceAll true to change all of them." //$NON-NLS-1$
+					"'oldText' occurs %d times in the working copy of %s, so which one was meant is not decidable. Give more surrounding text, or pass replaceAll true to change all of them."
 							.formatted(Integer.valueOf(matches), path));
 		}
 		List<Integer> offsets = new ArrayList<>();
@@ -160,25 +160,25 @@ public final class EditWorkingCopyTool implements IMcpTool {
 			offsets.add(Integer.valueOf(at));
 		}
 		int line = EditFileTool.lineOf(content, offsets.get(0).intValue());
-		JsonObject result = new JsonObject().put("path", buffer.getLocation().toString()) //$NON-NLS-1$
-				.put("workingCopy", Boolean.TRUE) //$NON-NLS-1$
-				.put("matches", Integer.valueOf(matches)) //$NON-NLS-1$
-				.put("replacements", Integer.valueOf(offsets.size())) //$NON-NLS-1$
-				.put("changedLines", EditFileTool.changedLines(content, wanted)) //$NON-NLS-1$
-				.put("changedLinesTruncated", Boolean.valueOf(replaceAll && matches > EditFileTool.MAX_CHANGED_LINES)) //$NON-NLS-1$
-				.put("firstChangedLine", Integer.valueOf(line)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("path", buffer.getLocation().toString())
+				.put("workingCopy", Boolean.TRUE)
+				.put("matches", Integer.valueOf(matches))
+				.put("replacements", Integer.valueOf(offsets.size()))
+				.put("changedLines", EditFileTool.changedLines(content, wanted))
+				.put("changedLinesTruncated", Boolean.valueOf(replaceAll && matches > EditFileTool.MAX_CHANGED_LINES))
+				.put("firstChangedLine", Integer.valueOf(line));
 		if (crlf) {
-			result.put("lineDelimiter", "\\r\\n") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("matchedAfterConvertingLineEndings", Boolean.TRUE); //$NON-NLS-1$
+			result.put("lineDelimiter", "\\r\\n")
+					.put("matchedAfterConvertingLineEndings", Boolean.TRUE);
 		}
 		if (dryRun) {
 			String edited = replaceAll ? content.replace(wanted, replacement)
 					: content.substring(0, offsets.get(0).intValue()) + replacement
 							+ content.substring(offsets.get(0).intValue() + wanted.length());
-			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("edited", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("dirty", Boolean.valueOf(buffer.isDirty())) //$NON-NLS-1$
-					.put("context", EditFileTool.context(edited, line)) //$NON-NLS-1$
-					.put("note", "Nothing was changed. The context shows what the working copy would look like.") //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("edited", Boolean.FALSE)
+					.put("dirty", Boolean.valueOf(buffer.isDirty()))
+					.put("context", EditFileTool.context(edited, line))
+					.put("note", "Nothing was changed. The context shows what the working copy would look like.")
 					.toString());
 		}
 		// one compound change, so a replaceAll is one step in the editor's undo history; the
@@ -204,10 +204,10 @@ public final class EditWorkingCopyTool implements IMcpTool {
 				undo.endCompoundChange();
 			}
 		}
-		return McpToolResult.of(result.put("edited", Boolean.TRUE) //$NON-NLS-1$
-				.put("dirty", Boolean.valueOf(buffer.isDirty())) //$NON-NLS-1$
-				.put("context", EditFileTool.context(document.get(), line)) //$NON-NLS-1$
-				.put("note", "The change is in the working copy only and is NOT SAVED: the file on disk, the compiler and eclipse_get_problems do not see it until the editor is saved. Undo in the editor reverts it.") //$NON-NLS-1$ //$NON-NLS-2$
+		return McpToolResult.of(result.put("edited", Boolean.TRUE)
+				.put("dirty", Boolean.valueOf(buffer.isDirty()))
+				.put("context", EditFileTool.context(document.get(), line))
+				.put("note", "The change is in the working copy only and is NOT SAVED: the file on disk, the compiler and eclipse_get_problems do not see it until the editor is saved. Undo in the editor reverts it.")
 				.toString());
 	}
 }

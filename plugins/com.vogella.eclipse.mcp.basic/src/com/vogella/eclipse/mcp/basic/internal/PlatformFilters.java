@@ -24,12 +24,12 @@ import org.osgi.framework.InvalidSyntaxException;
  */
 public final class PlatformFilters {
 
-	private static final String HEADER = "Eclipse-PlatformFilter"; //$NON-NLS-1$
+	private static final String HEADER = "Eclipse-PlatformFilter";
 
 	/** The platform tokens the Eclipse projects put into bundle names. */
-	private static final String[] KNOWN_WS = { "win32", "cocoa", "gtk", "carbon", "motif", "wpf" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+	private static final String[] KNOWN_WS = { "win32", "cocoa", "gtk", "carbon", "motif", "wpf" };
 
-	private static final String[] KNOWN_OS = { "win32", "macosx", "linux", "aix", "hpux", "solaris" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+	private static final String[] KNOWN_OS = { "win32", "macosx", "linux", "aix", "hpux", "solaris" };
 
 	/** Why a project was judged to run, or not run, on this platform. */
 	public record Verdict(boolean mismatch, String reason) {
@@ -44,10 +44,10 @@ public final class PlatformFilters {
 			try {
 				Filter parsed = FrameworkUtil.createFilter(filter);
 				boolean matches = parsed.match(currentPlatform());
-				return new Verdict(!matches, "%s %s: %s".formatted(HEADER, matches ? "matches" : "does not match", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				return new Verdict(!matches, "%s %s: %s".formatted(HEADER, matches ? "matches" : "does not match",
 						filter));
 			} catch (InvalidSyntaxException e) {
-				return new Verdict(false, "%s could not be parsed, so the project was left alone: %s".formatted(HEADER, //$NON-NLS-1$
+				return new Verdict(false, "%s could not be parsed, so the project was left alone: %s".formatted(HEADER,
 						filter));
 			}
 		}
@@ -55,7 +55,7 @@ public final class PlatformFilters {
 	}
 
 	private static String readHeader(IProject project) {
-		IFile manifest = project.getFile("META-INF/MANIFEST.MF"); //$NON-NLS-1$
+		IFile manifest = project.getFile("META-INF/MANIFEST.MF");
 		if (!manifest.exists()) {
 			return null;
 		}
@@ -69,10 +69,10 @@ public final class PlatformFilters {
 
 	private static Hashtable<String, String> currentPlatform() {
 		Hashtable<String, String> properties = new Hashtable<>();
-		properties.put("osgi.ws", Platform.getWS()); //$NON-NLS-1$
-		properties.put("osgi.os", Platform.getOS()); //$NON-NLS-1$
-		properties.put("osgi.arch", Platform.getOSArch()); //$NON-NLS-1$
-		properties.put("osgi.nl", Platform.getNL()); //$NON-NLS-1$
+		properties.put("osgi.ws", Platform.getWS());
+		properties.put("osgi.os", Platform.getOS());
+		properties.put("osgi.arch", Platform.getOSArch());
+		properties.put("osgi.nl", Platform.getNL());
 		return properties;
 	}
 
@@ -81,7 +81,7 @@ public final class PlatformFilters {
 	 * tokens of this platform. It is a heuristic, and the reason says so.
 	 */
 	private static Verdict fromName(String name) {
-		String lower = "." + name.toLowerCase(Locale.ROOT) + "."; //$NON-NLS-1$ //$NON-NLS-2$
+		String lower = "." + name.toLowerCase(Locale.ROOT) + ".";
 		String foreign = null;
 		for (String token : KNOWN_WS) {
 			foreign = firstForeign(lower, token, Platform.getWS(), foreign);
@@ -90,13 +90,13 @@ public final class PlatformFilters {
 			foreign = firstForeign(lower, token, Platform.getOS(), foreign);
 		}
 		if (foreign == null) {
-			return new Verdict(false, "No " + HEADER + " and no foreign platform token in the name."); //$NON-NLS-1$ //$NON-NLS-2$
+			return new Verdict(false, "No " + HEADER + " and no foreign platform token in the name.");
 		}
-		if (lower.contains("." + Platform.getWS() + ".") || lower.contains("." + Platform.getOS() + ".")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			return new Verdict(false, "The name carries this platform's token as well, so it was left alone."); //$NON-NLS-1$
+		if (lower.contains("." + Platform.getWS() + ".") || lower.contains("." + Platform.getOS() + ".")) {
+			return new Verdict(false, "The name carries this platform's token as well, so it was left alone.");
 		}
 		return new Verdict(true,
-				"No %s; the name carries the foreign token '%s' while this IDE runs %s/%s/%s. This is a naming heuristic, not a declaration." //$NON-NLS-1$
+				"No %s; the name carries the foreign token '%s' while this IDE runs %s/%s/%s. This is a naming heuristic, not a declaration."
 						.formatted(HEADER, foreign, Platform.getWS(), Platform.getOS(), Platform.getOSArch()));
 	}
 
@@ -104,6 +104,6 @@ public final class PlatformFilters {
 		if (found != null || token.equals(current)) {
 			return found;
 		}
-		return dottedName.contains("." + token + ".") ? token : null; //$NON-NLS-1$ //$NON-NLS-2$
+		return dottedName.contains("." + token + ".") ? token : null;
 	}
 }

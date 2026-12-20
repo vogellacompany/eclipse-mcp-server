@@ -26,16 +26,16 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 
 	private static final int DEFAULT_MAX_RESULTS = 200;
 
-	private static final Set<String> DIRECTIONS = Set.of("supertypes", "subtypes", "both"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final Set<String> DIRECTIONS = Set.of("supertypes", "subtypes", "both");
 
 	@Override
 	public String getName() {
-		return "eclipse_get_type_hierarchy"; //$NON-NLS-1$
+		return "eclipse_get_type_hierarchy";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Returns supertypes and subtypes of a Java type, including immediate neighbours."; //$NON-NLS-1$
+		return "Returns supertypes and subtypes of a Java type, including immediate neighbours.";
 	}
 
 	@Override
@@ -51,7 +51,7 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -62,33 +62,33 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String typeName = args.getString("typeName"); //$NON-NLS-1$
+		String typeName = args.getString("typeName");
 		if (typeName == null) {
-			return ToolErrors.missingArgument("typeName"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("typeName");
 		}
-		String direction = args.getString("direction", "both"); //$NON-NLS-1$ //$NON-NLS-2$
+		String direction = args.getString("direction", "both");
 		if (!DIRECTIONS.contains(direction)) {
-			return McpToolResult.error("Unknown direction '%s', expected one of supertypes, subtypes, both." //$NON-NLS-1$
+			return McpToolResult.error("Unknown direction '%s', expected one of supertypes, subtypes, both."
 					.formatted(direction));
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
-		boolean wantSupertypes = !"subtypes".equals(direction); //$NON-NLS-1$
-		boolean wantSubtypes = !"supertypes".equals(direction); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
+		boolean wantSupertypes = !"subtypes".equals(direction);
+		boolean wantSubtypes = !"supertypes".equals(direction);
 
 		IType type;
 		List<IJavaProject> projects;
 		try {
 			projects = JavaModelSupport.javaProjects(projectName);
 			if (projects.isEmpty()) {
-				return McpToolResult.error("The workspace contains no open Java project."); //$NON-NLS-1$
+				return McpToolResult.error("The workspace contains no open Java project.");
 			}
 			type = JavaModelSupport.findType(typeName, projects, monitor);
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}
 
-		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName()); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("type", type.getFullyQualifiedName());
 		boolean truncated = false;
 		try {
 			// the subtype direction is the expensive one, so only build it when asked for
@@ -96,27 +96,27 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 					: type.newSupertypeHierarchy(monitor);
 			if (wantSupertypes) {
 				IType superclass = hierarchy.getSuperclass(type);
-				result.put("superclass", superclass == null ? null : superclass.getFullyQualifiedName()); //$NON-NLS-1$
+				result.put("superclass", superclass == null ? null : superclass.getFullyQualifiedName());
 				List<String> interfaces = names(hierarchy.getSuperInterfaces(type));
-				result.put("interfaces", toArray(interfaces, maxResults)); //$NON-NLS-1$
+				result.put("interfaces", toArray(interfaces, maxResults));
 				truncated |= interfaces.size() > maxResults;
 				List<String> all = names(hierarchy.getAllSupertypes(type));
-				result.put("supertypes", toArray(all, maxResults)); //$NON-NLS-1$
-				result.put("supertypeTotal", all.size()); //$NON-NLS-1$
+				result.put("supertypes", toArray(all, maxResults));
+				result.put("supertypeTotal", all.size());
 				truncated |= all.size() > maxResults;
 			}
 			if (wantSubtypes) {
 				List<String> direct = names(hierarchy.getSubtypes(type));
-				result.put("directSubtypes", toArray(direct, maxResults)); //$NON-NLS-1$
+				result.put("directSubtypes", toArray(direct, maxResults));
 				List<String> all = names(hierarchy.getAllSubtypes(type));
-				result.put("subtypes", toArray(all, maxResults)); //$NON-NLS-1$
-				result.put("subtypeTotal", all.size()); //$NON-NLS-1$
+				result.put("subtypes", toArray(all, maxResults));
+				result.put("subtypeTotal", all.size());
 				truncated |= all.size() > maxResults;
 			}
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not compute the type hierarchy of " + type.getFullyQualifiedName(), e); //$NON-NLS-1$
+			throw new McpToolException("Could not compute the type hierarchy of " + type.getFullyQualifiedName(), e);
 		}
-		result.put("truncated", truncated); //$NON-NLS-1$
+		result.put("truncated", truncated);
 		return McpToolResult.of(result.toString());
 	}
 

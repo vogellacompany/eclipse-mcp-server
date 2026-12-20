@@ -15,7 +15,7 @@ import com.vogella.eclipse.mcp.core.TracePages;
 final class BrowserOpener implements TracePages.Opener {
 
 	/** An id of our own, so repeated opens reuse one external browser rather than piling up. */
-	private static final String BROWSER_ID = "com.vogella.eclipse.mcp.trace"; //$NON-NLS-1$
+	private static final String BROWSER_ID = "com.vogella.eclipse.mcp.trace";
 
 	@Override
 	public String open(String url) {
@@ -30,7 +30,7 @@ final class BrowserOpener implements TracePages.Opener {
 		});
 		if (outcome.timedOut()) {
 			// the launch was queued and may still happen, so this is not a failure
-			return "The browser did not open within ten seconds. The URL is in this answer either way."; //$NON-NLS-1$
+			return "The browser did not open within ten seconds. The URL is in this answer either way.";
 		}
 		return outcome.error();
 	}
@@ -43,7 +43,7 @@ final class BrowserOpener implements TracePages.Opener {
 		} catch (Exception e) {
 			// no configured browser, or none this platform can start that way
 			if (!Program.launch(url)) {
-				throw new IllegalStateException("No browser could be started for " + url, e); //$NON-NLS-1$
+				throw new IllegalStateException("No browser could be started for " + url, e);
 			}
 		}
 	}

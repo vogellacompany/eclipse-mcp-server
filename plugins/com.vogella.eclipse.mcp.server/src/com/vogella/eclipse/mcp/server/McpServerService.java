@@ -84,28 +84,28 @@ import jakarta.servlet.DispatcherType;
 public final class McpServerService {
 
 	/** What the server tells a client about the IDE, unless a product replaces it. */
-	private static final String DEFAULT_INSTRUCTIONS = "A running Eclipse IDE: Java model, problems, builds, tests, debugger, Error Log, preferences, files and the live SWT workbench. " //$NON-NLS-1$
-			+ "A tool that changes something says so in capitals in its description. " //$NON-NLS-1$
-			+ "For UI tests, eclipse_list_ui_targets and eclipse_get_widget_tree find widgets; eclipse_press_widget, eclipse_set_widget_text, eclipse_click, eclipse_press_key and eclipse_type_text drive them; use eclipse_wait_for rather than pauses, and eclipse_screenshot to capture. " //$NON-NLS-1$
-			+ "eclipse_mark_log then eclipse_get_log_entries shows what an action logged. " //$NON-NLS-1$
-			+ "Builds, test runs and provisioning return a handle to poll. " //$NON-NLS-1$
-			+ "With several clients connected, pass ids explicitly."; //$NON-NLS-1$
+	private static final String DEFAULT_INSTRUCTIONS = "A running Eclipse IDE: Java model, problems, builds, tests, debugger, Error Log, preferences, files and the live SWT workbench. "
+			+ "A tool that changes something says so in capitals in its description. "
+			+ "For UI tests, eclipse_list_ui_targets and eclipse_get_widget_tree find widgets; eclipse_press_widget, eclipse_set_widget_text, eclipse_click, eclipse_press_key and eclipse_type_text drive them; use eclipse_wait_for rather than pauses, and eclipse_screenshot to capture. "
+			+ "eclipse_mark_log then eclipse_get_log_entries shows what an action logged. "
+			+ "Builds, test runs and provisioning return a handle to poll. "
+			+ "With several clients connected, pass ids explicitly.";
 
-	private static final String ENDPOINT_PATH = "/mcp"; //$NON-NLS-1$
+	private static final String ENDPOINT_PATH = "/mcp";
 
-	private static final String TRACE_PATH = "/trace"; //$NON-NLS-1$
+	private static final String TRACE_PATH = "/trace";
 
 	/** The stateless protocol revisions served next to the session-based ones the SDK's legacy server negotiates. */
 	private static final List<String> STATELESS_VERSIONS = List.of(io.modelcontextprotocol.modern.McpSchema.LATEST_PROTOCOL_VERSION);
 
 	/** The system property that enables best-effort reuse of an OS-assigned port. */
-	public static final String EPHEMERAL_PORT_PROPERTY = "com.vogella.eclipse.mcp.server.ephemeralPort"; //$NON-NLS-1$
+	public static final String EPHEMERAL_PORT_PROPERTY = "com.vogella.eclipse.mcp.server.ephemeralPort";
 
 	/**
 	 * The system property that sets after how many milliseconds a tool call from a client that
 	 * declares the Tasks extension is answered with a task instead of its result.
 	 */
-	public static final String TASK_AFTER_PROPERTY = "com.vogella.eclipse.mcp.server.taskAfterMillis"; //$NON-NLS-1$
+	public static final String TASK_AFTER_PROPERTY = "com.vogella.eclipse.mcp.server.taskAfterMillis";
 
 	private static final long DEFAULT_TASK_AFTER_MILLIS = 5_000;
 
@@ -198,14 +198,14 @@ public final class McpServerService {
 			unknown.removeAll(McpToolRegistry.declaredToolSets());
 			unknown.remove(McpPreferences.CORE_TOOL_SET);
 			if (!unknown.isEmpty()) {
-				ILog.get().warn("Unknown MCP tool set(s) %s, the installed ones are %s".formatted(unknown, //$NON-NLS-1$
+				ILog.get().warn("Unknown MCP tool set(s) %s, the installed ones are %s".formatted(unknown,
 						McpToolRegistry.declaredToolSets()));
 			}
 		}
 		var unknownExclusions = new TreeSet<>(excluded);
 		registry.getTools().forEach(tool -> unknownExclusions.remove(McpPreferences.normalize(tool.getName())));
 		if (!unknownExclusions.isEmpty()) {
-			ILog.get().warn("Unknown MCP tool(s) to exclude: %s".formatted(unknownExclusions)); //$NON-NLS-1$
+			ILog.get().warn("Unknown MCP tool(s) to exclude: %s".formatted(unknownExclusions));
 		}
 		// sorted, so that both generations list the tools in the same, stable order
 		return registry.getTools().stream().filter(tool -> !excluded.contains(McpPreferences.normalize(tool.getName())))
@@ -225,16 +225,16 @@ public final class McpServerService {
 		String text = ToolSelection.withoutSentencesNaming(instructions, hidden);
 		var left = installed.stream().filter(name -> excluded.contains(McpPreferences.normalize(name))).sorted().toList();
 		if (!left.isEmpty()) {
-			text += " The tools %s are excluded in this server's settings, so tools/list is what exists.".formatted(String.join(", ", left)); //$NON-NLS-1$
+			text += " The tools %s are excluded in this server's settings, so tools/list is what exists.".formatted(String.join(", ", left));
 		}
 		McpToolRegistry registry = McpToolRegistry.getInstance();
 		boolean setsHideTools = !enabled.isEmpty() && registry.getTools().stream()
 				.anyMatch(tool -> !ToolSelection.publishes(enabled, registry.getToolSets(tool.getName())));
 		if (setsHideTools) {
 			String sets = enabled.stream().filter(set -> !McpPreferences.CORE_TOOL_SET.equals(set))
-					.collect(Collectors.joining(", ")); //$NON-NLS-1$
-			text += sets.isEmpty() ? " This server publishes only the tools in no tool set, so tools/list is what exists." //$NON-NLS-1$
-					: " This server is restricted to the tool sets %s, so tools/list is what exists.".formatted(sets); //$NON-NLS-1$
+					.collect(Collectors.joining(", "));
+			text += sets.isEmpty() ? " This server publishes only the tools in no tool set, so tools/list is what exists."
+					: " This server is restricted to the tool sets %s, so tools/list is what exists.".formatted(sets);
 		}
 		List<String> texts = new ArrayList<>(List.of(text));
 		published.forEach(tool -> {
@@ -243,8 +243,8 @@ public final class McpServerService {
 		});
 		var missing = ToolReferences.missing(installed, texts);
 		return missing.isEmpty() ? text
-				: text + " This installation has only some of the bundles, so tools/list is what exists, and these tools named in the text are not installed: " //$NON-NLS-1$
-						+ String.join(", ", missing) + "."; //$NON-NLS-1$ //$NON-NLS-2$
+				: text + " This installation has only some of the bundles, so tools/list is what exists, and these tools named in the text are not installed: "
+						+ String.join(", ", missing) + ".";
 	}
 
 	/** The tool list a URL without a query gets. */
@@ -361,10 +361,10 @@ public final class McpServerService {
 		if (!bindAddress.isLocal()) {
 			// a port conflict would be blamed otherwise, and the page would suggest another port
 			lastErrorIsPort = false;
-			lastError = "The listen address %s is not an address of this machine. Change it %s." //$NON-NLS-1$
-					.formatted(host, System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank() //$NON-NLS-1$
-							? "on the MCP preference page" //$NON-NLS-1$
-							: "in -D" + McpPreferences.BIND_ADDRESS_PROPERTY); //$NON-NLS-1$
+			lastError = "The listen address %s is not an address of this machine. Change it %s."
+					.formatted(host, System.getProperty(McpPreferences.BIND_ADDRESS_PROPERTY, "").isBlank()
+							? "on the MCP preference page"
+							: "in -D" + McpPreferences.BIND_ADDRESS_PROPERTY);
 			EndpointFile.markFailed(lastError);
 			throw new McpServerException(lastError);
 		}
@@ -377,7 +377,7 @@ public final class McpServerService {
 		readyGate = new ReadyGate(READY_WAIT_MILLIS);
 
 		if (!ephemeralPort && !awaitPort(host, port)) {
-			ILog.get().warn("Port %d on %s is still taken after %d seconds, trying to listen on it anyway" //$NON-NLS-1$
+			ILog.get().warn("Port %d on %s is still taken after %d seconds, trying to listen on it anyway"
 					.formatted(Integer.valueOf(port), host, Long.valueOf(PORT_WAIT_MILLIS / 1000)));
 		}
 		try {
@@ -394,7 +394,7 @@ public final class McpServerService {
 						if (!isBindFailure(e)) {
 							throw e;
 						}
-						ILog.get().warn("Saved port %d is unavailable; retrying with an OS-assigned port" //$NON-NLS-1$
+						ILog.get().warn("Saved port %d is unavailable; retrying with an OS-assigned port"
 								.formatted(Integer.valueOf(savedPort)), e);
 						try {
 							jetty = startEphemeralJetty(0, token);
@@ -414,11 +414,11 @@ public final class McpServerService {
 			stopQuietly();
 			// no other port would help when the system picks it, so the page offers none
 			lastErrorIsPort = !ephemeralPort && isBindFailure(e);
-			String address = ephemeralPort ? host + " (ephemeral port)" : host + ":" + port; //$NON-NLS-1$ //$NON-NLS-2$
-			lastError = "Could not listen on %s. %s".formatted(address, //$NON-NLS-1$
+			String address = ephemeralPort ? host + " (ephemeral port)" : host + ":" + port;
+			lastError = "Could not listen on %s. %s".formatted(address,
 					e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
 			EndpointFile.markFailed(lastError);
-			throw new McpServerException("Could not start the MCP server on %s".formatted(address), e); //$NON-NLS-1$
+			throw new McpServerException("Could not start the MCP server on %s".formatted(address), e);
 		}
 		int listeningPort = ephemeralPort ? ((ServerConnector) jetty.getConnectors()[0]).getLocalPort() : port;
 
@@ -435,29 +435,29 @@ public final class McpServerService {
 			runningPort = listeningPort;
 			portEphemeral = ephemeralPort;
 			String urlHost = bindAddress.urlHost();
-			endpoint = new McpEndpoint("http://%s:%d%s".formatted(urlHost, listeningPort, ENDPOINT_PATH), token); //$NON-NLS-1$
+			endpoint = new McpEndpoint("http://%s:%d%s".formatted(urlHost, listeningPort, ENDPOINT_PATH), token);
 			ClientSessions.setProvider(ActiveSessions::count);
-			TracePages.setPublisher((title, html) -> "http://%s:%d%s/%s".formatted(urlHost, Integer.valueOf(listeningPort), //$NON-NLS-1$
+			TracePages.setPublisher((title, html) -> "http://%s:%d%s/%s".formatted(urlHost, Integer.valueOf(listeningPort),
 					TRACE_PATH, TracePageStore.add(title, html)));
 			LastPortFile.write(listeningPort);
 			EndpointFile.write(endpoint);
 		} catch (RuntimeException | Error e) {
 			stopQuietly();
 			lastErrorIsPort = false;
-			lastError = "Could not load the tools or publish the endpoint. %s".formatted( //$NON-NLS-1$
+			lastError = "Could not load the tools or publish the endpoint. %s".formatted(
 					e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
 			EndpointFile.markFailed(lastError);
-			throw new McpServerException("Could not load the MCP tools", e); //$NON-NLS-1$
+			throw new McpServerException("Could not load the MCP tools", e);
 		}
 		lastError = null;
 		if (!bindAddress.isLoopback()) {
-			ILog.get().warn("The MCP server listens on %s, so every machine that reaches this address can call its tools with the bearer token" //$NON-NLS-1$
+			ILog.get().warn("The MCP server listens on %s, so every machine that reaches this address can call its tools with the bearer token"
 					.formatted(host));
 		}
 		readyGate.open();
-		McpLog.info(McpServerService.class, "MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(), //$NON-NLS-1$
+		McpLog.info(McpServerService.class, "MCP server listening on %s with %d tool(s)%s and %d skill(s)".formatted(endpoint.url(),
 				Integer.valueOf(toolCount),
-				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				toolSets.isEmpty() ? "" : " of the tool sets " + String.join(", ", toolSets),
 				Integer.valueOf(defaultView.skillCount)));
 	}
 
@@ -518,13 +518,13 @@ public final class McpServerService {
 			try {
 				mcpServer.closeGracefully();
 			} catch (RuntimeException e) {
-				ILog.get().warn("Could not close the MCP server gracefully", e); //$NON-NLS-1$
+				ILog.get().warn("Could not close the MCP server gracefully", e);
 			}
 			try {
 				statelessServer.closeGracefully();
 				tasks.close();
 			} catch (RuntimeException e) {
-				ILog.get().warn("Could not close the stateless MCP server gracefully", e); //$NON-NLS-1$
+				ILog.get().warn("Could not close the stateless MCP server gracefully", e);
 			}
 		}
 	}
@@ -544,7 +544,7 @@ public final class McpServerService {
 				? tools.stream().map(tool -> CompactTools.of(tool, selection.compact())).toList() : tools;
 		List<SyncToolSpecification> specifications = served.stream()
 				.map(tool -> McpToolAdapter.toSpecification(tool, jsonMapper, toolExecutor)).toList();
-		McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp", //$NON-NLS-1$
+		McpServerDescription description = McpServerDescription.read(new McpServerDescription("eclipse-mcp",
 				version(), DEFAULT_INSTRUCTIONS));
 		SkillCatalog skillCatalog = SkillCatalog.of(McpSkill.read(), tools.stream().map(IMcpTool::getName).toList());
 		// most clients ignore resources until told about them, and few speak the Skills extension
@@ -587,14 +587,14 @@ public final class McpServerService {
 			return;
 		}
 		stopQuietly();
-		McpLog.info(McpServerService.class, "MCP server stopped"); //$NON-NLS-1$
+		McpLog.info(McpServerService.class, "MCP server stopped");
 	}
 
 	/** Read from the bundle, so that the version a client sees cannot drift from the build. */
 	private static String version() {
 		Bundle bundle = FrameworkUtil.getBundle(McpServerService.class);
 		if (bundle == null) {
-			return "0.0.0"; //$NON-NLS-1$
+			return "0.0.0";
 		}
 		return McpServerDescription.versionOf(bundle);
 	}
@@ -608,7 +608,7 @@ public final class McpServerService {
 
 	private Server createJetty(int port, String token) {
 		QueuedThreadPool threadPool = new QueuedThreadPool(16, 2);
-		threadPool.setName("mcp-jetty"); //$NON-NLS-1$
+		threadPool.setName("mcp-jetty");
 		threadPool.setDaemon(true);
 		Server server = new Server(threadPool);
 
@@ -621,22 +621,22 @@ public final class McpServerService {
 		connector.setReuseAddress(true);
 		server.addConnector(connector);
 
-		ServletContextHandler context = new ServletContextHandler("/"); //$NON-NLS-1$
+		ServletContextHandler context = new ServletContextHandler("/");
 		ServletHolder servlet = new ServletHolder(new ViewRouter(this::routerFor, () -> defaultSelection));
 		servlet.setAsyncSupported(true);
-		context.addServlet(servlet, ENDPOINT_PATH + "/*"); //$NON-NLS-1$
+		context.addServlet(servlet, ENDPOINT_PATH + "/*");
 		FilterHolder filter = new FilterHolder(new BearerTokenFilter(token));
 		filter.setAsyncSupported(true);
-		context.addFilter(filter, ENDPOINT_PATH + "/*", EnumSet.of(DispatcherType.REQUEST)); //$NON-NLS-1$
+		context.addFilter(filter, ENDPOINT_PATH + "/*", EnumSet.of(DispatcherType.REQUEST));
 		FilterHolder gate = new FilterHolder(readyGate);
 		gate.setAsyncSupported(true);
-		context.addFilter(gate, ENDPOINT_PATH + "/*", EnumSet.of(DispatcherType.REQUEST)); //$NON-NLS-1$
+		context.addFilter(gate, ENDPOINT_PATH + "/*", EnumSet.of(DispatcherType.REQUEST));
 		FilterHolder errors = new FilterHolder(new JsonRpcErrorFilter());
 		errors.setAsyncSupported(true);
-		context.addFilter(errors, ENDPOINT_PATH + "/*", EnumSet.of(DispatcherType.REQUEST)); //$NON-NLS-1$
+		context.addFilter(errors, ENDPOINT_PATH + "/*", EnumSet.of(DispatcherType.REQUEST));
 		// outside that mapping: a browser cannot send the bearer token, so the trace page
 		// is guarded by 128 random bits in its URL instead
-		context.addServlet(new ServletHolder(new TraceServlet()), TRACE_PATH + "/*"); //$NON-NLS-1$
+		context.addServlet(new ServletHolder(new TraceServlet()), TRACE_PATH + "/*");
 		server.setHandler(context);
 		return server;
 	}
@@ -647,10 +647,10 @@ public final class McpServerService {
 	 */
 	private static void quietLibraries() {
 		if (McpLog.quiet()) {
-			for (String name : List.of("org.eclipse.jetty", "io.modelcontextprotocol", "reactor", "com.networknt")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-				String key = "org.slf4j.simpleLogger.log." + name; //$NON-NLS-1$
+			for (String name : List.of("org.eclipse.jetty", "io.modelcontextprotocol", "reactor", "com.networknt")) {
+				String key = "org.slf4j.simpleLogger.log." + name;
 				if (System.getProperty(key) == null) {
-					System.setProperty(key, "warn"); //$NON-NLS-1$
+					System.setProperty(key, "warn");
 				}
 			}
 		}
@@ -665,13 +665,13 @@ public final class McpServerService {
 				candidate.stop();
 			} catch (Exception stopFailure) {
 				failure.addSuppressed(stopFailure);
-				ILog.get().warn("Could not stop a failed Jetty startup attempt", stopFailure); //$NON-NLS-1$
+				ILog.get().warn("Could not stop a failed Jetty startup attempt", stopFailure);
 			}
 			try {
 				candidate.destroy();
 			} catch (Exception destroyFailure) {
 				failure.addSuppressed(destroyFailure);
-				ILog.get().warn("Could not dispose of a failed Jetty startup attempt", destroyFailure); //$NON-NLS-1$
+				ILog.get().warn("Could not dispose of a failed Jetty startup attempt", destroyFailure);
 			}
 			throw failure;
 		}
@@ -701,7 +701,7 @@ public final class McpServerService {
 			try {
 				jetty.stop();
 			} catch (Exception e) {
-				ILog.get().error("Could not stop the embedded Jetty server", e); //$NON-NLS-1$
+				ILog.get().error("Could not stop the embedded Jetty server", e);
 			}
 			jetty = null;
 		}

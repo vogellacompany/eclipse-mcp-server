@@ -45,7 +45,7 @@ public final class TestRunRegistry {
 
 	private static final TestRunRegistry INSTANCE = new TestRunRegistry();
 
-	private static final String NAME_PREFIX = "MCP tests "; //$NON-NLS-1$
+	private static final String NAME_PREFIX = "MCP tests ";
 
 	private final AtomicLong ids = new AtomicLong();
 
@@ -80,7 +80,7 @@ public final class TestRunRegistry {
 		private final List<Case> cases = new ArrayList<>();
 
 		private volatile boolean running = true;
-		private volatile String state = "running"; //$NON-NLS-1$
+		private volatile String state = "running";
 		private volatile String message;
 		private volatile String launchedAs;
 		private volatile ILaunch launch;
@@ -161,7 +161,7 @@ public final class TestRunRegistry {
 			public void sessionStarted(ITestRunSession session) {
 				Run run = match(session);
 				if (run != null) {
-					run.state = "running"; //$NON-NLS-1$
+					run.state = "running";
 				}
 			}
 
@@ -186,7 +186,7 @@ public final class TestRunRegistry {
 			public void sessionFinished(ITestRunSession session) {
 				Run run = match(session);
 				if (run != null) {
-					run.finish("done", null); //$NON-NLS-1$
+					run.finish("done", null);
 				}
 			}
 		});
@@ -235,9 +235,9 @@ public final class TestRunRegistry {
 
 	public synchronized Run create(String scope) {
 		listen();
-		String id = "testrun-" + ids.incrementAndGet(); //$NON-NLS-1$
+		String id = "testrun-" + ids.incrementAndGet();
 		// ids restart with the server, so the generation keeps launch names (and .launch files) apart
-		Run run = new Run(id, NAME_PREFIX + id + " " + GENERATION, scope); //$NON-NLS-1$
+		Run run = new Run(id, NAME_PREFIX + id + " " + GENERATION, scope);
 		runs.put(id, run);
 		lastId = id;
 		return run;
@@ -267,7 +267,7 @@ public final class TestRunRegistry {
 	}
 
 	public static void failed(Run run, String reason) {
-		run.finish("failed", reason); //$NON-NLS-1$
+		run.finish("failed", reason);
 	}
 
 	/** Errors reported from a launched platform's log. Enough to diagnose, not a dump. */
@@ -281,7 +281,7 @@ public final class TestRunRegistry {
 		var decoder = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPLACE)
 				.onUnmappableCharacter(CodingErrorAction.REPLACE);
 		String text = decoder.decode(ByteBuffer.wrap(Files.readAllBytes(log))).toString();
-		return List.of(text.split("\r\n|\n|\r", -1)); //$NON-NLS-1$
+		return List.of(text.split("\r\n|\n|\r", -1));
 	}
 
 	/** Error entries from the log of the platform that was launched, newest last. */
@@ -300,17 +300,17 @@ public final class TestRunRegistry {
 			}
 			location = VariablesPlugin.getDefault().getStringVariableManager()
 					.performStringSubstitution(location);
-			Path log = Path.of(location, ".metadata", ".log"); //$NON-NLS-1$ //$NON-NLS-2$
+			Path log = Path.of(location, ".metadata", ".log");
 			if (!Files.isReadable(log)) {
 				return errors;
 			}
 			List<String> collected = new ArrayList<>();
 			String entry = null;
 			for (String line : logLines(log)) {
-				if (line.startsWith("!ENTRY") && line.contains(" 4 ")) { //$NON-NLS-1$ //$NON-NLS-2$
-					entry = line.substring("!ENTRY ".length()); //$NON-NLS-1$
-				} else if (entry != null && line.startsWith("!MESSAGE")) { //$NON-NLS-1$
-					collected.add(entry + ": " + line.substring("!MESSAGE ".length())); //$NON-NLS-1$ //$NON-NLS-2$
+				if (line.startsWith("!ENTRY") && line.contains(" 4 ")) {
+					entry = line.substring("!ENTRY ".length());
+				} else if (entry != null && line.startsWith("!MESSAGE")) {
+					collected.add(entry + ": " + line.substring("!MESSAGE ".length()));
 					entry = null;
 				}
 			}
@@ -343,21 +343,21 @@ public final class TestRunRegistry {
 					anyResult = !run.cases.isEmpty();
 				}
 				if (launch != null && launch.isTerminated() && !anyResult) {
-					run.finish("cancelled", //$NON-NLS-1$
-							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise."); //$NON-NLS-1$
+					run.finish("cancelled",
+							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise.");
 					return;
 				}
 				if (deadline.passed() && !anyResult) {
 					// kill it: an abandoned plug-in launch is a second Eclipse holding memory and a port
 					boolean killed = terminate(run);
-					run.finish("abandoned", //$NON-NLS-1$
-							"No test event arrived within %d seconds, so the run was abandoned. %s" //$NON-NLS-1$
-									.formatted(staleAfterSeconds, killed ? "Its launch was terminated." //$NON-NLS-1$
-											: "Its launch could NOT be terminated and may still be running; check for an orphaned process.")); //$NON-NLS-1$
+					run.finish("abandoned",
+							"No test event arrived within %d seconds, so the run was abandoned. %s"
+									.formatted(staleAfterSeconds, killed ? "Its launch was terminated."
+											: "Its launch could NOT be terminated and may still be running; check for an orphaned process."));
 					return;
 				}
 			}
-		}, "MCP test watchdog " + run.id()); //$NON-NLS-1$
+		}, "MCP test watchdog " + run.id());
 		watchdog.setDaemon(true);
 		watchdog.start();
 	}
@@ -368,8 +368,8 @@ public final class TestRunRegistry {
 			return false;
 		}
 		boolean killed = terminate(run);
-		run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated." //$NON-NLS-1$ //$NON-NLS-2$
-				: "Abandoned on request, but its launch could NOT be terminated and may still be running."); //$NON-NLS-1$
+		run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated."
+				: "Abandoned on request, but its launch could NOT be terminated and may still be running.");
 		return true;
 	}
 
@@ -408,14 +408,14 @@ public final class TestRunRegistry {
 		List<Case> interesting = new ArrayList<>();
 		for (Case testCase : cases) {
 			switch (testCase.result()) {
-			case "OK" -> passed++; //$NON-NLS-1$
-			case "FAILURE" -> failed++; //$NON-NLS-1$
-			case "ERROR" -> errors++; //$NON-NLS-1$
-			case "IGNORED" -> ignored++; //$NON-NLS-1$
+			case "OK" -> passed++;
+			case "FAILURE" -> failed++;
+			case "ERROR" -> errors++;
+			case "IGNORED" -> ignored++;
 			// an unknown result is still counted, or errors vanish from the summary
 			default -> unclassified++;
 			}
-			if (includePassed || !"OK".equals(testCase.result())) { //$NON-NLS-1$
+			if (includePassed || !"OK".equals(testCase.result())) {
 				interesting.add(testCase);
 			}
 		}
@@ -423,62 +423,62 @@ public final class TestRunRegistry {
 		// grouped, so a class name is spelled once however many of its cases are listed
 		Map<String, JsonArray> byClass = new LinkedHashMap<>();
 		for (Case testCase : interesting.subList(0, shown)) {
-			JsonObject json = new JsonObject().put("method", testCase.methodName()) //$NON-NLS-1$
-					.put("result", testCase.result()) //$NON-NLS-1$
-					.put("seconds", Math.round(testCase.seconds() * 1000) / 1000.0); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("method", testCase.methodName())
+					.put("result", testCase.result())
+					.put("seconds", Math.round(testCase.seconds() * 1000) / 1000.0);
 			if (testCase.trace() != null) {
-				json.put("trace", testCase.trace()) //$NON-NLS-1$
-						.put("expected", testCase.expected()) //$NON-NLS-1$
-						.put("actual", testCase.actual()); //$NON-NLS-1$
+				json.put("trace", testCase.trace())
+						.put("expected", testCase.expected())
+						.put("actual", testCase.actual());
 			}
 			byClass.computeIfAbsent(String.valueOf(testCase.className()), name -> new JsonArray()).add(json);
 		}
 		JsonArray reported = new JsonArray();
-		byClass.forEach((name, methods) -> reported.add(new JsonObject().put("class", name).put("methods", methods))); //$NON-NLS-1$ //$NON-NLS-2$
+		byClass.forEach((name, methods) -> reported.add(new JsonObject().put("class", name).put("methods", methods)));
 		JsonObject counted = new JsonObject();
 		if (unclassified > 0) {
-			counted.put("unclassified", unclassified); //$NON-NLS-1$
+			counted.put("unclassified", unclassified);
 		}
 		// state is the field read programmatically, so a run with no tests must not claim success
-		if ("done".equals(run.state) && cases.isEmpty()) { //$NON-NLS-1$
-			counted.put("stateInconsistent", //$NON-NLS-1$
-					"State is done but no test was reported, which cannot both be true. Treat this as a run that did not happen."); //$NON-NLS-1$
+		if ("done".equals(run.state) && cases.isEmpty()) {
+			counted.put("stateInconsistent",
+					"State is done but no test was reported, which cannot both be true. Treat this as a run that did not happen.");
 			// the launched platform knows why a workbench that failed to start reported no tests
 			JsonArray launchErrors = launchedPlatformErrors(run);
 			if (launchErrors.size() > 0) {
-				counted.put("launchedPlatformErrors", launchErrors) //$NON-NLS-1$
+				counted.put("launchedPlatformErrors", launchErrors)
 						// the shadowing explanation is only offered when its symptom is present
-						.put("launchedPlatformNote", launchErrors.toString().contains("ClassNotFoundException") //$NON-NLS-1$ //$NON-NLS-2$
-								? "These come from the log of the platform that was launched, not from this IDE. A ClassNotFoundException in a bundle whose version ends in .qualifier is a workspace copy shadowing the installed bundle: it is on the launch's bundle list but has no compiled classes, and under the UI test application that stops the workbench from starting, which reports as no tests. Narrow the bundle set with workspacePlugins required, or build the workspace." //$NON-NLS-1$
-								: "These come from the log of the platform that was launched, not from this IDE. The launch started and then failed on its own terms, so the tests never ran; read them as the platform's account of why, not as a fault of the test bundle."); //$NON-NLS-1$
+						.put("launchedPlatformNote", launchErrors.toString().contains("ClassNotFoundException")
+								? "These come from the log of the platform that was launched, not from this IDE. A ClassNotFoundException in a bundle whose version ends in .qualifier is a workspace copy shadowing the installed bundle: it is on the launch's bundle list but has no compiled classes, and under the UI test application that stops the workbench from starting, which reports as no tests. Narrow the bundle set with workspacePlugins required, or build the workspace."
+								: "These come from the log of the platform that was launched, not from this IDE. The launch started and then failed on its own terms, so the tests never ran; read them as the platform's account of why, not as a fault of the test bundle.");
 			}
 		}
 		if (passed + failed + errors + ignored + unclassified != cases.size()) {
-			counted.put("countsInconsistent", //$NON-NLS-1$
-					"The counters do not sum to total; trust the tests array."); //$NON-NLS-1$
+			counted.put("countsInconsistent",
+					"The counters do not sum to total; trust the tests array.");
 		}
 		LaunchDialogs.Watch watch = run.dialogs;
 		if (run.running && run.launch == null && watch != null) {
 			List<LaunchDialogs.Dialog> holding = watch.confirm(maxResults);
 			if (!holding.isEmpty() && run.launch == null) {
-				counted.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-						.put("dialogs", LaunchDialogs.describe(holding)) //$NON-NLS-1$
-						.put("dialogNote", LaunchDialogs.blockedBy(holding)); //$NON-NLS-1$
+				counted.put("dialogOpen", Boolean.TRUE)
+						.put("dialogs", LaunchDialogs.describe(holding))
+						.put("dialogNote", LaunchDialogs.blockedBy(holding));
 			}
 		}
-		return counted.put("runId", run.id) //$NON-NLS-1$
-				.put("scope", run.scope) //$NON-NLS-1$
-				.put("launchedAs", run.launchedAs) //$NON-NLS-1$
-				.put("state", run.state) //$NON-NLS-1$
+		return counted.put("runId", run.id)
+				.put("scope", run.scope)
+				.put("launchedAs", run.launchedAs)
+				.put("state", run.state)
 				.put("elapsedMillis", run.clock.millis())
-				.put("total", cases.size()) //$NON-NLS-1$
-				.put("passed", passed) //$NON-NLS-1$
-				.put("failed", failed) //$NON-NLS-1$
-				.put("errors", errors) //$NON-NLS-1$
-				.put("ignored", ignored) //$NON-NLS-1$
-				.put("truncated", interesting.size() > shown) //$NON-NLS-1$
-				.put("omitted", interesting.size() - shown) //$NON-NLS-1$
-				.put("message", run.message) //$NON-NLS-1$
-				.put("tests", reported); //$NON-NLS-1$
+				.put("total", cases.size())
+				.put("passed", passed)
+				.put("failed", failed)
+				.put("errors", errors)
+				.put("ignored", ignored)
+				.put("truncated", interesting.size() > shown)
+				.put("omitted", interesting.size() - shown)
+				.put("message", run.message)
+				.put("tests", reported);
 	}
 }

@@ -18,7 +18,7 @@ import com.vogella.eclipse.mcp.server.McpEndpoint;
  */
 public final class EndpointFile {
 
-	private static final String FILE_NAME = "endpoint.json"; //$NON-NLS-1$
+	private static final String FILE_NAME = "endpoint.json";
 
 	private EndpointFile() {
 	}
@@ -32,29 +32,29 @@ public final class EndpointFile {
 	public static void write(McpEndpoint endpoint) {
 		Path path = location();
 		// startedAt identifies this process, so a client can tell a restarted IDE from the old one still answering
-		String json = new JsonObject().put("state", "listening") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("url", endpoint.url()).put("token", endpoint.token()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("workspace", workspace()) //$NON-NLS-1$
-				.put("startedAt", System.currentTimeMillis()).toString(); //$NON-NLS-1$
+		String json = new JsonObject().put("state", "listening")
+				.put("url", endpoint.url()).put("token", endpoint.token())
+				.put("workspace", workspace())
+				.put("startedAt", System.currentTimeMillis()).toString();
 		try {
 			PrivateFiles.write(path, json);
 		} catch (IOException e) {
-			ILog.get().error("Could not write the MCP endpoint file " + path, e); //$NON-NLS-1$
+			ILog.get().error("Could not write the MCP endpoint file " + path, e);
 		}
 	}
 
 	/** Records that the server stopped instead of removing the file, so a failed self update leaves evidence. */
 	public static void markStopped() {
 		Path path = location();
-		String json = new JsonObject().put("state", "stopped") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("stoppedAt", System.currentTimeMillis()) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"The MCP server is not listening. If this followed an update of the server itself, the update may have stopped this bundle without finishing; restarting Eclipse brings it back.") //$NON-NLS-1$
+		String json = new JsonObject().put("state", "stopped")
+				.put("stoppedAt", System.currentTimeMillis())
+				.put("note",
+						"The MCP server is not listening. If this followed an update of the server itself, the update may have stopped this bundle without finishing; restarting Eclipse brings it back.")
 				.toString();
 		try {
 			PrivateFiles.write(path, json);
 		} catch (IOException e) {
-			ILog.get().warn("Could not write the MCP endpoint file " + path, e); //$NON-NLS-1$
+			ILog.get().warn("Could not write the MCP endpoint file " + path, e);
 		}
 	}
 
@@ -64,14 +64,14 @@ public final class EndpointFile {
 	 */
 	public static void markFailed(String error) {
 		Path path = location();
-		String json = new JsonObject().put("state", "failed") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("error", error) //$NON-NLS-1$
-				.put("workspace", workspace()) //$NON-NLS-1$
-				.put("failedAt", System.currentTimeMillis()).toString(); //$NON-NLS-1$
+		String json = new JsonObject().put("state", "failed")
+				.put("error", error)
+				.put("workspace", workspace())
+				.put("failedAt", System.currentTimeMillis()).toString();
 		try {
 			PrivateFiles.write(path, json);
 		} catch (IOException e) {
-			ILog.get().warn("Could not write the MCP endpoint file " + path, e); //$NON-NLS-1$
+			ILog.get().warn("Could not write the MCP endpoint file " + path, e);
 		}
 	}
 

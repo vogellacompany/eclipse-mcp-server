@@ -22,12 +22,12 @@ public final class GetTargetPlatformTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_target_platform"; //$NON-NLS-1$
+		return "eclipse_get_target_platform";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports the active target platform: definition, resolution state, locations, bundle counts and unresolved bundles. lastLoad tracks a target load still running; call again while its state is 'running'. Read-only."; //$NON-NLS-1$
+		return "Reports the active target platform: definition, resolution state, locations, bundle counts and unresolved bundles. lastLoad tracks a target load still running; call again while its state is 'running'. Read-only.";
 	}
 
 	@Override
@@ -44,20 +44,20 @@ public final class GetTargetPlatformTool implements IMcpTool {
 			    "maxResults":       {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Locations and definitions reported."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		boolean includeLocations = args.getBoolean("includeLocations", true); //$NON-NLS-1$
-		boolean includeKnown = args.getBoolean("includeKnown", false); //$NON-NLS-1$
-		int maxProblems = args.getInt("maxProblems", 50, 1, 1000); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
-		int requested = args.getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
+		boolean includeLocations = args.getBoolean("includeLocations", true);
+		boolean includeKnown = args.getBoolean("includeKnown", false);
+		int maxProblems = args.getInt("maxProblems", 50, 1, 1000);
+		int maxResults = args.getInt("maxResults", 100, 1, 1000);
+		int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
 		// before the service call, so the answer describes the state after the wait
 		// rather than the one that was current when the request arrived
-		Waited waited = args.getBoolean("wait", true) ? awaitResolve(requested) : Waited.notAsked(); //$NON-NLS-1$
+		Waited waited = args.getBoolean("wait", true) ? awaitResolve(requested) : Waited.notAsked();
 
 		return TargetPlatforms.with(service -> {
 			JsonObject result = new JsonObject();
@@ -69,28 +69,28 @@ public final class GetTargetPlatformTool implements IMcpTool {
 				activeHandle = service.getWorkspaceTargetHandle();
 				active = service.getWorkspaceTargetDefinition();
 			} catch (CoreException e) {
-				return McpToolResult.error("Could not read the active target platform: " + e.getMessage()); //$NON-NLS-1$
+				return McpToolResult.error("Could not read the active target platform: " + e.getMessage());
 			}
-			result.put("targetSet", activeHandle != null); //$NON-NLS-1$
+			result.put("targetSet", activeHandle != null);
 			if (activeHandle == null) {
-				result.put("note", //$NON-NLS-1$
-						"No target definition is set, so PDE compiles against the IDE's own installation."); //$NON-NLS-1$
+				result.put("note",
+						"No target definition is set, so PDE compiles against the IDE's own installation.");
 			}
 			JsonObject activeJson = active == null ? null
 					: TargetPlatforms.describe(active, includeLocations, maxProblems, maxResults);
-			result.put("active", activeJson); //$NON-NLS-1$
+			result.put("active", activeJson);
 			if (active != null && !active.isResolved()) {
-				result.put("resolveNote", //$NON-NLS-1$
-						"This definition is not resolved in this session, so bundle counts and per bundle problems are missing. eclipse_set_target_platform resolves and loads it."); //$NON-NLS-1$
+				result.put("resolveNote",
+						"This definition is not resolved in this session, so bundle counts and per bundle problems are missing. eclipse_set_target_platform resolves and loads it.");
 			}
 			TargetLoad load = TargetLoad.current();
 			if (load != null) {
-				result.put("lastLoad", load.toJson(includeLocations, maxProblems, maxResults, active, activeJson)); //$NON-NLS-1$
+				result.put("lastLoad", load.toJson(includeLocations, maxProblems, maxResults, active, activeJson));
 			}
 			waited.reportInto(result, requested);
 			if (includeKnown) {
 				JsonArray known = known(service, monitor, maxResults, result);
-				result.put("known", known); //$NON-NLS-1$
+				result.put("known", known);
 			}
 			return McpToolResult.of(result.toString());
 		});
@@ -107,9 +107,9 @@ public final class GetTargetPlatformTool implements IMcpTool {
 			if (!asked) {
 				return;
 			}
-			result.put("waitedForResolve", Boolean.valueOf(waited)); //$NON-NLS-1$
+			result.put("waitedForResolve", Boolean.valueOf(waited));
 			if (interrupted) {
-				result.put("waitNote", "The wait was interrupted, so this is the state at that moment."); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("waitNote", "The wait was interrupted, so this is the state at that moment.");
 				return;
 			}
 			if (!stillResolving) {
@@ -117,10 +117,10 @@ public final class GetTargetPlatformTool implements IMcpTool {
 			}
 			// the resolve outlived what one call can wait for, which is the ordinary
 			// case for a cold target rather than a failure
-			String clamped = CallBudget.clampNote(requested, bounded, "eclipse_get_target_platform again"); //$NON-NLS-1$
-			result.put("stillResolving", Boolean.TRUE) //$NON-NLS-1$
-					.put("waitNote", clamped == null //$NON-NLS-1$
-							? "The resolve did not finish within the %d seconds asked for and is still running; call again." //$NON-NLS-1$
+			String clamped = CallBudget.clampNote(requested, bounded, "eclipse_get_target_platform again");
+			result.put("stillResolving", Boolean.TRUE)
+					.put("waitNote", clamped == null
+							? "The resolve did not finish within the %d seconds asked for and is still running; call again."
 									.formatted(Integer.valueOf(requested))
 							: clamped);
 		}
@@ -153,19 +153,19 @@ public final class GetTargetPlatformTool implements IMcpTool {
 		}
 		ITargetHandle[] handles = service.getTargets(monitor);
 		ITargetHandle[] all = handles == null ? new ITargetHandle[0] : handles;
-		result.put("knownTotal", all.length).put("knownTruncated", all.length > maxResults); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("knownTotal", all.length).put("knownTruncated", all.length > maxResults);
 		for (ITargetHandle handle : all) {
 			if (targets.size() >= maxResults) {
 				break;
 			}
 			String memento = TargetPlatforms.memento(handle);
-			JsonObject entry = new JsonObject().put("memento", memento) //$NON-NLS-1$
-					.put("active", memento != null && memento.equals(activeMemento)); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("memento", memento)
+					.put("active", memento != null && memento.equals(activeMemento));
 			try {
-				entry.put("name", handle.getTargetDefinition().getName()); //$NON-NLS-1$
+				entry.put("name", handle.getTargetDefinition().getName());
 			} catch (CoreException e) {
 				// a .target file that does not parse still deserves its memento in the list
-				entry.put("name", null).put("unreadable", e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+				entry.put("name", null).put("unreadable", e.getMessage());
 			}
 			targets.add(entry);
 		}

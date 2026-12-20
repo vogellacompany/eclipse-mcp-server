@@ -61,7 +61,7 @@ public final class DebugSessionRegistry {
 
 	private static final int MAX_SESSIONS = 50;
 
-	private static final String DROPPED = "The launch was removed before it started a process, most likely cancelled."; //$NON-NLS-1$
+	private static final String DROPPED = "The launch was removed before it started a process, most likely cancelled.";
 
 	private final AtomicLong ids = new AtomicLong();
 
@@ -74,7 +74,7 @@ public final class DebugSessionRegistry {
 	private final List<Entry> signals = new ArrayList<>();
 
 	private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "MCP debug auto-terminate"); //$NON-NLS-1$
+		Thread thread = new Thread(runnable, "MCP debug auto-terminate");
 		thread.setDaemon(true);
 		return thread;
 	});
@@ -302,11 +302,11 @@ public final class DebugSessionRegistry {
 			// resolved, or a launch that hung past STARTING_MILLIS; neither may block a new one
 			clearPending(existing);
 			if (!existing.registered()) {
-				existing.failed("Its launch did not register within %d seconds and was given up." //$NON-NLS-1$
+				existing.failed("Its launch did not register within %d seconds and was given up."
 						.formatted(Long.valueOf(STARTING_MILLIS / 1000)));
 			}
 		}
-		String id = "debug-" + ids.incrementAndGet(); //$NON-NLS-1$
+		String id = "debug-" + ids.incrementAndGet();
 		Session session = new Session(id, true, configName);
 		sessions.put(id, session);
 		pending.put(configName, session);
@@ -417,7 +417,7 @@ public final class DebugSessionRegistry {
 		try {
 			launchValue.terminate();
 		} catch (CoreException e) {
-			session.failed("Termination failed: " + e.getMessage()); //$NON-NLS-1$
+			session.failed("Termination failed: " + e.getMessage());
 			return false;
 		}
 		session.terminated();
@@ -610,7 +610,7 @@ public final class DebugSessionRegistry {
 
 	/** Assigns an id to every debug launch in the IDE, ours or not. */
 	private void adopt(ILaunch launchValue) {
-		if (!"debug".equals(launchValue.getLaunchMode()) && launchValue.getDebugTargets().length == 0) { //$NON-NLS-1$
+		if (!"debug".equals(launchValue.getLaunchMode()) && launchValue.getDebugTargets().length == 0) {
 			return;
 		}
 		ILaunchConfiguration configuration = launchValue.getLaunchConfiguration();
@@ -623,7 +623,7 @@ public final class DebugSessionRegistry {
 			}
 			session = name == null ? null : pending.remove(name);
 			if (session == null) {
-				String id = "debug-" + ids.incrementAndGet(); //$NON-NLS-1$
+				String id = "debug-" + ids.incrementAndGet();
 				// a test run launched with debug true is ours as well, and it reaches
 				// the registry through the launch manager rather than through prepare
 				session = new Session(id, startedByMcp(launchValue), name);

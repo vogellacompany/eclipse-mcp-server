@@ -20,7 +20,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 final class E4Commands {
 
 	/** Where {@code HandlerServiceImpl} leaves the exception of a handler it ran. */
-	private static final String HANDLER_EXCEPTION = "HandlerServiceImpl.exception"; //$NON-NLS-1$
+	private static final String HANDLER_EXCEPTION = "HandlerServiceImpl.exception";
 
 	private static final int EXIT_DELAY_MILLIS = 1000;
 
@@ -38,24 +38,24 @@ final class E4Commands {
 			leaf = context;
 		}
 		EHandlerService handlers = leaf == null ? null : leaf.get(EHandlerService.class);
-		JsonObject answer = new JsonObject().put("executed", Boolean.FALSE).put("id", wanted) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("workbench", "e4"); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject answer = new JsonObject().put("executed", Boolean.FALSE).put("id", wanted)
+				.put("workbench", "e4");
 		if (manager == null || handlers == null) {
-			return recorder.reportInto(answer.put("reason", "The application has no command manager or handler service.")); //$NON-NLS-1$ //$NON-NLS-2$
+			return recorder.reportInto(answer.put("reason", "The application has no command manager or handler service."));
 		}
 		List<Command> matches = match(manager, wanted);
 		if (matches.size() != 1) {
 			List<String> ids = matches.stream().map(Command::getId).limit(20).toList();
-			return recorder.reportInto(answer.put("reason", matches.isEmpty() //$NON-NLS-1$
-					? "No command of this application matches '%s'.".formatted(wanted) //$NON-NLS-1$
-					: "'%s' matches %d commands (%s); name one by id.".formatted(wanted, //$NON-NLS-1$
-							Integer.valueOf(matches.size()), String.join(", ", ids)))); //$NON-NLS-1$
+			return recorder.reportInto(answer.put("reason", matches.isEmpty()
+					? "No command of this application matches '%s'.".formatted(wanted)
+					: "'%s' matches %d commands (%s); name one by id.".formatted(wanted,
+							Integer.valueOf(matches.size()), String.join(", ", ids))));
 		}
 		Command command = matches.get(0);
-		answer.put("id", command.getId()).put("name", CommandTools.nameOf(command)); //$NON-NLS-1$ //$NON-NLS-2$
+		answer.put("id", command.getId()).put("name", CommandTools.nameOf(command));
 		String refusal = CommandTools.refusalFor(command.getId(), allowExit, false);
 		if (refusal != null) {
-			return recorder.reportInto(answer.put("reason", refusal)); //$NON-NLS-1$
+			return recorder.reportInto(answer.put("reason", refusal));
 		}
 		ParameterizedCommand parameterized;
 		try {
@@ -64,25 +64,25 @@ final class E4Commands {
 			parameterized = null;
 		}
 		if (parameterized == null) {
-			return recorder.reportInto(answer.put("reason", "The command could not be built with these parameters.")); //$NON-NLS-1$ //$NON-NLS-2$
+			return recorder.reportInto(answer.put("reason", "The command could not be built with these parameters."));
 		}
 		boolean enabled = handlers.canExecute(parameterized);
-		answer.put("handled", Boolean.valueOf(command.isHandled())).put("enabled", Boolean.valueOf(enabled)); //$NON-NLS-1$ //$NON-NLS-2$
+		answer.put("handled", Boolean.valueOf(command.isHandled())).put("enabled", Boolean.valueOf(enabled));
 		if (dryRun) {
-			return recorder.reportInto(answer.put("dryRun", Boolean.TRUE).put("note", "Nothing was executed.") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("elapsedMillis", CommandTools.elapsed(started))); //$NON-NLS-1$
+			return recorder.reportInto(answer.put("dryRun", Boolean.TRUE).put("note", "Nothing was executed.")
+					.put("elapsedMillis", CommandTools.elapsed(started)));
 		}
 		if (!enabled) {
-			return recorder.reportInto(answer.put("reason", //$NON-NLS-1$
-					"No enabled handler is active for this command in the active part's context; activate the part it needs and try again.")); //$NON-NLS-1$
+			return recorder.reportInto(answer.put("reason",
+					"No enabled handler is active for this command in the active part's context; activate the part it needs and try again."));
 		}
 		if (CommandTools.EXIT.equals(command.getId())) {
 			// the handler ends the application and this server, so the answer goes out first
 			ParameterizedCommand exit = parameterized;
 			UiThread.later(Workbenches.display(), EXIT_DELAY_MILLIS, () -> handlers.executeHandler(exit));
-			return answer.put("executed", Boolean.FALSE).put("exitRequested", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("inMillis", Integer.valueOf(EXIT_DELAY_MILLIS)) //$NON-NLS-1$
-					.put("note", "The answer reports what was requested, not the outcome. A confirmation the application asks opens after this answer; read it with eclipse_list_ui_targets and answer it with eclipse_dismiss_dialog."); //$NON-NLS-1$ //$NON-NLS-2$
+			return answer.put("executed", Boolean.FALSE).put("exitRequested", Boolean.TRUE)
+					.put("inMillis", Integer.valueOf(EXIT_DELAY_MILLIS))
+					.put("note", "The answer reports what was requested, not the outcome. A confirmation the application asks opens after this answer; read it with eclipse_list_ui_targets and answer it with eclipse_dismiss_dialog.");
 		}
 		command.addExecutionListener(recorder);
 		IEclipseContext staticContext = EclipseContextFactory.create();
@@ -90,19 +90,19 @@ final class E4Commands {
 			Object returnValue = handlers.executeHandler(parameterized, staticContext);
 			if (staticContext.get(HANDLER_EXCEPTION) instanceof Exception failure) {
 				Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-				answer.put("reason", "The command did not run: " //$NON-NLS-1$ //$NON-NLS-2$
+				answer.put("reason", "The command did not run: "
 						+ (cause.getMessage() == null ? cause.toString() : cause.getMessage()));
 			} else {
-				answer.put("executed", Boolean.TRUE); //$NON-NLS-1$
+				answer.put("executed", Boolean.TRUE);
 				if (returnValue != null) {
-					answer.put("returnValue", CommandTools.cap(String.valueOf(returnValue))); //$NON-NLS-1$
+					answer.put("returnValue", CommandTools.cap(String.valueOf(returnValue)));
 				}
 			}
 		} finally {
 			staticContext.dispose();
 			command.removeExecutionListener(recorder);
 		}
-		return recorder.reportInto(answer.put("elapsedMillis", CommandTools.elapsed(started))); //$NON-NLS-1$
+		return recorder.reportInto(answer.put("elapsedMillis", CommandTools.elapsed(started)));
 	}
 
 	/** The active leaf of the window the menus act on; the application's own context has no Shell. */

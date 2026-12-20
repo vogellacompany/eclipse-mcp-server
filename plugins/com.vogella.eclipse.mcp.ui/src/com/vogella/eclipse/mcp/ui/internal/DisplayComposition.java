@@ -25,9 +25,9 @@ import com.vogella.eclipse.mcp.ui.internal.ScreenshotTools.Capture;
  */
 public final class DisplayComposition {
 
-	static final String METHOD = "composedShells"; //$NON-NLS-1$
+	static final String METHOD = "composedShells";
 
-	static final String NOTE = "Reading the screen returned one colour, as under a Wayland compositor, so this image is composed from the widgets of this IDE's visible windows, painted where SWT places them on a grey ground. ONLY THIS IDE'S WINDOWS ARE IN IT: no other application, panel or desktop, and no window decorations, menu bars or native popups. Native Wayland does not tell a window where it is, so positions and stacking there can differ from the screen."; //$NON-NLS-1$
+	static final String NOTE = "Reading the screen returned one colour, as under a Wayland compositor, so this image is composed from the widgets of this IDE's visible windows, painted where SWT places them on a grey ground. ONLY THIS IDE'S WINDOWS ARE IN IT: no other application, panel or desktop, and no window decorations, menu bars or native popups. Native Wayland does not tell a window where it is, so positions and stacking there can differ from the screen.";
 
 	private static final RGB GROUND = new RGB(128, 128, 128);
 
@@ -66,8 +66,8 @@ public final class DisplayComposition {
 					int unpainted = new Capture.Paintable(child.control(), at).print(gc, zoom);
 					painted[0] |= unpainted < DeviceScale.pixels(at.width, zoom) * DeviceScale.pixels(at.height, zoom);
 				}
-				windows.add(new JsonObject().put("title", shell.getText()) //$NON-NLS-1$
-						.put("bounds", Bounds.describe(shell.getBounds()))); //$NON-NLS-1$
+				windows.add(new JsonObject().put("title", shell.getText())
+						.put("bounds", Bounds.describe(shell.getBounds())));
 			}
 		});
 		if (!painted[0]) {

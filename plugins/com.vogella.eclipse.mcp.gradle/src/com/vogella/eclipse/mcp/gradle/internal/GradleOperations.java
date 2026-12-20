@@ -28,7 +28,7 @@ final class GradleOperations {
 
 	private static GradleBuild build(IProject project) {
 		return GradleCore.getWorkspace().getBuild(project).orElseThrow(() -> new IllegalStateException(
-				"Buildship has no Gradle build for project '%s'.".formatted(project.getName()))); //$NON-NLS-1$
+				"Buildship has no Gradle build for project '%s'.".formatted(project.getName())));
 	}
 
 	/** Synchronizes the project's build with Buildship, writing what it reports to {@code run}; true unless it failed. */
@@ -40,19 +40,19 @@ final class GradleOperations {
 
 	private static void report(IStatus status, GradleRuns.Run run, int depth) {
 		if (depth == 0 && status.isOK() && status.getMessage().isBlank()) {
-			run.append("Synchronized."); //$NON-NLS-1$
+			run.append("Synchronized.");
 			return;
 		}
 		String level = switch (status.getSeverity()) {
-		case IStatus.ERROR -> "ERROR"; //$NON-NLS-1$
-		case IStatus.WARNING -> "WARNING"; //$NON-NLS-1$
-		default -> "INFO"; //$NON-NLS-1$
+		case IStatus.ERROR -> "ERROR";
+		case IStatus.WARNING -> "WARNING";
+		default -> "INFO";
 		};
 		if (!status.getMessage().isBlank()) {
-			run.append("  ".repeat(depth) + level + ": " + status.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+			run.append("  ".repeat(depth) + level + ": " + status.getMessage());
 		}
 		if (status.getException() != null) {
-			run.append("  ".repeat(depth + 1) + GradleRuns.describe(status.getException()).replace("\n", " ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			run.append("  ".repeat(depth + 1) + GradleRuns.describe(status.getException()).replace("\n", " "));
 		}
 		for (IStatus child : status.getChildren()) {
 			report(child, run, depth + 1);

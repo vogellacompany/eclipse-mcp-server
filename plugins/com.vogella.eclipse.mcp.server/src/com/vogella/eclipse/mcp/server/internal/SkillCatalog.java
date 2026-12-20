@@ -31,10 +31,10 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  */
 public final class SkillCatalog {
 
-	public static final String SCHEME = "skill://"; //$NON-NLS-1$
+	public static final String SCHEME = "skill://";
 
 	/** The name rule of the Agent Skills specification. */
-	private static final Pattern NAME = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*"); //$NON-NLS-1$
+	private static final Pattern NAME = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
 
 	private static final int MAX_NAME = 64;
 
@@ -59,12 +59,12 @@ public final class SkillCatalog {
 
 		/** The entry {@code skills/list} and {@code skills/get} answer with. */
 		public Map<String, Object> entry() {
-			List<Map<String, Object>> manifest = files.stream().map(file -> Map.<String, Object>of("uri", file.uri(), //$NON-NLS-1$
-					"digest", file.digest(), "size", Long.valueOf(file.content().length))).toList(); //$NON-NLS-1$ //$NON-NLS-2$
+			List<Map<String, Object>> manifest = files.stream().map(file -> Map.<String, Object>of("uri", file.uri(),
+					"digest", file.digest(), "size", Long.valueOf(file.content().length))).toList();
 			Map<String, Object> entry = new LinkedHashMap<>();
-			entry.put("uri", uri); //$NON-NLS-1$
-			entry.put("frontmatter", frontmatter); //$NON-NLS-1$
-			entry.put("resources", manifest); //$NON-NLS-1$
+			entry.put("uri", uri);
+			entry.put("frontmatter", frontmatter);
+			entry.put("resources", manifest);
 			return entry;
 		}
 	}
@@ -87,19 +87,19 @@ public final class SkillCatalog {
 	public static SkillCatalog of(List<McpSkill> contributed, Collection<String> published) {
 		Map<String, Skill> byName = new LinkedHashMap<>();
 		for (McpSkill contribution : contributed) {
-			String where = contribution.contributor() + "/" + contribution.directory(); //$NON-NLS-1$
+			String where = contribution.contributor() + "/" + contribution.directory();
 			try {
 				Skill skill = toSkill(contribution, published);
 				if (skill == null) {
 					continue;
 				}
 				if (byName.containsKey(skill.name())) {
-					ILog.get().warn("The skill %s has the name of one already published and is left out".formatted(where)); //$NON-NLS-1$
+					ILog.get().warn("The skill %s has the name of one already published and is left out".formatted(where));
 					continue;
 				}
 				byName.put(skill.name(), skill);
 			} catch (IllegalArgumentException e) {
-				ILog.get().warn("The skill %s is not published: %s".formatted(where, e.getMessage())); //$NON-NLS-1$
+				ILog.get().warn("The skill %s is not published: %s".formatted(where, e.getMessage()));
 			}
 		}
 		return new SkillCatalog(new ArrayList<>(byName.values()));
@@ -108,95 +108,95 @@ public final class SkillCatalog {
 	private static Skill toSkill(McpSkill contribution, Collection<String> published) {
 		byte[] skillFile = contribution.files().get(McpSkill.SKILL_FILE);
 		if (skillFile == null) {
-			throw new IllegalArgumentException("it has no " + McpSkill.SKILL_FILE); //$NON-NLS-1$
+			throw new IllegalArgumentException("it has no " + McpSkill.SKILL_FILE);
 		}
 		String text = new String(skillFile, StandardCharsets.UTF_8);
 		Map<String, Object> frontmatter = frontmatter(text);
-		if (!(frontmatter.get("name") instanceof String name) || !NAME.matcher(name).matches() //$NON-NLS-1$
+		if (!(frontmatter.get("name") instanceof String name) || !NAME.matcher(name).matches()
 				|| name.length() > MAX_NAME) {
 			throw new IllegalArgumentException(
-					"its frontmatter needs a name of lowercase letters, digits and single hyphens, at most 64 characters"); //$NON-NLS-1$
+					"its frontmatter needs a name of lowercase letters, digits and single hyphens, at most 64 characters");
 		}
-		if (!(frontmatter.get("description") instanceof String description) || description.isBlank()) { //$NON-NLS-1$
-			throw new IllegalArgumentException("its frontmatter has no description"); //$NON-NLS-1$
+		if (!(frontmatter.get("description") instanceof String description) || description.isBlank()) {
+			throw new IllegalArgumentException("its frontmatter has no description");
 		}
 		if (!name.equals(contribution.directoryName())) {
 			throw new IllegalArgumentException(
-					"its name '%s' differs from its directory '%s'".formatted(name, contribution.directoryName())); //$NON-NLS-1$
+					"its name '%s' differs from its directory '%s'".formatted(name, contribution.directoryName()));
 		}
 		Set<String> missing = new TreeSet<>();
 		contribution.files().forEach((path, content) -> {
-			if (path.endsWith(".md") || path.endsWith(".txt")) { //$NON-NLS-1$ //$NON-NLS-2$
+			if (path.endsWith(".md") || path.endsWith(".txt")) {
 				missing.addAll(ToolReferences.named(new String(content, StandardCharsets.UTF_8)));
 			}
 		});
 		missing.removeAll(published);
 		if (!missing.isEmpty()) {
-			McpLog.info(SkillCatalog.class, "The skill %s is not published, because this server does not publish %s".formatted(name, //$NON-NLS-1$
-					String.join(", ", missing))); //$NON-NLS-1$
+			McpLog.info(SkillCatalog.class, "The skill %s is not published, because this server does not publish %s".formatted(name,
+					String.join(", ", missing)));
 			return null;
 		}
 		List<SkillFile> skillFiles = new ArrayList<>();
 		contribution.files().forEach((path, content) -> skillFiles
-				.add(new SkillFile(SCHEME + name + "/" + path, mimeType(path), content, digest(content)))); //$NON-NLS-1$
-		return new Skill(name, SCHEME + name + "/" + McpSkill.SKILL_FILE, frontmatter, List.copyOf(skillFiles)); //$NON-NLS-1$
+				.add(new SkillFile(SCHEME + name + "/" + path, mimeType(path), content, digest(content))));
+		return new Skill(name, SCHEME + name + "/" + McpSkill.SKILL_FILE, frontmatter, List.copyOf(skillFiles));
 	}
 
 	/** The YAML frontmatter of a SKILL.md, every field as written. */
 	static Map<String, Object> frontmatter(String text) {
-		String normalized = text.startsWith("﻿") ? text.substring(1) : text; //$NON-NLS-1$
-		if (!normalized.startsWith("---")) { //$NON-NLS-1$
-			throw new IllegalArgumentException("SKILL.md does not begin with YAML frontmatter"); //$NON-NLS-1$
+		String normalized = text.startsWith("﻿") ? text.substring(1) : text;
+		if (!normalized.startsWith("---")) {
+			throw new IllegalArgumentException("SKILL.md does not begin with YAML frontmatter");
 		}
 		int start = normalized.indexOf('\n') + 1;
-		int end = normalized.indexOf("\n---", start - 1); //$NON-NLS-1$
+		int end = normalized.indexOf("\n---", start - 1);
 		if (start == 0 || end < 0) {
-			throw new IllegalArgumentException("the frontmatter of SKILL.md is not closed with ---"); //$NON-NLS-1$
+			throw new IllegalArgumentException("the frontmatter of SKILL.md is not closed with ---");
 		}
 		String yaml = normalized.substring(start, Math.max(start, end));
 		try {
 			Object parsed = YAML.readValue(yaml, Object.class);
 			if (!(parsed instanceof Map<?, ?> map)) {
-				throw new IllegalArgumentException("the frontmatter of SKILL.md is not a mapping"); //$NON-NLS-1$
+				throw new IllegalArgumentException("the frontmatter of SKILL.md is not a mapping");
 			}
 			Map<String, Object> fields = new LinkedHashMap<>();
 			map.forEach((key, value) -> fields.put(String.valueOf(key), value));
 			return fields;
 		} catch (JacksonException e) {
-			throw new IllegalArgumentException("the frontmatter of SKILL.md is not valid YAML: " + e.getOriginalMessage()); //$NON-NLS-1$
+			throw new IllegalArgumentException("the frontmatter of SKILL.md is not valid YAML: " + e.getOriginalMessage());
 		}
 	}
 
 	private static String mimeType(String path) {
 		String lower = path.toLowerCase(java.util.Locale.ROOT);
-		if (lower.endsWith(".md")) { //$NON-NLS-1$
-			return "text/markdown"; //$NON-NLS-1$
+		if (lower.endsWith(".md")) {
+			return "text/markdown";
 		}
-		if (lower.endsWith(".json")) { //$NON-NLS-1$
-			return "application/json"; //$NON-NLS-1$
+		if (lower.endsWith(".json")) {
+			return "application/json";
 		}
-		if (lower.endsWith(".yaml") || lower.endsWith(".yml")) { //$NON-NLS-1$ //$NON-NLS-2$
-			return "application/yaml"; //$NON-NLS-1$
+		if (lower.endsWith(".yaml") || lower.endsWith(".yml")) {
+			return "application/yaml";
 		}
-		if (lower.endsWith(".js")) { //$NON-NLS-1$
-			return "text/javascript"; //$NON-NLS-1$
+		if (lower.endsWith(".js")) {
+			return "text/javascript";
 		}
-		if (lower.endsWith(".py")) { //$NON-NLS-1$
-			return "text/x-python"; //$NON-NLS-1$
+		if (lower.endsWith(".py")) {
+			return "text/x-python";
 		}
-		if (lower.endsWith(".sh")) { //$NON-NLS-1$
-			return "text/x-shellscript"; //$NON-NLS-1$
+		if (lower.endsWith(".sh")) {
+			return "text/x-shellscript";
 		}
 		// the JDK's table knows images, HTML, XML and the other common types
 		String guessed = java.net.URLConnection.guessContentTypeFromName(lower);
-		return guessed != null ? guessed : "text/plain"; //$NON-NLS-1$
+		return guessed != null ? guessed : "text/plain";
 	}
 
 	private static String digest(byte[] content) {
 		try {
-			return "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content)); //$NON-NLS-1$ //$NON-NLS-2$
+			return "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
 		} catch (NoSuchAlgorithmException e) {
-			throw new IllegalStateException("Every Java runtime has SHA-256", e); //$NON-NLS-1$
+			throw new IllegalStateException("Every Java runtime has SHA-256", e);
 		}
 	}
 
@@ -224,17 +224,17 @@ public final class SkillCatalog {
 	 */
 	public String instructions() {
 		if (isEmpty()) {
-			return ""; //$NON-NLS-1$
+			return "";
 		}
 		StringBuilder text = new StringBuilder(
-				" Skills: before a task one of these describes, read its SKILL.md with resources/read."); //$NON-NLS-1$
+				" Skills: before a task one of these describes, read its SKILL.md with resources/read.");
 		for (Skill skill : byUri.values()) {
-			String description = String.valueOf(skill.frontmatter().get("description")).strip().replaceAll("\\s+", " "); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			String description = String.valueOf(skill.frontmatter().get("description")).strip().replaceAll("\\s+", " ");
 			if (description.length() > 400) {
 				int cut = Character.isHighSurrogate(description.charAt(396)) ? 396 : 397;
-				description = description.substring(0, cut) + "..."; //$NON-NLS-1$
+				description = description.substring(0, cut) + "...";
 			}
-			text.append(" %s (%s): %s".formatted(skill.name(), skill.uri(), description)); //$NON-NLS-1$
+			text.append(" %s (%s): %s".formatted(skill.name(), skill.uri(), description));
 		}
 		return text.toString();
 	}

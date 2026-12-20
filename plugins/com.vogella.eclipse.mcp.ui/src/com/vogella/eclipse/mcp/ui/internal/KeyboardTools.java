@@ -53,13 +53,13 @@ public final class KeyboardTools {
 		IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
 		IWorkbenchPage page = window == null ? null : window.getActivePage();
 		if (page == null) {
-			throw new IllegalStateException("There is no active workbench page."); //$NON-NLS-1$
+			throw new IllegalStateException("There is no active workbench page.");
 		}
 		IEditorPart editor;
 		if (partId == null || partId.isBlank()) {
 			editor = page.getActiveEditor();
 			if (editor == null) {
-				throw new IllegalStateException("There is no active editor. Give 'part' to name one."); //$NON-NLS-1$
+				throw new IllegalStateException("There is no active editor. Give 'part' to name one.");
 			}
 		} else {
 			editor = null;
@@ -68,11 +68,11 @@ public final class KeyboardTools {
 				editor = reference.getEditor(true);
 			}
 			if (editor == null && found != null) {
-				throw new IllegalStateException("The part '%s' is open but is not an editor.".formatted(partId)); //$NON-NLS-1$
+				throw new IllegalStateException("The part '%s' is open but is not an editor.".formatted(partId));
 			}
 			if (editor == null) {
 				throw new IllegalStateException(
-						"No open editor has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId)); //$NON-NLS-1$
+						"No open editor has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId));
 			}
 		}
 		ITextEditor textEditor = TextEditors.of(editor);
@@ -87,12 +87,12 @@ public final class KeyboardTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_type_text"; //$NON-NLS-1$
+			return "eclipse_type_text";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Inserts text at the caret of a text editor, replacing the selection. CHANGES THE DOCUMENT; nothing is saved. Runs no key bindings or content assist. Without 'part', a focused text field in a dialog or outside the workbench window receives it instead (intoEditor false)."; //$NON-NLS-1$
+			return "Inserts text at the caret of a text editor, replacing the selection. CHANGES THE DOCUMENT; nothing is saved. Runs no key bindings or content assist. Without 'part', a focused text field in a dialog or outside the workbench window receives it instead (intoEditor false).";
 		}
 
 		@Override
@@ -106,17 +106,17 @@ public final class KeyboardTools {
 					  },
 					  "required": ["text"],
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String text = args.getText("text"); //$NON-NLS-1$
+			String text = args.getText("text");
 			if (text == null) {
-				return McpToolResult.error("Give the 'text' to insert."); //$NON-NLS-1$
+				return McpToolResult.error("Give the 'text' to insert.");
 			}
-			String part = args.getString("part"); //$NON-NLS-1$
+			String part = args.getString("part");
 			if (!Workbenches.ide() && Workbenches.running()) {
 				return UiThread.call(UI_TIMEOUT_SECONDS, () -> intoFocusedWidget(text));
 			}
@@ -127,7 +127,7 @@ public final class KeyboardTools {
 				ITextEditor editor = textEditor(part);
 				IDocument document = editor.getDocumentProvider().getDocument(editor.getEditorInput());
 				if (document == null) {
-					throw new IllegalStateException("The editor '%s' has no document.".formatted(editor.getTitle())); //$NON-NLS-1$
+					throw new IllegalStateException("The editor '%s' has no document.".formatted(editor.getTitle()));
 				}
 				int offset = 0;
 				int length = 0;
@@ -139,7 +139,7 @@ public final class KeyboardTools {
 				try {
 					document.replace(offset, length, text);
 				} catch (BadLocationException e) {
-					throw new IllegalStateException("The caret is not a valid place to insert: " + e.getMessage()); //$NON-NLS-1$
+					throw new IllegalStateException("The caret is not a valid place to insert: " + e.getMessage());
 				}
 				int caret = offset + text.length();
 				editor.selectAndReveal(caret, 0);
@@ -149,14 +149,14 @@ public final class KeyboardTools {
 				} catch (BadLocationException e) {
 					line = -1;
 				}
-				return new JsonObject().put("editor", TextEditors.title(editor)) //$NON-NLS-1$
-						.put("intoEditor", Boolean.TRUE) //$NON-NLS-1$
-						.put("inserted", text.length()) //$NON-NLS-1$
-						.put("replacedSelection", Integer.valueOf(length)) //$NON-NLS-1$
-						.put("caretOffset", Integer.valueOf(caret)) //$NON-NLS-1$
-						.put("caretLine", Integer.valueOf(line)) //$NON-NLS-1$
-						.put("dirty", Boolean.valueOf(editor.isDirty())) //$NON-NLS-1$
-						.put("note", "Inserted through the document. The editor is dirty and not saved."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("editor", TextEditors.title(editor))
+						.put("intoEditor", Boolean.TRUE)
+						.put("inserted", text.length())
+						.put("replacedSelection", Integer.valueOf(length))
+						.put("caretOffset", Integer.valueOf(caret))
+						.put("caretLine", Integer.valueOf(line))
+						.put("dirty", Boolean.valueOf(editor.isDirty()))
+						.put("note", "Inserted through the document. The editor is dirty and not saved.");
 			});
 		}
 	}
@@ -182,32 +182,32 @@ public final class KeyboardTools {
 			caret = field.getCaretPosition();
 		}
 		case null, default -> throw new IllegalStateException(
-				"Without the IDE workbench this inserts into the focused text widget, and the focus is on %s. Use eclipse_set_widget_text to address a widget by its path." //$NON-NLS-1$
-						.formatted(focus == null ? "nothing" : focus.getClass().getSimpleName())); //$NON-NLS-1$
+				"Without the IDE workbench this inserts into the focused text widget, and the focus is on %s. Use eclipse_set_widget_text to address a widget by its path."
+						.formatted(focus == null ? "nothing" : focus.getClass().getSimpleName()));
 		}
-		return new JsonObject().put("widget", focus.getClass().getName()) //$NON-NLS-1$
-				.put("intoEditor", Boolean.FALSE) //$NON-NLS-1$
-				.put("shell", focus.getShell().getText()) //$NON-NLS-1$
-				.put("inserted", Integer.valueOf(text.length())) //$NON-NLS-1$
-				.put("caretOffset", Integer.valueOf(caret)) //$NON-NLS-1$
-				.put("note", "Inserted at the caret of the focused text widget, not into an editor's document."); //$NON-NLS-1$ //$NON-NLS-2$
+		return new JsonObject().put("widget", focus.getClass().getName())
+				.put("intoEditor", Boolean.FALSE)
+				.put("shell", focus.getShell().getText())
+				.put("inserted", Integer.valueOf(text.length()))
+				.put("caretOffset", Integer.valueOf(caret))
+				.put("note", "Inserted at the caret of the focused text widget, not into an editor's document.");
 	}
 
 	/** Posts real key events to the focused control. */
 	public static final class PressKey implements IMcpTool {
 
-		private static final String CANCELLED = "The call was cancelled, so no key was sent."; //$NON-NLS-1$
+		private static final String CANCELLED = "The call was cancelled, so no key was sent.";
 
 		private static final int ACTIVATION_WAIT_MILLIS = 1000;
 
 		@Override
 		public String getName() {
-			return "eclipse_press_key"; //$NON-NLS-1$
+			return "eclipse_press_key";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis, naming the application in front; activate true raises the IDE first, as it does by itself where no window manager runs (focusTaken); reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen."; //$NON-NLS-1$
+			return "Sends a key to the focus control, e.g. for Ctrl+Space, Escape, Enter or arrows. CHANGES WHAT THE IDE DOES, whatever that key does there. Refuses if the IDE is not the active window, after waiting up to waitForForegroundMillis, naming the application in front; activate true raises the IDE first, as it does by itself where no window manager runs (focusTaken); reports foregroundWaitMillis, foregroundWaitState (foreground, timedOut, uiBusy or probeFailed) and foregroundWaitClamped. Wayland may ignore posted keys; eclipse_type_text is reliable for characters. delivery synthetic (or auto fallback) sends at SWT level to the focus control or path. No Menu key: use Shift+F10. A synthetic key that opens a dialog answers with dialogOpen.";
 		}
 
 		@Override
@@ -229,17 +229,17 @@ public final class KeyboardTools {
 					  "required": ["key"],
 					  "additionalProperties": false
 					}""".formatted(Integer.valueOf(ForegroundWait.DEFAULT_MILLIS), Integer.valueOf(ForegroundWait.MAX_MILLIS),
-					SyntheticInput.SCHEMA); //$NON-NLS-1$
+					SyntheticInput.SCHEMA);
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String key = args.getString("key"); //$NON-NLS-1$
+			String key = args.getString("key");
 			if (key == null || key.isBlank()) {
-				return McpToolResult.error("Give the 'key' to press, e.g. 'Ctrl+Space' or 'Escape'."); //$NON-NLS-1$
+				return McpToolResult.error("Give the 'key' to press, e.g. 'Ctrl+Space' or 'Escape'.");
 			}
-			int count = args.getInt("count", 1, 1, 100); //$NON-NLS-1$
+			int count = args.getInt("count", 1, 1, 100);
 			Stroke stroke;
 			try {
 				stroke = parse(key);
@@ -248,16 +248,16 @@ public final class KeyboardTools {
 			}
 			SyntheticInput.Delivery delivery;
 			try {
-				delivery = SyntheticInput.Delivery.of(args.getString("delivery")); //$NON-NLS-1$
+				delivery = SyntheticInput.Delivery.of(args.getString("delivery"));
 			} catch (IllegalArgumentException e) {
 				return McpToolResult.error(e.getMessage());
 			}
-			String partId = args.getString("part"); //$NON-NLS-1$
+			String partId = args.getString("part");
 			String shellSpec = Shells.spec(args);
-			String path = args.getString("path"); //$NON-NLS-1$
-			int waitMillis = args.getInt("waitForForegroundMillis", ForegroundWait.DEFAULT_MILLIS, 0, //$NON-NLS-1$
+			String path = args.getString("path");
+			int waitMillis = args.getInt("waitForForegroundMillis", ForegroundWait.DEFAULT_MILLIS, 0,
 					ForegroundWait.MAX_MILLIS);
-			boolean activate = args.getBoolean("activate", false); //$NON-NLS-1$
+			boolean activate = args.getBoolean("activate", false);
 			AtomicBoolean focusTaken = new AtomicBoolean();
 			AtomicReference<String> activateRefusal = new AtomicReference<>();
 			if (delivery != SyntheticInput.Delivery.SYNTHETIC && Workbenches.running()) {
@@ -295,29 +295,29 @@ public final class KeyboardTools {
 				if (delivery != SyntheticInput.Delivery.SYNTHETIC) {
 					if (!NativeForeground.isForeground(display)) {
 						String front = NativeForeground.frontApplication();
-						osFailure = "The IDE is not the active window%s%s, so a posted key would go to another application. %s, or use eclipse_type_text for plain text." //$NON-NLS-1$
-								.formatted(front == null ? "" : " ('%s' is in front)".formatted(front), //$NON-NLS-1$ //$NON-NLS-2$
-										waited == null ? "" //$NON-NLS-1$
-												: " after waiting %d ms%s".formatted(waited, //$NON-NLS-1$
-														Boolean.TRUE.equals(clamped) ? ", all the call had left" : ""), //$NON-NLS-1$ //$NON-NLS-2$
-										!activate ? "Pass activate true to bring the IDE to the front" //$NON-NLS-1$
+						osFailure = "The IDE is not the active window%s%s, so a posted key would go to another application. %s, or use eclipse_type_text for plain text."
+								.formatted(front == null ? "" : " ('%s' is in front)".formatted(front),
+										waited == null ? ""
+												: " after waiting %d ms%s".formatted(waited,
+														Boolean.TRUE.equals(clamped) ? ", all the call had left" : ""),
+										!activate ? "Pass activate true to bring the IDE to the front"
 												: activateRefusal.get() != null
-														? "activate could not raise the IDE (%s); bring it to the front" //$NON-NLS-1$
+														? "activate could not raise the IDE (%s); bring it to the front"
 																.formatted(activateRefusal.get())
-														: "The window system refused activate's raise; bring the IDE to the front"); //$NON-NLS-1$
+														: "The window system refused activate's raise; bring the IDE to the front");
 						if (delivery == SyntheticInput.Delivery.OS) {
 							throw new IllegalStateException(osFailure);
 						}
 					} else {
-						JsonObject posted = postKey(display, key, stroke, count).put("foregroundWaitMillis", waited) //$NON-NLS-1$
-								.put("foregroundWaitState", waitState).put("foregroundWaitClamped", clamped) //$NON-NLS-1$ //$NON-NLS-2$
-								.put("focusTaken", focusTaken.get() ? Boolean.TRUE : null); //$NON-NLS-1$
-						Object accepted = posted.remove("posted"); //$NON-NLS-1$
-						posted.put("posted", accepted); //$NON-NLS-1$
+						JsonObject posted = postKey(display, key, stroke, count).put("foregroundWaitMillis", waited)
+								.put("foregroundWaitState", waitState).put("foregroundWaitClamped", clamped)
+								.put("focusTaken", focusTaken.get() ? Boolean.TRUE : null);
+						Object accepted = posted.remove("posted");
+						posted.put("posted", accepted);
 						if (delivery == SyntheticInput.Delivery.OS || Boolean.TRUE.equals(accepted)) {
 							return posted;
 						}
-						osFailure = "Display.post returned false."; //$NON-NLS-1$
+						osFailure = "Display.post returned false.";
 					}
 				}
 				Control target;
@@ -325,35 +325,35 @@ public final class KeyboardTools {
 					Control root = WidgetTools.rootOf(partId, shellSpec, false);
 					Object resolved = root == null ? null : WidgetTools.resolve(root, path);
 					if (!(resolved instanceof Control control)) {
-						throw new IllegalStateException("No control at path '%s' under that part or shell.".formatted(path)); //$NON-NLS-1$
+						throw new IllegalStateException("No control at path '%s' under that part or shell.".formatted(path));
 					}
 					target = control;
 				} else {
 					target = SyntheticInput.keyTarget(display, null);
 				}
 				if (target == null) {
-					throw new IllegalStateException("There is no focus control and no shell to send the key to; pass a path."); //$NON-NLS-1$
+					throw new IllegalStateException("There is no focus control and no shell to send the key to; pass a path.");
 				}
-				JsonObject result = new JsonObject().put("key", key).put("count", Integer.valueOf(count)); //$NON-NLS-1$ //$NON-NLS-2$
+				JsonObject result = new JsonObject().put("key", key).put("count", Integer.valueOf(count));
 				fellBackFrom.set(osFailure);
 				watch.mark(display);
 				for (int i = 0; i < count && !target.isDisposed() && !dialogAnswered.get(); i++) {
 					SyntheticInput.key(target, stroke.modifiers(), stroke.keyCode(), stroke.character(), result);
 				}
-				return result.put("delivery", "synthetic") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("synthetic", Boolean.TRUE) //$NON-NLS-1$
-						.put("target", target.isDisposed() ? null : target.getClass().getSimpleName()) //$NON-NLS-1$
-						.put("targetPath", target.isDisposed() ? null : WidgetTools.pathOf(target.getShell(), target)) //$NON-NLS-1$
-						.put("targetDisposed", Boolean.valueOf(target.isDisposed())) //$NON-NLS-1$
-						.put("osFailure", osFailure) //$NON-NLS-1$
-						.put("foregroundWaitMillis", waited) //$NON-NLS-1$
-						.put("foregroundWaitState", waitState) //$NON-NLS-1$
-						.put("foregroundWaitClamped", clamped) //$NON-NLS-1$
-						.put("note", SyntheticInput.NOTE); //$NON-NLS-1$
+				return result.put("delivery", "synthetic")
+						.put("synthetic", Boolean.TRUE)
+						.put("target", target.isDisposed() ? null : target.getClass().getSimpleName())
+						.put("targetPath", target.isDisposed() ? null : WidgetTools.pathOf(target.getShell(), target))
+						.put("targetDisposed", Boolean.valueOf(target.isDisposed()))
+						.put("osFailure", osFailure)
+						.put("foregroundWaitMillis", waited)
+						.put("foregroundWaitState", waitState)
+						.put("foregroundWaitClamped", clamped)
+						.put("note", SyntheticInput.NOTE);
 			}, watch, dialog -> {
 				dialogAnswered.set(true);
-				return dialogOpen(key, count, dialog, fellBackFrom.get()).put("foregroundWaitMillis", waited) //$NON-NLS-1$
-						.put("foregroundWaitState", waitState).put("foregroundWaitClamped", clamped); //$NON-NLS-1$ //$NON-NLS-2$
+				return dialogOpen(key, count, dialog, fellBackFrom.get()).put("foregroundWaitMillis", waited)
+						.put("foregroundWaitState", waitState).put("foregroundWaitClamped", clamped);
 			});
 			if (cancelledOnUi.get()) {
 				return McpToolResult.error(CANCELLED);
@@ -363,24 +363,24 @@ public final class KeyboardTools {
 
 		/** The answer for a synthetic key whose listener opened a dialog and is waiting inside it. */
 		private static JsonObject dialogOpen(String key, int count, DialogWatch.Seen dialog, String osFailure) {
-			return new JsonObject().put("key", key).put("count", Integer.valueOf(count)) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("delivery", "synthetic") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("synthetic", Boolean.TRUE) //$NON-NLS-1$
-					.put("dialogOpen", Boolean.TRUE) //$NON-NLS-1$
-					.put("dialog", dialog.title()) //$NON-NLS-1$
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog())) //$NON-NLS-1$
-					.put("osFailure", osFailure) //$NON-NLS-1$
-					.put("note", "The dialog '%s' opened while the key's listener was running and the listener has not returned, so it is most likely waiting inside that dialog, and the remaining repeats of count are skipped once it returns; a failure after the dialog closes goes to the Error Log. %s" //$NON-NLS-1$
+			return new JsonObject().put("key", key).put("count", Integer.valueOf(count))
+					.put("delivery", "synthetic")
+					.put("synthetic", Boolean.TRUE)
+					.put("dialogOpen", Boolean.TRUE)
+					.put("dialog", dialog.title())
+					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+					.put("osFailure", osFailure)
+					.put("note", "The dialog '%s' opened while the key's listener was running and the listener has not returned, so it is most likely waiting inside that dialog, and the remaining repeats of count are skipped once it returns; a failure after the dialog closes goes to the Error Log. %s"
 							.formatted(dialog.title(), dialog.nativeDialog()
-									? "It is a native dialog: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one." //$NON-NLS-1$
-									: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons.")); //$NON-NLS-1$
+									? "It is a native dialog: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one."
+									: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons."));
 		}
 
 		/** One short hop to the UI thread; a probe the UI does not answer in time is withdrawn and reads as unknown. */
 		private static Boolean probeForeground(long timeoutMillis) {
 			Display display = Workbenches.running() ? Workbenches.display() : null;
 			if (display == null || display.isDisposed()) {
-				throw new IllegalStateException("no display"); //$NON-NLS-1$
+				throw new IllegalStateException("no display");
 			}
 			CompletableFuture<JsonObject> pending = new CompletableFuture<>();
 			try {
@@ -466,22 +466,22 @@ public final class KeyboardTools {
 			for (int i = 0; i < count && posted; i++) {
 				posted = post(display, stroke);
 			}
-			JsonObject result = new JsonObject().put("key", key) //$NON-NLS-1$
-					.put("count", Integer.valueOf(count)) //$NON-NLS-1$
-					.put("posted", Boolean.valueOf(posted)) //$NON-NLS-1$
-					.put("focusControl", focus == null ? null : focus.getClass().getSimpleName()) //$NON-NLS-1$
-					.put("focusInsideIde", Boolean.valueOf(focus != null)) //$NON-NLS-1$
-					.put("shiftAdded", stroke == given ? null : Boolean.TRUE) //$NON-NLS-1$
-					.put("keyboardLayoutUnread", layoutUnread[0] ? Boolean.TRUE : null) //$NON-NLS-1$
-					.put("delivery", "os") //$NON-NLS-1$ //$NON-NLS-2$
-					.put("synthetic", Boolean.FALSE); //$NON-NLS-1$
-			String wayland = System.getenv("WAYLAND_DISPLAY"); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("key", key)
+					.put("count", Integer.valueOf(count))
+					.put("posted", Boolean.valueOf(posted))
+					.put("focusControl", focus == null ? null : focus.getClass().getSimpleName())
+					.put("focusInsideIde", Boolean.valueOf(focus != null))
+					.put("shiftAdded", stroke == given ? null : Boolean.TRUE)
+					.put("keyboardLayoutUnread", layoutUnread[0] ? Boolean.TRUE : null)
+					.put("delivery", "os")
+					.put("synthetic", Boolean.FALSE);
+			String wayland = System.getenv("WAYLAND_DISPLAY");
 			if (!posted) {
-				result.put("note", //$NON-NLS-1$
-						"Display.post returned false, so the key was not delivered. On Wayland posting synthetic events is commonly blocked; use eclipse_type_text for characters and eclipse_run_workbench_command for a command bound to a key."); //$NON-NLS-1$
+				result.put("note",
+						"Display.post returned false, so the key was not delivered. On Wayland posting synthetic events is commonly blocked; use eclipse_type_text for characters and eclipse_run_workbench_command for a command bound to a key.");
 			} else if (wayland != null && !wayland.isBlank()) {
-				result.put("waylandWarning", //$NON-NLS-1$
-						"The session is Wayland, where a posted event may be silently ignored by the compositor even though the post was accepted. Verify the effect with a screenshot; if nothing happened, use eclipse_type_text or a command."); //$NON-NLS-1$
+				result.put("waylandWarning",
+						"The session is Wayland, where a posted event may be silently ignored by the compositor even though the post was accepted. Verify the effect with a screenshot; if nothing happened, use eclipse_type_text or a command.");
 			}
 			return result;
 		}
@@ -540,17 +540,17 @@ public final class KeyboardTools {
 	static Stroke parse(String key) {
 		List<Integer> modifiers = new ArrayList<>();
 		// a trailing '+' is the plus key itself, as in Ctrl++
-		boolean plusKey = key.endsWith("+"); //$NON-NLS-1$
+		boolean plusKey = key.endsWith("+");
 		int split = plusKey ? key.length() - 1 : key.lastIndexOf('+');
-		String main = plusKey ? "+" : key.substring(split + 1).strip(); //$NON-NLS-1$
-		String prefix = split <= 0 ? "" : key.substring(0, split); //$NON-NLS-1$
-		for (String token : prefix.split("\\+")) { //$NON-NLS-1$
+		String main = plusKey ? "+" : key.substring(split + 1).strip();
+		String prefix = split <= 0 ? "" : key.substring(0, split);
+		for (String token : prefix.split("\\+")) {
 			if (token.isBlank()) {
 				continue;
 			}
 			Integer modifier = modifier(token.strip());
 			if (modifier == null) {
-				throw new IllegalArgumentException("'%s' is not a known modifier in '%s'.".formatted(token.strip(), key)); //$NON-NLS-1$
+				throw new IllegalArgumentException("'%s' is not a known modifier in '%s'.".formatted(token.strip(), key));
 			}
 			refuseMissing(token.strip(), modifier);
 			if (!modifiers.contains(modifier)) {
@@ -561,9 +561,9 @@ public final class KeyboardTools {
 		Integer lone = keyCode == 0 && !plusKey ? modifier(main) : null;
 		if (lone != null) {
 			refuseMissing(main, lone);
-			if (lone.intValue() == SWT.COMMAND && !"cocoa".equals(SWT.getPlatform())) { //$NON-NLS-1$
+			if (lone.intValue() == SWT.COMMAND && !"cocoa".equals(SWT.getPlatform())) {
 				throw new IllegalArgumentException(
-						"'%s' alone is a key on macOS only; press Ctrl or M1 instead.".formatted(main)); //$NON-NLS-1$
+						"'%s' alone is a key on macOS only; press Ctrl or M1 instead.".formatted(main));
 			}
 			// the modifier is the key itself, pressed and released while the other modifiers are held
 			modifiers.remove(lone);
@@ -572,13 +572,13 @@ public final class KeyboardTools {
 		// Display.post finds a key that has no SWT constant by its character, so Space needs one
 		char character = keyCode == ' ' ? ' ' : 0;
 		if (keyCode == 0) {
-			if (List.of("menu", "contextmenu", "apps", "application").contains(main.toLowerCase(Locale.ROOT))) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			if (List.of("menu", "contextmenu", "apps", "application").contains(main.toLowerCase(Locale.ROOT))) {
 				throw new IllegalArgumentException(
-						"SWT cannot post the Menu key. Send Shift+F10, which opens the focused control's context menu; on GTK it opens at the pointer, so move the pointer onto the row first with eclipse_click and button none."); //$NON-NLS-1$
+						"SWT cannot post the Menu key. Send Shift+F10, which opens the focused control's context menu; on GTK it opens at the pointer, so move the pointer onto the row first with eclipse_click and button none.");
 			}
 			if (main.length() != 1) {
 				throw new IllegalArgumentException(
-						"'%s' is not a known key. Use a name like Ctrl+Space, Escape, Down or Enter, or a single character." //$NON-NLS-1$
+						"'%s' is not a known key. Use a name like Ctrl+Space, Escape, Down or Enter, or a single character."
 								.formatted(key));
 			}
 			character = main.charAt(0);
@@ -594,40 +594,40 @@ public final class KeyboardTools {
 	private static void refuseMissing(String name, Integer modifier) {
 		if (modifier.intValue() == 0) {
 			throw new IllegalArgumentException(
-					"'%s' is the Control key on macOS only and no key on this platform.".formatted(name)); //$NON-NLS-1$
+					"'%s' is the Control key on macOS only and no key on this platform.".formatted(name));
 		}
 	}
 
 	private static Integer modifier(String token) {
 		return switch (token.toLowerCase(Locale.ROOT)) {
-		case "ctrl", "control" -> Integer.valueOf(SWT.CTRL); //$NON-NLS-1$ //$NON-NLS-2$
-		case "shift" -> Integer.valueOf(SWT.SHIFT); //$NON-NLS-1$
-		case "alt" -> Integer.valueOf(SWT.ALT); //$NON-NLS-1$
-		case "cmd", "command", "meta" -> Integer.valueOf(SWT.COMMAND); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		case "m1", "mod1" -> Integer.valueOf(SWT.MOD1); //$NON-NLS-1$ //$NON-NLS-2$
-		case "m2", "mod2" -> Integer.valueOf(SWT.MOD2); //$NON-NLS-1$ //$NON-NLS-2$
-		case "m3", "mod3" -> Integer.valueOf(SWT.MOD3); //$NON-NLS-1$ //$NON-NLS-2$
-		case "m4", "mod4" -> Integer.valueOf(SWT.MOD4); //$NON-NLS-1$ //$NON-NLS-2$
+		case "ctrl", "control" -> Integer.valueOf(SWT.CTRL);
+		case "shift" -> Integer.valueOf(SWT.SHIFT);
+		case "alt" -> Integer.valueOf(SWT.ALT);
+		case "cmd", "command", "meta" -> Integer.valueOf(SWT.COMMAND);
+		case "m1", "mod1" -> Integer.valueOf(SWT.MOD1);
+		case "m2", "mod2" -> Integer.valueOf(SWT.MOD2);
+		case "m3", "mod3" -> Integer.valueOf(SWT.MOD3);
+		case "m4", "mod4" -> Integer.valueOf(SWT.MOD4);
 		default -> null;
 		};
 	}
 
 	private static int named(String name) {
 		return switch (name.toLowerCase(Locale.ROOT)) {
-		case "space" -> ' '; //$NON-NLS-1$
-		case "enter", "return", "cr" -> SWT.CR; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		case "tab" -> SWT.TAB; //$NON-NLS-1$
-		case "escape", "esc" -> SWT.ESC; //$NON-NLS-1$ //$NON-NLS-2$
-		case "backspace", "bs" -> SWT.BS; //$NON-NLS-1$ //$NON-NLS-2$
-		case "delete", "del" -> SWT.DEL; //$NON-NLS-1$ //$NON-NLS-2$
-		case "up", "arrowup" -> SWT.ARROW_UP; //$NON-NLS-1$ //$NON-NLS-2$
-		case "down", "arrowdown" -> SWT.ARROW_DOWN; //$NON-NLS-1$ //$NON-NLS-2$
-		case "left", "arrowleft" -> SWT.ARROW_LEFT; //$NON-NLS-1$ //$NON-NLS-2$
-		case "right", "arrowright" -> SWT.ARROW_RIGHT; //$NON-NLS-1$ //$NON-NLS-2$
-		case "home" -> SWT.HOME; //$NON-NLS-1$
-		case "end" -> SWT.END; //$NON-NLS-1$
-		case "pageup", "pgup" -> SWT.PAGE_UP; //$NON-NLS-1$ //$NON-NLS-2$
-		case "pagedown", "pgdn" -> SWT.PAGE_DOWN; //$NON-NLS-1$ //$NON-NLS-2$
+		case "space" -> ' ';
+		case "enter", "return", "cr" -> SWT.CR;
+		case "tab" -> SWT.TAB;
+		case "escape", "esc" -> SWT.ESC;
+		case "backspace", "bs" -> SWT.BS;
+		case "delete", "del" -> SWT.DEL;
+		case "up", "arrowup" -> SWT.ARROW_UP;
+		case "down", "arrowdown" -> SWT.ARROW_DOWN;
+		case "left", "arrowleft" -> SWT.ARROW_LEFT;
+		case "right", "arrowright" -> SWT.ARROW_RIGHT;
+		case "home" -> SWT.HOME;
+		case "end" -> SWT.END;
+		case "pageup", "pgup" -> SWT.PAGE_UP;
+		case "pagedown", "pgdn" -> SWT.PAGE_DOWN;
 		case "f1" -> SWT.F1;
 		case "f2" -> SWT.F2;
 		case "f3" -> SWT.F3;
@@ -649,8 +649,8 @@ public final class KeyboardTools {
 		Stroke stroke = parse(key);
 		JsonArray mods = new JsonArray();
 		stroke.modifiers().forEach(m -> mods.add(Integer.valueOf(m.intValue())));
-		return new JsonObject().put("keyCode", Integer.valueOf(stroke.keyCode())) //$NON-NLS-1$
-				.put("character", stroke.character() == 0 ? null : String.valueOf(stroke.character())) //$NON-NLS-1$
-				.put("modifiers", mods); //$NON-NLS-1$
+		return new JsonObject().put("keyCode", Integer.valueOf(stroke.keyCode()))
+				.put("character", stroke.character() == 0 ? null : String.valueOf(stroke.character()))
+				.put("modifiers", mods);
 	}
 }

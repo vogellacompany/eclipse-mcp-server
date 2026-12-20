@@ -16,7 +16,7 @@ import java.nio.file.Path;
  */
 public final class FileLocations {
 
-	private static final String FILE_SCHEME = "file:"; //$NON-NLS-1$
+	private static final String FILE_SCHEME = "file:";
 
 	private FileLocations() {
 	}
@@ -54,7 +54,7 @@ public final class FileLocations {
 	/** The local path a {@code file:} URL names, or {@code null} when it names none. */
 	public static Path pathOf(URL url) {
 		// a URL always has a scheme, so the plain path fallback of pathOf(String) would misread any other one
-		return url == null || !"file".equalsIgnoreCase(url.getProtocol()) ? null : pathOf(url.toString()); //$NON-NLS-1$
+		return url == null || !"file".equalsIgnoreCase(url.getProtocol()) ? null : pathOf(url.toString());
 	}
 
 	/**

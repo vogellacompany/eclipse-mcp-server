@@ -21,10 +21,10 @@ import com.vogella.eclipse.mcp.server.McpServerService;
  */
 public class CopilotRegistration implements IMcpRegistrationProvider {
 
-	static final String SERVER_NAME = "eclipse"; //$NON-NLS-1$
+	static final String SERVER_NAME = "eclipse";
 
 	/** Keeps Copilot below its limit of 128 tools. */
-	private static final Set<String> COPILOT_TOOL_SETS = new TreeSet<>(List.of("debug", "git", "java", "workspace")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> COPILOT_TOOL_SETS = new TreeSet<>(List.of("debug", "git", "java", "workspace"));
 
 	/** The server binds its port shortly after startup, which is when Copilot asks. */
 	private static final long START_WAIT_MILLIS = TimeUnit.SECONDS.toMillis(20);
@@ -51,7 +51,7 @@ public class CopilotRegistration implements IMcpRegistrationProvider {
 			endpoint = service.getEndpoint();
 		}
 		if (endpoint == null) {
-			ILog.get().info("The MCP server is not running, so it is not registered with GitHub Copilot"); //$NON-NLS-1$
+			ILog.get().info("The MCP server is not running, so it is not registered with GitHub Copilot");
 		}
 		return endpoint;
 	}
@@ -65,17 +65,17 @@ public class CopilotRegistration implements IMcpRegistrationProvider {
 				sets = configuredSets;
 			}
 		}
-		return "?toolsets=" + String.join(",", sets) + "&compact=" + Math.max(1, configuredCompact); //$NON-NLS-1$ //$NON-NLS-2$
+		return "?toolsets=" + String.join(",", sets) + "&compact=" + Math.max(1, configuredCompact);
 	}
 
 	/** The servers Copilot reads, none while the server is stopped. */
 	static String configuration(McpEndpoint endpoint) {
 		JsonObject servers = new JsonObject();
 		if (endpoint != null) {
-			JsonObject headers = new JsonObject().put("Authorization", "Bearer " + endpoint.token()); //$NON-NLS-1$ //$NON-NLS-2$
-			servers.put(SERVER_NAME, new JsonObject().put("url", endpoint.url() + query(McpPreferences.getToolSets(), McpPreferences.getCompactLevel())) //$NON-NLS-1$
-					.put("requestInit", new JsonObject().put("headers", headers))); //$NON-NLS-1$ //$NON-NLS-2$
+			JsonObject headers = new JsonObject().put("Authorization", "Bearer " + endpoint.token());
+			servers.put(SERVER_NAME, new JsonObject().put("url", endpoint.url() + query(McpPreferences.getToolSets(), McpPreferences.getCompactLevel()))
+					.put("requestInit", new JsonObject().put("headers", headers)));
 		}
-		return Json.write(new JsonObject().put("servers", servers)); //$NON-NLS-1$
+		return Json.write(new JsonObject().put("servers", servers));
 	}
 }

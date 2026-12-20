@@ -66,7 +66,7 @@ import org.eclipse.ui.part.ViewPart;
  */
 public class AiView extends ViewPart {
 
-	public static final String ID = "com.vogella.eclipse.mcp.ai.view"; //$NON-NLS-1$
+	public static final String ID = "com.vogella.eclipse.mcp.ai.view";
 	private static final int AGE_REFRESH_MILLIS = 30_000;
 
 	private Composite root;
@@ -407,16 +407,16 @@ public class AiView extends ViewPart {
 
 	private void refreshHeader() {
 		String text;
-		String badge = ""; //$NON-NLS-1$
+		String badge = "";
 		Color color = grey();
 		if (current instanceof TerminalSession terminal) {
 			SessionRow row = rowOf(terminal);
-			text = row != null ? row.name() + "  ·  " + row.folder() : terminal.title(); //$NON-NLS-1$
-			badge = row != null ? row.status() : terminal.ended() ? Messages.statusEnded : ""; //$NON-NLS-1$
+			text = row != null ? row.name() + "  ·  " + row.folder() : terminal.title();
+			badge = row != null ? row.status() : terminal.ended() ? Messages.statusEnded : "";
 			color = statusColor(badge);
 		} else if (current instanceof ClaudeSession session) {
-			text = session.displayName() + "  ·  " + session.folderName() + Messages.readOnlySuffix; //$NON-NLS-1$
-			badge = session.status() != null ? session.status() : ""; //$NON-NLS-1$
+			text = session.displayName() + "  ·  " + session.folderName() + Messages.readOnlySuffix;
+			badge = session.status() != null ? session.status() : "";
 		} else {
 			text = Messages.welcomeHeader;
 		}
@@ -430,18 +430,18 @@ public class AiView extends ViewPart {
 
 	private Color statusColor(String value) {
 		return switch (value) {
-		case "busy", "shell" -> busyColor; //$NON-NLS-1$ //$NON-NLS-2$
-		case "idle" -> idleColor; //$NON-NLS-1$
-		case "waiting" -> waitingColor; //$NON-NLS-1$
+		case "busy", "shell" -> busyColor;
+		case "idle" -> idleColor;
+		case "waiting" -> waitingColor;
 		default -> grey();
 		};
 	}
 
 	private Image statusImage(String value) {
 		return image(switch (value) {
-		case "busy", "shell", Messages.statusStarting -> Images.STATUS_BUSY; //$NON-NLS-1$ //$NON-NLS-2$
-		case "idle" -> Images.STATUS_IDLE; //$NON-NLS-1$
-		case "waiting" -> Images.STATUS_WAITING; //$NON-NLS-1$
+		case "busy", "shell", Messages.statusStarting -> Images.STATUS_BUSY;
+		case "idle" -> Images.STATUS_IDLE;
+		case "waiting" -> Images.STATUS_WAITING;
 		default -> Images.STATUS_ENDED;
 		});
 	}
@@ -456,7 +456,7 @@ public class AiView extends ViewPart {
 			ClaudeSession session = row.session();
 			now.put(session.pid(), session.status());
 			String before = previousStatus.get(session.pid());
-			boolean wasWorking = "busy".equals(before) || "shell".equals(before); //$NON-NLS-1$ //$NON-NLS-2$
+			boolean wasWorking = "busy".equals(before) || "shell".equals(before);
 			if (row.owned() && wasWorking && session.isWaitingForInput() && !isShowing(row.terminal())) {
 				notifyFinished(row);
 			}
@@ -597,7 +597,7 @@ public class AiView extends ViewPart {
 		if (!projects.isEmpty()) {
 			return projects.get(0).getLocation().toOSString();
 		}
-		return System.getProperty("user.home"); //$NON-NLS-1$
+		return System.getProperty("user.home");
 	}
 
 	private static List<IProject> openProjects() {
@@ -616,7 +616,7 @@ public class AiView extends ViewPart {
 			setContentDescription(Messages.claudeNotFound);
 			return;
 		}
-		setContentDescription(""); //$NON-NLS-1$
+		setContentDescription("");
 		String name = new File(folder).getName();
 		TerminalSession terminal = TerminalSession.claude(claude, folder, name.isEmpty() ? folder : name);
 		TerminalSessions.add(terminal);
@@ -692,7 +692,7 @@ public class AiView extends ViewPart {
 				if (!filter.isEmpty() && !(row.name() + ' ' + row.cwd()).toLowerCase(Locale.ROOT).contains(filter)) {
 					continue;
 				}
-				String cwd = row.cwd() == null ? "" : row.cwd(); //$NON-NLS-1$
+				String cwd = row.cwd() == null ? "" : row.cwd();
 				groups.computeIfAbsent(cwd, key -> new Group(key, row.folder(), new ArrayList<>())).rows().add(row);
 			}
 			return groups.values().toArray();
@@ -740,8 +740,8 @@ public class AiView extends ViewPart {
 			} else {
 				SessionRow row = (SessionRow) cell.getElement();
 				String name = row.name();
-				String age = row.session() == null ? "" //$NON-NLS-1$
-						: "   " + SessionRow.age(row.idleMillis(System.currentTimeMillis())); //$NON-NLS-1$
+				String age = row.session() == null ? ""
+						: "   " + SessionRow.age(row.idleMillis(System.currentTimeMillis()));
 				String text = name + age;
 				cell.setText(text);
 				cell.setImage(statusImage(row.status()));
@@ -763,9 +763,9 @@ public class AiView extends ViewPart {
 				return group.cwd();
 			}
 			SessionRow row = (SessionRow) element;
-			String tip = row.status() + " · " + row.cwd(); //$NON-NLS-1$
+			String tip = row.status() + " · " + row.cwd();
 			if (row.session() != null && row.session().version() != null) {
-				tip += "\nClaude Code " + row.session().version(); //$NON-NLS-1$
+				tip += "\nClaude Code " + row.session().version();
 			}
 			return row.owned() ? tip : tip + '\n' + Messages.externalTooltip;
 		}

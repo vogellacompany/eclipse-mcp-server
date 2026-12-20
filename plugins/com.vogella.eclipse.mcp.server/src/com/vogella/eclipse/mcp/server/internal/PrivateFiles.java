@@ -23,7 +23,7 @@ import org.eclipse.core.runtime.ILog;
  */
 public final class PrivateFiles {
 
-	private static final String OWNER_ONLY = "rw-------"; //$NON-NLS-1$
+	private static final String OWNER_ONLY = "rw-------";
 
 	private PrivateFiles() {
 	}
@@ -65,7 +65,7 @@ public final class PrivateFiles {
 			try {
 				Files.deleteIfExists(temporary);
 			} catch (IOException e) {
-				ILog.get().warn("Could not remove the temporary file %s".formatted(temporary), e); //$NON-NLS-1$
+				ILog.get().warn("Could not remove the temporary file %s".formatted(temporary), e);
 			}
 		}
 	}
@@ -73,15 +73,15 @@ public final class PrivateFiles {
 	private static Path temporaryWith(Path path, String content) throws IOException {
 		Path parent = path.toAbsolutePath().getParent();
 		Files.createDirectories(parent);
-		String prefix = path.getFileName() + "."; //$NON-NLS-1$
+		String prefix = path.getFileName() + ".";
 		Path temporary;
 		try {
-			temporary = Files.createTempFile(parent, prefix, ".tmp", //$NON-NLS-1$
+			temporary = Files.createTempFile(parent, prefix, ".tmp",
 					PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString(OWNER_ONLY)));
 		} catch (UnsupportedOperationException e) {
 			// no POSIX permissions here, which is Windows, where the access rights are
 			// an ACL and the file is created before one can be put on it
-			temporary = Files.createTempFile(parent, prefix, ".tmp"); //$NON-NLS-1$
+			temporary = Files.createTempFile(parent, prefix, ".tmp");
 			restrictToOwner(temporary);
 		}
 		try {
@@ -116,7 +116,7 @@ public final class PrivateFiles {
 			acl.setAcl(List.of(AclEntry.newBuilder().setType(AclEntryType.ALLOW).setPrincipal(owner)
 					.setPermissions(EnumSet.allOf(AclEntryPermission.class)).build()));
 		} catch (IOException | RuntimeException e) {
-			ILog.get().warn("Could not restrict %s to its owner, so it keeps the access rights of its directory" //$NON-NLS-1$
+			ILog.get().warn("Could not restrict %s to its owner, so it keeps the access rights of its directory"
 					.formatted(path), e);
 		}
 	}

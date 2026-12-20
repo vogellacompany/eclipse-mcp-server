@@ -20,9 +20,9 @@ import org.eclipse.ui.IWorkbenchWindow;
  */
 final class WindowChrome {
 
-	private static final String SWITCHER_ID = "PerspectiveSwitcher"; //$NON-NLS-1$
-	private static final String MOVED_FROM = "com.vogella.eclipse.mcp.ai.switcherMovedFrom"; //$NON-NLS-1$
-	private static final String TOOLBAR_HIDDEN = "com.vogella.eclipse.mcp.ai.toolbarHidden"; //$NON-NLS-1$
+	private static final String SWITCHER_ID = "PerspectiveSwitcher";
+	private static final String MOVED_FROM = "com.vogella.eclipse.mcp.ai.switcherMovedFrom";
+	private static final String TOOLBAR_HIDDEN = "com.vogella.eclipse.mcp.ai.toolbarHidden";
 
 	private WindowChrome() {
 	}

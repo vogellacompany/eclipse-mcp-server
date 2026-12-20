@@ -15,9 +15,9 @@ import org.eclipse.core.runtime.ILog;
  */
 public final class LastPortFile {
 
-	private static final String FILE_NAME = "port.properties"; //$NON-NLS-1$
+	private static final String FILE_NAME = "port.properties";
 
-	private static final String LAST_PORT = "lastPort"; //$NON-NLS-1$
+	private static final String LAST_PORT = "lastPort";
 
 	private LastPortFile() {
 	}
@@ -28,7 +28,7 @@ public final class LastPortFile {
 		try {
 			path = EndpointFile.location().resolveSibling(FILE_NAME);
 		} catch (RuntimeException e) {
-			ILog.get().warn("Could not locate the saved MCP port file", e); //$NON-NLS-1$
+			ILog.get().warn("Could not locate the saved MCP port file", e);
 			return -1;
 		}
 		Properties properties = new Properties();
@@ -37,7 +37,7 @@ public final class LastPortFile {
 		} catch (NoSuchFileException e) {
 			return -1;
 		} catch (IOException | RuntimeException e) {
-			ILog.get().warn("Could not read the saved MCP port from " + path, e); //$NON-NLS-1$
+			ILog.get().warn("Could not read the saved MCP port from " + path, e);
 			return -1;
 		}
 
@@ -52,7 +52,7 @@ public final class LastPortFile {
 				// Ignore invalid data and let the operating system choose a port.
 			}
 		}
-		ILog.get().warn("Ignoring an invalid saved MCP port in " + path); //$NON-NLS-1$
+		ILog.get().warn("Ignoring an invalid saved MCP port in " + path);
 		return -1;
 	}
 
@@ -60,9 +60,9 @@ public final class LastPortFile {
 	public static void write(int port) {
 		try {
 			Path path = EndpointFile.location().resolveSibling(FILE_NAME);
-			PrivateFiles.write(path, LAST_PORT + "=" + port + System.lineSeparator()); //$NON-NLS-1$
+			PrivateFiles.write(path, LAST_PORT + "=" + port + System.lineSeparator());
 		} catch (IOException | RuntimeException e) {
-			ILog.get().warn("Could not save the last MCP port", e); //$NON-NLS-1$
+			ILog.get().warn("Could not save the last MCP port", e);
 		}
 	}
 }

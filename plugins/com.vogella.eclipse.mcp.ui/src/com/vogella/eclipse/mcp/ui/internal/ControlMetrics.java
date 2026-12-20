@@ -24,19 +24,19 @@ public final class ControlMetrics {
 	public static JsonObject of(Control control) {
 		JsonObject json = new JsonObject();
 		Point preferred = control.computeSize(SWT.DEFAULT, SWT.DEFAULT);
-		json.put("preferredSize", size(preferred)) //$NON-NLS-1$
-				.put("borderWidth", Integer.valueOf(control.getBorderWidth())) //$NON-NLS-1$
-				.put("nativeHandle", hasNativeHandle(control)); //$NON-NLS-1$
+		json.put("preferredSize", size(preferred))
+				.put("borderWidth", Integer.valueOf(control.getBorderWidth()))
+				.put("nativeHandle", hasNativeHandle(control));
 		if (control instanceof Scrollable scrollable) {
-			json.put("clientArea", Bounds.describe(scrollable.getClientArea())) //$NON-NLS-1$
-					.put("trim", Bounds.describe(scrollable.computeTrim(0, 0, 0, 0))); //$NON-NLS-1$
+			json.put("clientArea", Bounds.describe(scrollable.getClientArea()))
+					.put("trim", Bounds.describe(scrollable.computeTrim(0, 0, 0, 0)));
 		}
 		Font font = control.getFont();
 		if (font != null && !font.isDisposed()) {
 			FontData[] data = font.getFontData();
 			if (data.length > 0) {
-				json.put("fontName", data[0].getName()) //$NON-NLS-1$
-						.put("fontHeight", Integer.valueOf(data[0].getHeight())); //$NON-NLS-1$
+				json.put("fontName", data[0].getName())
+						.put("fontHeight", Integer.valueOf(data[0].getHeight()));
 			}
 		}
 		Integer itemHeight = switch (control) {
@@ -46,12 +46,12 @@ public final class ControlMetrics {
 		case org.eclipse.swt.widgets.Combo combo -> Integer.valueOf(combo.getItemHeight());
 		default -> null;
 		};
-		json.put("itemHeight", itemHeight); //$NON-NLS-1$
+		json.put("itemHeight", itemHeight);
 		return json;
 	}
 
 	private static String size(Point point) {
-		return point.x + "x" + point.y; //$NON-NLS-1$
+		return point.x + "x" + point.y;
 	}
 
 	/**
@@ -61,7 +61,7 @@ public final class ControlMetrics {
 	 */
 	public static Boolean hasNativeHandle(Control control) {
 		for (Class<?> type = control.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-			for (String name : new String[] { "handle", "view" }) { //$NON-NLS-1$ //$NON-NLS-2$
+			for (String name : new String[] { "handle", "view" }) {
 				try {
 					Field field = type.getDeclaredField(name);
 					field.trySetAccessible();

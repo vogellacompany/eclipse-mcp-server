@@ -30,12 +30,12 @@ public final class UpdateTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_update"; //$NON-NLS-1$
+		return "eclipse_update";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Updates installed units from the configured repositories. MODIFIES THE INSTALLATION; DRY RUN unless dryRun is false. Returns an operationId to poll with eclipse_get_provisioning_status. The answer names the previous configuration, to revert via Help > About > Installation Details."; //$NON-NLS-1$
+		return "Updates installed units from the configured repositories. MODIFIES THE INSTALLATION; DRY RUN unless dryRun is false. Returns an operationId to poll with eclipse_get_provisioning_status. The answer names the previous configuration, to revert via Help > About > Installation Details.";
 	}
 
 	@Override
@@ -54,26 +54,26 @@ public final class UpdateTool implements IMcpTool {
 				    "maxResults":     {"type":"integer","default":200,"minimum":1,"maximum":2000,"description":"Caps the listed changes only; every update is still installed."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
-			return McpToolResult.error("No p2 provisioning agent is available, so this IDE cannot update itself."); //$NON-NLS-1$
+			return McpToolResult.error("No p2 provisioning agent is available, so this IDE cannot update itself.");
 		}
 		// refresh first for the same reason as the check tool: without it the update
 		// resolves against cached metadata and finds nothing to apply
-		List<String> unitIds = Provisioning.stringList(arguments, "units"); //$NON-NLS-1$
+		List<String> unitIds = Provisioning.stringList(arguments, "units");
 		var units = Provisioning.installedUnits(agent, unitIds);
 		if (!unitIds.isEmpty() && units.isEmpty()) {
-			return McpToolResult.error("None of %s is installed, so there is nothing to update.".formatted(unitIds)); //$NON-NLS-1$
+			return McpToolResult.error("None of %s is installed, so there is nothing to update.".formatted(unitIds));
 		}
 		URI[] locations = units.isEmpty() ? null : Provisioning.sourcesFor(agent, units, monitor);
-		Provisioning.describeRepositories(agent, args.getBoolean("refresh", true), locations, monitor); //$NON-NLS-1$
+		Provisioning.describeRepositories(agent, args.getBoolean("refresh", true), locations, monitor);
 		UpdateOperation operation = units.isEmpty() ? new UpdateOperation(new ProvisioningSession(agent))
 				: new UpdateOperation(new ProvisioningSession(agent), units);
 		operation.setProvisioningContext(Provisioning.scope(agent, locations));
@@ -88,12 +88,12 @@ public final class UpdateTool implements IMcpTool {
 		}
 		// a resolution that failed finds no updates either, and must not read as up to date
 		if ((possible == null || possible.length == 0) && resolution.getSeverity() == IStatus.ERROR) {
-			return McpToolResult.error(ResolutionStatuses.failure("The update could not be resolved", resolution)); //$NON-NLS-1$
+			return McpToolResult.error(ResolutionStatuses.failure("The update could not be resolved", resolution));
 		}
 		if (possible == null || possible.length == 0) {
 			return McpToolResult.of(Provisioning
-					.record("update", "done", //$NON-NLS-1$ //$NON-NLS-2$
-							"Nothing to update; everything installed is already current. Every enabled repository was searched, not only the one the installed version came from.", //$NON-NLS-1$
+					.record("update", "done",
+							"Nothing to update; everything installed is already current. Every enabled repository was searched, not only the one the installed version came from.",
 							new JsonArray(), 0, false)
 					.toJson().toString());
 		}
@@ -103,22 +103,22 @@ public final class UpdateTool implements IMcpTool {
 			// it found, which once updated a whole SDK when one feature was named.
 			List<Update> wanted = newestPerUnit(possible, unitIds);
 			if (wanted.isEmpty()) {
-				return McpToolResult.of(Provisioning.record("update", "done", //$NON-NLS-1$ //$NON-NLS-2$
-						"No update is available for %s.".formatted(unitIds), new JsonArray(), 0, false).toJson().toString()); //$NON-NLS-1$
+				return McpToolResult.of(Provisioning.record("update", "done",
+						"No update is available for %s.".formatted(unitIds), new JsonArray(), 0, false).toJson().toString());
 			}
 			operation.setSelectedUpdates(wanted.toArray(Update[]::new));
 			resolution = operation.resolveModal(monitor);
 			possible = operation.getSelectedUpdates();
 		}
 		if (!resolution.isOK() && resolution.getSeverity() == IStatus.ERROR) {
-			return McpToolResult.error(ResolutionStatuses.failure("The update could not be resolved", resolution)); //$NON-NLS-1$
+			return McpToolResult.error(ResolutionStatuses.failure("The update could not be resolved", resolution));
 		}
 		List<JsonObject> entries = new ArrayList<>();
 		List<String> unexpected = new ArrayList<>();
 		for (Update update : possible) {
-			entries.add(new JsonObject().put("unit", update.toUpdate.getId()) //$NON-NLS-1$
-					.put("fromVersion", update.toUpdate.getVersion().toString()) //$NON-NLS-1$
-					.put("toVersion", update.replacement.getVersion().toString())); //$NON-NLS-1$
+			entries.add(new JsonObject().put("unit", update.toUpdate.getId())
+					.put("fromVersion", update.toUpdate.getVersion().toString())
+					.put("toVersion", update.replacement.getVersion().toString()));
 			if (!unitIds.isEmpty() && !unitIds.contains(update.toUpdate.getId())) {
 				unexpected.add(update.toUpdate.getId());
 			}
@@ -128,7 +128,7 @@ public final class UpdateTool implements IMcpTool {
 		// last line of defence: never install something the caller did not name
 		if (!unexpected.isEmpty()) {
 			return McpToolResult.error(
-					"Refused: the resolution wants to update %s, which you did not ask for. Only %s was named. Nothing was changed." //$NON-NLS-1$
+					"Refused: the resolution wants to update %s, which you did not ask for. Only %s was named. Nothing was changed."
 							.formatted(unexpected, unitIds));
 		}
 		List<String> roots = new ArrayList<>();
@@ -138,28 +138,28 @@ public final class UpdateTool implements IMcpTool {
 		JsonObject planned = PlanEffects.of(operation.getProvisioningPlan(), roots).json();
 		JsonObject plan = planned == null ? new JsonObject() : planned;
 		List<String> self = selfUpdates(possible);
-		if (!self.isEmpty() && !args.getBoolean("acknowledgeSelfUpdate", false)) { //$NON-NLS-1$
+		if (!self.isEmpty() && !args.getBoolean("acknowledgeSelfUpdate", false)) {
 			return McpToolResult.error(
-					"Refused: %s is the MCP server itself, so applying this stops the bundle answering you while it does it. Nothing was changed. That is not merely a dropped connection: the provisioning job runs inside the bundles being replaced, so if anything goes wrong there is nothing left running to finish the update or to report why, and the IDE is then left with no server and no way to reach it except a restart by hand at the machine. Pass acknowledgeSelfUpdate true to accept that, and only when somebody can restart Eclipse if it does not come back." //$NON-NLS-1$
+					"Refused: %s is the MCP server itself, so applying this stops the bundle answering you while it does it. Nothing was changed. That is not merely a dropped connection: the provisioning job runs inside the bundles being replaced, so if anything goes wrong there is nothing left running to finish the update or to report why, and the IDE is then left with no server and no way to reach it except a restart by hand at the machine. Pass acknowledgeSelfUpdate true to accept that, and only when somebody can restart Eclipse if it does not come back."
 							.formatted(self));
 		}
-		if (args.getBoolean("dryRun", true)) { //$NON-NLS-1$
-			Provisioning.Operation dry = Provisioning.record("update", "dryRun", //$NON-NLS-1$ //$NON-NLS-2$
-					"Nothing was changed. This is what would be updated; pass dryRun false to apply it. plan lists the other installed units it would replace, remove or add a second version beside.", //$NON-NLS-1$
+		if (args.getBoolean("dryRun", true)) {
+			Provisioning.Operation dry = Provisioning.record("update", "dryRun",
+					"Nothing was changed. This is what would be updated; pass dryRun false to apply it. plan lists the other installed units it would replace, remove or add a second version beside.",
 					changes, capped.total(), capped.truncated());
 			Provisioning.setPlan(dry, plan);
 			return McpToolResult.of(dry.toJson().toString());
 		}
 		// installed after the dry run returns, so a dry run never swaps the IDE's dialogs
-		boolean trustUnsigned = args.getBoolean("trustUnsigned", true); //$NON-NLS-1$
+		boolean trustUnsigned = args.getBoolean("trustUnsigned", true);
 		HeadlessTrust trust = new HeadlessTrust(trustUnsigned);
 		HeadlessTrust.install(agent, trust);
 		ProvisioningJob job = operation.getProvisioningJob(null);
 		if (job == null) {
 			HeadlessTrust.restore(agent, trust);
-			return McpToolResult.error("p2 produced no provisioning job for the resolved update."); //$NON-NLS-1$
+			return McpToolResult.error("p2 produced no provisioning job for the resolved update.");
 		}
-		Provisioning.Operation handle = Provisioning.start("update", tracked -> { //$NON-NLS-1$
+		Provisioning.Operation handle = Provisioning.start("update", tracked -> {
 			Provisioning.setChanges(tracked, changes, capped.total(), capped.truncated());
 			Provisioning.setPlan(tracked, plan);
 			return job;
@@ -169,8 +169,8 @@ public final class UpdateTool implements IMcpTool {
 			HeadlessTrust.restore(agent, trust);
 		});
 		String waitNote = null;
-		if (args.getBoolean("wait", false)) { //$NON-NLS-1$
-			int requested = args.getInt("timeoutSeconds", 25, 1, 3600); //$NON-NLS-1$
+		if (args.getBoolean("wait", false)) {
+			int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
 			int bounded = CallBudget.boundedWaitSeconds(requested);
 			boolean finished = false;
 			try {
@@ -178,11 +178,11 @@ public final class UpdateTool implements IMcpTool {
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
-			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status"); //$NON-NLS-1$
+			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status");
 		}
 		JsonObject answer = handle.toJson();
 		if (waitNote != null) {
-			answer.put("waitNote", waitNote); //$NON-NLS-1$
+			answer.put("waitNote", waitNote);
 		}
 		return McpToolResult.of(answer.toString());
 	}
@@ -215,7 +215,7 @@ public final class UpdateTool implements IMcpTool {
 		List<String> self = new ArrayList<>();
 		for (Update update : updates) {
 			String id = update.toUpdate.getId();
-			if (id.startsWith("com.vogella.eclipse.mcp")) { //$NON-NLS-1$
+			if (id.startsWith("com.vogella.eclipse.mcp")) {
 				self.add(id);
 			}
 		}

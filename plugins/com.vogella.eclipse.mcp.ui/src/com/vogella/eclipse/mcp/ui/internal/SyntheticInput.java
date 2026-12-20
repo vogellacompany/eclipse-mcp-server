@@ -23,7 +23,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class SyntheticInput {
 
-	static final String NOTE = "Delivered at SWT level (synthetic: true): listeners and traversal saw the events, the native widget's own handling did not run, so a text field does not insert characters this way; use eclipse_set_widget_text for text."; //$NON-NLS-1$
+	static final String NOTE = "Delivered at SWT level (synthetic: true): listeners and traversal saw the events, the native widget's own handling did not run, so a text field does not insert characters this way; use eclipse_set_widget_text for text.";
 
 	/** How a tool delivers input. */
 	enum Delivery {
@@ -34,15 +34,15 @@ public final class SyntheticInput {
 				return OS;
 			}
 			return switch (value.toLowerCase(Locale.ROOT)) {
-			case "auto" -> AUTO; //$NON-NLS-1$
-			case "synthetic" -> SYNTHETIC; //$NON-NLS-1$
-			case "os" -> OS; //$NON-NLS-1$
-			default -> throw new IllegalArgumentException("Unknown delivery '%s'; use os, auto or synthetic.".formatted(value)); //$NON-NLS-1$
+			case "auto" -> AUTO;
+			case "synthetic" -> SYNTHETIC;
+			case "os" -> OS;
+			default -> throw new IllegalArgumentException("Unknown delivery '%s'; use os, auto or synthetic.".formatted(value));
 			};
 		}
 	}
 
-	static final String SCHEMA = "\"delivery\": {\"type\":\"string\",\"enum\":[\"os\",\"auto\",\"synthetic\"],\"default\":\"os\",\"description\":\"synthetic notifies SWT listeners only, also while the IDE is inactive; auto falls back to it when os is refused.\"}"; //$NON-NLS-1$ //$NON-NLS-1$
+	static final String SCHEMA = "\"delivery\": {\"type\":\"string\",\"enum\":[\"os\",\"auto\",\"synthetic\"],\"default\":\"os\",\"description\":\"synthetic notifies SWT listeners only, also while the IDE is inactive; auto falls back to it when os is refused.\"}";
 
 	private SyntheticInput() {
 	}
@@ -62,7 +62,7 @@ public final class SyntheticInput {
 			return null;
 		}
 		try {
-			Field field = Decorations.class.getDeclaredField("savedFocus"); //$NON-NLS-1$
+			Field field = Decorations.class.getDeclaredField("savedFocus");
 			field.setAccessible(true);
 			Object saved = field.get(candidate);
 			if (saved instanceof Control control && !control.isDisposed()) {
@@ -94,15 +94,15 @@ public final class SyntheticInput {
 				target.notifyListeners(SWT.KeyUp, keyEvent(keyCode, character, state));
 			}
 		}
-		result.put("traversed", detail == SWT.TRAVERSE_NONE ? null : Boolean.valueOf(traversed)); //$NON-NLS-1$
+		result.put("traversed", detail == SWT.TRAVERSE_NONE ? null : Boolean.valueOf(traversed));
 	}
 
 	/** A press and release at {@code local}, in the control's own coordinates, with focus given first as a real click would. */
 	public static void click(Control control, Point local, int button, JsonObject result) {
 		boolean focused = FocusCalls.set(control);
-		result.put("focused", Boolean.valueOf(focused)); //$NON-NLS-1$
+		result.put("focused", Boolean.valueOf(focused));
 		if (control.isDisposed()) {
-			result.put("widgetDisposed", Boolean.TRUE); //$NON-NLS-1$
+			result.put("widgetDisposed", Boolean.TRUE);
 			return;
 		}
 		control.notifyListeners(SWT.MouseMove, mouseEvent(local, 0));
@@ -123,7 +123,7 @@ public final class SyntheticInput {
 			detect.detail = SWT.MENU_MOUSE;
 			detect.doit = true;
 			control.notifyListeners(SWT.MenuDetect, detect);
-			result.put("menuDetectDoit", Boolean.valueOf(detect.doit)); //$NON-NLS-1$
+			result.put("menuDetectDoit", Boolean.valueOf(detect.doit));
 		}
 	}
 

@@ -27,12 +27,12 @@ public final class GetFramesTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_debug_get_frames"; //$NON-NLS-1$
+		return "eclipse_debug_get_frames";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reads a suspended thread's stack and one frame's variables; variablePath expands an object or array. Read-only."; //$NON-NLS-1$
+		return "Reads a suspended thread's stack and one frame's variables; variablePath expands an object or array. Read-only.";
 	}
 
 	@Override
@@ -49,19 +49,19 @@ public final class GetFramesTool implements IMcpTool {
 				    "maxValueLength": {"type":"integer","default":500,"minimum":10,"maximum":100000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		int maxResults = args.getInt("maxResults", 100, 1, 2000); //$NON-NLS-1$
-		int maxValueLength = args.getInt("maxValueLength", 500, 10, 100_000); //$NON-NLS-1$
+		int maxResults = args.getInt("maxResults", 100, 1, 2000);
+		int maxValueLength = args.getInt("maxValueLength", 500, 10, 100_000);
 		try {
-			DebugSessionRegistry.Session session = DebugSupport.requireSession(args.getString("sessionId")); //$NON-NLS-1$
+			DebugSessionRegistry.Session session = DebugSupport.requireSession(args.getString("sessionId"));
 			var target = DebugSupport.target(session);
 			IThread thread = DebugSupport.requireThread(target, args.getString("thread"));
-			int frameIndex = args.getInt("frame", 0, 0, 500); //$NON-NLS-1$
+			int frameIndex = args.getInt("frame", 0, 0, 500);
 			IJavaStackFrame frame = frame(thread, frameIndex);
 
 			JsonArray frames = new JsonArray();
@@ -71,19 +71,19 @@ public final class GetFramesTool implements IMcpTool {
 					frames.add(frameJson(i, javaFrame));
 				}
 			}
-			JsonObject json = new JsonObject().put("sessionId", session.id()) //$NON-NLS-1$
-					.put("thread", DebugSupport.name(thread)).put("frames", frames) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("frameTotal", Integer.valueOf(stack.size())) //$NON-NLS-1$
-					.put("framesTruncated", Boolean.valueOf(frames.size() < stack.size())); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("sessionId", session.id())
+					.put("thread", DebugSupport.name(thread)).put("frames", frames)
+					.put("frameTotal", Integer.valueOf(stack.size()))
+					.put("framesTruncated", Boolean.valueOf(frames.size() < stack.size()));
 
-			String path = args.getString("variablePath"); //$NON-NLS-1$
+			String path = args.getString("variablePath");
 			IVariable[] shown;
 			if (frame.isNative()) {
 				// a native frame has no variables and asking throws; the frame list is still needed
 				// to pick another (the idle SWT event loop tops out in gtk.OS.Call)
-				return McpToolResult.of(json.put("variables", new JsonArray()) //$NON-NLS-1$
-						.put("variablesUnavailable", //$NON-NLS-1$
-								"Frame %d is a native method, which carries no variable information. The frames above are listed; pass 'frame' with one of them to read variables." //$NON-NLS-1$
+				return McpToolResult.of(json.put("variables", new JsonArray())
+						.put("variablesUnavailable",
+								"Frame %d is a native method, which carries no variable information. The frames above are listed; pass 'frame' with one of them to read variables."
 										.formatted(Integer.valueOf(frameIndex)))
 						.toString());
 			}
@@ -93,7 +93,7 @@ public final class GetFramesTool implements IMcpTool {
 				IVariable selected = resolve(frame, path);
 				if (selected == null) {
 					throw new DebugSupport.Refusal(
-							"No variable '%s' in this frame. Top level names: %s".formatted(path, //$NON-NLS-1$
+							"No variable '%s' in this frame. Top level names: %s".formatted(path,
 									namesOf(frame.getVariables())));
 				}
 				shown = children(selected);
@@ -105,9 +105,9 @@ public final class GetFramesTool implements IMcpTool {
 				}
 				variables.add(variableJson(child, maxValueLength));
 			}
-			json.put("variablePath", path).put("variables", variables) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("total", Integer.valueOf(shown.length)) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(variables.size() < shown.length)); //$NON-NLS-1$
+			json.put("variablePath", path).put("variables", variables)
+					.put("total", Integer.valueOf(shown.length))
+					.put("truncated", Boolean.valueOf(variables.size() < shown.length));
 			return McpToolResult.of(json.toString());
 		} catch (DebugException e) {
 			throw new McpToolException("Could not read the frames: %s".formatted(e.getMessage()), e);
@@ -120,10 +120,10 @@ public final class GetFramesTool implements IMcpTool {
 		List<IStackFrame> stack = stackOf(thread);
 		if (stack.isEmpty()) {
 			throw new McpToolException(
-					"Thread '%s' has no stack; is it really suspended?".formatted(DebugSupport.name(thread))); //$NON-NLS-1$
+					"Thread '%s' has no stack; is it really suspended?".formatted(DebugSupport.name(thread)));
 		}
 		if (index >= stack.size()) {
-			throw new McpToolException("Frame %d does not exist; '%s' has %d frames.".formatted( //$NON-NLS-1$
+			throw new McpToolException("Frame %d does not exist; '%s' has %d frames.".formatted(
 					Integer.valueOf(index), DebugSupport.name(thread), Integer.valueOf(stack.size())));
 		}
 		return (IJavaStackFrame) stack.get(index);
@@ -136,18 +136,18 @@ public final class GetFramesTool implements IMcpTool {
 	private static JsonObject frameJson(int index, IJavaStackFrame frame) throws DebugException {
 		JsonArray argumentTypes = new JsonArray();
 		frame.getArgumentTypeNames().forEach(argumentTypes::add);
-		JsonObject json = new JsonObject().put("index", Integer.valueOf(index)) //$NON-NLS-1$
-				.put("declaringType", frame.getDeclaringTypeName()).put("method", frame.getMethodName()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("argumentTypes", argumentTypes).put("line", Integer.valueOf(frame.getLineNumber())) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("sourceFile", frame.getSourceName()) //$NON-NLS-1$
-				.put("native", Boolean.valueOf(frame.isNative())); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("index", Integer.valueOf(index))
+				.put("declaringType", frame.getDeclaringTypeName()).put("method", frame.getMethodName())
+				.put("argumentTypes", argumentTypes).put("line", Integer.valueOf(frame.getLineNumber()))
+				.put("sourceFile", frame.getSourceName())
+				.put("native", Boolean.valueOf(frame.isNative()));
 		return json;
 	}
 
 	private static JsonObject variableJson(IVariable variable, int maxValueLength) {
 		String declaredType = null;
 		String runtimeType = null;
-		String value = "<unreadable>"; //$NON-NLS-1$
+		String value = "<unreadable>";
 		boolean hasChildren = false;
 		boolean valueTruncated = false;
 		try {
@@ -162,13 +162,13 @@ public final class GetFramesTool implements IMcpTool {
 		} catch (DebugException | RuntimeException e) {
 			// an unreadable variable still appears, with what could be said about it
 		}
-		JsonObject json = new JsonObject().put("name", variableName(variable)).put("declaredType", declaredType) //$NON-NLS-1$
-				.put("value", value).put("hasChildren", Boolean.valueOf(hasChildren)); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject json = new JsonObject().put("name", variableName(variable)).put("declaredType", declaredType)
+				.put("value", value).put("hasChildren", Boolean.valueOf(hasChildren));
 		if (runtimeType != null && !runtimeType.equals(declaredType)) {
-			json.put("runtimeType", runtimeType); //$NON-NLS-1$
+			json.put("runtimeType", runtimeType);
 		}
 		if (valueTruncated) {
-			json.put("valueTruncated", Boolean.TRUE); //$NON-NLS-1$
+			json.put("valueTruncated", Boolean.TRUE);
 		}
 		return json;
 	}
@@ -177,7 +177,7 @@ public final class GetFramesTool implements IMcpTool {
 		try {
 			return variable.getName();
 		} catch (DebugException e) {
-			return "?"; //$NON-NLS-1$
+			return "?";
 		}
 	}
 
@@ -194,7 +194,7 @@ public final class GetFramesTool implements IMcpTool {
 		for (IVariable variable : variables) {
 			names.add(variableName(variable));
 		}
-		return String.join(", ", names); //$NON-NLS-1$
+		return String.join(", ", names);
 	}
 
 	/**
@@ -203,7 +203,7 @@ public final class GetFramesTool implements IMcpTool {
 	 * ever returned; descending further needs another call.
 	 */
 	private static IVariable resolve(IJavaStackFrame frame, String path) throws DebugException {
-		String[] segments = path.split("\\."); //$NON-NLS-1$
+		String[] segments = path.split("\\.");
 		IVariable current = findByName(List.of(frame.getVariables()), segments[0]);
 		for (int i = 1; i < segments.length && current != null; i++) {
 			current = findByName(List.of(children(current)), segments[i]);
@@ -218,7 +218,7 @@ public final class GetFramesTool implements IMcpTool {
 			}
 		}
 		// array element variables are named "[0]", so a bare number addresses them
-		String bracketed = "[" + name + "]"; //$NON-NLS-1$ //$NON-NLS-2$
+		String bracketed = "[" + name + "]";
 		for (IVariable candidate : candidates) {
 			if (variableName(candidate).equals(bracketed)) {
 				return candidate;

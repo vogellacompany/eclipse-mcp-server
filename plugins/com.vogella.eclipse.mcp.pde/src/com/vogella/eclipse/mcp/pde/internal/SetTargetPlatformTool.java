@@ -24,12 +24,12 @@ public final class SetTargetPlatformTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_set_target_platform"; //$NON-NLS-1$
+		return "eclipse_set_target_platform";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Resolves a target definition and activates it. CHANGES THE IDE: plug-in classpaths and problem markers change, and a JRE named by the target PERMANENTLY replaces the workspace default VM. Not a dry run; use resolveOnly to only check. A slow resolve answers state 'running'; poll eclipse_get_target_platform."; //$NON-NLS-1$
+		return "Resolves a target definition and activates it. CHANGES THE IDE: plug-in classpaths and problem markers change, and a JRE named by the target PERMANENTLY replaces the workspace default VM. Not a dry run; use resolveOnly to only check. A slow resolve answers state 'running'; poll eclipse_get_target_platform.";
 	}
 
 	@Override
@@ -48,23 +48,23 @@ public final class SetTargetPlatformTool implements IMcpTool {
 			    "maxResults":       {"type":"integer","default":100,"minimum":1,"maximum":1000,"description":"Locations reported."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String file = args.getString("file"); //$NON-NLS-1$
-		String memento = args.getString("memento"); //$NON-NLS-1$
+		String file = args.getString("file");
+		String memento = args.getString("memento");
 		if (file == null && memento == null) {
-			return McpToolResult.error("Name the target definition with 'file' or 'memento'."); //$NON-NLS-1$
+			return McpToolResult.error("Name the target definition with 'file' or 'memento'.");
 		}
-		boolean resolveOnly = args.getBoolean("resolveOnly", false); //$NON-NLS-1$
-		boolean wait = args.getBoolean("wait", true); //$NON-NLS-1$
-		int timeoutSeconds = args.getInt("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS, 1, 3600); //$NON-NLS-1$
-		boolean includeLocations = args.getBoolean("includeLocations", true); //$NON-NLS-1$
-		int maxProblems = args.getInt("maxProblems", 50, 1, 1000); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 100, 1, 1000); //$NON-NLS-1$
+		boolean resolveOnly = args.getBoolean("resolveOnly", false);
+		boolean wait = args.getBoolean("wait", true);
+		int timeoutSeconds = args.getInt("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS, 1, 3600);
+		boolean includeLocations = args.getBoolean("includeLocations", true);
+		int maxProblems = args.getInt("maxProblems", 50, 1, 1000);
+		int maxResults = args.getInt("maxResults", 100, 1, 1000);
 
 		return TargetPlatforms.with(service -> {
 			String named = file == null ? memento : file;
@@ -72,18 +72,18 @@ public final class SetTargetPlatformTool implements IMcpTool {
 			try {
 				handle = TargetPlatforms.handle(service, file, memento);
 			} catch (CoreException e) {
-				return McpToolResult.error("Could not read that target definition: " + e.getMessage()); //$NON-NLS-1$
+				return McpToolResult.error("Could not read that target definition: " + e.getMessage());
 			}
 			if (handle == null || !handle.exists()) {
 				return McpToolResult.error(
-						"No target definition at '%s'. Give a workspace path such as /target-platform/example.target, an absolute file system path, or a memento from eclipse_get_target_platform with includeKnown." //$NON-NLS-1$
+						"No target definition at '%s'. Give a workspace path such as /target-platform/example.target, an absolute file system path, or a memento from eclipse_get_target_platform with includeKnown."
 								.formatted(named));
 			}
 			ITargetDefinition definition;
 			try {
 				definition = handle.getTargetDefinition();
 			} catch (CoreException e) {
-				return McpToolResult.error("That target definition could not be read: " + e.getMessage()); //$NON-NLS-1$
+				return McpToolResult.error("That target definition could not be read: " + e.getMessage());
 			}
 
 			TargetLoad load = TargetLoad.start(named, definition, resolveOnly, previous(service));
@@ -96,11 +96,11 @@ public final class SetTargetPlatformTool implements IMcpTool {
 				} catch (InterruptedException e) {
 					Thread.currentThread().interrupt();
 				}
-				waitNote = finished ? null : CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_target_platform"); //$NON-NLS-1$
+				waitNote = finished ? null : CallBudget.clampNote(timeoutSeconds, bounded, "eclipse_get_target_platform");
 			}
 			JsonObject answer = load.toJson(includeLocations, maxProblems, maxResults);
 			if (waitNote != null) {
-				answer.put("waitNote", waitNote); //$NON-NLS-1$
+				answer.put("waitNote", waitNote);
 			}
 			return McpToolResult.of(answer.toString());
 		});
@@ -110,8 +110,8 @@ public final class SetTargetPlatformTool implements IMcpTool {
 		try {
 			ITargetDefinition active = service.getWorkspaceTargetDefinition();
 			return service.getWorkspaceTargetHandle() == null || active == null ? null
-					: new JsonObject().put("name", active.getName()) //$NON-NLS-1$
-							.put("memento", TargetPlatforms.memento(active.getHandle())); //$NON-NLS-1$
+					: new JsonObject().put("name", active.getName())
+							.put("memento", TargetPlatforms.memento(active.getHandle()));
 		} catch (CoreException e) {
 			return null;
 		}

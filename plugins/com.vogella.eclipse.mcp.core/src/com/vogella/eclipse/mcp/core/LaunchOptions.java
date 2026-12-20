@@ -13,21 +13,21 @@ import java.util.Set;
 public final class LaunchOptions {
 
 	/** The argument that lets a call launch with such options anyway. */
-	public static final String ALLOW = "allowAdvancedOptions"; //$NON-NLS-1$
+	public static final String ALLOW = "allowAdvancedOptions";
 
 	/** VM arguments that load an agent into the JVM. */
-	private static final List<String> AGENTS = List.of("-agentlib:", "-agentpath:", "-javaagent:", "-Xrun"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final List<String> AGENTS = List.of("-agentlib:", "-agentpath:", "-javaagent:", "-Xrun");
 
 	/** VM arguments that read further arguments from a file, which can carry an agent. */
-	private static final List<String> ARGUMENT_FILES = List.of("@", "-XX:Flags=", "-XX:VMOptionsFile="); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final List<String> ARGUMENT_FILES = List.of("@", "-XX:Flags=", "-XX:VMOptionsFile=");
 
 	/** VM arguments that add classes to the boot class path or run a command when the JVM fails. */
-	private static final List<String> CODE = List.of("-Xbootclasspath", "-XX:OnError=", "-XX:OnOutOfMemoryError="); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final List<String> CODE = List.of("-Xbootclasspath", "-XX:OnError=", "-XX:OnOutOfMemoryError=");
 
-	private static final Set<String> ENVIRONMENT = Set.of("LD_PRELOAD", "LD_AUDIT", "LD_LIBRARY_PATH", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "NODE_OPTIONS"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	private static final Set<String> ENVIRONMENT = Set.of("LD_PRELOAD", "LD_AUDIT", "LD_LIBRARY_PATH",
+			"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "NODE_OPTIONS");
 
-	private static final String DYLD = "DYLD_"; //$NON-NLS-1$
+	private static final String DYLD = "DYLD_";
 
 	private LaunchOptions() {
 	}
@@ -41,8 +41,8 @@ public final class LaunchOptions {
 	public static List<String> refused(String vmArguments, Map<String, String> environment) {
 		List<String> found = new ArrayList<>();
 		if (vmArguments != null) {
-			for (String token : vmArguments.split("\\s+")) { //$NON-NLS-1$
-				String argument = token.replaceAll("^[\"']+|[\"']+$", ""); //$NON-NLS-1$ //$NON-NLS-2$
+			for (String token : vmArguments.split("\\s+")) {
+				String argument = token.replaceAll("^[\"']+|[\"']+$", "");
 				if (isAgent(argument) || ARGUMENT_FILES.stream().anyMatch(argument::startsWith)
 						|| CODE.stream().anyMatch(argument::startsWith)) {
 					found.add(argument);
@@ -66,8 +66,8 @@ public final class LaunchOptions {
 		List<String> found = refused(vmArguments, environment);
 		if (!allowed && !found.isEmpty()) {
 			throw new McpToolException(
-					"Refused: %s would load foreign code into the launched JVM, and launch settings can come from an untrusted source. Pass %s true only if the user asked for them." //$NON-NLS-1$
-							.formatted(String.join(", ", found), ALLOW)); //$NON-NLS-1$
+					"Refused: %s would load foreign code into the launched JVM, and launch settings can come from an untrusted source. Pass %s true only if the user asked for them."
+							.formatted(String.join(", ", found), ALLOW));
 		}
 	}
 }

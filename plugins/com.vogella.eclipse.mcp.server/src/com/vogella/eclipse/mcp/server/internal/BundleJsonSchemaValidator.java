@@ -42,7 +42,7 @@ public final class BundleJsonSchemaValidator implements JsonSchemaValidator {
 		registry = withoutContextClassLoader(() -> SchemaRegistry.withDefaultDialect(Dialects.getDraft202012(),
 				builder -> builder.schemaRegistryConfig(SchemaRegistryConfig.builder().locale(Locale.ENGLISH).build())));
 		metaSchema = withoutContextClassLoader(
-				() -> registry.getSchema(SchemaLocation.of("https://json-schema.org/draft/2020-12/schema"))); //$NON-NLS-1$
+				() -> registry.getSchema(SchemaLocation.of("https://json-schema.org/draft/2020-12/schema")));
 	}
 
 	@Override
@@ -55,16 +55,16 @@ public final class BundleJsonSchemaValidator implements JsonSchemaValidator {
 						key -> registry.getSchema((JsonNode) jsonMapper.valueToTree(key)));
 				List<com.networknt.schema.Error> errors = compiled.validate(content);
 				return errors.isEmpty() ? ValidationResponse.asValid(content.toString())
-						: ValidationResponse.asInvalid("Validation failed: JSON schema validation errors: " + errors); //$NON-NLS-1$
+						: ValidationResponse.asInvalid("Validation failed: JSON schema validation errors: " + errors);
 			} catch (RuntimeException e) {
-				return ValidationResponse.asInvalid("Unexpected validation error: " + e.getMessage()); //$NON-NLS-1$
+				return ValidationResponse.asInvalid("Unexpected validation error: " + e.getMessage());
 			}
 		});
 	}
 
 	@Override
 	public ValidationResponse validateSchema(Map<String, Object> schema) {
-		Object dialect = schema.get("$schema"); //$NON-NLS-1$
+		Object dialect = schema.get("$schema");
 		if (dialect != null && !McpSchema.JSON_SCHEMA_DIALECT_2020_12.equals(dialect.toString())) {
 			return ValidationResponse.asValid(null);
 		}
@@ -72,9 +72,9 @@ public final class BundleJsonSchemaValidator implements JsonSchemaValidator {
 			try {
 				List<com.networknt.schema.Error> errors = metaSchema.validate((JsonNode) jsonMapper.valueToTree(schema));
 				return errors.isEmpty() ? ValidationResponse.asValid(null)
-						: ValidationResponse.asInvalid("Schema does not conform to JSON Schema 2020-12: " + errors); //$NON-NLS-1$
+						: ValidationResponse.asInvalid("Schema does not conform to JSON Schema 2020-12: " + errors);
 			} catch (RuntimeException e) {
-				return ValidationResponse.asInvalid("Failed to validate schema definition: " + e.getMessage()); //$NON-NLS-1$
+				return ValidationResponse.asInvalid("Failed to validate schema definition: " + e.getMessage());
 			}
 		});
 	}

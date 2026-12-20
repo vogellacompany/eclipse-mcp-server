@@ -34,7 +34,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 final class WebBrowser {
 
 	/** Network requests that never finish by design, so a page that holds one open can still settle. */
-	private static final Set<String> STREAMING_TYPES = Set.of("WebSocket", "EventSource"); //$NON-NLS-1$ //$NON-NLS-2$
+	private static final Set<String> STREAMING_TYPES = Set.of("WebSocket", "EventSource");
 
 	private static final long COMMAND_MILLIS = 15_000;
 
@@ -44,7 +44,7 @@ final class WebBrowser {
 	private static WebBrowser instance;
 
 	/** Starts Chromium without its sandbox, for containers where it cannot set one up even for a normal user. */
-	static final String NO_SANDBOX_PROPERTY = "com.vogella.eclipse.mcp.web.noSandbox"; //$NON-NLS-1$
+	static final String NO_SANDBOX_PROPERTY = "com.vogella.eclipse.mcp.web.noSandbox";
 
 	/** Survives a navigation and a restart of the browser, because a ref a client still holds must never name another element. */
 	private static long nextRef = 1;
@@ -115,7 +115,7 @@ final class WebBrowser {
 	static synchronized WebBrowser start(String browserPath, Boolean requestedHeadless, String connect, Double scale)
 			throws IOException {
 		boolean headless = requestedHeadless == null || requestedHeadless.booleanValue();
-		String connectUrl = connect != null && connect.endsWith("/") ? connect.substring(0, connect.length() - 1) //$NON-NLS-1$
+		String connectUrl = connect != null && connect.endsWith("/") ? connect.substring(0, connect.length() - 1)
 				: connect;
 		WebBrowser open = current();
 		if (open != null) {
@@ -169,8 +169,8 @@ final class WebBrowser {
 		}
 		if (match != null && fitting.size() > 1) {
 			// an id or an exact title names one page even where another page's title contains it
-			List<Map<String, Object>> exact = fitting.stream().filter(target -> match.equals(target.get("id")) //$NON-NLS-1$
-					|| match.equalsIgnoreCase(String.valueOf(target.get("title")))).toList(); //$NON-NLS-1$
+			List<Map<String, Object>> exact = fitting.stream().filter(target -> match.equals(target.get("id"))
+					|| match.equalsIgnoreCase(String.valueOf(target.get("title")))).toList();
 			if (exact.size() == 1) {
 				fitting = exact;
 			}
@@ -178,24 +178,24 @@ final class WebBrowser {
 		if (fitting.size() != 1) {
 			String listed = describeTargets(candidates).toString();
 			if (candidates.isEmpty()) {
-				throw new IOException("The application at " + endpoint + " has no page to attach to."); //$NON-NLS-1$ //$NON-NLS-2$
+				throw new IOException("The application at " + endpoint + " has no page to attach to.");
 			}
 			if (fitting.isEmpty()) {
-				throw new IOException("No page at " + endpoint + " has the id " + match //$NON-NLS-1$ //$NON-NLS-2$
-						+ " or a title or url that contains it. The pages there: " + listed); //$NON-NLS-1$
+				throw new IOException("No page at " + endpoint + " has the id " + match
+						+ " or a title or url that contains it. The pages there: " + listed);
 			}
-			throw new IOException((match == null ? "The application at " + endpoint + " has " + fitting.size() + " pages" //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					: fitting.size() + " pages at " + endpoint + " fit " + match) //$NON-NLS-1$ //$NON-NLS-2$
-					+ "; pass target with the id or a part of the title of the one to attach to. The pages there: " //$NON-NLS-1$
+			throw new IOException((match == null ? "The application at " + endpoint + " has " + fitting.size() + " pages"
+					: fitting.size() + " pages at " + endpoint + " fit " + match)
+					+ "; pass target with the id or a part of the title of the one to attach to. The pages there: "
 					+ listed);
 		}
 		Map<String, Object> target = fitting.get(0);
-		String targetId = String.valueOf(target.get("id")); //$NON-NLS-1$
+		String targetId = String.valueOf(target.get("id"));
 		WebBrowser open = current();
 		if (open != null && open.attached && targetId.equals(open.targetId) && sameEndpoint(endpoint, open.endpoint)) {
 			return open;
 		}
-		CdpConnection connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))), //$NON-NLS-1$
+		CdpConnection connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))),
 				launchBudgetMillis(10_000));
 		WebBrowser browser = new WebBrowser(null, null, null, endpoint, targetId, false, connection);
 		browser.attached = true;
@@ -216,12 +216,12 @@ final class WebBrowser {
 	@SuppressWarnings("unchecked")
 	static List<Map<String, Object>> pageTargets(String endpoint) throws IOException {
 		List<Map<String, Object>> pages = new ArrayList<>();
-		if (Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets) { //$NON-NLS-1$ //$NON-NLS-2$
+		if (Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets) {
 			for (Object target : targets) {
 				// workers have no page, and a DevTools window is the debugger rather than the application
-				if (target instanceof Map<?, ?> map && ("page".equals(map.get("type")) || "webview".equals(map.get("type"))) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-						&& map.get("webSocketDebuggerUrl") != null //$NON-NLS-1$
-						&& !String.valueOf(map.get("url")).startsWith("devtools://")) { //$NON-NLS-1$ //$NON-NLS-2$
+				if (target instanceof Map<?, ?> map && ("page".equals(map.get("type")) || "webview".equals(map.get("type")))
+						&& map.get("webSocketDebuggerUrl") != null
+						&& !String.valueOf(map.get("url")).startsWith("devtools://")) {
 					pages.add((Map<String, Object>) map);
 				}
 			}
@@ -231,17 +231,17 @@ final class WebBrowser {
 
 	private static boolean fits(Map<String, Object> target, String match) {
 		String wanted = match.toLowerCase(Locale.ROOT);
-		return match.equals(target.get("id")) //$NON-NLS-1$
-				|| String.valueOf(target.get("title")).toLowerCase(Locale.ROOT).contains(wanted) //$NON-NLS-1$
-				|| String.valueOf(target.get("url")).toLowerCase(Locale.ROOT).contains(wanted); //$NON-NLS-1$
+		return match.equals(target.get("id"))
+				|| String.valueOf(target.get("title")).toLowerCase(Locale.ROOT).contains(wanted)
+				|| String.valueOf(target.get("url")).toLowerCase(Locale.ROOT).contains(wanted);
 	}
 
 	/** The id, type, title and url of each page, for an answer that lists them. */
 	static JsonArray describeTargets(List<Map<String, Object>> targets) {
 		JsonArray described = new JsonArray();
 		for (Map<String, Object> target : targets) {
-			described.add(new JsonObject().put("id", target.get("id")).put("type", target.get("type")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-					.put("title", target.get("title")).put("url", target.get("url"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			described.add(new JsonObject().put("id", target.get("id")).put("type", target.get("type"))
+					.put("title", target.get("title")).put("url", target.get("url")));
 		}
 		return described;
 	}
@@ -263,12 +263,12 @@ final class WebBrowser {
 	}
 
 	private static String canonical(String endpoint) {
-		return endpoint.toLowerCase(Locale.ROOT).replace("://localhost:", "://127.0.0.1:").replace("://[::1]:", "://127.0.0.1:"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		return endpoint.toLowerCase(Locale.ROOT).replace("://localhost:", "://127.0.0.1:").replace("://[::1]:", "://127.0.0.1:");
 	}
 
 	private static WebBrowser launch(String browserPath, boolean headless, double scale) throws IOException {
 		Path executable = BrowserLocator.locate(browserPath);
-		Path profile = Files.createTempDirectory("mcp-web-"); //$NON-NLS-1$
+		Path profile = Files.createTempDirectory("mcp-web-");
 		try {
 			return launch(executable, profile, headless, scale);
 		} catch (IOException | RuntimeException e) {
@@ -280,39 +280,39 @@ final class WebBrowser {
 
 	private static WebBrowser launch(Path executable, Path profile, boolean headless, double scale)
 			throws IOException {
-		List<String> command = new ArrayList<>(List.of(executable.toString(), "--remote-debugging-port=0", //$NON-NLS-1$
-				"--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				"--disable-background-networking", "--disable-sync", "--disable-features=Translate", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				"--window-size=1280,800")); //$NON-NLS-1$
+		List<String> command = new ArrayList<>(List.of(executable.toString(), "--remote-debugging-port=0",
+				"--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
+				"--disable-background-networking", "--disable-sync", "--disable-features=Translate",
+				"--window-size=1280,800"));
 		if (scale > 1) {
-			command.add("--force-device-scale-factor=" + scale); //$NON-NLS-1$
+			command.add("--force-device-scale-factor=" + scale);
 		}
 		if (headless) {
-			command.add("--headless=new"); //$NON-NLS-1$
-			command.add("--hide-scrollbars"); //$NON-NLS-1$
+			command.add("--headless=new");
+			command.add("--hide-scrollbars");
 		}
 		if (isLinux()) {
-			command.add("--disable-dev-shm-usage"); //$NON-NLS-1$
-			if ("root".equals(System.getProperty("user.name")) || Boolean.getBoolean(NO_SANDBOX_PROPERTY)) { //$NON-NLS-1$
+			command.add("--disable-dev-shm-usage");
+			if ("root".equals(System.getProperty("user.name")) || Boolean.getBoolean(NO_SANDBOX_PROPERTY)) {
 				// Chromium refuses to start its sandbox as root, which is how containers and CI agents often run
-				command.add("--no-sandbox"); //$NON-NLS-1$
+				command.add("--no-sandbox");
 			}
 		}
-		command.add("about:blank"); //$NON-NLS-1$
-		Path log = profile.resolve("browser.log"); //$NON-NLS-1$
+		command.add("about:blank");
+		Path log = profile.resolve("browser.log");
 		Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
 		CdpConnection connection = null;
 		try {
-			String endpoint = "http://127.0.0.1:" + awaitPort(process, profile, log); //$NON-NLS-1$
+			String endpoint = "http://127.0.0.1:" + awaitPort(process, profile, log);
 			Map<String, Object> target = pageTarget(endpoint, false);
-			connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))), //$NON-NLS-1$
+			connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))),
 					launchBudgetMillis(10_000));
 			WebBrowser browser = new WebBrowser(process, executable, profile, endpoint,
 					String.valueOf(target.get("id")), headless, connection);
 			browser.scale = scale;
 			browser.attach();
 			// a fixed wait: at JVM exit the preferences the call budget reads may already be gone
-			browser.shutdownHook = new Thread(() -> browser.killProcess(3_000), "mcp-web-browser-shutdown"); //$NON-NLS-1$
+			browser.shutdownHook = new Thread(() -> browser.killProcess(3_000), "mcp-web-browser-shutdown");
 			Runtime.getRuntime().addShutdownHook(browser.shutdownHook);
 			return browser;
 		} catch (IOException | RuntimeException e) {
@@ -328,9 +328,9 @@ final class WebBrowser {
 		Map<String, Object> target = pageTarget(endpoint, true);
 		CdpConnection connection = null;
 		try {
-			connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))), //$NON-NLS-1$
+			connection = CdpConnection.open(URI.create(String.valueOf(target.get("webSocketDebuggerUrl"))),
 					launchBudgetMillis(10_000));
-			WebBrowser browser = new WebBrowser(null, null, null, endpoint, String.valueOf(target.get("id")), false, //$NON-NLS-1$
+			WebBrowser browser = new WebBrowser(null, null, null, endpoint, String.valueOf(target.get("id")), false,
 					connection);
 			browser.attach();
 			return browser;
@@ -339,7 +339,7 @@ final class WebBrowser {
 				connection.close();
 			}
 			try {
-				http(endpoint + "/json/close/" + target.get("id"), "GET"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				http(endpoint + "/json/close/" + target.get("id"), "GET");
 			} catch (IOException closing) {
 				e.addSuppressed(closing);
 			}
@@ -349,7 +349,7 @@ final class WebBrowser {
 
 	/** Chromium writes the port it picked into the profile, which is the only race-free way to learn it. */
 	private static int awaitPort(Process process, Path profile, Path log) throws IOException {
-		Path portFile = profile.resolve("DevToolsActivePort"); //$NON-NLS-1$
+		Path portFile = profile.resolve("DevToolsActivePort");
 		long budget = launchBudgetMillis(20_000);
 		boolean limitedByCall = budget < 20_000;
 		long deadline = System.nanoTime() + Duration.ofMillis(budget).toNanos();
@@ -357,11 +357,11 @@ final class WebBrowser {
 			if (!process.isAlive()) {
 				String output = tail(log);
 				// in a container that runs as an ordinary user the sandbox is often what fails
-				String hint = isLinux() && !Boolean.getBoolean(NO_SANDBOX_PROPERTY) && output.toLowerCase(Locale.ROOT).contains("sandbox") //$NON-NLS-1$
-						? " The sandbox could not start; in a container, start the IDE with -D" + NO_SANDBOX_PROPERTY + "=true." //$NON-NLS-1$ //$NON-NLS-2$
-						: ""; //$NON-NLS-1$
-				throw new IOException("The browser exited with code " + process.exitValue() + " before it was ready." + hint //$NON-NLS-1$ //$NON-NLS-2$
-						+ " Output: " + output); //$NON-NLS-1$
+				String hint = isLinux() && !Boolean.getBoolean(NO_SANDBOX_PROPERTY) && output.toLowerCase(Locale.ROOT).contains("sandbox")
+						? " The sandbox could not start; in a container, start the IDE with -D" + NO_SANDBOX_PROPERTY + "=true."
+						: "";
+				throw new IOException("The browser exited with code " + process.exitValue() + " before it was ready." + hint
+						+ " Output: " + output);
 			}
 			if (Files.isRegularFile(portFile)) {
 				List<String> lines = Files.readAllLines(portFile, StandardCharsets.UTF_8);
@@ -376,30 +376,30 @@ final class WebBrowser {
 			}
 			sleep(50);
 		}
-		throw new IOException("The browser did not open its DevTools port within " + budget / 1000 //$NON-NLS-1$
+		throw new IOException("The browser did not open its DevTools port within " + budget / 1000
 				+ (limitedByCall
-						? " seconds, which is what was left of this call. A first start on a busy machine can take that long; raise the tool call timeout in Preferences > General > MCP Server if it keeps happening. Output: " //$NON-NLS-1$
-						: " seconds, the limit for starting a browser. Output: ") //$NON-NLS-1$
+						? " seconds, which is what was left of this call. A first start on a busy machine can take that long; raise the tool call timeout in Preferences > General > MCP Server if it keeps happening. Output: "
+						: " seconds, the limit for starting a browser. Output: ")
 				+ tail(log));
 	}
 
 	@SuppressWarnings("unchecked")
 	private static Map<String, Object> pageTarget(String endpoint, boolean newTab) throws IOException {
 		if (newTab) {
-			Object created = Json.parse(http(endpoint + "/json/new?about:blank", "PUT")); //$NON-NLS-1$ //$NON-NLS-2$
-			if (created instanceof Map<?, ?> map && map.get("webSocketDebuggerUrl") != null) { //$NON-NLS-1$
+			Object created = Json.parse(http(endpoint + "/json/new?about:blank", "PUT"));
+			if (created instanceof Map<?, ?> map && map.get("webSocketDebuggerUrl") != null) {
 				return (Map<String, Object>) map;
 			}
-			throw new IOException("The browser at " + endpoint + " did not open a new tab."); //$NON-NLS-1$ //$NON-NLS-2$
+			throw new IOException("The browser at " + endpoint + " did not open a new tab.");
 		}
 		long deadline = System.nanoTime() + Duration.ofMillis(launchBudgetMillis(10_000)).toNanos();
 		while (true) {
 			IOException refused = null;
 			try {
-				if (Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets) { //$NON-NLS-1$ //$NON-NLS-2$
+				if (Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets) {
 					for (Object target : targets) {
-						if (target instanceof Map<?, ?> map && "page".equals(map.get("type")) //$NON-NLS-1$ //$NON-NLS-2$
-								&& map.get("webSocketDebuggerUrl") != null) { //$NON-NLS-1$
+						if (target instanceof Map<?, ?> map && "page".equals(map.get("type"))
+								&& map.get("webSocketDebuggerUrl") != null) {
 							return (Map<String, Object>) map;
 						}
 					}
@@ -412,7 +412,7 @@ final class WebBrowser {
 				if (refused != null) {
 					throw refused;
 				}
-				throw new IOException("The browser at " + endpoint + " has no page to drive."); //$NON-NLS-1$ //$NON-NLS-2$
+				throw new IOException("The browser at " + endpoint + " has no page to drive.");
 			}
 			sleep(100);
 		}
@@ -430,35 +430,35 @@ final class WebBrowser {
 		try {
 			HttpResponse<String> response = CdpConnection.HTTP.send(request, HttpResponse.BodyHandlers.ofString());
 			if (response.statusCode() != 200) {
-				throw new IOException(method + " " + url + " answered " + response.statusCode() + ": " + response.body()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				throw new IOException(method + " " + url + " answered " + response.statusCode() + ": " + response.body());
 			}
 			return response.body();
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new IOException("Interrupted while asking " + url, e); //$NON-NLS-1$
+			throw new IOException("Interrupted while asking " + url, e);
 		} catch (IOException e) {
-			throw new IOException("Cannot reach the browser's DevTools endpoint " + url + ": " + e.getMessage(), e); //$NON-NLS-1$ //$NON-NLS-2$
+			throw new IOException("Cannot reach the browser's DevTools endpoint " + url + ": " + e.getMessage(), e);
 		}
 	}
 
 	@SuppressWarnings("unchecked")
 	private void attach() throws IOException {
 		page.addListener(this::onEvent);
-		send("Page.enable", null); //$NON-NLS-1$
-		send("Network.enable", null); //$NON-NLS-1$
-		send("Runtime.enable", null); //$NON-NLS-1$
+		send("Page.enable", null);
+		send("Network.enable", null);
+		send("Runtime.enable", null);
 		if (process != null) {
 			try {
 				// a download in this IDE's own browser would land in the user's Downloads folder unasked
-				send("Page.setDownloadBehavior", new JsonObject().put("behavior", "deny")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				send("Page.setDownloadBehavior", new JsonObject().put("behavior", "deny"));
 			} catch (IOException e) {
 				// a browser without the command keeps its default
 			}
 		}
-		Map<String, Object> tree = send("Page.getFrameTree", null); //$NON-NLS-1$
-		if (tree.get("frameTree") instanceof Map<?, ?> frameTree && frameTree.get("frame") instanceof Map<?, ?> frame) { //$NON-NLS-1$ //$NON-NLS-2$
+		Map<String, Object> tree = send("Page.getFrameTree", null);
+		if (tree.get("frameTree") instanceof Map<?, ?> frameTree && frameTree.get("frame") instanceof Map<?, ?> frame) {
 			synchronized (state) {
-				mainFrameId = String.valueOf(((Map<String, Object>) frame).get("id")); //$NON-NLS-1$
+				mainFrameId = String.valueOf(((Map<String, Object>) frame).get("id"));
 			}
 		}
 	}
@@ -476,47 +476,47 @@ final class WebBrowser {
 
 	private void onEventLocked(String method, Map<String, Object> params) {
 		switch (method) {
-		case "Page.frameStartedLoading" -> { //$NON-NLS-1$
-			if (isMainFrame(params.get("frameId"))) { //$NON-NLS-1$
+		case "Page.frameStartedLoading" -> {
+			if (isMainFrame(params.get("frameId"))) {
 				loading = true;
 			}
 		}
-		case "Page.frameStoppedLoading" -> { //$NON-NLS-1$
-			if (isMainFrame(params.get("frameId"))) { //$NON-NLS-1$
+		case "Page.frameStoppedLoading" -> {
+			if (isMainFrame(params.get("frameId"))) {
 				loading = false;
 			}
 		}
-		case "Network.requestWillBeSent" -> { //$NON-NLS-1$
-			if (!STREAMING_TYPES.contains(params.get("type"))) { //$NON-NLS-1$
-				inflight.put(String.valueOf(params.get("requestId")), String.valueOf(params.get("loaderId"))); //$NON-NLS-1$ //$NON-NLS-2$
+		case "Network.requestWillBeSent" -> {
+			if (!STREAMING_TYPES.contains(params.get("type"))) {
+				inflight.put(String.valueOf(params.get("requestId")), String.valueOf(params.get("loaderId")));
 			}
 		}
-		case "Network.responseReceived" -> { //$NON-NLS-1$
-			if ("Document".equals(params.get("type")) && isMainFrame(params.get("frameId")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					&& params.get("response") instanceof Map<?, ?> response //$NON-NLS-1$
-					&& response.get("status") instanceof Number status) { //$NON-NLS-1$
+		case "Network.responseReceived" -> {
+			if ("Document".equals(params.get("type")) && isMainFrame(params.get("frameId"))
+					&& params.get("response") instanceof Map<?, ?> response
+					&& response.get("status") instanceof Number status) {
 				documentStatus = Integer.valueOf(status.intValue());
 			}
 		}
-		case "Page.frameNavigated" -> { //$NON-NLS-1$
+		case "Page.frameNavigated" -> {
 			// a navigation another one overtook gets neither loadingFinished nor loadingFailed, so a new document
 			// drops what the documents before it left in flight
-			if (params.get("frame") instanceof Map<?, ?> frame && frame.get("parentId") == null //$NON-NLS-1$ //$NON-NLS-2$
-					&& isMainFrame(frame.get("id")) && frame.get("loaderId") instanceof String loader) { //$NON-NLS-1$ //$NON-NLS-2$
+			if (params.get("frame") instanceof Map<?, ?> frame && frame.get("parentId") == null
+					&& isMainFrame(frame.get("id")) && frame.get("loaderId") instanceof String loader) {
 				inflight.values().removeIf(other -> !other.equals(loader));
 			}
 		}
-		case "Network.loadingFinished", "Network.loadingFailed" -> //$NON-NLS-1$ //$NON-NLS-2$
-			inflight.remove(String.valueOf(params.get("requestId"))); //$NON-NLS-1$
-		case "Page.javascriptDialogOpening" -> answerDialog(params); //$NON-NLS-1$
-		case "Page.downloadWillBegin" -> { //$NON-NLS-1$
+		case "Network.loadingFinished", "Network.loadingFailed" ->
+			inflight.remove(String.valueOf(params.get("requestId")));
+		case "Page.javascriptDialogOpening" -> answerDialog(params);
+		case "Page.downloadWillBegin" -> {
 			if (downloads.size() >= MAX_REPORTED) {
 				droppedDownloads++;
 			} else {
-				downloads.add(new JsonObject().put("url", params.get("url")) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("file", params.get("suggestedFilename")) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("saved", process != null ? "no, downloads are denied in this IDE's own browser" //$NON-NLS-1$ //$NON-NLS-2$
-								: "by the user's browser, where it saves downloads")); //$NON-NLS-1$
+				downloads.add(new JsonObject().put("url", params.get("url"))
+						.put("file", params.get("suggestedFilename"))
+						.put("saved", process != null ? "no, downloads are denied in this IDE's own browser"
+								: "by the user's browser, where it saves downloads"));
 			}
 		}
 		default -> {
@@ -534,23 +534,23 @@ final class WebBrowser {
 	 * prompts are accepted, a confirm or prompt is dismissed unless the call asked to accept it.
 	 */
 	private void answerDialog(Map<String, Object> params) {
-		String type = String.valueOf(params.get("type")); //$NON-NLS-1$
-		boolean accept = !"confirm".equals(type) && !"prompt".equals(type) || acceptConfirm; //$NON-NLS-1$ //$NON-NLS-2$
+		String type = String.valueOf(params.get("type"));
+		boolean accept = !"confirm".equals(type) && !"prompt".equals(type) || acceptConfirm;
 		if (dialogs.size() >= MAX_REPORTED) {
 			droppedDialogs++;
 		} else {
 			// a page in a dialog loop is still answered every time, but only the first ones are kept for the report
-			dialogs.add(new JsonObject().put("type", type).put("message", params.get("message")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					.put("answered", accept ? "accepted" : "dismissed")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			dialogs.add(new JsonObject().put("type", type).put("message", params.get("message"))
+					.put("answered", accept ? "accepted" : "dismissed"));
 		}
-		JsonObject answer = new JsonObject().put("accept", Boolean.valueOf(accept)); //$NON-NLS-1$
-		if (accept && params.get("defaultPrompt") instanceof String prompt) { //$NON-NLS-1$
-			answer.put("promptText", prompt); //$NON-NLS-1$
+		JsonObject answer = new JsonObject().put("accept", Boolean.valueOf(accept));
+		if (accept && params.get("defaultPrompt") instanceof String prompt) {
+			answer.put("promptText", prompt);
 		}
 		// answered from another thread, because this one delivers the events the answer waits for
 		Thread.ofVirtual().start(() -> {
 			try {
-				send("Page.handleJavaScriptDialog", answer); //$NON-NLS-1$
+				send("Page.handleJavaScriptDialog", answer);
 			} catch (IOException e) {
 				// the page went away with its dialog
 			}
@@ -587,8 +587,8 @@ final class WebBrowser {
 		synchronized (state) {
 			List<JsonObject> taken = new ArrayList<>(dialogs);
 			if (droppedDialogs > 0) {
-				taken.add(new JsonObject().put("more", Integer.valueOf(droppedDialogs)).put("note", //$NON-NLS-1$ //$NON-NLS-2$
-						"The page raised this many more dialogs, all answered the same way; it is probably raising them in a loop.")); //$NON-NLS-1$
+				taken.add(new JsonObject().put("more", Integer.valueOf(droppedDialogs)).put("note",
+						"The page raised this many more dialogs, all answered the same way; it is probably raising them in a loop."));
 			}
 			dialogs.clear();
 			droppedDialogs = 0;
@@ -602,7 +602,7 @@ final class WebBrowser {
 	}
 
 	/** What {@link #navigate} answers while the server has not yet sent the response the navigation waits for. */
-	static final String NOT_ANSWERED = "not answered"; //$NON-NLS-1$
+	static final String NOT_ANSWERED = "not answered";
 
 	/**
 	 * Starts loading {@code url} in the page, waiting at most {@code timeoutMillis} for the browser to commit it.
@@ -617,7 +617,7 @@ final class WebBrowser {
 		}
 		Map<String, Object> result;
 		try {
-			result = page.send("Page.navigate", new JsonObject().put("url", url), //$NON-NLS-1$ //$NON-NLS-2$
+			result = page.send("Page.navigate", new JsonObject().put("url", url),
 					Math.max(1, Math.min(Math.max(1_000, timeoutMillis), Math.min(COMMAND_MILLIS, CallBudget.leftMillis()))));
 		} catch (IOException e) {
 			if (e.getCause() instanceof java.util.concurrent.TimeoutException && page.isOpen()) {
@@ -629,14 +629,14 @@ final class WebBrowser {
 			}
 			throw e;
 		}
-		Object error = result.get("errorText"); //$NON-NLS-1$
+		Object error = result.get("errorText");
 		if (error instanceof String text && !text.isBlank()) {
 			synchronized (state) {
 				loading = false;
 			}
 			return text;
 		}
-		if (!(result.get("loaderId") instanceof String)) { //$NON-NLS-1$
+		if (!(result.get("loaderId") instanceof String)) {
 			// a same-document navigation, such as a change of the fragment, starts no load
 			synchronized (state) {
 				loading = false;
@@ -720,14 +720,14 @@ final class WebBrowser {
 	 * @throws IOException when the script threw, with the page's message
 	 */
 	Object evaluate(String expression) throws IOException {
-		Map<String, Object> result = send("Runtime.evaluate", new JsonObject().put("expression", expression) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("returnByValue", Boolean.TRUE).put("awaitPromise", Boolean.TRUE)); //$NON-NLS-1$ //$NON-NLS-2$
-		if (result.get("exceptionDetails") instanceof Map<?, ?> details) { //$NON-NLS-1$
-			Object message = details.get("exception") instanceof Map<?, ?> exception ? exception.get("description") //$NON-NLS-1$ //$NON-NLS-2$
-					: details.get("text"); //$NON-NLS-1$
-			throw new IOException("The page script failed: " + message); //$NON-NLS-1$
+		Map<String, Object> result = send("Runtime.evaluate", new JsonObject().put("expression", expression)
+				.put("returnByValue", Boolean.TRUE).put("awaitPromise", Boolean.TRUE));
+		if (result.get("exceptionDetails") instanceof Map<?, ?> details) {
+			Object message = details.get("exception") instanceof Map<?, ?> exception ? exception.get("description")
+					: details.get("text");
+			throw new IOException("The page script failed: " + message);
 		}
-		return result.get("result") instanceof Map<?, ?> value ? value.get("value") : null; //$NON-NLS-1$ //$NON-NLS-2$
+		return result.get("result") instanceof Map<?, ?> value ? value.get("value") : null;
 	}
 
 	/** The page's address and title, which every answer starts with. */
@@ -739,10 +739,10 @@ final class WebBrowser {
 
 	/** Puts the page's url and title into {@code answer} and answers the url. */
 	String location(JsonObject answer) throws IOException {
-		Object location = evaluate("JSON.stringify({url: location.href, title: document.title})"); //$NON-NLS-1$
+		Object location = evaluate("JSON.stringify({url: location.href, title: document.title})");
 		if (location instanceof String text && Json.parse(text) instanceof Map<?, ?> map) {
-			answer.put("url", map.get("url")).put("title", map.get("title")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			return String.valueOf(map.get("url")); //$NON-NLS-1$
+			answer.put("url", map.get("url")).put("title", map.get("title"));
+			return String.valueOf(map.get("url"));
 		}
 		return null;
 	}
@@ -793,7 +793,7 @@ final class WebBrowser {
 		}
 		if (process == null) {
 			try {
-				http(endpoint + "/json/close/" + targetId, "GET"); //$NON-NLS-1$ //$NON-NLS-2$
+				http(endpoint + "/json/close/" + targetId, "GET");
 			} catch (IOException e) {
 				// the tab or the browser is already gone
 			}
@@ -846,14 +846,14 @@ final class WebBrowser {
 	private static String tail(Path log) {
 		try {
 			String text = Files.readString(log, StandardCharsets.UTF_8).strip();
-			return text.isEmpty() ? "(no output)" : text.substring(Math.max(0, text.length() - 1500)); //$NON-NLS-1$
+			return text.isEmpty() ? "(no output)" : text.substring(Math.max(0, text.length() - 1500));
 		} catch (IOException e) {
-			return "(no output)"; //$NON-NLS-1$
+			return "(no output)";
 		}
 	}
 
 	private static boolean isLinux() {
-		return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
 	}
 
 	private static void sleep(long millis) throws IOException {
@@ -861,7 +861,7 @@ final class WebBrowser {
 			Thread.sleep(millis);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new IOException("Interrupted while waiting for the browser", e); //$NON-NLS-1$
+			throw new IOException("Interrupted while waiting for the browser", e);
 		}
 	}
 }

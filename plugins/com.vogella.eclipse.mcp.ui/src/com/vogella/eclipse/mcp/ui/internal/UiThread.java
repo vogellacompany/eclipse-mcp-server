@@ -28,19 +28,19 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class UiThread {
 
-	static final String NO_WORKBENCH = "There is no running workbench."; //$NON-NLS-1$
+	static final String NO_WORKBENCH = "There is no running workbench.";
 
 	/** The answer for a wait that gave up, which also says the work will not run later. */
-	public static final String TIMED_OUT = "The Eclipse UI did not process the request within %d seconds. The request was withdrawn and will not run later, so retry it once the UI is responsive; a thread dump of the IDE, from jstack or jcmd, shows what it is doing. The wait is 'UI thread wait' (uiWaitSeconds) in Preferences > General > MCP Server, capped by the tool call timeout."; //$NON-NLS-1$
+	public static final String TIMED_OUT = "The Eclipse UI did not process the request within %d seconds. The request was withdrawn and will not run later, so retry it once the UI is responsive; a thread dump of the IDE, from jstack or jcmd, shows what it is doing. The wait is 'UI thread wait' (uiWaitSeconds) in Preferences > General > MCP Server, capped by the tool call timeout.";
 
 	private UiThread() {
 	}
 
 	/** The error text for a withdrawn request, a JSON object so a client can tell a safe retry apart without parsing prose. */
 	public static String withdrawn(long waitedSeconds) {
-		return new JsonObject().put("withdrawn", Boolean.TRUE) //$NON-NLS-1$
-				.put("waitedSeconds", Long.valueOf(waitedSeconds)) //$NON-NLS-1$
-				.put("message", TIMED_OUT.formatted(Long.valueOf(waitedSeconds))).toString(); //$NON-NLS-1$
+		return new JsonObject().put("withdrawn", Boolean.TRUE)
+				.put("waitedSeconds", Long.valueOf(waitedSeconds))
+				.put("message", TIMED_OUT.formatted(Long.valueOf(waitedSeconds))).toString();
 	}
 
 	/**
@@ -156,7 +156,7 @@ public final class UiThread {
 	public static String failure(Exception e) {
 		if (e instanceof InterruptedException) {
 			Thread.currentThread().interrupt();
-			return "The request was interrupted."; //$NON-NLS-1$
+			return "The request was interrupted.";
 		}
 		return Workbenches.describe(e.getCause() == null ? e : e.getCause());
 	}
@@ -208,7 +208,7 @@ public final class UiThread {
 	private static void logLateFailure(CompletableFuture<?> pending, DialogWatch.Seen dialog) {
 		pending.whenComplete((value, error) -> {
 			if (error != null) {
-				ILog.get().error("A UI request failed after its call had answered that the dialog '%s' was open." //$NON-NLS-1$
+				ILog.get().error("A UI request failed after its call had answered that the dialog '%s' was open."
 						.formatted(dialog.title()), error);
 			}
 		});

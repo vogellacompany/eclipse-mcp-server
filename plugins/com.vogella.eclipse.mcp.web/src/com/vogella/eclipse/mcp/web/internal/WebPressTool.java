@@ -32,7 +32,7 @@ public final class WebPressTool implements IMcpTool {
 			  if (!el || el === document.body) return null;
 			  const name = el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || '';
 			  return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (name ? ' "' + name.slice(0, 80) + '"' : '');
-			})()"""; //$NON-NLS-1$
+			})()""";
 
 	/**
 	 * Resolves once the page changed nothing for 150 ms, or after the given milliseconds, so Enter picks from the list that typing filtered
@@ -46,16 +46,16 @@ public final class WebPressTool implements IMcpTool {
 			  const limit = setTimeout(() => { observer.disconnect(); clearTimeout(timer); done(false); }, %d);
 			  observer.observe(document, {subtree: true, childList: true, characterData: true, attributes: true});
 			  timer = setTimeout(finish, 150);
-			})"""; //$NON-NLS-1$
+			})""";
 
 	@Override
 	public String getName() {
-		return "eclipse_web_press"; //$NON-NLS-1$
+		return "eclipse_web_press";
 	}
 
 	@Override
 	public String getDescription() {
-		return "PRESSES keys at the focus of the open web page, then types text there and presses Enter if asked: shortcuts such as Control+Shift+P or Mod+P (Meta on a Mac, Control elsewhere), chords separated by spaces such as 'Control+K Control+O', named keys such as Enter, Escape, ArrowDown, F5. Real key events, so an attached VS Code reacts to its keybindings: keys 'Mod+Shift+P', text 'Toggle Zen Mode', submit true runs a command."; //$NON-NLS-1$
+		return "PRESSES keys at the focus of the open web page, then types text there and presses Enter if asked: shortcuts such as Control+Shift+P or Mod+P (Meta on a Mac, Control elsewhere), chords separated by spaces such as 'Control+K Control+O', named keys such as Enter, Escape, ArrowDown, F5. Real key events, so an attached VS Code reacts to its keybindings: keys 'Mod+Shift+P', text 'Toggle Zen Mode', submit true runs a command.";
 	}
 
 	@Override
@@ -71,7 +71,7 @@ public final class WebPressTool implements IMcpTool {
 				    "timeoutSeconds": {"type":"integer","default":5,"minimum":0,"maximum":120,"description":"Wait for the page to settle."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -81,11 +81,11 @@ public final class WebPressTool implements IMcpTool {
 
 	private static McpToolResult run(Map<String, Object> arguments) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String keys = args.getString("keys"); //$NON-NLS-1$
-		String text = args.getText("text"); //$NON-NLS-1$
-		boolean submit = args.getBoolean("submit", false); //$NON-NLS-1$
+		String keys = args.getString("keys");
+		String text = args.getText("text");
+		boolean submit = args.getBoolean("submit", false);
 		if ((keys == null || keys.isBlank()) && (text == null || text.isEmpty()) && !submit) {
-			return McpToolResult.error("Pass keys, such as 'Mod+Shift+P' or 'Enter', text to type, or submit."); //$NON-NLS-1$
+			return McpToolResult.error("Pass keys, such as 'Mod+Shift+P' or 'Enter', text to type, or submit.");
 		}
 		WebBrowser browser = WebBrowser.current();
 		if (browser == null) {
@@ -94,8 +94,8 @@ public final class WebPressTool implements IMcpTool {
 		try {
 			List<UserInput.Chord> chords = new ArrayList<>();
 			if (keys != null && !keys.isBlank()) {
-				boolean mac = Boolean.TRUE.equals(browser.evaluate("/Mac/.test(navigator.platform)")); //$NON-NLS-1$
-				for (String spelled : keys.trim().split("\\s+")) { //$NON-NLS-1$
+				boolean mac = Boolean.TRUE.equals(browser.evaluate("/Mac/.test(navigator.platform)"));
+				for (String spelled : keys.trim().split("\\s+")) {
 					try {
 						chords.add(UserInput.chord(spelled, mac));
 					} catch (IllegalArgumentException e) {
@@ -103,11 +103,11 @@ public final class WebPressTool implements IMcpTool {
 					}
 				}
 				if (chords.size() > MAX_CHORDS) {
-					return McpToolResult.error("At most " + MAX_CHORDS + " chords in one call, not " + chords.size() + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					return McpToolResult.error("At most " + MAX_CHORDS + " chords in one call, not " + chords.size() + ".");
 				}
 			}
-			String before = String.valueOf(browser.evaluate("location.href")); //$NON-NLS-1$
-			browser.acceptConfirmations(args.getBoolean("acceptDialogs", false)); //$NON-NLS-1$
+			String before = String.valueOf(browser.evaluate("location.href"));
+			browser.acceptConfirmations(args.getBoolean("acceptDialogs", false));
 			try {
 				boolean typing = text != null && !text.isEmpty();
 				Object focusBefore = typing && !chords.isEmpty() ? browser.evaluate(FOCUSED) : null;
@@ -125,16 +125,16 @@ public final class WebPressTool implements IMcpTool {
 						long wait = Math.min(2_000, Math.max(0, com.vogella.eclipse.mcp.core.CallBudget.leftMillis() / 4));
 						browser.evaluate(DOM_QUIET.formatted(Long.valueOf(wait)));
 					}
-					UserInput.press(browser, UserInput.chord("Enter", false)); //$NON-NLS-1$
+					UserInput.press(browser, UserInput.chord("Enter", false));
 				}
 				JsonObject answer = WebPage.settleAndDescribe(browser, args, 5, before);
 				if (!chords.isEmpty() || submit) {
-					answer.put("pressed", Integer.valueOf(chords.size() + (submit ? 1 : 0))); //$NON-NLS-1$
+					answer.put("pressed", Integer.valueOf(chords.size() + (submit ? 1 : 0)));
 				}
 				try {
 					Object focused = browser.evaluate(FOCUSED);
 					if (focused != null) {
-						answer.put("focused", focused); //$NON-NLS-1$
+						answer.put("focused", focused);
 					}
 				} catch (IOException e) {
 					// a key that navigated away leaves no focus to report

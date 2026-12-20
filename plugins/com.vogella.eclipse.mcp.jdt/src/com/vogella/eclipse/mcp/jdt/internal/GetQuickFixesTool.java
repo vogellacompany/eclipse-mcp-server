@@ -29,12 +29,12 @@ public final class GetQuickFixesTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_quick_fixes"; //$NON-NLS-1$
+		return "eclipse_get_quick_fixes";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Lists a Java file's compiler problems and the JDT quick fixes for each, without needing a build. Fixes needing a wizard or dialog are omitted. Apply one with eclipse_apply_quick_fix."; //$NON-NLS-1$
+		return "Lists a Java file's compiler problems and the JDT quick fixes for each, without needing a build. Fixes needing a wizard or dialog are omitted. Apply one with eclipse_apply_quick_fix.";
 	}
 
 	@Override
@@ -50,22 +50,22 @@ public final class GetQuickFixesTool implements IMcpTool {
 				    "maxResults":      {"type":"integer","default":50,"minimum":1,"maximum":500,"description":"Most problems to list."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
-		int line = args.getInt("line", 0, 0, Integer.MAX_VALUE); //$NON-NLS-1$
-		if ((args.has("line") && line < 1) || QuickFixSupport.notAnInt(arguments, "line")) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("'line' is 1-based, so it must be a whole number, 1 or more."); //$NON-NLS-1$
+		int line = args.getInt("line", 0, 0, Integer.MAX_VALUE);
+		if ((args.has("line") && line < 1) || QuickFixSupport.notAnInt(arguments, "line")) {
+			return McpToolResult.error("'line' is 1-based, so it must be a whole number, 1 or more.");
 		}
-		boolean includeWarnings = args.getBoolean("includeWarnings", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 50, 1, 500); //$NON-NLS-1$
+		boolean includeWarnings = args.getBoolean("includeWarnings", true);
+		int maxResults = args.getInt("maxResults", 50, 1, 500);
 
 		ICompilationUnit unit;
 		try {
@@ -74,13 +74,13 @@ public final class GetQuickFixesTool implements IMcpTool {
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		} catch (CoreException e) {
-			throw new McpToolException("Could not refresh " + path, e); //$NON-NLS-1$
+			throw new McpToolException("Could not refresh " + path, e);
 		}
 
 		CompilationUnit astRoot = QuickFixSupport.parse(unit, monitor);
 		if (astRoot == null) {
 			// the parser answers null when the monitor is cancelled
-			return McpToolResult.error("The call ran out of time before the file was parsed."); //$NON-NLS-1$
+			return McpToolResult.error("The call ran out of time before the file was parsed.");
 		}
 		List<IProblem> problems = QuickFixSupport.problems(astRoot, includeWarnings);
 		int inFile = problems.size();
@@ -94,7 +94,7 @@ public final class GetQuickFixesTool implements IMcpTool {
 				break;
 			}
 			if (monitor.isCanceled() && listed.size() == 0) {
-				return McpToolResult.error("The call ran out of time before the first problem's fixes were computed."); //$NON-NLS-1$
+				return McpToolResult.error("The call ran out of time before the first problem's fixes were computed.");
 			}
 			if (listed.size() > 0 && (monitor.isCanceled() || CallBudget.leftMillis() == 0)) {
 				// answer with what is done rather than let the call time out with nothing; the monitor is cancelled
@@ -105,22 +105,22 @@ public final class GetQuickFixesTool implements IMcpTool {
 			JsonObject entry = QuickFixSupport.describe(problem);
 			JsonArray fixes = new JsonArray();
 			if (problem.getSourceStart() < 0) {
-				listed.add(entry.put("fixes", fixes)); //$NON-NLS-1$
+				listed.add(entry.put("fixes", fixes));
 				continue;
 			}
 			try {
 				QuickFixSupport.Fixes found = QuickFixSupport.fixes(unit, astRoot, problem);
 				for (ChangeCorrectionProposalCore fix : found.proposals()) {
-					fixes.add(new JsonObject().put("label", fix.getName()) //$NON-NLS-1$
-							.put("relevance", Integer.valueOf(fix.getRelevance()))); //$NON-NLS-1$
+					fixes.add(new JsonObject().put("label", fix.getName())
+							.put("relevance", Integer.valueOf(fix.getRelevance())));
 				}
 				if (found.partialFailure() != null) {
-					entry.put("partialError", found.partialFailure()); //$NON-NLS-1$
+					entry.put("partialError", found.partialFailure());
 				}
 			} catch (OperationCanceledException e) {
 				// JDT stopped on the cancelled monitor, which is the call's time running out, not a failure of this problem
 				if (listed.size() == 0) {
-					return McpToolResult.error("The call ran out of time before the first problem's fixes were computed."); //$NON-NLS-1$
+					return McpToolResult.error("The call ran out of time before the first problem's fixes were computed.");
 				}
 				outOfTime = true;
 				break;
@@ -129,33 +129,33 @@ public final class GetQuickFixesTool implements IMcpTool {
 					// a mismatched installation fails every problem alike, so say it once
 					return McpToolResult.error(e.getMessage());
 				}
-				entry.put("error", Objects.requireNonNullElse(e.getMessage(), e.getClass().getName())); //$NON-NLS-1$
+				entry.put("error", Objects.requireNonNullElse(e.getMessage(), e.getClass().getName()));
 			} catch (CoreException | RuntimeException e) {
 				// one subprocessor failing must not hide the other problems' fixes
-				entry.put("error", Objects.requireNonNullElse(e.getMessage(), e.getClass().getName())); //$NON-NLS-1$
+				entry.put("error", Objects.requireNonNullElse(e.getMessage(), e.getClass().getName()));
 			}
-			listed.add(entry.put("fixes", fixes)); //$NON-NLS-1$
+			listed.add(entry.put("fixes", fixes));
 		}
-		JsonObject result = new JsonObject().put("file", path) //$NON-NLS-1$
-				.put("total", Integer.valueOf(problems.size())) //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("file", path)
+				.put("total", Integer.valueOf(problems.size()))
 				// any list shorter than total is truncated; outOfTime then says that a larger maxResults would not help
-				.put("truncated", Boolean.valueOf(problems.size() > listed.size())) //$NON-NLS-1$
-				.put("problems", listed); //$NON-NLS-1$
+				.put("truncated", Boolean.valueOf(problems.size() > listed.size()))
+				.put("problems", listed);
 		if (line > 0) {
 			// 'total' counts the problems on the asked line, so also say how many of the same kinds the whole file has
-			result.put("totalInFile", Integer.valueOf(inFile)); //$NON-NLS-1$
+			result.put("totalInFile", Integer.valueOf(inFile));
 		}
 		if (outOfTime) {
 			// a larger maxResults would not help here, so say why the list is short apart from 'truncated'
-			result.put("outOfTime", Boolean.TRUE); //$NON-NLS-1$
+			result.put("outOfTime", Boolean.TRUE);
 			IProblem last = problems.get(listed.size() - 1);
-			result.put("waitNote", ("Computing the fixes ran out of the call's time" //$NON-NLS-1$
-					+ " after %d of %d problems%s. " //$NON-NLS-1$
-					+ (line > 0 ? "The rest of this line was not reached, and asking for the line again starts from its first problem." //$NON-NLS-1$
-							: "Ask again with 'line' for each later line to list the rest.")).formatted(Integer.valueOf(listed.size()), //$NON-NLS-1$
+			result.put("waitNote", ("Computing the fixes ran out of the call's time"
+					+ " after %d of %d problems%s. "
+					+ (line > 0 ? "The rest of this line was not reached, and asking for the line again starts from its first problem."
+							: "Ask again with 'line' for each later line to list the rest.")).formatted(Integer.valueOf(listed.size()),
 							Integer.valueOf(problems.size()),
 							// a problem without a position has no line to name
-							last.getSourceLineNumber() > 0 ? ", the last on line " + last.getSourceLineNumber() : "")); //$NON-NLS-1$ //$NON-NLS-2$
+							last.getSourceLineNumber() > 0 ? ", the last on line " + last.getSourceLineNumber() : ""));
 		}
 		return McpToolResult.of(result.toString());
 	}

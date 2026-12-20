@@ -30,11 +30,11 @@ import reactor.core.publisher.Mono;
  */
 public final class SkillsFeature implements McpFeature {
 
-	public static final String EXTENSION = "io.modelcontextprotocol/skills"; //$NON-NLS-1$
+	public static final String EXTENSION = "io.modelcontextprotocol/skills";
 
-	static final String LIST = "skills/list"; //$NON-NLS-1$
+	static final String LIST = "skills/list";
 
-	static final String GET = "skills/get"; //$NON-NLS-1$
+	static final String GET = "skills/get";
 
 	/** Skills change only when the server restarts, which a client cannot see, so a short time keeps it current. */
 	private static final long TTL_MILLIS = 60_000;
@@ -63,13 +63,13 @@ public final class SkillsFeature implements McpFeature {
 						new ExtensionResults.SkillsList(catalog.skills().stream().map(SkillCatalog.Skill::entry).toList(),
 								TTL_MILLIS));
 			}
-			String uri = params instanceof Map<?, ?> map && map.get("uri") instanceof String text ? text : null; //$NON-NLS-1$
+			String uri = params instanceof Map<?, ?> map && map.get("uri") instanceof String text ? text : null;
 			if (uri == null) {
-				throw McpException.invalidParams("skills/get needs the uri of a skill's SKILL.md"); //$NON-NLS-1$
+				throw McpException.invalidParams("skills/get needs the uri of a skill's SKILL.md");
 			}
 			SkillCatalog.Skill skill = catalog.skill(uri);
 			if (skill == null) {
-				throw McpException.invalidParams("Unknown skill: " + uri); //$NON-NLS-1$
+				throw McpException.invalidParams("Unknown skill: " + uri);
 			}
 			return McpAsyncResponse.result(new ExtensionResults.SkillGet(skill.entry(), TTL_MILLIS));
 		});

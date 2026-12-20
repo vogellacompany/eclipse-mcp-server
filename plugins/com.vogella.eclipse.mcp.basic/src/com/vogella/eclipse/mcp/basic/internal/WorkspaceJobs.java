@@ -22,10 +22,10 @@ final class WorkspaceJobs {
 
 	/** The families worth naming, in the order a restart runs them. */
 	private static final Object[][] FAMILIES = {
-			{ "autoBuild", ResourcesPlugin.FAMILY_AUTO_BUILD }, //$NON-NLS-1$
-			{ "manualBuild", ResourcesPlugin.FAMILY_MANUAL_BUILD }, //$NON-NLS-1$
-			{ "autoRefresh", ResourcesPlugin.FAMILY_AUTO_REFRESH }, //$NON-NLS-1$
-			{ "manualRefresh", ResourcesPlugin.FAMILY_MANUAL_REFRESH } }; //$NON-NLS-1$
+			{ "autoBuild", ResourcesPlugin.FAMILY_AUTO_BUILD },
+			{ "manualBuild", ResourcesPlugin.FAMILY_MANUAL_BUILD },
+			{ "autoRefresh", ResourcesPlugin.FAMILY_AUTO_REFRESH },
+			{ "manualRefresh", ResourcesPlugin.FAMILY_MANUAL_REFRESH } };
 
 	private WorkspaceJobs() {
 	}
@@ -37,27 +37,27 @@ final class WorkspaceJobs {
 		for (Object[] family : FAMILIES) {
 			String state = state(family[1]);
 			json.put((String) family[0], state);
-			if (!state.equals("none") && ((String) family[0]).endsWith("Build")) { //$NON-NLS-1$ //$NON-NLS-2$
+			if (!state.equals("none") && ((String) family[0]).endsWith("Build")) {
 				building = true;
 			}
 		}
 		JsonArray others = new JsonArray();
 		for (Job job : busy()) {
 			if (!belongsToAFamily(job)) {
-				others.add(new JsonObject().put("name", job.getName()) //$NON-NLS-1$
-						.put("state", state(job.getState()))); //$NON-NLS-1$
+				others.add(new JsonObject().put("name", job.getName())
+						.put("state", state(job.getState())));
 			}
 		}
-		return json.put("building", Boolean.valueOf(building)) //$NON-NLS-1$
-				.put("otherJobs", others) //$NON-NLS-1$
-				.put("idle", Boolean.valueOf(Job.getJobManager().isIdle())); //$NON-NLS-1$
+		return json.put("building", Boolean.valueOf(building))
+				.put("otherJobs", others)
+				.put("idle", Boolean.valueOf(Job.getJobManager().isIdle()));
 	}
 
 	/** The same busy families and jobs as {@link #snapshot()}, by name only. */
 	static JsonArray running() {
 		JsonArray names = new JsonArray();
 		for (Object[] family : FAMILIES) {
-			if (!state(family[1]).equals("none")) { //$NON-NLS-1$
+			if (!state(family[1]).equals("none")) {
 				names.add(family[0]);
 			}
 		}
@@ -91,7 +91,7 @@ final class WorkspaceJobs {
 			}
 			boolean familyBusy = false;
 			for (Object[] family : FAMILIES) {
-				familyBusy |= !state(family[1]).equals("none"); //$NON-NLS-1$
+				familyBusy |= !state(family[1]).equals("none");
 			}
 			if (!familyBusy) {
 				return new Quiet(waited, false);
@@ -108,18 +108,18 @@ final class WorkspaceJobs {
 	private static boolean joinFamilies(Deadline deadline, JsonArray waited) {
 		for (Object[] family : FAMILIES) {
 			long startedAt = Deadline.now();
-			boolean wasBusy = !state(family[1]).equals("none"); //$NON-NLS-1$
+			boolean wasBusy = !state(family[1]).equals("none");
 			try {
 				Job.getJobManager().join(family[1], deadlineMonitor(deadline));
 			} catch (OperationCanceledException | InterruptedException e) {
 				if (e instanceof InterruptedException) {
 					Thread.currentThread().interrupt();
 				}
-				waited.add(entry((String) family[0], startedAt, "timeout")); //$NON-NLS-1$
+				waited.add(entry((String) family[0], startedAt, "timeout"));
 				return false;
 			}
 			if (wasBusy) {
-				waited.add(entry((String) family[0], startedAt, "done")); //$NON-NLS-1$
+				waited.add(entry((String) family[0], startedAt, "done"));
 			}
 		}
 		return true;
@@ -139,7 +139,7 @@ final class WorkspaceJobs {
 			}
 			if (running.isEmpty()) {
 				if (!last.isEmpty()) {
-					waited.add(entry(String.join(", ", last), startedAt, "done")); //$NON-NLS-1$ //$NON-NLS-2$
+					waited.add(entry(String.join(", ", last), startedAt, "done"));
 				}
 				return true;
 			}
@@ -151,14 +151,14 @@ final class WorkspaceJobs {
 				break;
 			}
 		}
-		waited.add(entry(last.isEmpty() ? "jobs" : String.join(", ", last), startedAt, "timeout")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		waited.add(entry(last.isEmpty() ? "jobs" : String.join(", ", last), startedAt, "timeout"));
 		return false;
 	}
 
 	private static JsonObject entry(String what, long startedAt, String outcome) {
-		return new JsonObject().put("what", what) //$NON-NLS-1$
-				.put("millis", Long.valueOf(Deadline.millisSince(startedAt))) //$NON-NLS-1$
-				.put("outcome", outcome); //$NON-NLS-1$
+		return new JsonObject().put("what", what)
+				.put("millis", Long.valueOf(Deadline.millisSince(startedAt)))
+				.put("outcome", outcome);
 	}
 
 	/** A monitor that reports cancelled once the deadline has passed, which is how join takes a timeout. */
@@ -201,10 +201,10 @@ final class WorkspaceJobs {
 
 	private static String state(int state) {
 		return switch (state) {
-		case Job.RUNNING -> "running"; //$NON-NLS-1$
-		case Job.WAITING -> "waiting"; //$NON-NLS-1$
-		case Job.SLEEPING -> "sleeping"; //$NON-NLS-1$
-		default -> "none"; //$NON-NLS-1$
+		case Job.RUNNING -> "running";
+		case Job.WAITING -> "waiting";
+		case Job.SLEEPING -> "sleeping";
+		default -> "none";
 		};
 	}
 }

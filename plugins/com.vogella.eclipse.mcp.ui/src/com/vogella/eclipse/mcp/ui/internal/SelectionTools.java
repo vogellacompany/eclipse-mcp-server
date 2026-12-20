@@ -46,11 +46,11 @@ public final class SelectionTools {
 	 * a widget row against. {@code null} when nothing of that name exists.
 	 */
 	public static Object resolveResource(String spec) {
-		String value = spec == null ? "" : spec.strip(); //$NON-NLS-1$
+		String value = spec == null ? "" : spec.strip();
 		if (value.isEmpty()) {
 			return null;
 		}
-		if (value.startsWith("/")) { //$NON-NLS-1$
+		if (value.startsWith("/")) {
 			return ResourcesPlugin.getWorkspace().getRoot().findMember(value);
 		}
 		var project = ResourcesPlugin.getWorkspace().getRoot().getProject(value);
@@ -60,23 +60,23 @@ public final class SelectionTools {
 	/** One selected object as the other tools report it. */
 	public static JsonObject describe(Object element) {
 		IResource resource = element == null ? null : Adapters.adapt(element, IResource.class);
-		return new JsonObject().put("class", element == null ? null : element.getClass().getName()) //$NON-NLS-1$
-				.put("label", label(element, resource)) //$NON-NLS-1$
-				.put("adaptsToResource", Boolean.valueOf(resource != null)) //$NON-NLS-1$
-				.put("path", resource == null ? null : resource.getFullPath().toString()) //$NON-NLS-1$
-				.put("project", resource == null || resource.getProject() == null ? null //$NON-NLS-1$
+		return new JsonObject().put("class", element == null ? null : element.getClass().getName())
+				.put("label", label(element, resource))
+				.put("adaptsToResource", Boolean.valueOf(resource != null))
+				.put("path", resource == null ? null : resource.getFullPath().toString())
+				.put("project", resource == null || resource.getProject() == null ? null
 						: resource.getProject().getName())
-				.put("accessible", resource == null ? null : Boolean.valueOf(resource.isAccessible())); //$NON-NLS-1$
+				.put("accessible", resource == null ? null : Boolean.valueOf(resource.isAccessible()));
 	}
 
 	/** What the handler framework is looking at, which is not always the active part's viewer. */
 	private static JsonObject describeSelection(String source, Object selection) {
-		JsonObject result = new JsonObject().put("source", source); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("source", source);
 		if (!(selection instanceof ISelection s)) {
-			return result.put("kind", selection == null ? null : selection.getClass().getName()) //$NON-NLS-1$
+			return result.put("kind", selection == null ? null : selection.getClass().getName())
 					.put("empty", Boolean.TRUE);
 		}
-		result.put("kind", s.getClass().getName()).put("empty", Boolean.valueOf(s.isEmpty())); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("kind", s.getClass().getName()).put("empty", Boolean.valueOf(s.isEmpty()));
 		if (!(s instanceof IStructuredSelection structured)) {
 			return result;
 		}
@@ -84,7 +84,7 @@ public final class SelectionTools {
 		for (Object element : structured) {
 			elements.add(describe(element));
 		}
-		return result.put("size", Integer.valueOf(structured.size())).put("elements", elements); //$NON-NLS-1$ //$NON-NLS-2$
+		return result.put("size", Integer.valueOf(structured.size())).put("elements", elements);
 	}
 
 	/**
@@ -113,7 +113,7 @@ public final class SelectionTools {
 	}
 
 	private static String truncate(String value) {
-		return value.length() <= MAX_LABEL ? value : value.substring(0, MAX_LABEL) + "..."; //$NON-NLS-1$
+		return value.length() <= MAX_LABEL ? value : value.substring(0, MAX_LABEL) + "...";
 	}
 
 	/** The part a tool argument names, or the active part when none is given. */
@@ -136,8 +136,8 @@ public final class SelectionTools {
 		IWorkbenchPage page = window == null ? null : window.getActivePage();
 		IWorkbenchPart active = page == null ? null : page.getActivePart();
 		JsonObject result = new JsonObject()
-				.put("activePart", active == null ? null : active.getSite().getId()) //$NON-NLS-1$
-				.put("activePartTitle", active == null ? null : active.getTitle()); //$NON-NLS-1$
+				.put("activePart", active == null ? null : active.getSite().getId())
+				.put("activePartTitle", active == null ? null : active.getTitle());
 		Object evaluated = null;
 		try {
 			IEvaluationService service = PlatformUI.getWorkbench().getService(IEvaluationService.class);
@@ -148,11 +148,11 @@ public final class SelectionTools {
 		} catch (RuntimeException e) {
 			// reported as an absent evaluation selection rather than failing the call
 		}
-		result.put("handlerSelection", describeSelection("evaluationContext", evaluated)); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("handlerSelection", describeSelection("evaluationContext", evaluated));
 		ISelection serviceSelection = page == null ? null : page.getSelection();
-		result.put("serviceSelection", describeSelection("selectionService", serviceSelection)); //$NON-NLS-1$ //$NON-NLS-2$
+		result.put("serviceSelection", describeSelection("selectionService", serviceSelection));
 		if (note != null) {
-			result.put("note", note); //$NON-NLS-1$
+			result.put("note", note);
 		}
 		return result;
 	}
@@ -162,12 +162,12 @@ public final class SelectionTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_get_selection"; //$NON-NLS-1$
+			return "eclipse_get_selection";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Reports the workbench selection and its part: handlerSelection (what command enablement tests) and serviceSelection (the page's selection service), which can differ. Read only."; //$NON-NLS-1$
+			return "Reports the workbench selection and its part: handlerSelection (what command enablement tests) and serviceSelection (the page's selection service), which can differ. Read only.";
 		}
 
 		@Override
@@ -177,7 +177,7 @@ public final class SelectionTools {
 					  "type": "object",
 					  "properties": {},
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
@@ -189,16 +189,16 @@ public final class SelectionTools {
 	/** Sets the selection of a part. */
 	public static final class SetSelection implements IMcpTool {
 
-		private static final java.util.regex.Pattern ROW_PATH = java.util.regex.Pattern.compile("[0-9]+(/[ir]?[0-9]+)*"); //$NON-NLS-1$
+		private static final java.util.regex.Pattern ROW_PATH = java.util.regex.Pattern.compile("[0-9]+(/[ir]?[0-9]+)*");
 
 		@Override
 		public String getName() {
-			return "eclipse_set_selection"; //$NON-NLS-1$
+			return "eclipse_set_selection";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Sets the selection of a view or editor. CHANGES WHAT IS SELECTED IN THE IDE; the previous selection is returned. The answer reports what the selection service holds afterwards; unknown elements are dropped. For trees see matchedToViewerElements, selectRevealCalled, selectedThroughWidget and treeSearchTruncated."; //$NON-NLS-1$
+			return "Sets the selection of a view or editor. CHANGES WHAT IS SELECTED IN THE IDE; the previous selection is returned. The answer reports what the selection service holds afterwards; unknown elements are dropped. For trees see matchedToViewerElements, selectRevealCalled, selectedThroughWidget and treeSearchTruncated.";
 		}
 
 		@Override
@@ -214,35 +214,35 @@ public final class SelectionTools {
 					  },
 					  "required": ["elements"],
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			if (!(arguments != null && arguments.get("elements") instanceof List<?> requested)) { //$NON-NLS-1$
-				return McpToolResult.error("Give 'elements' as an array of workspace paths, project names or row paths."); //$NON-NLS-1$
+			if (!(arguments != null && arguments.get("elements") instanceof List<?> requested)) {
+				return McpToolResult.error("Give 'elements' as an array of workspace paths, project names or row paths.");
 			}
-			String partId = args.getString("part"); //$NON-NLS-1$
-			boolean reveal = args.getBoolean("reveal", true); //$NON-NLS-1$
-			boolean activate = args.getBoolean("activate", true); //$NON-NLS-1$
+			String partId = args.getString("part");
+			boolean reveal = args.getBoolean("reveal", true);
+			boolean activate = args.getBoolean("activate", true);
 			List<String> specs = new ArrayList<>();
 			requested.forEach(value -> specs.add(String.valueOf(value)));
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> {
 				IWorkbenchPart part = partFor(partId);
 				if (part == null) {
 					throw new IllegalArgumentException(partId == null
-							? "There is no active part to select in. Give 'part'." //$NON-NLS-1$
-							: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts." //$NON-NLS-1$
+							? "There is no active part to select in. Give 'part'."
+							: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts."
 									.formatted(partId));
 				}
 				ISelectionProvider provider = part.getSite().getSelectionProvider();
 				if (provider == null) {
 					throw new IllegalArgumentException(
-							"The part '%s' has no selection provider, so nothing can be selected in it. A Tree or Table row of a custom view is selected with eclipse_press_widget and a row path from eclipse_get_widget_tree with includeRows." //$NON-NLS-1$
+							"The part '%s' has no selection provider, so nothing can be selected in it. A Tree or Table row of a custom view is selected with eclipse_press_widget and a row path from eclipse_get_widget_tree with includeRows."
 									.formatted(part.getSite().getId()));
 				}
-				JsonObject before = describeSelection("beforeSetting", provider.getSelection()); //$NON-NLS-1$
+				JsonObject before = describeSelection("beforeSetting", provider.getSelection());
 				JsonArray unresolved = new JsonArray();
 				List<Object> elements = new ArrayList<>();
 				List<org.eclipse.swt.widgets.Item> rows = new ArrayList<>();
@@ -300,24 +300,24 @@ public final class SelectionTools {
 						selectRevealError = String.valueOf(e);
 					}
 				}
-				JsonObject result = new JsonObject().put("part", part.getSite().getId()) //$NON-NLS-1$
-						.put("revealed", Boolean.valueOf(revealed)) //$NON-NLS-1$
-						.put("selectedThroughWidget", Boolean.valueOf(throughWidget)) //$NON-NLS-1$
-						.put("selectRevealCalled", Boolean.valueOf(selectReveal)) //$NON-NLS-1$
-						.put("requested", Integer.valueOf(specs.size())) //$NON-NLS-1$
-						.put("resolved", Integer.valueOf(elements.size())) //$NON-NLS-1$
-						.put("matchedToViewerElements", matched.searched() ? Integer.valueOf(matched.count()) : null) //$NON-NLS-1$
-						.put("treeSearchTruncated", Boolean.valueOf(matched.truncated())) //$NON-NLS-1$
-						.put("unresolved", unresolved) //$NON-NLS-1$
-						.put("previousSelection", before); //$NON-NLS-1$
-				result.put("after", currentState( //$NON-NLS-1$
-						"This is what the selection service and the evaluation context hold now, not what was asked for; a viewer drops an element it does not have.")); //$NON-NLS-1$
+				JsonObject result = new JsonObject().put("part", part.getSite().getId())
+						.put("revealed", Boolean.valueOf(revealed))
+						.put("selectedThroughWidget", Boolean.valueOf(throughWidget))
+						.put("selectRevealCalled", Boolean.valueOf(selectReveal))
+						.put("requested", Integer.valueOf(specs.size()))
+						.put("resolved", Integer.valueOf(elements.size()))
+						.put("matchedToViewerElements", matched.searched() ? Integer.valueOf(matched.count()) : null)
+						.put("treeSearchTruncated", Boolean.valueOf(matched.truncated()))
+						.put("unresolved", unresolved)
+						.put("previousSelection", before);
+				result.put("after", currentState(
+						"This is what the selection service and the evaluation context hold now, not what was asked for; a viewer drops an element it does not have."));
 				if (selectRevealError != null) {
-					result.put("selectRevealError", selectRevealError); //$NON-NLS-1$
+					result.put("selectRevealError", selectRevealError);
 				}
 				if (unresolved.size() > 0) {
-					result.put("unresolvedNote", //$NON-NLS-1$
-							"Those could not be resolved and are not in the selection. A workspace path starts with '/', a project name does not, and a row path comes from eclipse_get_widget_tree with includeRows."); //$NON-NLS-1$
+					result.put("unresolvedNote",
+							"Those could not be resolved and are not in the selection. A workspace path starts with '/', a project name does not, and a row path comes from eclipse_get_widget_tree with includeRows.");
 				}
 				return result;
 			});
@@ -355,7 +355,7 @@ public final class SelectionTools {
 			if (value.isEmpty()) {
 				return null;
 			}
-			if (value.startsWith("/")) { //$NON-NLS-1$
+			if (value.startsWith("/")) {
 				return ResourcesPlugin.getWorkspace().getRoot().findMember(value);
 			}
 			if (ROW_PATH.matcher(value).matches()) {

@@ -34,12 +34,12 @@ public final class EvaluateTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_debug_evaluate"; //$NON-NLS-1$
+		return "eclipse_debug_evaluate";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Evaluates a Java expression in a frame of a suspended thread. RUNS CODE INSIDE THE DEBUGGED PROGRAM, side effects included. Compile errors come back in problems; timedOut leaves the evaluation running."; //$NON-NLS-1$
+		return "Evaluates a Java expression in a frame of a suspended thread. RUNS CODE INSIDE THE DEBUGGED PROGRAM, side effects included. Compile errors come back in problems; timedOut leaves the evaluation running.";
 	}
 
 	@Override
@@ -57,36 +57,36 @@ public final class EvaluateTool implements IMcpTool {
 				    "maxValueLength": {"type":"integer","default":500,"minimum":10,"maximum":100000}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String expression = args.getString("expression"); //$NON-NLS-1$
+		String expression = args.getString("expression");
 		if (expression == null) {
-			return ToolErrors.missingArgument("expression"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("expression");
 		}
-		int maxValueLength = args.getInt("maxValueLength", 500, 10, 100_000); //$NON-NLS-1$
-		int timeout = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 10, 1, 20)); //$NON-NLS-1$
+		int maxValueLength = args.getInt("maxValueLength", 500, 10, 100_000);
+		int timeout = CallBudget.boundedWaitSeconds(args.getInt("timeoutSeconds", 10, 1, 20));
 		try {
-			DebugSessionRegistry.Session session = DebugSupport.requireSession(args.getString("sessionId")); //$NON-NLS-1$
+			DebugSessionRegistry.Session session = DebugSupport.requireSession(args.getString("sessionId"));
 			var target = DebugSupport.target(session);
 			IThread thread = DebugSupport.requireThread(target, args.getString("thread"));
 			if (!(thread instanceof IJavaThread javaThread) || !javaThread.isSuspended()) {
 				throw new DebugSupport.Refusal(
-						"Evaluation needs a suspended thread; '%s' is not.".formatted(DebugSupport.name(thread))); //$NON-NLS-1$
+						"Evaluation needs a suspended thread; '%s' is not.".formatted(DebugSupport.name(thread)));
 			}
 			IStackFrame[] stack = javaThread.getStackFrames();
-			int frameIndex = args.getInt("frame", 0, 0, 500); //$NON-NLS-1$
+			int frameIndex = args.getInt("frame", 0, 0, 500);
 			if (frameIndex >= stack.length || !(stack[frameIndex] instanceof IJavaStackFrame frame)) {
-				throw new DebugSupport.Refusal("Frame %d does not exist; '%s' has %d frames.".formatted( //$NON-NLS-1$
+				throw new DebugSupport.Refusal("Frame %d does not exist; '%s' has %d frames.".formatted(
 						Integer.valueOf(frameIndex), DebugSupport.name(thread), Integer.valueOf(stack.length)));
 			}
 			IJavaProject project = projectOf(frame, session);
 			if (project == null) {
 				throw new DebugSupport.Refusal(
-						"No workspace project can supply the types for this frame's class, so there is nothing to compile the expression against. The launch configuration names no project and no open Java project on the workspace resolves the declaring type; open the project that contains it, or evaluate in a frame whose class is in the workspace."); //$NON-NLS-1$
+						"No workspace project can supply the types for this frame's class, so there is nothing to compile the expression against. The launch configuration names no project and no open Java project on the workspace resolves the declaring type; open the project that contains it, or evaluate in a frame whose class is in the workspace.");
 			}
 
 			IAstEvaluationEngine engine = EvaluationManager.newAstEvaluationEngine(project,
@@ -102,9 +102,9 @@ public final class EvaluateTool implements IMcpTool {
 				engine.evaluate(expression, frame, listener, org.eclipse.debug.core.DebugEvent.EVALUATION, false);
 				boolean finished = done.await(timeout, TimeUnit.SECONDS);
 				if (!finished || box.result == null) {
-					return McpToolResult.of(new JsonObject().put("sessionId", session.id()) //$NON-NLS-1$
-							.put("expression", expression).put("timedOut", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-							.put("note", "No result within %d seconds; the evaluation may still be queued or running." //$NON-NLS-1$ //$NON-NLS-3$
+					return McpToolResult.of(new JsonObject().put("sessionId", session.id())
+							.put("expression", expression).put("timedOut", Boolean.TRUE)
+							.put("note", "No result within %d seconds; the evaluation may still be queued or running."
 									.formatted(Integer.valueOf(timeout)))
 							.toString());
 				}
@@ -129,21 +129,21 @@ public final class EvaluateTool implements IMcpTool {
 
 	private JsonObject answer(DebugSessionRegistry.Session session, String expression, IEvaluationResult result,
 			int maxValueLength) {
-		JsonObject json = new JsonObject().put("sessionId", session.id()).put("expression", expression) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("timedOut", Boolean.FALSE); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("sessionId", session.id()).put("expression", expression)
+				.put("timedOut", Boolean.FALSE);
 		JsonArray problems = new JsonArray();
 		for (String message : result.getErrorMessages()) {
 			problems.add(message);
 		}
-		json.put("problems", problems); //$NON-NLS-1$
+		json.put("problems", problems);
 		if (result.getException() != null) {
 			String message = result.getException().getMessage();
-			json.put("exception", message == null || message.isBlank() ? String.valueOf(result.getException()) //$NON-NLS-1$
+			json.put("exception", message == null || message.isBlank() ? String.valueOf(result.getException())
 					: message);
 		}
 		if (!result.hasErrors() && result.getValue() != null) {
 			String full = DebugSupport.valueString(result.getValue(), Integer.MAX_VALUE);
-			json.put("declaredType", referenceType(result)).put("valueTruncated", Boolean.valueOf(full.length() > maxValueLength)); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("declaredType", referenceType(result)).put("valueTruncated", Boolean.valueOf(full.length() > maxValueLength));
 			json.put("value", full.length() > maxValueLength ? full.substring(0, maxValueLength) : full);
 		}
 		return json;

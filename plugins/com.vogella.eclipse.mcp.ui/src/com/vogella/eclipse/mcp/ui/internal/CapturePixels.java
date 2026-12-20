@@ -70,22 +70,22 @@ final class CapturePixels {
 		 */
 		JsonObject coverage() {
 			double painted = Math.round((100.0 - fraction()) * 10.0) / 10.0;
-			JsonObject json = new JsonObject().put("paintedFraction", Double.valueOf(painted)); //$NON-NLS-1$
+			JsonObject json = new JsonObject().put("paintedFraction", Double.valueOf(painted));
 			if (fraction() >= 50.0) {
-				return json.put("note", //$NON-NLS-1$
-						"The print covered only %s%% of the requested area; the rest was never painted. THIS IMAGE IS NOT EVIDENCE ABOUT THE UI: most of it is filler, so do not read a layout or a theme off it. A widget print leaves this much unpainted when the target was not laid out, was not visible, or was printed at a scale the canvas does not match." //$NON-NLS-1$
+				return json.put("note",
+						"The print covered only %s%% of the requested area; the rest was never painted. THIS IMAGE IS NOT EVIDENCE ABOUT THE UI: most of it is filler, so do not read a layout or a theme off it. A widget print leaves this much unpainted when the target was not laid out, was not visible, or was printed at a scale the canvas does not match."
 								.formatted(Double.valueOf(painted)));
 			}
 			if (fraction() >= 10.0) {
-				return json.put("note", //$NON-NLS-1$
-						"The print covered %s%% of the requested area. That is more filler than the sashes and margins between parts account for, so treat anything in the unpainted regions as absent from the capture rather than absent from the UI." //$NON-NLS-1$
+				return json.put("note",
+						"The print covered %s%% of the requested area. That is more filler than the sashes and margins between parts account for, so treat anything in the unpainted regions as absent from the capture rather than absent from the UI."
 								.formatted(Double.valueOf(painted)));
 			}
 			return json;
 		}
 
 		String fillDescription() {
-			return "%d,%d,%d (the widget's background colour)".formatted(Integer.valueOf(fill().red), //$NON-NLS-1$
+			return "%d,%d,%d (the widget's background colour)".formatted(Integer.valueOf(fill().red),
 					Integer.valueOf(fill().green), Integer.valueOf(fill().blue));
 		}
 	}
@@ -121,7 +121,7 @@ final class CapturePixels {
 		if (sampled == 0 || filler < sampled) {
 			return null;
 		}
-		return "The far corner of this capture is entirely unpainted while the answer claims the whole area, which means the widget print landed at a different scale than the image it was given: the picture holds the top left part of the widget, enlarged, and the rest is filler. The filler was NOT replaced here, so the image shows the problem rather than hiding it. Known to happen after the window has been resized; a restart of the IDE clears it."; //$NON-NLS-1$
+		return "The far corner of this capture is entirely unpainted while the answer claims the whole area, which means the widget print landed at a different scale than the image it was given: the picture holds the top left part of the widget, enlarged, and the rest is filler. The filler was NOT replaced here, so the image shows the problem rather than hiding it. Known to happen after the window has been resized; a restart of the IDE clears it.";
 	}
 
 	static final org.eclipse.swt.graphics.RGB FILLER = new org.eclipse.swt.graphics.RGB(255, 0, 255);

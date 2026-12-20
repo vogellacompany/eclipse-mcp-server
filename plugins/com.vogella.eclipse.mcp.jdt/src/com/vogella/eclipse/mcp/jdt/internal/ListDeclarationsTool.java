@@ -41,26 +41,26 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class ListDeclarationsTool implements IMcpTool {
 
-	private static final String DEAD = "dead"; //$NON-NLS-1$
+	private static final String DEAD = "dead";
 
-	private static final String LIVE = "live-via-registry"; //$NON-NLS-1$
+	private static final String LIVE = "live-via-registry";
 
-	private static final String UNDECIDABLE = "undecidable"; //$NON-NLS-1$
+	private static final String UNDECIDABLE = "undecidable";
 
-	private static final Set<String> KINDS = Set.of("types", "methods", "fields"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final Set<String> KINDS = Set.of("types", "methods", "fields");
 
 	private static final int MAX_REFLECTION_FILES = 4000;
 
-	private static final String EXTENSION_FACTORY = "org.eclipse.core.runtime.IExecutableExtensionFactory"; //$NON-NLS-1$
+	private static final String EXTENSION_FACTORY = "org.eclipse.core.runtime.IExecutableExtensionFactory";
 
 	@Override
 	public String getName() {
-		return "eclipse_list_declarations"; //$NON-NLS-1$
+		return "eclipse_list_declarations";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Finds unused or dead code: lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' (no known registry names it, not proof it is safe to delete), 'live-via-registry' (not provably dead) or 'undecidable'. Use for dead code candidates. Confirm them with eclipse_find_references."; //$NON-NLS-1$
+		return "Finds unused or dead code: lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' (no known registry names it, not proof it is safe to delete), 'live-via-registry' (not provably dead) or 'undecidable'. Use for dead code candidates. Confirm them with eclipse_find_references.";
 	}
 
 	@Override
@@ -82,28 +82,28 @@ public final class ListDeclarationsTool implements IMcpTool {
 				    """ + JavaModelSupport.refreshProperty("Refresh external file changes in the whole workspace first.") + """
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
 		List<String> names = names(arguments, args);
-		List<String> kinds = strings(arguments, "kinds"); //$NON-NLS-1$
+		List<String> kinds = strings(arguments, "kinds");
 		if (kinds.isEmpty()) {
-			kinds = List.of("types"); //$NON-NLS-1$
+			kinds = List.of("types");
 		}
 		for (String kind : kinds) {
 			if (!KINDS.contains(kind)) {
-				return McpToolResult.error("Unknown kind '%s', expected types, methods or fields.".formatted(kind)); //$NON-NLS-1$
+				return McpToolResult.error("Unknown kind '%s', expected types, methods or fields.".formatted(kind));
 			}
 		}
-		Set<String> visibility = new LinkedHashSet<>(strings(arguments, "visibility")); //$NON-NLS-1$
-		String status = args.getString("status", "all"); //$NON-NLS-1$ //$NON-NLS-2$
-		String deprecated = args.getString("deprecated", "all"); //$NON-NLS-1$ //$NON-NLS-2$
-		boolean includeTest = args.getBoolean("includeTest", false); //$NON-NLS-1$
-		boolean includeReflection = args.getBoolean("includeReflection", true); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 500, 1, 5000); //$NON-NLS-1$
+		Set<String> visibility = new LinkedHashSet<>(strings(arguments, "visibility"));
+		String status = args.getString("status", "all");
+		String deprecated = args.getString("deprecated", "all");
+		boolean includeTest = args.getBoolean("includeTest", false);
+		boolean includeReflection = args.getBoolean("includeReflection", true);
+		int maxResults = args.getInt("maxResults", 500, 1, 5000);
 
 		List<IJavaProject> projects = new ArrayList<>();
 		if (names.isEmpty()) {
@@ -122,14 +122,14 @@ public final class ListDeclarationsTool implements IMcpTool {
 			}
 			IJavaProject javaProject = JavaCore.create(project);
 			if (javaProject == null || !javaProject.exists()) {
-				return McpToolResult.error("'%s' is not a Java project, so it declares nothing to list." //$NON-NLS-1$
+				return McpToolResult.error("'%s' is not a Java project, so it declares nothing to list."
 						.formatted(name));
 			}
 			projects.add(javaProject);
 		}
 
 		try {
-			List<String> typeNames = strings(arguments, "typeNames"); //$NON-NLS-1$
+			List<String> typeNames = strings(arguments, "typeNames");
 			JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, null, monitor);
 			RegistryIndex index = RegistryIndex.build(monitor);
 			if (!typeNames.isEmpty()) {
@@ -143,9 +143,9 @@ public final class ListDeclarationsTool implements IMcpTool {
 			return McpToolResult.of(refreshed.report(report(roots, index, kinds, visibility, status, deprecated, maxResults,
 					includeReflection, monitor)).toString());
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the Java model", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the Java model", e);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not read the workspace", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the workspace", e);
 		}
 	}
 
@@ -163,7 +163,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 		int total = 0;
 		for (String name : typeNames) {
 			if (monitor.isCanceled()) {
-				return new JsonObject().put("cancelled", Boolean.TRUE); //$NON-NLS-1$
+				return new JsonObject().put("cancelled", Boolean.TRUE);
 			}
 			IType type;
 			try {
@@ -179,15 +179,15 @@ public final class ListDeclarationsTool implements IMcpTool {
 			total += collect(type, index, kinds, visibility, status, deprecated, maxResults, declarations, lines, exports,
 					workspaceBundles, monitor);
 		}
-		JsonObject result = new JsonObject().put("kinds", array(kinds)) //$NON-NLS-1$
-				.put("status", status) //$NON-NLS-1$
-				.put("total", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(total > declarations.size())) //$NON-NLS-1$
-				.put("declarations", declarations); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("kinds", array(kinds))
+				.put("status", status)
+				.put("total", Integer.valueOf(total))
+				.put("truncated", Boolean.valueOf(total > declarations.size()))
+				.put("declarations", declarations);
 		if (unresolved.size() > 0) {
-			result.put("unresolved", unresolved) //$NON-NLS-1$
-					.put("unresolvedNote", //$NON-NLS-1$
-							"These names did not resolve to a source type in this workspace. A binary type is not reported, because this tool is about source a project declares."); //$NON-NLS-1$
+			result.put("unresolved", unresolved)
+					.put("unresolvedNote",
+							"These names did not resolve to a source type in this workspace. A binary type is not reported, because this tool is about source a project declares.");
 		}
 		addCaveats(result, index, includeReflection, List.of());
 		return result;
@@ -204,7 +204,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 		for (IPackageFragmentRoot root : roots) {
 			for (IJavaElement child : root.getChildren()) {
 				if (monitor.isCanceled()) {
-					return new JsonObject().put("cancelled", Boolean.TRUE); //$NON-NLS-1$
+					return new JsonObject().put("cancelled", Boolean.TRUE);
 				}
 				if (!(child instanceof IPackageFragment fragment)) {
 					continue;
@@ -218,12 +218,12 @@ public final class ListDeclarationsTool implements IMcpTool {
 			}
 		}
 		List<String> projectNames = projectNames(roots);
-		JsonObject result = new JsonObject().put("kinds", array(kinds)) //$NON-NLS-1$
-				.put("status", status) //$NON-NLS-1$
-				.put("total", Integer.valueOf(total)) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(total > declarations.size())) //$NON-NLS-1$
-				.put("projects", array(projectNames)) //$NON-NLS-1$
-				.put("declarations", declarations); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("kinds", array(kinds))
+				.put("status", status)
+				.put("total", Integer.valueOf(total))
+				.put("truncated", Boolean.valueOf(total > declarations.size()))
+				.put("projects", array(projectNames))
+				.put("declarations", declarations);
 		addCaveats(result, index, includeReflection, projectNames);
 		return result;
 	}
@@ -235,19 +235,19 @@ public final class ListDeclarationsTool implements IMcpTool {
 		int matched = 0;
 		String verdict = verdict(type, index, null);
 		Api api = api(type, exports, workspaceBundles);
-		if (kinds.contains("types")) { //$NON-NLS-1$
-			matched += consider(type, type.getFullyQualifiedName(), "type", verdict, index, visibility, status, //$NON-NLS-1$
+		if (kinds.contains("types")) {
+			matched += consider(type, type.getFullyQualifiedName(), "type", verdict, index, visibility, status,
 					deprecated, maxResults, into, lines, api, monitor);
 		}
-		if (kinds.contains("methods")) { //$NON-NLS-1$
+		if (kinds.contains("methods")) {
 			for (IMethod method : type.getMethods()) {
-				matched += consider(method, name(type, method), "method", verdict, index, visibility, status, //$NON-NLS-1$
+				matched += consider(method, name(type, method), "method", verdict, index, visibility, status,
 						deprecated, maxResults, into, lines, api, monitor);
 			}
 		}
-		if (kinds.contains("fields")) { //$NON-NLS-1$
+		if (kinds.contains("fields")) {
 			for (IField field : type.getFields()) {
-				matched += consider(field, name(type, field), "field", verdict, index, visibility, status, //$NON-NLS-1$
+				matched += consider(field, name(type, field), "field", verdict, index, visibility, status,
 						deprecated, maxResults, into, lines, api, monitor);
 			}
 		}
@@ -270,44 +270,44 @@ public final class ListDeclarationsTool implements IMcpTool {
 		if (!deprecation.matches(deprecated)) {
 			return 0;
 		}
-		String verdict = "type".equals(kind) ? enclosingVerdict : verdict(member, index, enclosingVerdict); //$NON-NLS-1$
-		if (!"all".equals(status) && !status.equals(verdict)) { //$NON-NLS-1$
+		String verdict = "type".equals(kind) ? enclosingVerdict : verdict(member, index, enclosingVerdict);
+		if (!"all".equals(status) && !status.equals(verdict)) {
 			return 0;
 		}
 		if (into.size() >= maxResults) {
 			return 1;
 		}
 		IResource resource = member.getResource();
-		JsonObject entry = new JsonObject().put("name", name) //$NON-NLS-1$
-				.put("kind", kind) //$NON-NLS-1$
-				.put("file", resource == null ? null : resource.getFullPath().toString()) //$NON-NLS-1$
-				.put("line", Integer.valueOf(line(member, resource, lines))) //$NON-NLS-1$
-				.put("visibility", visible) //$NON-NLS-1$
-				.put("registryStatus", verdict) //$NON-NLS-1$
-				.put("apiTier", api.tier()) //$NON-NLS-1$
-				.put("searchIsAuthoritative", api.authoritative()); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("name", name)
+				.put("kind", kind)
+				.put("file", resource == null ? null : resource.getFullPath().toString())
+				.put("line", Integer.valueOf(line(member, resource, lines)))
+				.put("visibility", visible)
+				.put("registryStatus", verdict)
+				.put("apiTier", api.tier())
+				.put("searchIsAuthoritative", api.authoritative());
 		if (api.friends() != null) {
 			JsonArray friends = new JsonArray();
 			api.friends().forEach(friends::add);
-			entry.put("friends", friends); //$NON-NLS-1$
+			entry.put("friends", friends);
 		}
-		Object restrictions = "type".equals(kind) ? apiRestrictions((IType) member) : null; //$NON-NLS-1$
+		Object restrictions = "type".equals(kind) ? apiRestrictions((IType) member) : null;
 		if (restrictions != null) {
-			entry.put("apiRestrictions", restrictions); //$NON-NLS-1$
+			entry.put("apiRestrictions", restrictions);
 		}
 		JsonArray evidence = evidence(member, index, name, monitor);
 		if (evidence.size() > 0) {
-			entry.put("registryEvidence", evidence); //$NON-NLS-1$
+			entry.put("registryEvidence", evidence);
 		}
 		JsonArray typeTests = new JsonArray();
 		for (RegistryIndex.Evidence test : index.typeTestsFor(name)) {
-			typeTests.add(new JsonObject().put("file", test.file()) //$NON-NLS-1$
-					.put("xpathOrHeader", test.position())); //$NON-NLS-1$
+			typeTests.add(new JsonObject().put("file", test.file())
+					.put("xpathOrHeader", test.position()));
 		}
 		if (typeTests.size() > 0) {
-			entry.put("typeTests", typeTests) //$NON-NLS-1$
-					.put("typeTestNote", //$NON-NLS-1$
-							"Named by an instanceof test in an enablement expression, which is not instantiation and does not make it live. Deleting it breaks the expression silently: it stops matching rather than failing to compile."); //$NON-NLS-1$
+			entry.put("typeTests", typeTests)
+					.put("typeTestNote",
+							"Named by an instanceof test in an enablement expression, which is not instantiation and does not make it live. Deleting it breaks the expression silently: it stops matching rather than failing to compile.");
 		}
 		deprecation.describe(entry);
 		into.add(entry);
@@ -363,8 +363,8 @@ public final class ListDeclarationsTool implements IMcpTool {
 			}
 			String javadoc = source.substring(range.getOffset(), range.getOffset() + range.getLength());
 			JsonArray tags = new JsonArray();
-			for (String tag : new String[] { "@noreference", "@noextend", "@noimplement", "@noinstantiate", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-					"@nooverride" }) { //$NON-NLS-1$
+			for (String tag : new String[] { "@noreference", "@noextend", "@noimplement", "@noinstantiate",
+					"@nooverride" }) {
 				if (javadoc.contains(tag)) {
 					tags.add(tag.substring(1));
 				}
@@ -406,15 +406,15 @@ public final class ListDeclarationsTool implements IMcpTool {
 			throws CoreException {
 		JsonArray array = new JsonArray();
 		for (RegistryIndex.Evidence one : index.evidenceFor(name)) {
-			JsonObject entry = new JsonObject().put("kind", one.kind()) //$NON-NLS-1$
-					.put("file", one.file()) //$NON-NLS-1$
-					.put("xpathOrHeader", one.position()) //$NON-NLS-1$
-					.put("schemaAttribute", one.schemaAttribute()) //$NON-NLS-1$
-					.put("basedOn", one.basedOn()) //$NON-NLS-1$
-					.put("basedOnSatisfied", satisfies(named(member, one), one.basedOn(), monitor)) //$NON-NLS-1$
-					.put("schemaKnown", Boolean.valueOf(one.schemaKnown())); //$NON-NLS-1$
+			JsonObject entry = new JsonObject().put("kind", one.kind())
+					.put("file", one.file())
+					.put("xpathOrHeader", one.position())
+					.put("schemaAttribute", one.schemaAttribute())
+					.put("basedOn", one.basedOn())
+					.put("basedOnSatisfied", satisfies(named(member, one), one.basedOn(), monitor))
+					.put("schemaKnown", Boolean.valueOf(one.schemaKnown()));
 			if (one.namedType() != null) {
-				entry.put("namedType", one.namedType()); //$NON-NLS-1$
+				entry.put("namedType", one.namedType());
 			}
 			array.add(entry);
 		}
@@ -427,7 +427,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 			return member;
 		}
 		IType nested = type;
-		for (String segment : one.namedType().substring(type.getFullyQualifiedName().length() + 1).split("\\$")) { //$NON-NLS-1$
+		for (String segment : one.namedType().substring(type.getFullyQualifiedName().length() + 1).split("\\$")) {
 			nested = nested.getType(segment);
 		}
 		return nested.exists() ? nested : member;
@@ -441,7 +441,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 			return null;
 		}
 		Set<String> required = new LinkedHashSet<>();
-		for (String part : basedOn.split(":")) { //$NON-NLS-1$
+		for (String part : basedOn.split(":")) {
 			if (!part.isBlank()) {
 				required.add(part.trim());
 			}
@@ -477,20 +477,20 @@ public final class ListDeclarationsTool implements IMcpTool {
 			List<String> projects) {
 		JsonArray caveats = new JsonArray();
 		if (!includeReflection) {
-			caveats.add("Reflection was not scanned, so a class loaded only through Class.forName is reported dead."); //$NON-NLS-1$
+			caveats.add("Reflection was not scanned, so a class loaded only through Class.forName is reported dead.");
 		} else if (!index.dynamicReflection().isEmpty()) {
 			JsonArray sites = new JsonArray();
 			for (String site : index.dynamicReflection().subList(0,
 					Math.min(20, index.dynamicReflection().size()))) {
 				sites.add(site);
 			}
-			result.put("dynamicReflectionSites", sites); //$NON-NLS-1$
+			result.put("dynamicReflectionSites", sites);
 			caveats.add(
-					"%d reflective loads build the class name at runtime, which no static analysis resolves. Every 'dead' verdict here is provisional." //$NON-NLS-1$
+					"%d reflective loads build the class name at runtime, which no static analysis resolves. Every 'dead' verdict here is provisional."
 							.formatted(Integer.valueOf(index.dynamicReflection().size())));
 		}
 		if (index.reflectionCapped()) {
-			caveats.add("The reflection scan stopped at %d files, so later files were not read." //$NON-NLS-1$
+			caveats.add("The reflection scan stopped at %d files, so later files were not read."
 					.formatted(Integer.valueOf(index.reflectionFilesScanned())));
 		}
 		Set<String> unknownPoints = index.pointsWithoutSchema(projects);
@@ -499,18 +499,18 @@ public final class ListDeclarationsTool implements IMcpTool {
 			for (String point : List.copyOf(unknownPoints).subList(0, Math.min(20, unknownPoints.size()))) {
 				points.add(point);
 			}
-			result.put("extensionPointsWithoutSchema", points); //$NON-NLS-1$
+			result.put("extensionPointsWithoutSchema", points);
 			caveats.add(
-					"%d extension points these projects contribute to are declared outside this workspace, so their schemas could not be read. Class-looking attribute values under those points are reported as undecidable rather than judged." //$NON-NLS-1$
+					"%d extension points these projects contribute to are declared outside this workspace, so their schemas could not be read. Class-looking attribute values under those points are reported as undecidable rather than judged."
 							.formatted(Integer.valueOf(unknownPoints.size())));
 		}
 		caveats.add(
-				"searchIsAuthoritative rests on a declared access rule, not on runtime enforcement: x-internal and x-friends are checked by JDT and PDE when consumers compile, and OSGi exports the package either way, so a consumer that ignores the rule is still possible."); //$NON-NLS-1$
+				"searchIsAuthoritative rests on a declared access rule, not on runtime enforcement: x-internal and x-friends are checked by JDT and PDE when consumers compile, and OSGi exports the package either way, so a consumer that ignores the rule is still possible.");
 		caveats.add(
-				"apiTier qualifies every verdict: 'dead' in a public-api package proves nothing, because consumers may exist outside this workspace entirely, while 'dead' where searchIsAuthoritative is true has nowhere else to hide."); //$NON-NLS-1$
+				"apiTier qualifies every verdict: 'dead' in a public-api package proves nothing, because consumers may exist outside this workspace entirely, while 'dead' where searchIsAuthoritative is true has nowhere else to hide.");
 		caveats.add(
-				"'dead' means no registry position this tool understands names it. Confirm with eclipse_find_references before deleting anything, and remember that neither answers whether the code is reachable."); //$NON-NLS-1$
-		result.put("caveats", caveats); //$NON-NLS-1$
+				"'dead' means no registry position this tool understands names it. Confirm with eclipse_find_references before deleting anything, and remember that neither answers whether the code is reachable.");
+		result.put("caveats", caveats);
 	}
 
 	private static List<String> projectNames(List<IPackageFragmentRoot> roots) {
@@ -551,7 +551,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 	}
 
 	private static String name(IType type, IMember member) {
-		return type == null ? member.getElementName() : type.getFullyQualifiedName() + "#" + member.getElementName(); //$NON-NLS-1$
+		return type == null ? member.getElementName() : type.getFullyQualifiedName() + "#" + member.getElementName();
 	}
 
 	private static int line(IMember member, IResource resource, LineIndex lines) {
@@ -564,20 +564,20 @@ public final class ListDeclarationsTool implements IMcpTool {
 
 	private static String visibility(int flags) {
 		if (Flags.isPublic(flags)) {
-			return "public"; //$NON-NLS-1$
+			return "public";
 		}
 		if (Flags.isProtected(flags)) {
-			return "protected"; //$NON-NLS-1$
+			return "protected";
 		}
 		if (Flags.isPrivate(flags)) {
-			return "private"; //$NON-NLS-1$
+			return "private";
 		}
-		return "package"; //$NON-NLS-1$
+		return "package";
 	}
 
 	private static List<String> names(Map<String, Object> arguments, ToolArguments args) {
-		List<String> names = new ArrayList<>(strings(arguments, "projects")); //$NON-NLS-1$
-		String single = args.getString("project"); //$NON-NLS-1$
+		List<String> names = new ArrayList<>(strings(arguments, "projects"));
+		String single = args.getString("project");
 		if (single != null && !names.contains(single)) {
 			names.add(single);
 		}

@@ -13,7 +13,7 @@ import com.vogella.eclipse.mcp.core.McpToolResult;
 public final class RepositoryLookup {
 
 	/** The answer when no repository was found, naming both ways to point at one. */
-	public static final String NO_REPOSITORY = "No git repository found. Give 'project' for a project in the workspace, or 'directory' for a working tree on disk."; //$NON-NLS-1$
+	public static final String NO_REPOSITORY = "No git repository found. Give 'project' for a project in the workspace, or 'directory' for a working tree on disk.";
 
 	/** The repository a request is about, or the error that answers it. */
 	public record Result(Repository repository, McpToolResult error) {
@@ -33,7 +33,7 @@ public final class RepositoryLookup {
 		try {
 			repository = EGit.lookup(project, directory);
 		} catch (IOException e) {
-			throw new McpToolException("Could not open the repository", e); //$NON-NLS-1$
+			throw new McpToolException("Could not open the repository", e);
 		}
 		return repository == null ? new Result(null, McpToolResult.error(NO_REPOSITORY))
 				: new Result(repository, null);

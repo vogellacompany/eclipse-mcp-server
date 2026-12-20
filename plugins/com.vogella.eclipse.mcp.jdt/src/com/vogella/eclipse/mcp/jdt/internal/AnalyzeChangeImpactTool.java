@@ -29,12 +29,12 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_analyze_change_impact"; //$NON-NLS-1$
+		return "eclipse_analyze_change_impact";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports per changed Java element its direct callers, overriding methods, subtypes and the projects that use it, from the IDE's search index; pass the files of git diff --name-only. Prefer over grep to judge what a change can break. For the tests to run use eclipse_find_affected_tests."; //$NON-NLS-1$
+		return "Reports per changed Java element its direct callers, overriding methods, subtypes and the projects that use it, from the IDE's search index; pass the files of git diff --name-only. Prefer over grep to judge what a change can break. For the tests to run use eclipse_find_affected_tests.";
 	}
 
 	@Override
@@ -48,20 +48,20 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 				""" + JavaModelSupport.REFRESH_PROPERTY + """
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 20, 1, 500); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		int maxResults = args.getInt("maxResults", 20, 1, 500);
 		JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
 		List<IMember> changed;
 		IJavaSearchScope scope;
 		try {
-			changed = ChangedElements.resolve(FindAffectedTestsTool.strings(arguments.get("files")), //$NON-NLS-1$
-					FindAffectedTestsTool.strings(arguments.get("symbols")), projectName, monitor); //$NON-NLS-1$
+			changed = ChangedElements.resolve(FindAffectedTestsTool.strings(arguments.get("files")),
+					FindAffectedTestsTool.strings(arguments.get("symbols")), projectName, monitor);
 			scope = ChangedElements.scope(projectName);
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
@@ -76,11 +76,11 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 				elements.add(analyze(member, scope, maxResults, affectedProjects, monitor));
 			}
 		} catch (JavaModelException e) {
-			throw new McpToolException("Could not read the type hierarchy", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the type hierarchy", e);
 		}
 		JsonArray projects = new JsonArray();
 		affectedProjects.forEach(projects::add);
-		JsonObject result = new JsonObject().put("elements", elements).put("affectedProjects", projects); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject result = new JsonObject().put("elements", elements).put("affectedProjects", projects);
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
 
@@ -90,19 +90,19 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		affectedProjects.add(home);
 		List<IMember> targets = new ArrayList<>(List.of(member));
 		boolean truncated = false;
-		JsonObject entry = new JsonObject().put("element", JavaModelSupport.describe(member)).put("project", home); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject entry = new JsonObject().put("element", JavaModelSupport.describe(member)).put("project", home);
 		if (member instanceof IMethod method && !method.isConstructor()) {
 			List<IMethod> overridden = ChangedElements.overridden(method, monitor);
 			targets.addAll(overridden);
 			List<IMethod> overriders = ChangedElements.overriders(method, monitor);
-			entry.put("overrides", names(overridden, maxResults)); //$NON-NLS-1$
-			entry.put("overriddenBy", names(overriders, maxResults)); //$NON-NLS-1$
+			entry.put("overrides", names(overridden, maxResults));
+			entry.put("overriddenBy", names(overriders, maxResults));
 			truncated = overridden.size() > maxResults || overriders.size() > maxResults;
 		} else if (member instanceof IType type) {
 			IType[] subtypes = type.newTypeHierarchy(monitor).getAllSubtypes(type);
 			truncated = subtypes.length > maxResults;
-			entry.put("subtypes", names(List.of(subtypes), maxResults)) //$NON-NLS-1$
-					.put("subtypeTotal", Integer.valueOf(subtypes.length)); //$NON-NLS-1$
+			entry.put("subtypes", names(List.of(subtypes), maxResults))
+					.put("subtypeTotal", Integer.valueOf(subtypes.length));
 		}
 		List<SearchMatch> matches = ChangedElements.references(targets, scope, monitor);
 		Set<String> callers = new TreeSet<>();
@@ -121,12 +121,12 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		for (IProject referencing : member.getJavaProject().getProject().getReferencingProjects()) {
 			dependents.add(referencing.getName());
 		}
-		return entry.put("references", Integer.valueOf(matches.size())) //$NON-NLS-1$
-				.put("callers", callerNames) //$NON-NLS-1$
-				.put("callerTotal", Integer.valueOf(callers.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(truncated || callers.size() > maxResults)) //$NON-NLS-1$
-				.put("usedInProjects", projectNames) //$NON-NLS-1$
-				.put("dependentProjects", dependents); //$NON-NLS-1$
+		return entry.put("references", Integer.valueOf(matches.size()))
+				.put("callers", callerNames)
+				.put("callerTotal", Integer.valueOf(callers.size()))
+				.put("truncated", Boolean.valueOf(truncated || callers.size() > maxResults))
+				.put("usedInProjects", projectNames)
+				.put("dependentProjects", dependents);
 	}
 
 	private static JsonArray names(List<? extends IMember> members, int maxResults) {

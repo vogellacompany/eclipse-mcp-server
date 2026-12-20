@@ -30,12 +30,12 @@ public final class WriteFileTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_write_file"; //$NON-NLS-1$
+		return "eclipse_write_file";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Writes or appends a text file at a workspace path. MODIFIES THE WORKSPACE (previous content goes to local history). Refuses an existing file without overwrite."; //$NON-NLS-1$
+		return "Writes or appends a text file at a workspace path. MODIFIES THE WORKSPACE (previous content goes to local history). Refuses an existing file without overwrite.";
 	}
 
 	@Override
@@ -54,25 +54,25 @@ public final class WriteFileTool implements IMcpTool {
 				    "dryRun":        {"type":"boolean","default":false,"description":"Report only, write nothing."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		String path = args.getString("path"); //$NON-NLS-1$
+		String path = args.getString("path");
 		if (path == null) {
-			return ToolErrors.missingArgument("path"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("path");
 		}
-		Object content = arguments == null ? null : arguments.get("content"); //$NON-NLS-1$
+		Object content = arguments == null ? null : arguments.get("content");
 		if (content == null) {
-			return McpToolResult.error("The argument 'content' is required. Pass an empty string for an empty file."); //$NON-NLS-1$
+			return McpToolResult.error("The argument 'content' is required. Pass an empty string for an empty file.");
 		}
 		String text = String.valueOf(content);
 		IPath workspacePath = IPath.fromPortableString(path);
 		if (workspacePath.segmentCount() < 2) {
 			return McpToolResult.error(
-					"'%s' names no file. A workspace path is /project/folder/file, and the project has to exist." //$NON-NLS-1$
+					"'%s' names no file. A workspace path is /project/folder/file, and the project has to exist."
 							.formatted(path));
 		}
 		IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
@@ -80,10 +80,10 @@ public final class WriteFileTool implements IMcpTool {
 		if (!project.isAccessible()) {
 			return ToolErrors.noOpenProject(project.getName());
 		}
-		boolean overwrite = args.getBoolean("overwrite", false); //$NON-NLS-1$
-		boolean append = args.getBoolean("append", false); //$NON-NLS-1$
-		boolean createParents = args.getBoolean("createParents", true); //$NON-NLS-1$
-		boolean dryRun = args.getBoolean("dryRun", false); //$NON-NLS-1$
+		boolean overwrite = args.getBoolean("overwrite", false);
+		boolean append = args.getBoolean("append", false);
+		boolean createParents = args.getBoolean("createParents", true);
+		boolean dryRun = args.getBoolean("dryRun", false);
 
 		try {
 			// the state on disk decides between create and overwrite, so read it first
@@ -94,36 +94,36 @@ public final class WriteFileTool implements IMcpTool {
 		boolean exists = file.exists();
 		if (exists && !overwrite && !append) {
 			return McpToolResult.error(
-					"'%s' already exists. Pass overwrite true to replace it, or append true to add to it." //$NON-NLS-1$
+					"'%s' already exists. Pass overwrite true to replace it, or append true to add to it."
 							.formatted(file.getFullPath()));
 		}
 		if (exists && file.isReadOnly()) {
-			return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath())); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath()));
 		}
 
-		String requested = args.getString("charset"); //$NON-NLS-1$
+		String requested = args.getString("charset");
 		Charset charset;
 		try {
 			charset = requested != null ? Charset.forName(requested) : Charset.forName(charset(file, exists));
 		} catch (IllegalCharsetNameException | UnsupportedCharsetException e) {
-			return McpToolResult.error("Unknown charset '%s'.".formatted(requested)); //$NON-NLS-1$
+			return McpToolResult.error("Unknown charset '%s'.".formatted(requested));
 		}
 		byte[] bytes = text.getBytes(charset);
 
 		List<IFolder> missing = FileSupport.missingParents(file);
 		if (!missing.isEmpty() && !createParents) {
-			return McpToolResult.error("The folder '%s' does not exist. Pass createParents true to create it." //$NON-NLS-1$
+			return McpToolResult.error("The folder '%s' does not exist. Pass createParents true to create it."
 					.formatted(missing.get(missing.size() - 1).getFullPath()));
 		}
 
-		JsonObject result = new JsonObject().put("path", file.getFullPath().toString()) //$NON-NLS-1$
-				.put("created", !exists) //$NON-NLS-1$
-				.put("appended", append && exists) //$NON-NLS-1$
-				.put("charset", charset.name()) //$NON-NLS-1$
-				.put("bytes", bytes.length); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("path", file.getFullPath().toString())
+				.put("created", !exists)
+				.put("appended", append && exists)
+				.put("charset", charset.name())
+				.put("bytes", bytes.length);
 		if (dryRun) {
 			putCreatedFolders(result, missing);
-			return McpToolResult.of(result.put("dryRun", true).put("written", false).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			return McpToolResult.of(result.put("dryRun", true).put("written", false).toString());
 		}
 		try {
 			for (IFolder folder : missing) {
@@ -133,16 +133,16 @@ public final class WriteFileTool implements IMcpTool {
 				// someone else, such as a wizard finishing, created it since the check
 				if (!overwrite && !append) {
 					return McpToolResult.error(
-							"'%s' already exists. Pass overwrite true to replace it, or append true to add to it." //$NON-NLS-1$
+							"'%s' already exists. Pass overwrite true to replace it, or append true to add to it."
 									.formatted(file.getFullPath()));
 				}
 				if (file.isReadOnly()) {
-					return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath())); //$NON-NLS-1$
+					return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath()));
 				}
 				Charset own = requested != null ? charset : Charset.forName(charset(file, true));
 				byte[] encoded = text.getBytes(own);
-				result.put("created", false).put("appended", append).put("appearedMeanwhile", true) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-						.put("charset", own.name()).put("bytes", encoded.length); //$NON-NLS-1$ //$NON-NLS-2$
+				result.put("created", false).put("appended", append).put("appearedMeanwhile", true)
+						.put("charset", own.name()).put("bytes", encoded.length);
 				if (append) {
 					file.appendContents(new ByteArrayInputStream(encoded), IResource.KEEP_HISTORY, monitor);
 				} else {
@@ -163,10 +163,10 @@ public final class WriteFileTool implements IMcpTool {
 				file.setContents(bytes, IResource.KEEP_HISTORY, monitor);
 			}
 		} catch (CoreException e) {
-			return McpToolResult.error("Could not write '%s': %s".formatted(file.getFullPath(), e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("Could not write '%s': %s".formatted(file.getFullPath(), e.getMessage()));
 		}
 		putCreatedFolders(result, missing);
-		return McpToolResult.of(result.put("written", true).toString()); //$NON-NLS-1$
+		return McpToolResult.of(result.put("written", true).toString());
 	}
 
 	/** Creates the file and answers true, or false when another writer created it since the check. */
@@ -200,16 +200,16 @@ public final class WriteFileTool implements IMcpTool {
 		for (IFolder folder : folders) {
 			created.add(folder.getFullPath().toString());
 		}
-		result.put("createdFolders", created); //$NON-NLS-1$
+		result.put("createdFolders", created);
 	}
 
 	/** The charset Eclipse has for the file, or the one its container gives new files. */
 	private static String charset(IFile file, boolean exists) {
 		try {
 			String name = exists ? file.getCharset() : file.getParent().getDefaultCharset();
-			return Charset.isSupported(name) ? name : "UTF-8"; //$NON-NLS-1$
+			return Charset.isSupported(name) ? name : "UTF-8";
 		} catch (CoreException | IllegalArgumentException e) {
-			return "UTF-8"; //$NON-NLS-1$
+			return "UTF-8";
 		}
 	}
 }

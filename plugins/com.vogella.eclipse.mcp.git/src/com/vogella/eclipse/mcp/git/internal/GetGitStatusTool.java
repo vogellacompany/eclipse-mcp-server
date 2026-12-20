@@ -26,12 +26,12 @@ public final class GetGitStatusTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_git_status"; //$NON-NLS-1$
+		return "eclipse_get_git_status";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports a repository's branch, commit and modified, staged, missing, untracked and conflicting paths. Read-only."; //$NON-NLS-1$
+		return "Reports a repository's branch, commit and modified, staged, missing, untracked and conflicting paths. Read-only.";
 	}
 
 	@Override
@@ -45,7 +45,7 @@ public final class GetGitStatusTool implements IMcpTool {
 				    "maxFiles":  {"type":"integer","default":20,"minimum":1,"maximum":500,"description":"Paths listed per category."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -54,30 +54,30 @@ public final class GetGitStatusTool implements IMcpTool {
 			return McpToolResult.error(EGit.unavailable());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		int maxFiles = args.getInt("maxFiles", SAMPLE, 1, 500); //$NON-NLS-1$
-		RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory")); //$NON-NLS-1$ //$NON-NLS-2$
+		int maxFiles = args.getInt("maxFiles", SAMPLE, 1, 500);
+		RepositoryLookup.Result found = RepositoryLookup.find(args.getString("project"), args.getString("directory"));
 		if (found.failed()) {
 			return found.error();
 		}
 		Repository repository = found.repository();
 		try (Git git = new Git(repository)) {
 			Status status = git.status().call();
-			ObjectId head = repository.resolve("HEAD"); //$NON-NLS-1$
+			ObjectId head = repository.resolve("HEAD");
 			return McpToolResult.of(new JsonObject()
-					.put("directory", repository.getWorkTree() == null ? null //$NON-NLS-1$
+					.put("directory", repository.getWorkTree() == null ? null
 							: repository.getWorkTree().getAbsolutePath())
-					.put("branch", repository.getBranch()) //$NON-NLS-1$
-					.put("head", head == null ? null : head.name()) //$NON-NLS-1$
-					.put("state", repository.getRepositoryState().name()) //$NON-NLS-1$
-					.put("clean", Boolean.valueOf(status.isClean())) //$NON-NLS-1$
-					.put("modified", paths(status.getModified(), maxFiles)) //$NON-NLS-1$
-					.put("staged", paths(staged(status), maxFiles)) //$NON-NLS-1$
-					.put("missing", paths(status.getMissing(), maxFiles)) //$NON-NLS-1$
-					.put("untracked", paths(status.getUntracked(), maxFiles)) //$NON-NLS-1$
-					.put("conflicting", paths(status.getConflicting(), maxFiles)) //$NON-NLS-1$
+					.put("branch", repository.getBranch())
+					.put("head", head == null ? null : head.name())
+					.put("state", repository.getRepositoryState().name())
+					.put("clean", Boolean.valueOf(status.isClean()))
+					.put("modified", paths(status.getModified(), maxFiles))
+					.put("staged", paths(staged(status), maxFiles))
+					.put("missing", paths(status.getMissing(), maxFiles))
+					.put("untracked", paths(status.getUntracked(), maxFiles))
+					.put("conflicting", paths(status.getConflicting(), maxFiles))
 					.toString());
 		} catch (Exception e) {
-			throw new McpToolException("Could not read the status of the repository", e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the status of the repository", e);
 		}
 	}
 
@@ -97,8 +97,8 @@ public final class GetGitStatusTool implements IMcpTool {
 			}
 			listed.add(value);
 		}
-		return new JsonObject().put("total", Integer.valueOf(values.size())) //$NON-NLS-1$
-				.put("truncated", Boolean.valueOf(values.size() > listed.size())) //$NON-NLS-1$
-				.put("paths", listed); //$NON-NLS-1$
+		return new JsonObject().put("total", Integer.valueOf(values.size()))
+				.put("truncated", Boolean.valueOf(values.size() > listed.size()))
+				.put("paths", listed);
 	}
 }

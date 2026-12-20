@@ -35,18 +35,18 @@ public final class EditorTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_list_editors"; //$NON-NLS-1$
+			return "eclipse_list_editors";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Lists open editors in tab order with file, active and unsaved state. Read-only."; //$NON-NLS-1$
+			return "Lists open editors in tab order with file, active and unsaved state. Read-only.";
 		}
 
 		@Override
 		public String getInputSchema() {
 			return """
-					{"type":"object","properties":{},"additionalProperties":false}"""; //$NON-NLS-1$
+					{"type":"object","properties":{},"additionalProperties":false}""";
 		}
 
 		@Override
@@ -57,10 +57,10 @@ public final class EditorTools {
 		private static JsonObject collect() {
 			IWorkbenchPage page = ViewTools.activePage();
 			if (page == null) {
-				return new JsonObject().put("editors", new JsonArray()) //$NON-NLS-1$
-						.put("total", Integer.valueOf(0)) //$NON-NLS-1$
-						.put("dirty", Integer.valueOf(0)) //$NON-NLS-1$
-						.put("note", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("editors", new JsonArray())
+						.put("total", Integer.valueOf(0))
+						.put("dirty", Integer.valueOf(0))
+						.put("note", "The workbench has no active page.");
 			}
 			IEditorPart active = page.getActiveEditor();
 			JsonArray editors = new JsonArray();
@@ -71,16 +71,16 @@ public final class EditorTools {
 				if (isDirty) {
 					dirty++;
 				}
-				editors.add(new JsonObject().put("title", reference.getTitle()) //$NON-NLS-1$
-						.put("id", reference.getId()) //$NON-NLS-1$
-						.put("path", path(reference)) //$NON-NLS-1$
-						.put("dirty", Boolean.valueOf(isDirty)) //$NON-NLS-1$
-						.put("active", Boolean.valueOf(editor != null && editor == active)) //$NON-NLS-1$
-						.put("pinned", Boolean.valueOf(reference.isPinned()))); //$NON-NLS-1$
+				editors.add(new JsonObject().put("title", reference.getTitle())
+						.put("id", reference.getId())
+						.put("path", path(reference))
+						.put("dirty", Boolean.valueOf(isDirty))
+						.put("active", Boolean.valueOf(editor != null && editor == active))
+						.put("pinned", Boolean.valueOf(reference.isPinned())));
 			}
-			return new JsonObject().put("total", Integer.valueOf(editors.size())) //$NON-NLS-1$
-					.put("dirty", Integer.valueOf(dirty)) //$NON-NLS-1$
-					.put("editors", editors); //$NON-NLS-1$
+			return new JsonObject().put("total", Integer.valueOf(editors.size()))
+					.put("dirty", Integer.valueOf(dirty))
+					.put("editors", editors);
 		}
 	}
 
@@ -89,12 +89,12 @@ public final class EditorTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_close_editor"; //$NON-NLS-1$
+			return "eclipse_close_editor";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Closes editors by path, title or all. CHANGES WHAT THE IDE SHOWS. A dirty editor is refused unless save or discardUnsaved (LOSES THE CHANGES) is passed. No save prompt opens."; //$NON-NLS-1$
+			return "Closes editors by path, title or all. CHANGES WHAT THE IDE SHOWS. A dirty editor is refused unless save or discardUnsaved (LOSES THE CHANGES) is passed. No save prompt opens.";
 		}
 
 		@Override
@@ -110,29 +110,29 @@ public final class EditorTools {
 					    "discardUnsaved": {"type":"boolean","default":false,"description":"Close a dirty editor and LOSE its changes."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			String path = args.getString("path"); //$NON-NLS-1$
-			String title = args.getString("title"); //$NON-NLS-1$
-			boolean all = args.getBoolean("all", false); //$NON-NLS-1$
+			String path = args.getString("path");
+			String title = args.getString("title");
+			boolean all = args.getBoolean("all", false);
 			if (path == null && title == null && !all) {
 				return McpToolResult
-						.error("Select editors with 'path', 'title' or 'all'; refusing to close every editor by omission."); //$NON-NLS-1$
+						.error("Select editors with 'path', 'title' or 'all'; refusing to close every editor by omission.");
 			}
-			boolean save = args.getBoolean("save", false); //$NON-NLS-1$
-			boolean discard = args.getBoolean("discardUnsaved", false); //$NON-NLS-1$
+			boolean save = args.getBoolean("save", false);
+			boolean discard = args.getBoolean("discardUnsaved", false);
 			return UiThread.call(UI_TIMEOUT_SECONDS, () -> close(path, title, all, save, discard));
 		}
 
 		private static JsonObject close(String path, String title, boolean all, boolean save, boolean discard) {
 			IWorkbenchPage page = ViewTools.activePage();
 			if (page == null) {
-				return new JsonObject().put("closed", Integer.valueOf(0)) //$NON-NLS-1$
-						.put("reason", "The workbench has no active page."); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("closed", Integer.valueOf(0))
+						.put("reason", "The workbench has no active page.");
 			}
 			List<IEditorReference> selected = new ArrayList<>();
 			for (IEditorReference reference : page.getEditorReferences()) {
@@ -143,9 +143,9 @@ public final class EditorTools {
 				}
 			}
 			if (selected.isEmpty()) {
-				return new JsonObject().put("closed", Integer.valueOf(0)) //$NON-NLS-1$
-						.put("reason", "No open editor matches.") //$NON-NLS-1$ //$NON-NLS-2$
-						.put("openEditors", ListEditors.collect().remove("editors")); //$NON-NLS-1$ //$NON-NLS-2$
+				return new JsonObject().put("closed", Integer.valueOf(0))
+						.put("reason", "No open editor matches.")
+						.put("openEditors", ListEditors.collect().remove("editors"));
 			}
 
 			JsonArray closed = new JsonArray();
@@ -153,7 +153,7 @@ public final class EditorTools {
 			JsonArray saved = new JsonArray();
 			List<IEditorReference> closing = new ArrayList<>();
 			for (IEditorReference reference : selected) {
-				JsonObject entry = new JsonObject().put("title", reference.getTitle()).put("path", path(reference)); //$NON-NLS-1$ //$NON-NLS-2$
+				JsonObject entry = new JsonObject().put("title", reference.getTitle()).put("path", path(reference));
 				if (!reference.isDirty()) {
 					closing.add(reference);
 					closed.add(entry);
@@ -167,7 +167,7 @@ public final class EditorTools {
 						editor.doSave(new NullProgressMonitor());
 					}
 					if (editor == null || editor.isDirty()) {
-						refused.add(entry.put("reason", "The save did not clear the dirty state.")); //$NON-NLS-1$ //$NON-NLS-2$
+						refused.add(entry.put("reason", "The save did not clear the dirty state."));
 						continue;
 					}
 					saved.add(entry);
@@ -175,20 +175,20 @@ public final class EditorTools {
 					closed.add(entry);
 				} else if (discard) {
 					closing.add(reference);
-					closed.add(entry.put("discardedUnsavedChanges", Boolean.TRUE)); //$NON-NLS-1$
+					closed.add(entry.put("discardedUnsavedChanges", Boolean.TRUE));
 				} else {
-					refused.add(entry.put("reason", //$NON-NLS-1$
-							"It has unsaved changes. Pass save to save it first, or discardUnsaved to lose them.")); //$NON-NLS-1$
+					refused.add(entry.put("reason",
+							"It has unsaved changes. Pass save to save it first, or discardUnsaved to lose them."));
 				}
 			}
 			if (!closing.isEmpty()) {
 				page.closeEditors(closing.toArray(IEditorReference[]::new), false);
 			}
-			return new JsonObject().put("closed", Integer.valueOf(closed.size())) //$NON-NLS-1$
-					.put("refused", Integer.valueOf(refused.size())) //$NON-NLS-1$
-					.put("saved", saved) //$NON-NLS-1$
-					.put("closedEditors", closed) //$NON-NLS-1$
-					.put("refusedEditors", refused); //$NON-NLS-1$
+			return new JsonObject().put("closed", Integer.valueOf(closed.size()))
+					.put("refused", Integer.valueOf(refused.size()))
+					.put("saved", saved)
+					.put("closedEditors", closed)
+					.put("refusedEditors", refused);
 		}
 	}
 

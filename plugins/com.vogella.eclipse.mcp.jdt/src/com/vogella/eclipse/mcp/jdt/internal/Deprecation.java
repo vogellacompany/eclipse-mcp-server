@@ -24,18 +24,18 @@ record Deprecation(boolean annotated, boolean tagged, boolean flagged, boolean f
 
 	static final Deprecation NONE = new Deprecation(false, false, false, false, null, null);
 
-	private static final String TAG = "@deprecated"; //$NON-NLS-1$
+	private static final String TAG = "@deprecated";
 
 	/** Longest replacement advice carried in an answer, in characters. */
 	private static final int MAX_NOTE = 400;
 
-	private static final Pattern NEXT_BLOCK_TAG = Pattern.compile("\\n\\s*\\*?\\s*@[a-zA-Z]"); //$NON-NLS-1$
+	private static final Pattern NEXT_BLOCK_TAG = Pattern.compile("\\n\\s*\\*?\\s*@[a-zA-Z]");
 
-	private static final Pattern COMMENT_END = Pattern.compile("\\s*\\*/\\s*$"); //$NON-NLS-1$
+	private static final Pattern COMMENT_END = Pattern.compile("\\s*\\*/\\s*$");
 
-	private static final Pattern LINE_STARS = Pattern.compile("(?m)^\\s*\\*\\s?"); //$NON-NLS-1$
+	private static final Pattern LINE_STARS = Pattern.compile("(?m)^\\s*\\*\\s?");
 
-	private static final Pattern WHITESPACE = Pattern.compile("\\s+"); //$NON-NLS-1$
+	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
 	boolean deprecated() {
 		return annotated || tagged || flagged;
@@ -47,14 +47,14 @@ record Deprecation(boolean annotated, boolean tagged, boolean flagged, boolean f
 		String since = null;
 		if (member instanceof IAnnotatable annotatable) {
 			for (IAnnotation annotation : annotatable.getAnnotations()) {
-				if (!"Deprecated".equals(simpleName(annotation.getElementName()))) { //$NON-NLS-1$
+				if (!"Deprecated".equals(simpleName(annotation.getElementName()))) {
 					continue;
 				}
 				annotated = true;
 				for (IMemberValuePair pair : annotation.getMemberValuePairs()) {
-					if ("forRemoval".equals(pair.getMemberName())) { //$NON-NLS-1$
+					if ("forRemoval".equals(pair.getMemberName())) {
 						forRemoval = Boolean.TRUE.equals(pair.getValue());
-					} else if ("since".equals(pair.getMemberName()) && pair.getValue() != null) { //$NON-NLS-1$
+					} else if ("since".equals(pair.getMemberName()) && pair.getValue() != null) {
 						since = String.valueOf(pair.getValue());
 					}
 				}
@@ -90,14 +90,14 @@ record Deprecation(boolean annotated, boolean tagged, boolean flagged, boolean f
 		if (next.find()) {
 			text = text.substring(0, next.start());
 		}
-		text = COMMENT_END.matcher(text).replaceAll(""); //$NON-NLS-1$
-		text = LINE_STARS.matcher(text).replaceAll(" "); //$NON-NLS-1$
-		String cleaned = WHITESPACE.matcher(text).replaceAll(" ").strip(); //$NON-NLS-1$
+		text = COMMENT_END.matcher(text).replaceAll("");
+		text = LINE_STARS.matcher(text).replaceAll(" ");
+		String cleaned = WHITESPACE.matcher(text).replaceAll(" ").strip();
 		if (cleaned.isEmpty()) {
 			// a bare tag still marks the member as deprecated
-			return ""; //$NON-NLS-1$
+			return "";
 		}
-		return cleaned.length() > MAX_NOTE ? cleaned.substring(0, MAX_NOTE) + "..." : cleaned; //$NON-NLS-1$
+		return cleaned.length() > MAX_NOTE ? cleaned.substring(0, MAX_NOTE) + "..." : cleaned;
 	}
 
 	private static String simpleName(String name) {
@@ -108,11 +108,11 @@ record Deprecation(boolean annotated, boolean tagged, boolean flagged, boolean f
 	/** Whether this passes the caller's filter. */
 	boolean matches(String filter) {
 		return switch (filter) {
-		case "yes" -> deprecated(); //$NON-NLS-1$
-		case "no" -> !deprecated(); //$NON-NLS-1$
-		case "forRemoval" -> forRemoval; //$NON-NLS-1$
-		case "annotationOnly" -> annotated && !tagged; //$NON-NLS-1$
-		case "javadocOnly" -> tagged && !annotated; //$NON-NLS-1$
+		case "yes" -> deprecated();
+		case "no" -> !deprecated();
+		case "forRemoval" -> forRemoval;
+		case "annotationOnly" -> annotated && !tagged;
+		case "javadocOnly" -> tagged && !annotated;
 		default -> true;
 		};
 	}
@@ -124,29 +124,29 @@ record Deprecation(boolean annotated, boolean tagged, boolean flagged, boolean f
 		}
 		JsonArray by = new JsonArray();
 		if (annotated) {
-			by.add("annotation"); //$NON-NLS-1$
+			by.add("annotation");
 		}
 		if (tagged) {
-			by.add("javadoc"); //$NON-NLS-1$
+			by.add("javadoc");
 		}
 		if (by.size() == 0) {
 			// neither is visible here, which is what a binary member looks like
-			by.add("model"); //$NON-NLS-1$
+			by.add("model");
 		}
-		entry.put("deprecated", Boolean.TRUE).put("deprecatedBy", by); //$NON-NLS-1$ //$NON-NLS-2$
+		entry.put("deprecated", Boolean.TRUE).put("deprecatedBy", by);
 		if (forRemoval) {
-			entry.put("forRemoval", Boolean.TRUE); //$NON-NLS-1$
+			entry.put("forRemoval", Boolean.TRUE);
 		}
 		if (since != null) {
-			entry.put("deprecatedSince", since); //$NON-NLS-1$
+			entry.put("deprecatedSince", since);
 		}
 		if (note != null && !note.isEmpty()) {
-			entry.put("deprecationNote", note); //$NON-NLS-1$
+			entry.put("deprecationNote", note);
 		}
 		if (annotated != tagged) {
-			entry.put("deprecationMismatch", annotated //$NON-NLS-1$
-					? "Annotated but with no @deprecated tag, so nothing here says since when or what to use instead. An annotation is often added in a later bulk sweep, so its commit does NOT date the deprecation." //$NON-NLS-1$
-					: "Tagged in the Javadoc but not annotated, so the compiler raises no deprecation warning at call sites and a search for the annotation misses it entirely."); //$NON-NLS-1$
+			entry.put("deprecationMismatch", annotated
+					? "Annotated but with no @deprecated tag, so nothing here says since when or what to use instead. An annotation is often added in a later bulk sweep, so its commit does NOT date the deprecation."
+					: "Tagged in the Javadoc but not annotated, so the compiler raises no deprecation warning at call sites and a search for the annotation misses it entirely.");
 		}
 	}
 }

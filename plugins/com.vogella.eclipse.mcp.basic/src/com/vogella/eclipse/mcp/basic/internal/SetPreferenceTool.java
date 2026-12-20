@@ -27,22 +27,22 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class SetPreferenceTool implements IMcpTool {
 
-	private static final String AUTOBUILD_QUALIFIER = "org.eclipse.core.resources"; //$NON-NLS-1$
+	private static final String AUTOBUILD_QUALIFIER = "org.eclipse.core.resources";
 
-	private static final String AUTOBUILD_KEY = "description.autobuilding"; //$NON-NLS-1$
+	private static final String AUTOBUILD_KEY = "description.autobuilding";
 
-	private static final String THEME_QUALIFIER = "org.eclipse.e4.ui.css.swt.theme"; //$NON-NLS-1$
+	private static final String THEME_QUALIFIER = "org.eclipse.e4.ui.css.swt.theme";
 
-	private static final String THEMEID_KEY = "themeid"; //$NON-NLS-1$
+	private static final String THEMEID_KEY = "themeid";
 
 	@Override
 	public String getName() {
-		return "eclipse_set_preference"; //$NON-NLS-1$
+		return "eclipse_set_preference";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Writes or removes one preference and returns the previous value; keep it to undo. MODIFIES THE IDE CONFIGURATION. Auto-build is org.eclipse.core.resources, key description.autobuilding. Switching the theme through themeid is refused. Use eclipse_set_theme for that."; //$NON-NLS-1$
+		return "Writes or removes one preference and returns the previous value; keep it to undo. MODIFIES THE IDE CONFIGURATION. Auto-build is org.eclipse.core.resources, key description.autobuilding. Switching the theme through themeid is refused. Use eclipse_set_theme for that.";
 	}
 
 	@Override
@@ -59,31 +59,31 @@ public final class SetPreferenceTool implements IMcpTool {
 				  },
 				  "required": ["qualifier","key"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String qualifier = args.getString("qualifier"); //$NON-NLS-1$
-		String key = args.getString("key"); //$NON-NLS-1$
+		String qualifier = args.getString("qualifier");
+		String key = args.getString("key");
 		if (qualifier == null || key == null) {
-			return McpToolResult.error("The arguments 'qualifier' and 'key' are both required."); //$NON-NLS-1$
+			return McpToolResult.error("The arguments 'qualifier' and 'key' are both required.");
 		}
 		if (THEME_QUALIFIER.equals(qualifier) && THEMEID_KEY.equals(key)) {
 			return McpToolResult.error(
 					"Writing %s/%s is refused: the write reaches disk, but at the next startup the theme engine resolves the persisted id against the registered themes, and an id that does not resolve is replaced by a fallback that is persisted over it. Writing it is not a way to switch themes; use eclipse_set_theme instead."
-							.formatted(THEME_QUALIFIER, THEMEID_KEY)); //$NON-NLS-1$
+							.formatted(THEME_QUALIFIER, THEMEID_KEY));
 		}
-		String scope = args.getString("scope", "instance"); //$NON-NLS-1$ //$NON-NLS-2$
-		String projectName = args.getString("project"); //$NON-NLS-1$
+		String scope = args.getString("scope", "instance");
+		String projectName = args.getString("project");
 		IScopeContext context = PreferenceScopes.writableContext(scope, projectName);
 		if (context == null) {
-			return McpToolResult.error("project".equals(scope) && projectName == null //$NON-NLS-1$
-					? "The scope 'project' needs a 'project' argument." //$NON-NLS-1$
-					: "Cannot write the scope '%s' for project '%s'.".formatted(scope, projectName)); //$NON-NLS-1$
+			return McpToolResult.error("project".equals(scope) && projectName == null
+					? "The scope 'project' needs a 'project' argument."
+					: "Cannot write the scope '%s' for project '%s'.".formatted(scope, projectName));
 		}
-		String value = args.getString("value"); //$NON-NLS-1$
+		String value = args.getString("value");
 
 		IEclipsePreferences node = context.getNode(qualifier);
 		String previous = node.get(key, null);
@@ -105,12 +105,12 @@ public final class SetPreferenceTool implements IMcpTool {
 			}, CallBudget.maxWaitSeconds());
 		} catch (TimeoutException e) {
 			return McpToolResult.error(
-					"The Eclipse UI did not process the write of %s/%s within %d seconds. It is still queued and may land later; read it back with eclipse_get_preferences." //$NON-NLS-1$
+					"The Eclipse UI did not process the write of %s/%s within %d seconds. It is still queued and may land later; read it back with eclipse_get_preferences."
 							.formatted(qualifier, key, Integer.valueOf(CallBudget.maxWaitSeconds())));
 		} catch (BackingStoreException e) {
-			throw new McpToolException("Could not save the preference %s/%s".formatted(qualifier, key), e); //$NON-NLS-1$
+			throw new McpToolException("Could not save the preference %s/%s".formatted(qualifier, key), e);
 		} catch (Exception e) {
-			throw new McpToolException("Could not write the preference %s/%s".formatted(qualifier, key), e); //$NON-NLS-1$
+			throw new McpToolException("Could not write the preference %s/%s".formatted(qualifier, key), e);
 		}
 		Map<String, IEclipsePreferences> nodes = PreferenceScopes.nodes(qualifier, projectName);
 		String effective = null;
@@ -124,13 +124,13 @@ public final class SetPreferenceTool implements IMcpTool {
 				break;
 			}
 		}
-		return McpToolResult.of(new JsonObject().put("qualifier", qualifier) //$NON-NLS-1$
-				.put("key", key) //$NON-NLS-1$
-				.put("scope", scope) //$NON-NLS-1$
-				.put("project", projectName) //$NON-NLS-1$
-				.put("previousValue", previous) //$NON-NLS-1$
-				.put("effective", effective) //$NON-NLS-1$
-				.put("effectiveScope", effectiveScope) //$NON-NLS-1$
+		return McpToolResult.of(new JsonObject().put("qualifier", qualifier)
+				.put("key", key)
+				.put("scope", scope)
+				.put("project", projectName)
+				.put("previousValue", previous)
+				.put("effective", effective)
+				.put("effectiveScope", effectiveScope)
 				.toString());
 	}
 
@@ -140,10 +140,10 @@ public final class SetPreferenceTool implements IMcpTool {
 	 */
 	private static McpToolResult setAutoBuilding(String value, String previous) throws McpToolException {
 		if (value == null) {
-			return McpToolResult.error("Auto-build cannot be removed, only set to true or false."); //$NON-NLS-1$
+			return McpToolResult.error("Auto-build cannot be removed, only set to true or false.");
 		}
-		if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("Auto-build takes 'true' or 'false', not '%s'.".formatted(value)); //$NON-NLS-1$
+		if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+			return McpToolResult.error("Auto-build takes 'true' or 'false', not '%s'.".formatted(value));
 		}
 		IWorkspace workspace = ResourcesPlugin.getWorkspace();
 		boolean was = workspace.isAutoBuilding();
@@ -152,15 +152,15 @@ public final class SetPreferenceTool implements IMcpTool {
 		try {
 			workspace.setDescription(description);
 		} catch (CoreException e) {
-			throw new McpToolException("Could not change auto-build", e); //$NON-NLS-1$
+			throw new McpToolException("Could not change auto-build", e);
 		}
-		return McpToolResult.of(new JsonObject().put("qualifier", AUTOBUILD_QUALIFIER) //$NON-NLS-1$
-				.put("key", AUTOBUILD_KEY) //$NON-NLS-1$
-				.put("scope", "instance") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("appliedThrough", "IWorkspaceDescription.setAutoBuilding") //$NON-NLS-1$ //$NON-NLS-2$
-				.put("previousValue", previous == null ? String.valueOf(was) : previous) //$NON-NLS-1$
-				.put("effective", String.valueOf(workspace.isAutoBuilding())) //$NON-NLS-1$
-				.put("effectiveScope", "instance") //$NON-NLS-1$ //$NON-NLS-2$
+		return McpToolResult.of(new JsonObject().put("qualifier", AUTOBUILD_QUALIFIER)
+				.put("key", AUTOBUILD_KEY)
+				.put("scope", "instance")
+				.put("appliedThrough", "IWorkspaceDescription.setAutoBuilding")
+				.put("previousValue", previous == null ? String.valueOf(was) : previous)
+				.put("effective", String.valueOf(workspace.isAutoBuilding()))
+				.put("effectiveScope", "instance")
 				.toString());
 	}
 }

@@ -38,7 +38,7 @@ public final class PartAddress {
 	}
 
 	public static Query parse(String argument) {
-		if (argument.startsWith("/")) { //$NON-NLS-1$
+		if (argument.startsWith("/")) {
 			return new Query(null, argument);
 		}
 		int at = argument.indexOf(SEPARATOR);
@@ -87,7 +87,7 @@ public final class PartAddress {
 		for (Candidate<?> candidate : all) {
 			addresses.add(address(candidate, all));
 		}
-		return "No open part matches '%s'. Open parts: %s.".formatted(argument, String.join(", ", addresses)); //$NON-NLS-1$ //$NON-NLS-2$
+		return "No open part matches '%s'. Open parts: %s.".formatted(argument, String.join(", ", addresses));
 	}
 
 	/** The candidates of a page, views first and then editors. */

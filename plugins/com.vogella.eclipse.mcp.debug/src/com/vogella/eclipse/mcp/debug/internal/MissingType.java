@@ -25,17 +25,17 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 record MissingType(String name, String typeId, String location, boolean inProject) {
 
-	private static final Pattern TYPE = Pattern.compile("<launchConfiguration[^>]*?\\btype=\"([^\"]+)\""); //$NON-NLS-1$
+	private static final Pattern TYPE = Pattern.compile("<launchConfiguration[^>]*?\\btype=\"([^\"]+)\"");
 
 	JsonObject json() {
-		JsonObject json = new JsonObject().put("name", name) //$NON-NLS-1$
-				.put("launchable", Boolean.FALSE) //$NON-NLS-1$
-				.put("missingType", typeId) //$NON-NLS-1$
-				.put("storage", inProject ? "project file" : "workspace metadata") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-				.put(inProject ? "file" : "path", location); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject json = new JsonObject().put("name", name)
+				.put("launchable", Boolean.FALSE)
+				.put("missingType", typeId)
+				.put("storage", inProject ? "project file" : "workspace metadata")
+				.put(inProject ? "file" : "path", location);
 		Bundle bundle = contributor(typeId);
 		if (bundle != null) {
-			json.put("nearestBundle", bundle.getSymbolicName()).put("nearestBundleState", stateName(bundle.getState())); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("nearestBundle", bundle.getSymbolicName()).put("nearestBundleState", stateName(bundle.getState()));
 		}
 		return json;
 	}
@@ -49,7 +49,7 @@ record MissingType(String name, String typeId, String location, boolean inProjec
 			}
 			try {
 				project.accept(resource -> {
-					if (resource instanceof IFile file && "launch".equals(file.getFileExtension())) { //$NON-NLS-1$
+					if (resource instanceof IFile file && "launch".equals(file.getFileExtension())) {
 						String type = typeOf(file);
 						if (type != null && manager.getLaunchConfigurationType(type) == null) {
 							found.add(new MissingType(base(file.getName()), type, file.getFullPath().toString(), true));
@@ -62,8 +62,8 @@ record MissingType(String name, String typeId, String location, boolean inProjec
 				// an unreadable project has nothing to list
 			}
 		}
-		File store = DebugPlugin.getDefault().getStateLocation().append(".launches").toFile(); //$NON-NLS-1$
-		File[] files = store.listFiles((dir, fileName) -> fileName.endsWith(".launch")); //$NON-NLS-1$
+		File store = DebugPlugin.getDefault().getStateLocation().append(".launches").toFile();
+		File[] files = store.listFiles((dir, fileName) -> fileName.endsWith(".launch"));
 		if (files != null) {
 			for (File file : files) {
 				try {
@@ -81,7 +81,7 @@ record MissingType(String name, String typeId, String location, boolean inProjec
 	}
 
 	private static String base(String fileName) {
-		return fileName.substring(0, fileName.length() - ".launch".length()); //$NON-NLS-1$
+		return fileName.substring(0, fileName.length() - ".launch".length());
 	}
 
 	private static String typeOf(IFile file) {
@@ -102,7 +102,7 @@ record MissingType(String name, String typeId, String location, boolean inProjec
 		Bundle best = null;
 		for (Bundle candidate : bundle.getBundleContext().getBundles()) {
 			String symbolic = candidate.getSymbolicName();
-			if (symbolic != null && id.startsWith(symbolic + ".") //$NON-NLS-1$
+			if (symbolic != null && id.startsWith(symbolic + ".")
 					&& (best == null || symbolic.length() > best.getSymbolicName().length())) {
 				best = candidate;
 			}
@@ -112,11 +112,11 @@ record MissingType(String name, String typeId, String location, boolean inProjec
 
 	private static String stateName(int state) {
 		return switch (state) {
-		case Bundle.INSTALLED -> "installed"; //$NON-NLS-1$
-		case Bundle.RESOLVED -> "resolved"; //$NON-NLS-1$
-		case Bundle.STARTING -> "starting"; //$NON-NLS-1$
-		case Bundle.ACTIVE -> "active"; //$NON-NLS-1$
-		default -> "other"; //$NON-NLS-1$
+		case Bundle.INSTALLED -> "installed";
+		case Bundle.RESOLVED -> "resolved";
+		case Bundle.STARTING -> "starting";
+		case Bundle.ACTIVE -> "active";
+		default -> "other";
 		};
 	}
 }

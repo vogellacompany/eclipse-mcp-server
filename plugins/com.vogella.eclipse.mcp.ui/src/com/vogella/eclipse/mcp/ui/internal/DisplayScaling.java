@@ -15,9 +15,9 @@ import java.lang.reflect.Method;
  */
 final class DisplayScaling {
 
-	private static final String DPI_UTIL = "org.eclipse.swt.internal.DPIUtil"; //$NON-NLS-1$
+	private static final String DPI_UTIL = "org.eclipse.swt.internal.DPIUtil";
 
-	private static final String GTK = "org.eclipse.swt.internal.gtk.GTK"; //$NON-NLS-1$
+	private static final String GTK = "org.eclipse.swt.internal.gtk.GTK";
 
 	private DisplayScaling() {
 	}
@@ -28,17 +28,17 @@ final class DisplayScaling {
 	 * capture's own zoom cannot show.
 	 */
 	static Integer deviceZoom() {
-		return intOf(DPI_UTIL, "getDeviceZoom"); //$NON-NLS-1$
+		return intOf(DPI_UTIL, "getDeviceZoom");
 	}
 
 	/** What the window system reported before any autoScale override was applied. */
 	static Integer nativeDeviceZoom() {
-		return intOf(DPI_UTIL, "getNativeDeviceZoom"); //$NON-NLS-1$
+		return intOf(DPI_UTIL, "getNativeDeviceZoom");
 	}
 
 	/** The autoScale value in force, whether it came from a property or a default. */
 	static String effectiveAutoScaleValue() {
-		Object value = invoke(DPI_UTIL, "getEffectiveAutoScaleValue"); //$NON-NLS-1$
+		Object value = invoke(DPI_UTIL, "getEffectiveAutoScaleValue");
 		return value == null ? null : String.valueOf(value);
 	}
 
@@ -50,17 +50,17 @@ final class DisplayScaling {
 	 * explicit setting of the same number read identically.
 	 */
 	static Boolean customAutoScale() {
-		Object value = invoke(DPI_UTIL, "isCustomAutoScale"); //$NON-NLS-1$
+		Object value = invoke(DPI_UTIL, "isCustomAutoScale");
 		return value instanceof Boolean flag ? flag : null;
 	}
 
 	/** The GTK version as major.minor.micro, or {@code null} off GTK. */
 	static String gtkVersion() {
-		Integer major = intOf(GTK, "gtk_get_major_version"); //$NON-NLS-1$
-		Integer minor = intOf(GTK, "gtk_get_minor_version"); //$NON-NLS-1$
-		Integer micro = intOf(GTK, "gtk_get_micro_version"); //$NON-NLS-1$
+		Integer major = intOf(GTK, "gtk_get_major_version");
+		Integer minor = intOf(GTK, "gtk_get_minor_version");
+		Integer micro = intOf(GTK, "gtk_get_micro_version");
 		return major == null || minor == null || micro == null ? null
-				: "%d.%d.%d".formatted(major, minor, micro); //$NON-NLS-1$
+				: "%d.%d.%d".formatted(major, minor, micro);
 	}
 
 	private static Integer intOf(String className, String method) {

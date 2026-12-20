@@ -31,16 +31,16 @@ public final class GetPreferencesTool implements IMcpTool {
 
 	private static final int DEFAULT_MAX_RESULTS = 200;
 
-	private static final Set<String> SCOPES = Set.of("instance", "project", "configuration", "default", "all"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+	private static final Set<String> SCOPES = Set.of("instance", "project", "configuration", "default", "all");
 
 	@Override
 	public String getName() {
-		return "eclipse_get_preferences"; //$NON-NLS-1$
+		return "eclipse_get_preferences";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reads the preferences of a qualifier and the scope each value comes from."; //$NON-NLS-1$
+		return "Reads the preferences of a qualifier and the scope each value comes from.";
 	}
 
 	@Override
@@ -59,25 +59,25 @@ public final class GetPreferencesTool implements IMcpTool {
 				  },
 				  "required": ["qualifier"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String qualifier = args.getString("qualifier"); //$NON-NLS-1$
+		String qualifier = args.getString("qualifier");
 		if (qualifier == null) {
-			return ToolErrors.missingArgument("qualifier"); //$NON-NLS-1$
+			return ToolErrors.missingArgument("qualifier");
 		}
-		String scope = args.getString("scope", "instance"); //$NON-NLS-1$ //$NON-NLS-2$
+		String scope = args.getString("scope", "instance");
 		if (!SCOPES.contains(scope)) {
 			return McpToolResult
-					.error("Unknown scope '%s', expected one of instance, project, configuration, default, all." //$NON-NLS-1$
+					.error("Unknown scope '%s', expected one of instance, project, configuration, default, all."
 							.formatted(scope));
 		}
-		String projectName = args.getString("project"); //$NON-NLS-1$
-		if ("project".equals(scope) && projectName == null) { //$NON-NLS-1$
-			return McpToolResult.error("The scope 'project' needs a 'project' argument."); //$NON-NLS-1$
+		String projectName = args.getString("project");
+		if ("project".equals(scope) && projectName == null) {
+			return McpToolResult.error("The scope 'project' needs a 'project' argument.");
 		}
 		if (projectName != null) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
@@ -85,22 +85,22 @@ public final class GetPreferencesTool implements IMcpTool {
 				return ToolErrors.noOpenProject(projectName);
 			}
 		}
-		String key = args.getString("key"); //$NON-NLS-1$
+		String key = args.getString("key");
 		Pattern keyPattern;
 		try {
-			keyPattern = Globs.compile(args.getString("keyPattern")); //$NON-NLS-1$
+			keyPattern = Globs.compile(args.getString("keyPattern"));
 		} catch (PatternSyntaxException e) {
-			return McpToolResult.error("Could not read 'keyPattern' as a glob: " + e.getMessage()); //$NON-NLS-1$
+			return McpToolResult.error("Could not read 'keyPattern' as a glob: " + e.getMessage());
 		}
-		boolean includeDefaults = args.getBoolean("includeDefaults", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000); //$NON-NLS-1$
+		boolean includeDefaults = args.getBoolean("includeDefaults", false);
+		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 
 		Map<String, IEclipsePreferences> nodes = PreferenceScopes.nodes(qualifier, projectName);
 		Map<String, Set<String>> keysByScope;
 		try {
 			keysByScope = keysByScope(nodes);
 		} catch (BackingStoreException e) {
-			throw new McpToolException("Could not read the preferences of " + qualifier, e); //$NON-NLS-1$
+			throw new McpToolException("Could not read the preferences of " + qualifier, e);
 		}
 
 		List<String> keys = new ArrayList<>(select(keysByScope, scope, includeDefaults));
@@ -112,12 +112,12 @@ public final class GetPreferencesTool implements IMcpTool {
 		for (String reportedKey : keys.subList(0, Math.min(maxResults, keys.size()))) {
 			reported.add(describe(reportedKey, nodes));
 		}
-		JsonObject result = new JsonObject().put("qualifier", qualifier) //$NON-NLS-1$
-				.put("project", projectName) //$NON-NLS-1$
-				.put("scope", scope) //$NON-NLS-1$
-				.put("total", keys.size()) //$NON-NLS-1$
-				.put("truncated", keys.size() > reported.size()) //$NON-NLS-1$
-				.put("preferences", reported); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("qualifier", qualifier)
+				.put("project", projectName)
+				.put("scope", scope)
+				.put("total", keys.size())
+				.put("truncated", keys.size() > reported.size())
+				.put("preferences", reported);
 		return McpToolResult.of(result.toString());
 	}
 
@@ -132,9 +132,9 @@ public final class GetPreferencesTool implements IMcpTool {
 
 	private static Set<String> select(Map<String, Set<String>> keysByScope, String scope, boolean includeDefaults) {
 		Set<String> selected = new LinkedHashSet<>();
-		if ("all".equals(scope)) { //$NON-NLS-1$
+		if ("all".equals(scope)) {
 			for (Map.Entry<String, Set<String>> entry : keysByScope.entrySet()) {
-				if (includeDefaults || !"default".equals(entry.getKey())) { //$NON-NLS-1$
+				if (includeDefaults || !"default".equals(entry.getKey())) {
 					selected.addAll(entry.getValue());
 				}
 			}
@@ -142,7 +142,7 @@ public final class GetPreferencesTool implements IMcpTool {
 		}
 		selected.addAll(keysByScope.getOrDefault(scope, Set.of()));
 		if (includeDefaults) {
-			selected.addAll(keysByScope.getOrDefault("default", Set.of())); //$NON-NLS-1$
+			selected.addAll(keysByScope.getOrDefault("default", Set.of()));
 		}
 		return selected;
 	}
@@ -167,9 +167,9 @@ public final class GetPreferencesTool implements IMcpTool {
 				}
 			}
 		}
-		return new JsonObject().put("key", key) //$NON-NLS-1$
-				.put("effective", effective) //$NON-NLS-1$
-				.put("effectiveScope", effectiveScope) //$NON-NLS-1$
-				.put("values", values); //$NON-NLS-1$
+		return new JsonObject().put("key", key)
+				.put("effective", effective)
+				.put("effectiveScope", effectiveScope)
+				.put("values", values);
 	}
 }

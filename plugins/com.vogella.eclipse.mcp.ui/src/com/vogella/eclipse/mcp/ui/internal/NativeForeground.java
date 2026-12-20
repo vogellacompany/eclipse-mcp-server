@@ -44,9 +44,9 @@ import com.vogella.eclipse.mcp.core.FileLocations;
  */
 public final class NativeForeground {
 
-	private static final String OS = "org.eclipse.swt.internal.win32.OS"; //$NON-NLS-1$
+	private static final String OS = "org.eclipse.swt.internal.win32.OS";
 
-	private static final String GTK = "org.eclipse.swt.internal.gtk.GTK"; //$NON-NLS-1$
+	private static final String GTK = "org.eclipse.swt.internal.gtk.GTK";
 
 	private static final int GA_ROOT = 2;
 
@@ -55,7 +55,7 @@ public final class NativeForeground {
 
 	/** Whether this window system has a native raise worth trying. */
 	static boolean isSupported() {
-		return FileLocations.isWindows() || "cocoa".equals(SWT.getPlatform()); //$NON-NLS-1$
+		return FileLocations.isWindows() || "cocoa".equals(SWT.getPlatform());
 	}
 
 	/**
@@ -67,44 +67,44 @@ public final class NativeForeground {
 	 *         knows that
 	 */
 	static String raise(Shell shell) {
-		if ("cocoa".equals(SWT.getPlatform())) { //$NON-NLS-1$
+		if ("cocoa".equals(SWT.getPlatform())) {
 			return NativeAppKit.activate();
 		}
 		if (!isSupported()) {
-			return "this is not Windows or Cocoa, so there is no foreground lock to work around"; //$NON-NLS-1$
+			return "this is not Windows or Cocoa, so there is no foreground lock to work around";
 		}
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
 			long window = handleOf(shell);
 			if (window == 0) {
-				return "the shell has no native window handle"; //$NON-NLS-1$
+				return "the shell has no native window handle";
 			}
-			Method setForeground = os.getMethod("SetForegroundWindow", long.class); //$NON-NLS-1$
-			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null); //$NON-NLS-1$
+			Method setForeground = os.getMethod("SetForegroundWindow", long.class);
+			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null);
 			if (owner == 0 || owner == window) {
 				// nobody holds the foreground, or we already do, and attaching to our
 				// own input queue is the one call that is documented to fail
 				setForeground.invoke(null, Long.valueOf(window));
 				return null;
 			}
-			if (Boolean.TRUE.equals(os.getMethod("IsHungAppWindow", long.class) //$NON-NLS-1$
+			if (Boolean.TRUE.equals(os.getMethod("IsHungAppWindow", long.class)
 					.invoke(null, Long.valueOf(owner)))) {
 				setForeground.invoke(null, Long.valueOf(window));
-				return "the window in front is not responding, and attaching to its input queue would hang this IDE with it"; //$NON-NLS-1$
+				return "the window in front is not responding, and attaching to its input queue would hang this IDE with it";
 			}
 			int ownerThread = (Integer) os
-					.getMethod("GetWindowThreadProcessId", long.class, int[].class) //$NON-NLS-1$
+					.getMethod("GetWindowThreadProcessId", long.class, int[].class)
 					.invoke(null, Long.valueOf(owner), null);
-			int ourThread = (Integer) os.getMethod("GetCurrentThreadId").invoke(null); //$NON-NLS-1$
+			int ourThread = (Integer) os.getMethod("GetCurrentThreadId").invoke(null);
 			boolean foreign = ownerThread != 0 && ownerThread != ourThread;
 			boolean attached = false;
 			String plainReason = foreign
-					? "Windows refused to attach to the foreground thread's input queue, so the raise went out as a plain request" //$NON-NLS-1$
+					? "Windows refused to attach to the foreground thread's input queue, so the raise went out as a plain request"
 					: null;
 			try {
 				attached = foreign && attachInput(ourThread, ownerThread, true);
 			} catch (RuntimeException | LinkageError e) {
-				plainReason = "AttachThreadInput could not be called, so the raise went out as a plain request: " + e; //$NON-NLS-1$
+				plainReason = "AttachThreadInput could not be called, so the raise went out as a plain request: " + e;
 			}
 			try {
 				setForeground.invoke(null, Long.valueOf(window));
@@ -117,7 +117,7 @@ public final class NativeForeground {
 			}
 			return attached ? null : plainReason;
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-			return "SWT's win32 internals could not be reached: " + e; //$NON-NLS-1$
+			return "SWT's win32 internals could not be reached: " + e;
 		}
 	}
 
@@ -128,7 +128,7 @@ public final class NativeForeground {
 		MethodHandle handle = attachThreadInput;
 		if (handle == null) {
 			handle = Linker.nativeLinker().downcallHandle(
-					SymbolLookup.libraryLookup("user32.dll", Arena.global()).findOrThrow("AttachThreadInput"), //$NON-NLS-1$ //$NON-NLS-2$
+					SymbolLookup.libraryLookup("user32.dll", Arena.global()).findOrThrow("AttachThreadInput"),
 					FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
 			attachThreadInput = handle;
 		}
@@ -175,18 +175,18 @@ public final class NativeForeground {
 	 * {@code gtk_window_is_active} follows the compositor's own state.
 	 */
 	private static Boolean gtkActivated(Display display) {
-		if (!"gtk".equals(SWT.getPlatform())) { //$NON-NLS-1$
+		if (!"gtk".equals(SWT.getPlatform())) {
 			return null;
 		}
 		try {
-			Field pending = Display.class.getDeclaredField("activePending"); //$NON-NLS-1$
+			Field pending = Display.class.getDeclaredField("activePending");
 			pending.setAccessible(true);
 			if (display.getActiveShell() != null && !pending.getBoolean(display)) {
 				return Boolean.TRUE;
 			}
 			Method isActive = Class.forName(GTK, true, Shell.class.getClassLoader())
-					.getMethod("gtk_window_is_active", long.class); //$NON-NLS-1$
-			Field handle = Shell.class.getDeclaredField("shellHandle"); //$NON-NLS-1$
+					.getMethod("gtk_window_is_active", long.class);
+			Field handle = Shell.class.getDeclaredField("shellHandle");
 			handle.setAccessible(true);
 			for (Shell shell : display.getShells()) {
 				if (!shell.isDisposed() && shell.isVisible()
@@ -207,12 +207,12 @@ public final class NativeForeground {
 		}
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
-			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null); //$NON-NLS-1$
+			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null);
 			if (owner == 0) {
 				return Boolean.FALSE;
 			}
 			int[] process = new int[1];
-			os.getMethod("GetWindowThreadProcessId", long.class, int[].class) //$NON-NLS-1$
+			os.getMethod("GetWindowThreadProcessId", long.class, int[].class)
 					.invoke(null, Long.valueOf(owner), process);
 			return Boolean.valueOf(process[0] == ProcessHandle.current().pid());
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -228,14 +228,14 @@ public final class NativeForeground {
 		}
 		try {
 			Class<?> os = Class.forName(OS, true, Shell.class.getClassLoader());
-			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null); //$NON-NLS-1$
+			long owner = (Long) os.getMethod("GetForegroundWindow").invoke(null);
 			int length = owner == 0 ? 0
-					: (Integer) os.getMethod("GetWindowTextLength", long.class).invoke(null, Long.valueOf(owner)); //$NON-NLS-1$
+					: (Integer) os.getMethod("GetWindowTextLength", long.class).invoke(null, Long.valueOf(owner));
 			if (length <= 0) {
 				return null;
 			}
 			char[] title = new char[length + 1];
-			int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class) //$NON-NLS-1$
+			int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class)
 					.invoke(null, Long.valueOf(owner), title, Integer.valueOf(title.length));
 			return read <= 0 ? null : new String(title, 0, read);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -251,29 +251,29 @@ public final class NativeForeground {
 		try {
 			ClassLoader loader = Shell.class.getClassLoader();
 			Class<?> os = Class.forName(OS, true, loader);
-			Class<?> pointType = Class.forName("org.eclipse.swt.internal.win32.POINT", true, loader); //$NON-NLS-1$
+			Class<?> pointType = Class.forName("org.eclipse.swt.internal.win32.POINT", true, loader);
 			Object point = pointType.getConstructor().newInstance();
-			if (!Boolean.TRUE.equals(os.getMethod("GetCursorPos", pointType).invoke(null, point))) { //$NON-NLS-1$
+			if (!Boolean.TRUE.equals(os.getMethod("GetCursorPos", pointType).invoke(null, point))) {
 				return null;
 			}
-			long window = (Long) os.getMethod("WindowFromPoint", pointType).invoke(null, point); //$NON-NLS-1$
+			long window = (Long) os.getMethod("WindowFromPoint", pointType).invoke(null, point);
 			if (window == 0) {
 				return null;
 			}
-			long root = (Long) os.getMethod("GetAncestor", long.class, int.class) //$NON-NLS-1$
+			long root = (Long) os.getMethod("GetAncestor", long.class, int.class)
 					.invoke(null, Long.valueOf(window), Integer.valueOf(GA_ROOT));
 			int[] process = new int[1];
-			os.getMethod("GetWindowThreadProcessId", long.class, int[].class) //$NON-NLS-1$
+			os.getMethod("GetWindowThreadProcessId", long.class, int[].class)
 					.invoke(null, Long.valueOf(root), process);
 			if (process[0] == ProcessHandle.current().pid()) {
 				return null;
 			}
-			int length = (Integer) os.getMethod("GetWindowTextLength", long.class).invoke(null, Long.valueOf(root)); //$NON-NLS-1$
+			int length = (Integer) os.getMethod("GetWindowTextLength", long.class).invoke(null, Long.valueOf(root));
 			if (length <= 0) {
 				return null;
 			}
 			char[] title = new char[length + 1];
-			int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class) //$NON-NLS-1$
+			int read = (Integer) os.getMethod("GetWindowText", long.class, char[].class, int.class)
 					.invoke(null, Long.valueOf(root), title, Integer.valueOf(title.length));
 			return read <= 0 ? null : new String(title, 0, read);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -282,7 +282,7 @@ public final class NativeForeground {
 	}
 
 	private static long handleOf(Shell shell) throws ReflectiveOperationException {
-		Field handle = shell.getClass().getField("handle"); //$NON-NLS-1$
+		Field handle = shell.getClass().getField("handle");
 		return handle.getLong(shell);
 	}
 }

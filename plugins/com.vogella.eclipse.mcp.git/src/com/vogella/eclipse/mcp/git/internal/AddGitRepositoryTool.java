@@ -29,12 +29,12 @@ public final class AddGitRepositoryTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_add_git_repository"; //$NON-NLS-1$
+		return "eclipse_add_git_repository";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Registers, unregisters or lists git repositories in EGit; other git tools resolve projects through this registration. CHANGES THE IDE CONFIGURATION; DRY RUN unless dryRun is false. Nothing is cloned or fetched, and remove deletes nothing on disk."; //$NON-NLS-1$
+		return "Registers, unregisters or lists git repositories in EGit; other git tools resolve projects through this registration. CHANGES THE IDE CONFIGURATION; DRY RUN unless dryRun is false. Nothing is cloned or fetched, and remove deletes nothing on disk.";
 	}
 
 	@Override
@@ -49,7 +49,7 @@ public final class AddGitRepositoryTool implements IMcpTool {
 				    "dryRun":          {"type":"boolean","default":true}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
@@ -58,28 +58,28 @@ public final class AddGitRepositoryTool implements IMcpTool {
 			return McpToolResult.error(EGit.unavailable());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		String action = args.getString("action", "add"); //$NON-NLS-1$ //$NON-NLS-2$
-		if ("list".equals(action)) { //$NON-NLS-1$
-			return McpToolResult.of(new JsonObject().put("registered", configured()).toString()); //$NON-NLS-1$
+		String action = args.getString("action", "add");
+		if ("list".equals(action)) {
+			return McpToolResult.of(new JsonObject().put("registered", configured()).toString());
 		}
-		if (!"add".equals(action) && !"remove".equals(action)) { //$NON-NLS-1$ //$NON-NLS-2$
-			return McpToolResult.error("'action' has to be add, remove or list, not '%s'.".formatted(action)); //$NON-NLS-1$
+		if (!"add".equals(action) && !"remove".equals(action)) {
+			return McpToolResult.error("'action' has to be add, remove or list, not '%s'.".formatted(action));
 		}
-		String directory = args.getString("directory"); //$NON-NLS-1$
+		String directory = args.getString("directory");
 		if (directory == null) {
 			return McpToolResult
-					.error("The argument 'directory' is required for '%s'. Give the working tree or the .git directory." //$NON-NLS-1$
+					.error("The argument 'directory' is required for '%s'. Give the working tree or the .git directory."
 							.formatted(action));
 		}
 		File gitDir = EGit.gitDir(new File(directory));
 		if (!EGit.isRepository(gitDir)) {
 			return McpToolResult.error(
-					"'%s' is not a git repository, so there is nothing to register. Give the working tree of an existing repository, or clone one first with eclipse_run_command." //$NON-NLS-1$
+					"'%s' is not a git repository, so there is nothing to register. Give the working tree of an existing repository, or clone one first with eclipse_run_command."
 							.formatted(directory));
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
-		return "remove".equals(action) ? remove(gitDir, dryRun) //$NON-NLS-1$
-				: add(gitDir, EGit.workTree(new File(directory), gitDir), args.getBoolean("connectProjects", false), //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
+		return "remove".equals(action) ? remove(gitDir, dryRun)
+				: add(gitDir, EGit.workTree(new File(directory), gitDir), args.getBoolean("connectProjects", false),
 						dryRun, monitor);
 	}
 
@@ -87,18 +87,18 @@ public final class AddGitRepositoryTool implements IMcpTool {
 			IProgressMonitor monitor) throws McpToolException {
 		boolean already = RepositoryUtil.INSTANCE.contains(gitDir.getAbsolutePath());
 		List<IProject> inside = connectProjects ? projectsInside(workTree) : List.of();
-		JsonObject result = new JsonObject().put("gitDir", gitDir.getAbsolutePath()) //$NON-NLS-1$
-				.put("alreadyRegistered", Boolean.valueOf(already)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("gitDir", gitDir.getAbsolutePath())
+				.put("alreadyRegistered", Boolean.valueOf(already));
 		JsonArray names = new JsonArray();
 		inside.forEach(project -> names.add(project.getName()));
 		if (connectProjects) {
-			result.put("projectsToConnect", names); //$NON-NLS-1$
+			result.put("projectsToConnect", names);
 		}
 		if (dryRun) {
-			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("registered", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", already //$NON-NLS-1$
-							? "This repository is already registered, so adding it would change nothing." //$NON-NLS-1$
-							: "Nothing was registered. Pass dryRun false to register it.") //$NON-NLS-1$
+			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("registered", Boolean.FALSE)
+					.put("note", already
+							? "This repository is already registered, so adding it would change nothing."
+							: "Nothing was registered. Pass dryRun false to register it.")
 					.toString());
 		}
 		// addConfiguredRepository answers whether it actually added, so an
@@ -106,27 +106,27 @@ public final class AddGitRepositoryTool implements IMcpTool {
 		boolean added = RepositoryUtil.INSTANCE.addConfiguredRepository(gitDir);
 		if (!inside.isEmpty()) {
 			connect(inside, gitDir, monitor);
-			result.put("projectsConnected", names); //$NON-NLS-1$
+			result.put("projectsConnected", names);
 		}
-		return McpToolResult.of(result.put("registered", Boolean.TRUE).put("changed", Boolean.valueOf(added)) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("note", //$NON-NLS-1$
-						"The repository is in the Git Repositories view and eclipse_get_git_status now resolves projects inside it by name. Nothing was fetched and nothing on disk changed.") //$NON-NLS-1$
+		return McpToolResult.of(result.put("registered", Boolean.TRUE).put("changed", Boolean.valueOf(added))
+				.put("note",
+						"The repository is in the Git Repositories view and eclipse_get_git_status now resolves projects inside it by name. Nothing was fetched and nothing on disk changed.")
 				.toString());
 	}
 
 	private static McpToolResult remove(File gitDir, boolean dryRun) {
 		boolean known = RepositoryUtil.INSTANCE.contains(gitDir.getAbsolutePath());
-		JsonObject result = new JsonObject().put("gitDir", gitDir.getAbsolutePath()) //$NON-NLS-1$
-				.put("wasRegistered", Boolean.valueOf(known)); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("gitDir", gitDir.getAbsolutePath())
+				.put("wasRegistered", Boolean.valueOf(known));
 		if (dryRun) {
-			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("removed", Boolean.FALSE) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", known ? "Nothing was removed. Pass dryRun false to unregister it." //$NON-NLS-1$ //$NON-NLS-2$
-							: "This repository is not registered, so removing it would change nothing.") //$NON-NLS-1$
+			return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("removed", Boolean.FALSE)
+					.put("note", known ? "Nothing was removed. Pass dryRun false to unregister it."
+							: "This repository is not registered, so removing it would change nothing.")
 					.toString());
 		}
-		return McpToolResult.of(result.put("removed", Boolean.valueOf(RepositoryUtil.INSTANCE.removeDir(gitDir))) //$NON-NLS-1$
-				.put("note", //$NON-NLS-1$
-						"The repository is out of the Git Repositories view. NOTHING ON DISK WAS DELETED: the working tree and its history are untouched, and it can be registered again.") //$NON-NLS-1$
+		return McpToolResult.of(result.put("removed", Boolean.valueOf(RepositoryUtil.INSTANCE.removeDir(gitDir)))
+				.put("note",
+						"The repository is out of the Git Repositories view. NOTHING ON DISK WAS DELETED: the working tree and its history are untouched, and it can be registered again.")
 				.toString());
 	}
 
@@ -172,7 +172,7 @@ public final class AddGitRepositoryTool implements IMcpTool {
 		try {
 			new ConnectProviderOperation(mapping).execute(monitor);
 		} catch (CoreException e) {
-			throw new McpToolException("The repository was registered, but connecting the projects failed", e); //$NON-NLS-1$
+			throw new McpToolException("The repository was registered, but connecting the projects failed", e);
 		}
 	}
 

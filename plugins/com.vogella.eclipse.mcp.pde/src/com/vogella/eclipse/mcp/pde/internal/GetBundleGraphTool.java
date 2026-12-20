@@ -39,12 +39,12 @@ public final class GetBundleGraphTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_get_bundle_graph"; //$NON-NLS-1$
+		return "eclipse_get_bundle_graph";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Reports the declared dependency graph between workspace bundles from their manifests: Require-Bundle, Import-Package (by exporter) and Fragment-Host edges, layers, bundle cycles and which bundles x-friends exports admit, optionally also as a Mermaid flowchart. Read-only. For type-level use see eclipse_find_references."; //$NON-NLS-1$
+		return "Reports the declared dependency graph between workspace bundles from their manifests: Require-Bundle, Import-Package (by exporter) and Fragment-Host edges, layers, bundle cycles and which bundles x-friends exports admit, optionally also as a Mermaid flowchart. Read-only. For type-level use see eclipse_find_references.";
 	}
 
 	@Override
@@ -60,17 +60,17 @@ public final class GetBundleGraphTool implements IMcpTool {
 				    "mermaid":         {"type":"boolean","default":false,"description":"Also return the graph as a Mermaid flowchart in 'mermaid': the selected bundles and the hosts of their fragments, plus every edge to bundles outside the selection when includeExternal is set."}
 				  },
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		Pattern include = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
-		Pattern exclude = Globs.compile(args.getString("exclude")); //$NON-NLS-1$
-		boolean includeExternal = args.getBoolean("includeExternal", false); //$NON-NLS-1$
-		int maxResults = args.getInt("maxResults", 500, 1, 5000); //$NON-NLS-1$
-		boolean mermaid = args.getBoolean("mermaid", false); //$NON-NLS-1$
+		Pattern include = Globs.compile(args.getString("namePattern"));
+		Pattern exclude = Globs.compile(args.getString("exclude"));
+		boolean includeExternal = args.getBoolean("includeExternal", false);
+		int maxResults = args.getInt("maxResults", 500, 1, 5000);
+		boolean mermaid = args.getBoolean("mermaid", false);
 
 		Map<String, IPluginModelBase> selected = new TreeMap<>();
 		for (IPluginModelBase model : PluginRegistry.getWorkspaceModels()) {
@@ -83,7 +83,7 @@ public final class GetBundleGraphTool implements IMcpTool {
 			selected.put(name, model);
 		}
 		if (selected.isEmpty()) {
-			return McpToolResult.error("No workspace bundle matches. eclipse_get_bundle_info with workspaceOnly lists them."); //$NON-NLS-1$
+			return McpToolResult.error("No workspace bundle matches. eclipse_get_bundle_info with workspaceOnly lists them.");
 		}
 
 		Map<String, String> exporters = new HashMap<>();
@@ -95,7 +95,7 @@ public final class GetBundleGraphTool implements IMcpTool {
 		}
 
 		if (monitor.isCanceled()) {
-			return McpToolResult.error("The request was cancelled."); //$NON-NLS-1$
+			return McpToolResult.error("The request was cancelled.");
 		}
 		List<Edge> edges = edges(selected, exporters);
 		JsonArray grants = friendGrants(selected, includeExternal);
@@ -148,18 +148,18 @@ public final class GetBundleGraphTool implements IMcpTool {
 			edgeArray.add(edge.json());
 		}
 
-		JsonObject result = new JsonObject().put("bundleCount", selected.size()) //$NON-NLS-1$
-				.put("bundles", bundles) //$NON-NLS-1$
-				.put("edgeCount", listed.size()) //$NON-NLS-1$
-				.put("truncated", listed.size() > edgeArray.size()) //$NON-NLS-1$
-				.put("edges", edgeArray) //$NON-NLS-1$
-				.put("cycles", cycles) //$NON-NLS-1$
-				.put("friendGrants", grants); //$NON-NLS-1$
+		JsonObject result = new JsonObject().put("bundleCount", selected.size())
+				.put("bundles", bundles)
+				.put("edgeCount", listed.size())
+				.put("truncated", listed.size() > edgeArray.size())
+				.put("edges", edgeArray)
+				.put("cycles", cycles)
+				.put("friendGrants", grants);
 		if (mermaid) {
-			result.put("mermaid", mermaid(selected.keySet(), edges, components, includeExternal, maxResults)); //$NON-NLS-1$
+			result.put("mermaid", mermaid(selected.keySet(), edges, components, includeExternal, maxResults));
 		}
 		if (cycles.size() > 0) {
-			result.put("note", "Bundles in a cycle share a layer; an optional edge counts as a dependency."); //$NON-NLS-1$ //$NON-NLS-2$
+			result.put("note", "Bundles in a cycle share a layer; an optional edge counts as a dependency.");
 		}
 		return McpToolResult.of(result.toString());
 	}
@@ -175,15 +175,15 @@ public final class GetBundleGraphTool implements IMcpTool {
 		List<BundleGraphMermaid.Arrow> arrows = new ArrayList<>();
 		boolean truncated = false;
 		for (Edge edge : edges) {
-			if (!includeExternal && !selected.contains(edge.to) && !"fragmentHost".equals(edge.kind)) { //$NON-NLS-1$
+			if (!includeExternal && !selected.contains(edge.to) && !"fragmentHost".equals(edge.kind)) {
 				continue;
 			}
 			if (arrows.size() >= maxResults) {
 				truncated = true;
 				break;
 			}
-			String label = "import".equals(edge.kind) ? BundleGraphMermaid.importLabel(edge.packages, edge.to) //$NON-NLS-1$
-					: edge.optional ? "optional" : null; //$NON-NLS-1$
+			String label = "import".equals(edge.kind) ? BundleGraphMermaid.importLabel(edge.packages, edge.to)
+					: edge.optional ? "optional" : null;
 			arrows.add(new BundleGraphMermaid.Arrow(edge.from, edge.to, edge.kind, label));
 		}
 		return BundleGraphMermaid.render(selected, arrows, inCycle, truncated);
@@ -196,11 +196,11 @@ public final class GetBundleGraphTool implements IMcpTool {
 			String from = description.getSymbolicName();
 			HostSpecification host = description.getHost();
 			if (host != null) {
-				edges.add(new Edge(from, target(host.getSupplier(), host.getName()), "fragmentHost", null, false, //$NON-NLS-1$
+				edges.add(new Edge(from, target(host.getSupplier(), host.getName()), "fragmentHost", null, false,
 						false, host.isResolved()));
 			}
 			for (BundleSpecification spec : description.getRequiredBundles()) {
-				edges.add(new Edge(from, target(spec.getSupplier(), spec.getName()), "require", null, //$NON-NLS-1$
+				edges.add(new Edge(from, target(spec.getSupplier(), spec.getName()), "require", null,
 						spec.isOptional(), spec.isExported(), spec.isResolved()));
 			}
 			Map<String, Edge> imports = new LinkedHashMap<>();
@@ -214,7 +214,7 @@ public final class GetBundleGraphTool implements IMcpTool {
 				boolean optional = ImportPackageSpecification.RESOLUTION_OPTIONAL
 						.equals(spec.getDirective(Constants.RESOLUTION_DIRECTIVE));
 				Edge edge = imports.computeIfAbsent(to,
-						key -> new Edge(from, key, "import", new TreeSet<>(), true, false, true)); //$NON-NLS-1$
+						key -> new Edge(from, key, "import", new TreeSet<>(), true, false, true));
 				edge.packages.add(spec.getName());
 				edge.optional &= optional;
 				edge.resolved &= spec.isResolved();
@@ -229,15 +229,15 @@ public final class GetBundleGraphTool implements IMcpTool {
 		for (IPluginModelBase model : selected.values()) {
 			BundleDescription description = model.getBundleDescription();
 			for (ExportPackageDescription export : description.getExportPackages()) {
-				Object friendly = export.getDirective("x-friends"); //$NON-NLS-1$
+				Object friendly = export.getDirective("x-friends");
 				if (friendly == null) {
 					continue;
 				}
 				for (Object friend : friendly instanceof Object[] many ? many : new Object[] { friendly }) {
 					String name = String.valueOf(friend);
 					if (includeExternal || selected.containsKey(name)) {
-						grants.add(new JsonObject().put("exporter", description.getSymbolicName()) //$NON-NLS-1$
-								.put("package", export.getName()).put("friend", name)); //$NON-NLS-1$ //$NON-NLS-2$
+						grants.add(new JsonObject().put("exporter", description.getSymbolicName())
+								.put("package", export.getName()).put("friend", name));
 					}
 				}
 			}
@@ -253,24 +253,24 @@ public final class GetBundleGraphTool implements IMcpTool {
 		int internalExports = 0;
 		int friendExports = 0;
 		for (ExportPackageDescription export : description.getExportPackages()) {
-			if (export.getDirective("x-friends") != null) { //$NON-NLS-1$
+			if (export.getDirective("x-friends") != null) {
 				friendExports++;
-			} else if (Boolean.parseBoolean(String.valueOf(export.getDirective("x-internal")))) { //$NON-NLS-1$
+			} else if (Boolean.parseBoolean(String.valueOf(export.getDirective("x-internal")))) {
 				internalExports++;
 			} else {
 				publicExports++;
 			}
 		}
-		JsonObject bundle = new JsonObject().put("name", description.getSymbolicName()) //$NON-NLS-1$
-				.put("project", resource == null ? null : resource.getProject().getName()) //$NON-NLS-1$
-				.put("resolved", description.isResolved()) //$NON-NLS-1$
-				.put("layer", layer) //$NON-NLS-1$
-				.put("dependsOn", array(dependsOn)) //$NON-NLS-1$
-				.put("externalEdges", externalEdges) //$NON-NLS-1$
-				.put("exports", new JsonObject().put("public", publicExports) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("xInternal", internalExports).put("xFriends", friendExports)); //$NON-NLS-1$ //$NON-NLS-2$
+		JsonObject bundle = new JsonObject().put("name", description.getSymbolicName())
+				.put("project", resource == null ? null : resource.getProject().getName())
+				.put("resolved", description.isResolved())
+				.put("layer", layer)
+				.put("dependsOn", array(dependsOn))
+				.put("externalEdges", externalEdges)
+				.put("exports", new JsonObject().put("public", publicExports)
+						.put("xInternal", internalExports).put("xFriends", friendExports));
 		if (description.getHost() != null) {
-			bundle.put("fragmentOf", description.getHost().getName()); //$NON-NLS-1$
+			bundle.put("fragmentOf", description.getHost().getName());
 		}
 		return bundle;
 	}
@@ -392,18 +392,18 @@ public final class GetBundleGraphTool implements IMcpTool {
 		}
 
 		JsonObject json() {
-			JsonObject json = new JsonObject().put("from", from).put("to", to).put("kind", kind); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			JsonObject json = new JsonObject().put("from", from).put("to", to).put("kind", kind);
 			if (packages != null) {
-				json.put("packages", array(packages)); //$NON-NLS-1$
+				json.put("packages", array(packages));
 			}
 			if (optional) {
-				json.put("optional", true); //$NON-NLS-1$
+				json.put("optional", true);
 			}
 			if (reexport) {
-				json.put("reexport", true); //$NON-NLS-1$
+				json.put("reexport", true);
 			}
 			if (!resolved) {
-				json.put("resolved", false); //$NON-NLS-1$
+				json.put("resolved", false);
 			}
 			return json;
 		}

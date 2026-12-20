@@ -22,12 +22,12 @@ public final class RemoveRepositoryTool implements IMcpTool {
 
 	@Override
 	public String getName() {
-		return "eclipse_remove_repository"; //$NON-NLS-1$
+		return "eclipse_remove_repository";
 	}
 
 	@Override
 	public String getDescription() {
-		return "Removes a p2 repository from the IDE, including ones the user configured; nothing is uninstalled. CHANGES IDE CONFIGURATION; DRY RUN unless dryRun is false."; //$NON-NLS-1$
+		return "Removes a p2 repository from the IDE, including ones the user configured; nothing is uninstalled. CHANGES IDE CONFIGURATION; DRY RUN unless dryRun is false.";
 	}
 
 	@Override
@@ -41,31 +41,31 @@ public final class RemoveRepositoryTool implements IMcpTool {
 				  },
 				  "required": ["url"],
 				  "additionalProperties": false
-				}"""; //$NON-NLS-1$
+				}""";
 	}
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		String url = args.getString("url"); //$NON-NLS-1$
+		String url = args.getString("url");
 		if (url == null || url.isBlank()) {
-			return McpToolResult.error("Give the repository 'url' to remove."); //$NON-NLS-1$
+			return McpToolResult.error("Give the repository 'url' to remove.");
 		}
-		boolean dryRun = args.getBoolean("dryRun", true); //$NON-NLS-1$
+		boolean dryRun = args.getBoolean("dryRun", true);
 		URI uri;
 		try {
 			uri = new URI(url.strip());
 		} catch (URISyntaxException e) {
-			return McpToolResult.error("'%s' is not a valid URL: %s".formatted(url, e.getMessage())); //$NON-NLS-1$
+			return McpToolResult.error("'%s' is not a valid URL: %s".formatted(url, e.getMessage()));
 		}
 		IProvisioningAgent agent = Provisioning.agent();
 		if (agent == null) {
-			return McpToolResult.error("This IDE has no provisioning agent, so it cannot manage repositories."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no provisioning agent, so it cannot manage repositories.");
 		}
 		IMetadataRepositoryManager metadata = agent.getService(IMetadataRepositoryManager.class);
 		IArtifactRepositoryManager artifacts = agent.getService(IArtifactRepositoryManager.class);
 		if (metadata == null) {
-			return McpToolResult.error("This IDE has no metadata repository manager."); //$NON-NLS-1$
+			return McpToolResult.error("This IDE has no metadata repository manager.");
 		}
 		boolean known = metadata.contains(uri);
 		if (known && !dryRun) {
@@ -74,12 +74,12 @@ public final class RemoveRepositoryTool implements IMcpTool {
 				artifacts.removeRepository(uri);
 			}
 		}
-		return McpToolResult.of(new JsonObject().put("url", uri.toString()) //$NON-NLS-1$
-				.put("dryRun", Boolean.valueOf(dryRun)) //$NON-NLS-1$
-				.put("wasConfigured", Boolean.valueOf(known)) //$NON-NLS-1$
-				.put("removed", Boolean.valueOf(known && !dryRun)) //$NON-NLS-1$
-				.put("note", known ? null //$NON-NLS-1$
-						: "This URL was not configured, so there was nothing to remove.") //$NON-NLS-1$
+		return McpToolResult.of(new JsonObject().put("url", uri.toString())
+				.put("dryRun", Boolean.valueOf(dryRun))
+				.put("wasConfigured", Boolean.valueOf(known))
+				.put("removed", Boolean.valueOf(known && !dryRun))
+				.put("note", known ? null
+						: "This URL was not configured, so there was nothing to remove.")
 				.toString());
 	}
 }

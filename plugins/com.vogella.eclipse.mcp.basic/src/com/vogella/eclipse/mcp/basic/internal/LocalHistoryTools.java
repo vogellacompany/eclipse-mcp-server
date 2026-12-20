@@ -31,7 +31,7 @@ public final class LocalHistoryTools {
 
 	private static final int DEFAULT_MAX_BYTES = 1_000_000;
 
-	private static final String LIMITS = " Local history covers workspace files only, keeps what the preferences under General > Workspace > Local History allow (by default 7 days and 50 versions per file), and records a version only when a file is written through Eclipse: an editor save, eclipse_write_file, eclipse_edit_file, eclipse_revert_files or a restore. An edit made through your own shell is not recorded, so the version before it is the one Eclipse last wrote."; //$NON-NLS-1$
+	private static final String LIMITS = " Local history covers workspace files only, keeps what the preferences under General > Workspace > Local History allow (by default 7 days and 50 versions per file), and records a version only when a file is written through Eclipse: an editor save, eclipse_write_file, eclipse_edit_file, eclipse_revert_files or a restore. An edit made through your own shell is not recorded, so the version before it is the one Eclipse last wrote.";
 
 	private LocalHistoryTools() {
 	}
@@ -41,12 +41,12 @@ public final class LocalHistoryTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_get_local_history"; //$NON-NLS-1$
+			return "eclipse_get_local_history";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Lists the local history versions of a workspace file, newest first, or returns one version by timestamp. Read-only; also works for deleted files. Only writes made through Eclipse are recorded."; //$NON-NLS-1$
+			return "Lists the local history versions of a workspace file, newest first, or returns one version by timestamp. Read-only; also works for deleted files. Only writes made through Eclipse are recorded.";
 		}
 
 		@Override
@@ -62,47 +62,47 @@ public final class LocalHistoryTools {
 					    "maxBytes":   {"type":"integer","minimum":1,"maximum":10000000,"default":1000000,"description":"Larger versions are not returned."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			IFile file = file(args.getString("path")); //$NON-NLS-1$
+			IFile file = file(args.getString("path"));
 			if (file == null) {
-				return McpToolResult.error("The argument 'path' is required and has to name a file, /project/folder/file."); //$NON-NLS-1$
+				return McpToolResult.error("The argument 'path' is required and has to name a file, /project/folder/file.");
 			}
 			refresh(file, monitor);
 			IFileState[] states;
 			try {
 				states = file.getHistory(monitor);
 			} catch (CoreException e) {
-				return McpToolResult.error("Could not read the local history of '%s': %s".formatted(file.getFullPath(), //$NON-NLS-1$
+				return McpToolResult.error("Could not read the local history of '%s': %s".formatted(file.getFullPath(),
 						e.getMessage()));
 			}
-			JsonObject result = new JsonObject().put("path", file.getFullPath().toString()) //$NON-NLS-1$
-					.put("exists", Boolean.valueOf(file.exists())); //$NON-NLS-1$
-			if (args.has("timestamp")) { //$NON-NLS-1$
-				if (!(arguments.get("timestamp") instanceof Number number)) { //$NON-NLS-1$
-					return McpToolResult.error("'timestamp' has to be a number of milliseconds."); //$NON-NLS-1$
+			JsonObject result = new JsonObject().put("path", file.getFullPath().toString())
+					.put("exists", Boolean.valueOf(file.exists()));
+			if (args.has("timestamp")) {
+				if (!(arguments.get("timestamp") instanceof Number number)) {
+					return McpToolResult.error("'timestamp' has to be a number of milliseconds.");
 				}
 				long timestamp = number.longValue();
 				IFileState state = find(states, timestamp);
 				if (state == null) {
 					return McpToolResult.error(noSuchVersion(file, timestamp));
 				}
-				int maxBytes = args.getInt("maxBytes", DEFAULT_MAX_BYTES, 1, 10_000_000); //$NON-NLS-1$
-				return content(state, maxBytes, result.put("timestamp", Long.valueOf(timestamp)) //$NON-NLS-1$
-						.put("time", Instant.ofEpochMilli(timestamp).toString())); //$NON-NLS-1$
+				int maxBytes = args.getInt("maxBytes", DEFAULT_MAX_BYTES, 1, 10_000_000);
+				return content(state, maxBytes, result.put("timestamp", Long.valueOf(timestamp))
+						.put("time", Instant.ofEpochMilli(timestamp).toString()));
 			}
-			int maxResults = args.getInt("maxResults", 50, 1, 1000); //$NON-NLS-1$
+			int maxResults = args.getInt("maxResults", 50, 1, 1000);
 			JsonArray versions = new JsonArray();
 			for (int i = 0; i < Math.min(states.length, maxResults); i++) {
 				versions.add(describe(states[i]));
 			}
-			return McpToolResult.of(result.put("versions", versions) //$NON-NLS-1$
-					.put("total", Integer.valueOf(states.length)) //$NON-NLS-1$
-					.put("truncated", Boolean.valueOf(states.length > maxResults)) //$NON-NLS-1$
+			return McpToolResult.of(result.put("versions", versions)
+					.put("total", Integer.valueOf(states.length))
+					.put("truncated", Boolean.valueOf(states.length > maxResults))
 					.toString());
 		}
 
@@ -111,22 +111,22 @@ public final class LocalHistoryTools {
 			try {
 				bytes = read(state, maxBytes + 1);
 			} catch (CoreException | IOException e) {
-				return McpToolResult.error("Could not read the version: %s".formatted(e.getMessage())); //$NON-NLS-1$
+				return McpToolResult.error("Could not read the version: %s".formatted(e.getMessage()));
 			}
-			result.put("bytes", Integer.valueOf(Math.min(bytes.length, maxBytes))); //$NON-NLS-1$
+			result.put("bytes", Integer.valueOf(Math.min(bytes.length, maxBytes)));
 			if (bytes.length > maxBytes) {
-				return McpToolResult.of(result.put("read", Boolean.FALSE) //$NON-NLS-1$
-						.put("reason", "The version is larger than maxBytes (%d).".formatted(Integer.valueOf(maxBytes))) //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.of(result.put("read", Boolean.FALSE)
+						.put("reason", "The version is larger than maxBytes (%d).".formatted(Integer.valueOf(maxBytes)))
 						.toString());
 			}
 			if (FileSupport.isBinary(bytes)) {
-				return McpToolResult.of(result.put("read", Boolean.FALSE).put("binary", Boolean.TRUE) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("reason", "The version contains NUL bytes, so it is binary and is not returned as text.") //$NON-NLS-1$ //$NON-NLS-2$
+				return McpToolResult.of(result.put("read", Boolean.FALSE).put("binary", Boolean.TRUE)
+						.put("reason", "The version contains NUL bytes, so it is binary and is not returned as text.")
 						.toString());
 			}
 			String charset = charset(state);
-			return McpToolResult.of(result.put("read", Boolean.TRUE).put("charset", charset) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("content", new String(bytes, Charset.forName(charset))) //$NON-NLS-1$
+			return McpToolResult.of(result.put("read", Boolean.TRUE).put("charset", charset)
+					.put("content", new String(bytes, Charset.forName(charset)))
 					.toString());
 		}
 	}
@@ -136,12 +136,12 @@ public final class LocalHistoryTools {
 
 		@Override
 		public String getName() {
-			return "eclipse_restore_local_history"; //$NON-NLS-1$
+			return "eclipse_restore_local_history";
 		}
 
 		@Override
 		public String getDescription() {
-			return "Restores a workspace file from local history, recreating it if deleted. MODIFIES THE WORKSPACE; the replaced content goes into history. Without timestamp restores the newest version, so repeating it swaps back. Only writes made through Eclipse are recorded."; //$NON-NLS-1$
+			return "Restores a workspace file from local history, recreating it if deleted. MODIFIES THE WORKSPACE; the replaced content goes into history. Without timestamp restores the newest version, so repeating it swaps back. Only writes made through Eclipse are recorded.";
 		}
 
 		@Override
@@ -156,15 +156,15 @@ public final class LocalHistoryTools {
 					    "dryRun":    {"type":"boolean","default":false,"description":"Report the version, write nothing."}
 					  },
 					  "additionalProperties": false
-					}"""; //$NON-NLS-1$
+					}""";
 		}
 
 		@Override
 		public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 			ToolArguments args = ToolArguments.of(arguments);
-			IFile file = file(args.getString("path")); //$NON-NLS-1$
+			IFile file = file(args.getString("path"));
 			if (file == null) {
-				return McpToolResult.error("The argument 'path' is required and has to name a file, /project/folder/file."); //$NON-NLS-1$
+				return McpToolResult.error("The argument 'path' is required and has to name a file, /project/folder/file.");
 			}
 			if (!file.getProject().isAccessible()) {
 				return ToolErrors.noOpenProject(file.getProject().getName());
@@ -174,13 +174,13 @@ public final class LocalHistoryTools {
 			try {
 				states = file.getHistory(monitor);
 			} catch (CoreException e) {
-				return McpToolResult.error("Could not read the local history of '%s': %s".formatted(file.getFullPath(), //$NON-NLS-1$
+				return McpToolResult.error("Could not read the local history of '%s': %s".formatted(file.getFullPath(),
 						e.getMessage()));
 			}
 			IFileState state;
-			if (args.has("timestamp")) { //$NON-NLS-1$
-				if (!(arguments.get("timestamp") instanceof Number number)) { //$NON-NLS-1$
-					return McpToolResult.error("'timestamp' has to be a number of milliseconds."); //$NON-NLS-1$
+			if (args.has("timestamp")) {
+				if (!(arguments.get("timestamp") instanceof Number number)) {
+					return McpToolResult.error("'timestamp' has to be a number of milliseconds.");
 				}
 				long timestamp = number.longValue();
 				state = find(states, timestamp);
@@ -188,22 +188,22 @@ public final class LocalHistoryTools {
 					return McpToolResult.error(noSuchVersion(file, timestamp));
 				}
 			} else if (states.length == 0) {
-				return McpToolResult.error("'%s' has no local history, so there is nothing to restore.%s" //$NON-NLS-1$
+				return McpToolResult.error("'%s' has no local history, so there is nothing to restore.%s"
 						.formatted(file.getFullPath(), LIMITS));
 			} else {
 				state = states[0];
 			}
 			boolean exists = file.exists();
 			if (exists && file.isReadOnly()) {
-				return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath())); //$NON-NLS-1$
+				return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath()));
 			}
 			List<IFolder> missing = FileSupport.missingParents(file);
-			JsonObject result = new JsonObject().put("path", file.getFullPath().toString()) //$NON-NLS-1$
-					.put("restored", describe(state)) //$NON-NLS-1$
-					.put("recreated", Boolean.valueOf(!exists)) //$NON-NLS-1$
-					.put("versionsAvailable", Integer.valueOf(states.length)); //$NON-NLS-1$
-			if (args.getBoolean("dryRun", false)) { //$NON-NLS-1$
-				return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("written", Boolean.FALSE).toString()); //$NON-NLS-1$ //$NON-NLS-2$
+			JsonObject result = new JsonObject().put("path", file.getFullPath().toString())
+					.put("restored", describe(state))
+					.put("recreated", Boolean.valueOf(!exists))
+					.put("versionsAvailable", Integer.valueOf(states.length));
+			if (args.getBoolean("dryRun", false)) {
+				return McpToolResult.of(result.put("dryRun", Boolean.TRUE).put("written", Boolean.FALSE).toString());
 			}
 			try {
 				for (IFolder folder : missing) {
@@ -217,10 +217,10 @@ public final class LocalHistoryTools {
 					}
 				}
 			} catch (CoreException | IOException e) {
-				return McpToolResult.error("Could not restore '%s': %s".formatted(file.getFullPath(), e.getMessage())); //$NON-NLS-1$
+				return McpToolResult.error("Could not restore '%s': %s".formatted(file.getFullPath(), e.getMessage()));
 			}
-			return McpToolResult.of(result.put("written", Boolean.TRUE) //$NON-NLS-1$
-					.put("previousContentInHistory", Boolean.valueOf(exists)) //$NON-NLS-1$
+			return McpToolResult.of(result.put("written", Boolean.TRUE)
+					.put("previousContentInHistory", Boolean.valueOf(exists))
 					.toString());
 		}
 	}
@@ -255,18 +255,18 @@ public final class LocalHistoryTools {
 	}
 
 	private static String noSuchVersion(IFile file, long timestamp) {
-		return "'%s' has no local history version with timestamp %d. List the versions with eclipse_get_local_history and pass one of their timestamps exactly." //$NON-NLS-1$
+		return "'%s' has no local history version with timestamp %d. List the versions with eclipse_get_local_history and pass one of their timestamps exactly."
 				.formatted(file.getFullPath(), Long.valueOf(timestamp));
 	}
 
 	private static JsonObject describe(IFileState state) {
 		long timestamp = state.getModificationTime();
-		JsonObject version = new JsonObject().put("timestamp", Long.valueOf(timestamp)) //$NON-NLS-1$
-				.put("time", Instant.ofEpochMilli(timestamp).toString()); //$NON-NLS-1$
+		JsonObject version = new JsonObject().put("timestamp", Long.valueOf(timestamp))
+				.put("time", Instant.ofEpochMilli(timestamp).toString());
 		try {
-			version.put("bytes", Long.valueOf(size(state))); //$NON-NLS-1$
+			version.put("bytes", Long.valueOf(size(state)));
 		} catch (CoreException | IOException e) {
-			version.put("bytes", null); //$NON-NLS-1$
+			version.put("bytes", null);
 		}
 		return version;
 	}
@@ -286,9 +286,9 @@ public final class LocalHistoryTools {
 	private static String charset(IFileState state) {
 		try {
 			String name = state.getCharset();
-			return Charset.isSupported(name) ? name : "UTF-8"; //$NON-NLS-1$
+			return Charset.isSupported(name) ? name : "UTF-8";
 		} catch (CoreException | IllegalArgumentException e) {
-			return "UTF-8"; //$NON-NLS-1$
+			return "UTF-8";
 		}
 	}
 }

@@ -23,7 +23,7 @@ public final class ActiveSessions {
 	private static final long WINDOW_MILLIS = 60 * 1000L;
 
 	// prefixed so that no session id can collide with it
-	private static final String STATELESS_PREFIX = "stateless:"; //$NON-NLS-1$
+	private static final String STATELESS_PREFIX = "stateless:";
 
 	private static final Map<String, Long> lastSeen = new ConcurrentHashMap<>();
 

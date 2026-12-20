@@ -15,7 +15,7 @@ public final class ToolErrors {
 
 	/** The text of {@link #missingArgument}, for a tool that throws it. */
 	public static String missingArgumentMessage(String name) {
-		return "The argument '%s' is required.".formatted(name); //$NON-NLS-1$
+		return "The argument '%s' is required.".formatted(name);
 	}
 
 	/** A project that does not exist or is closed. */
@@ -25,11 +25,11 @@ public final class ToolErrors {
 
 	/** The text of {@link #noOpenProject}, for a tool that throws it. */
 	public static String noOpenProjectMessage(String name) {
-		return "No open project named '%s' in this workspace.".formatted(name); //$NON-NLS-1$
+		return "No open project named '%s' in this workspace.".formatted(name);
 	}
 
 	/** A workspace path that names no file. */
 	public static McpToolResult noFile(String path) {
-		return McpToolResult.error("No file at the workspace path '%s'.".formatted(path)); //$NON-NLS-1$
+		return McpToolResult.error("No file at the workspace path '%s'.".formatted(path));
 	}
 }

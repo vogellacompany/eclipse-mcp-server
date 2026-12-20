@@ -21,23 +21,23 @@ import org.eclipse.jgit.util.FS;
  */
 final class EGit {
 
-	private static final String NOT_INSTALLED = "EGit is not installed in this IDE, so the git tools cannot work. Install the 'Git integration for Eclipse' feature, or use eclipse_run_command to drive git directly, which leaves the workspace unaware of the change until it is refreshed."; //$NON-NLS-1$
+	private static final String NOT_INSTALLED = "EGit is not installed in this IDE, so the git tools cannot work. Install the 'Git integration for Eclipse' feature, or use eclipse_run_command to drive git directly, which leaves the workspace unaware of the change until it is refreshed.";
 
 	private EGit() {
 	}
 
 	/** Why the git tools cannot work: EGit is missing, or installed in a version this bundle is not wired to. */
 	static String unavailable() {
-		var egit = Platform.getBundle("org.eclipse.egit.core"); //$NON-NLS-1$
+		var egit = Platform.getBundle("org.eclipse.egit.core");
 		return egit == null ? NOT_INSTALLED
-				: "EGit %s is installed in this IDE, but the git tools are not wired to it, so they cannot work. They need EGit and JGit 7.0.0 or newer. Use eclipse_run_command to drive git directly, which leaves the workspace unaware of the change until it is refreshed." //$NON-NLS-1$
+				: "EGit %s is installed in this IDE, but the git tools are not wired to it, so they cannot work. They need EGit and JGit 7.0.0 or newer. Use eclipse_run_command to drive git directly, which leaves the workspace unaware of the change until it is refreshed."
 						.formatted(egit.getVersion());
 	}
 
 	/** Whether the optional EGit bundles resolved. */
 	static boolean isAvailable() {
 		try {
-			Class.forName("org.eclipse.egit.core.RepositoryCache"); //$NON-NLS-1$
+			Class.forName("org.eclipse.egit.core.RepositoryCache");
 			return true;
 		} catch (ClassNotFoundException | LinkageError e) {
 			return false;
@@ -78,7 +78,7 @@ final class EGit {
 	 * {@code .git} is a file, the git directory that file points to.
 	 */
 	static File gitDir(File directory) {
-		File candidate = new File(directory, ".git"); //$NON-NLS-1$
+		File candidate = new File(directory, ".git");
 		File linkFile = candidate.isFile() ? candidate : isGitFile(directory) ? directory : null;
 		if (linkFile != null && linkFile.getParentFile() != null) {
 			File linked = FileKey.resolve(linkFile.getParentFile(), FS.DETECTED);
@@ -91,7 +91,7 @@ final class EGit {
 
 	/** The working tree the directory given for {@link #gitDir(File)} belongs to. */
 	static File workTree(File directory, File gitDir) {
-		if (new File(directory, ".git").exists()) { //$NON-NLS-1$
+		if (new File(directory, ".git").exists()) {
 			return directory;
 		}
 		if (directory.isFile()) {
@@ -101,16 +101,16 @@ final class EGit {
 		if (linked != null) {
 			return linked;
 		}
-		return ".git".equals(gitDir.getName()) ? gitDir.getParentFile() : gitDir; //$NON-NLS-1$
+		return ".git".equals(gitDir.getName()) ? gitDir.getParentFile() : gitDir;
 	}
 
 	private static boolean isGitFile(File file) {
-		return file.isFile() && ".git".equals(file.getName()); //$NON-NLS-1$
+		return file.isFile() && ".git".equals(file.getName());
 	}
 
 	/** The work tree a linked worktree's git directory records in its {@code gitdir} file, or null. */
 	private static File linkedWorkTree(File gitDir) {
-		File pointer = new File(gitDir, "gitdir"); //$NON-NLS-1$
+		File pointer = new File(gitDir, "gitdir");
 		if (!pointer.isFile()) {
 			return null;
 		}

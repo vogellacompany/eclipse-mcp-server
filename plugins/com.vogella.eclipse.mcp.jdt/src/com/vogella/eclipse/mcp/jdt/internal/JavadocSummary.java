@@ -10,19 +10,19 @@ import java.util.regex.Pattern;
 public final class JavadocSummary {
 
 	/** What a comment that only inherits its documentation answers. */
-	public static final String INHERITED = "{@inheritDoc}"; //$NON-NLS-1$
+	public static final String INHERITED = "{@inheritDoc}";
 
 	private static final int LIMIT = 200;
 
-	private static final Pattern INLINE_TAG = Pattern.compile("\\{@(\\w+)\\s*([^}]*)\\}"); //$NON-NLS-1$
+	private static final Pattern INLINE_TAG = Pattern.compile("\\{@(\\w+)\\s*([^}]*)\\}");
 
-	private static final Pattern HTML = Pattern.compile("</?[A-Za-z][^>]*>"); //$NON-NLS-1$
+	private static final Pattern HTML = Pattern.compile("</?[A-Za-z][^>]*>");
 
-	private static final Pattern DELIMITERS = Pattern.compile("^/\\*\\*|\\*/$"); //$NON-NLS-1$
+	private static final Pattern DELIMITERS = Pattern.compile("^/\\*\\*|\\*/$");
 
-	private static final Pattern LEADING_STARS = Pattern.compile("^\\*+\\s?"); //$NON-NLS-1$
+	private static final Pattern LEADING_STARS = Pattern.compile("^\\*+\\s?");
 
-	private static final Pattern WHITESPACE = Pattern.compile("\\s+"); //$NON-NLS-1$
+	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
 	private JavadocSummary() {
 	}
@@ -43,7 +43,7 @@ public final class JavadocSummary {
 		}
 		int end = sentenceEnd(plain);
 		String sentence = end < 0 ? plain : plain.substring(0, end + 1);
-		return sentence.length() > LIMIT ? sentence.substring(0, LIMIT - 3) + "..." : sentence; //$NON-NLS-1$
+		return sentence.length() > LIMIT ? sentence.substring(0, LIMIT - 3) + "..." : sentence;
 	}
 
 	/**
@@ -52,17 +52,17 @@ public final class JavadocSummary {
 	 */
 	private static String description(String comment) {
 		StringBuilder body = new StringBuilder();
-		String inner = DELIMITERS.matcher(comment.strip()).replaceAll(""); //$NON-NLS-1$
+		String inner = DELIMITERS.matcher(comment.strip()).replaceAll("");
 		boolean inPre = false;
-		for (String line : inner.split("\\R")) { //$NON-NLS-1$
-			String trimmed = LEADING_STARS.matcher(line.strip()).replaceFirst("").strip(); //$NON-NLS-1$
-			if (!inPre && trimmed.startsWith("@")) { //$NON-NLS-1$
+		for (String line : inner.split("\\R")) {
+			String trimmed = LEADING_STARS.matcher(line.strip()).replaceFirst("").strip();
+			if (!inPre && trimmed.startsWith("@")) {
 				break;
 			}
 			String lower = trimmed.toLowerCase(Locale.ROOT);
-			inPre = lower.lastIndexOf("<pre") > lower.lastIndexOf("</pre") || inPre && !lower.contains("</pre"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			inPre = lower.lastIndexOf("<pre") > lower.lastIndexOf("</pre") || inPre && !lower.contains("</pre");
 			if (!trimmed.isEmpty()) {
-				body.append(body.isEmpty() ? "" : " ").append(trimmed); //$NON-NLS-1$ //$NON-NLS-2$
+				body.append(body.isEmpty() ? "" : " ").append(trimmed);
 			}
 		}
 		return body.toString();
@@ -74,24 +74,24 @@ public final class JavadocSummary {
 		Matcher tag = INLINE_TAG.matcher(body);
 		int last = 0;
 		while (tag.find()) {
-			plain.append(HTML.matcher(body.substring(last, tag.start())).replaceAll("")); //$NON-NLS-1$
-			if (!"inheritDoc".equals(tag.group(1))) { //$NON-NLS-1$
+			plain.append(HTML.matcher(body.substring(last, tag.start())).replaceAll(""));
+			if (!"inheritDoc".equals(tag.group(1))) {
 				plain.append(label(tag.group(1), tag.group(2).strip()));
 			}
 			last = tag.end();
 		}
-		plain.append(HTML.matcher(body.substring(last)).replaceAll("")); //$NON-NLS-1$
-		return WHITESPACE.matcher(plain).replaceAll(" ").strip(); //$NON-NLS-1$
+		plain.append(HTML.matcher(body.substring(last)).replaceAll(""));
+		return WHITESPACE.matcher(plain).replaceAll(" ").strip();
 	}
 
 	/** A link reads as its label when it has one, otherwise as its target. */
 	private static String label(String tag, String content) {
-		if (tag.startsWith("link")) { //$NON-NLS-1$
+		if (tag.startsWith("link")) {
 			int space = content.indexOf(' ');
 			if (space > 0) {
 				return content.substring(space + 1).strip();
 			}
-			return content.startsWith("#") ? content.substring(1) : content; //$NON-NLS-1$
+			return content.startsWith("#") ? content.substring(1) : content;
 		}
 		return content;
 	}
@@ -109,6 +109,6 @@ public final class JavadocSummary {
 
 	private static boolean abbreviation(String text, int period) {
 		String before = text.substring(Math.max(0, period - 3), period + 1).toLowerCase(Locale.ROOT);
-		return before.endsWith("e.g.") || before.endsWith("i.e."); //$NON-NLS-1$ //$NON-NLS-2$
+		return before.endsWith("e.g.") || before.endsWith("i.e.");
 	}
 }

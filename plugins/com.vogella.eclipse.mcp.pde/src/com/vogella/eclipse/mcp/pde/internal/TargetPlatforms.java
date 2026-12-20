@@ -28,14 +28,14 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  * caller names, and the JSON view of a target definition.
  */
 final class TargetPlatforms {
-	private static final Pattern REPOSITORY_LOCATION = Pattern.compile("<repository[^>]*location=\"([^\"]*)\""); //$NON-NLS-1$
+	private static final Pattern REPOSITORY_LOCATION = Pattern.compile("<repository[^>]*location=\"([^\"]*)\"");
 
 	private TargetPlatforms() {
 	}
 
 	/** Runs {@code body} with PDE's target platform service, releasing it afterwards. */
 	static McpToolResult with(Function<ITargetPlatformService, McpToolResult> body) {
-		return PdeServices.with(ITargetPlatformService.class, "target platform service", body::apply); //$NON-NLS-1$
+		return PdeServices.with(ITargetPlatformService.class, "target platform service", body::apply);
 	}
 
 	/**
@@ -59,25 +59,25 @@ final class TargetPlatforms {
 	static JsonObject jre(ITargetDefinition definition) {
 		org.eclipse.core.runtime.IPath container = definition.getJREContainer();
 		if (container == null) {
-			return new JsonObject().put("container", null) //$NON-NLS-1$
-					.put("note", //$NON-NLS-1$
-							"This target names no JRE, so activating it leaves the projects on the JRE they already have."); //$NON-NLS-1$
+			return new JsonObject().put("container", null)
+					.put("note",
+							"This target names no JRE, so activating it leaves the projects on the JRE they already have.");
 		}
-		JsonObject json = new JsonObject().put("container", container.toString()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("container", container.toString());
 		org.eclipse.jdt.launching.IVMInstall vm = org.eclipse.jdt.launching.JavaRuntime.getVMInstall(container);
 		if (vm == null) {
-			return json.put("resolved", Boolean.FALSE) //$NON-NLS-1$
-					.put("warning", //$NON-NLS-1$
-							"The JRE container resolves to no installed VM, so activating this target binds the projects to a JRE that is not there."); //$NON-NLS-1$
+			return json.put("resolved", Boolean.FALSE)
+					.put("warning",
+							"The JRE container resolves to no installed VM, so activating this target binds the projects to a JRE that is not there.");
 		}
 		File location = vm.getInstallLocation();
-		json.put("resolved", Boolean.TRUE).put("vmName", vm.getName()) //$NON-NLS-1$ //$NON-NLS-2$
-				.put("installLocation", location == null ? null : location.getAbsolutePath()); //$NON-NLS-1$
+		json.put("resolved", Boolean.TRUE).put("vmName", vm.getName())
+				.put("installLocation", location == null ? null : location.getAbsolutePath());
 		String unusable = JreUsability.reason(location);
 		if (unusable != null) {
-			json.put("usable", Boolean.FALSE).put("warning", unusable); //$NON-NLS-1$ //$NON-NLS-2$
+			json.put("usable", Boolean.FALSE).put("warning", unusable);
 		} else {
-			json.put("usable", Boolean.TRUE); //$NON-NLS-1$
+			json.put("usable", Boolean.TRUE);
 		}
 		return json;
 	}
@@ -85,25 +85,25 @@ final class TargetPlatforms {
 	/** The full JSON view of a definition, as far as it has been resolved. */
 	static JsonObject describe(ITargetDefinition definition, boolean includeLocations, int maxProblems,
 			int maxResults) {
-		JsonObject json = new JsonObject().put("name", definition.getName()) //$NON-NLS-1$
-				.put("memento", memento(definition.getHandle())) //$NON-NLS-1$
-				.put("resolved", definition.isResolved()) //$NON-NLS-1$
-				.put("status", status(definition.getStatus())) //$NON-NLS-1$
-				.put("jreContainer", //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("name", definition.getName())
+				.put("memento", memento(definition.getHandle()))
+				.put("resolved", definition.isResolved())
+				.put("status", status(definition.getStatus()))
+				.put("jreContainer",
 						definition.getJREContainer() == null ? null : definition.getJREContainer().toString())
-				.put("jre", jre(definition)) //$NON-NLS-1$
-				.put("environment", new JsonObject().put("os", definition.getOS()) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("ws", definition.getWS()) //$NON-NLS-1$
-						.put("arch", definition.getArch()) //$NON-NLS-1$
-						.put("nl", definition.getNL())); //$NON-NLS-1$
+				.put("jre", jre(definition))
+				.put("environment", new JsonObject().put("os", definition.getOS())
+						.put("ws", definition.getWS())
+						.put("arch", definition.getArch())
+						.put("nl", definition.getNL()));
 		if (!definition.isResolved()) {
 			return json;
 		}
 
 		TargetBundle[] bundles = definition.getBundles();
 		TargetFeature[] features = definition.getAllFeatures();
-		json.put("bundleCount", bundles == null ? 0 : bundles.length); //$NON-NLS-1$
-		json.put("featureCount", features == null ? 0 : features.length); //$NON-NLS-1$
+		json.put("bundleCount", bundles == null ? 0 : bundles.length);
+		json.put("featureCount", features == null ? 0 : features.length);
 
 		JsonArray problems = new JsonArray();
 		int broken = 0;
@@ -117,15 +117,15 @@ final class TargetPlatforms {
 				if (problems.size() < maxProblems) {
 					// toString rather than getBundleInfo(): PDE returns that from API, but
 					// the type itself is internal and the compiler refuses it
-					problems.add(new JsonObject().put("bundle", String.valueOf(bundle)) //$NON-NLS-1$
-							.put("severity", severity(bundleStatus.getSeverity())) //$NON-NLS-1$
-							.put("message", bundleStatus.getMessage())); //$NON-NLS-1$
+					problems.add(new JsonObject().put("bundle", String.valueOf(bundle))
+							.put("severity", severity(bundleStatus.getSeverity()))
+							.put("message", bundleStatus.getMessage()));
 				}
 			}
 		}
-		json.put("bundleProblems", problems) //$NON-NLS-1$
-				.put("bundleProblemCount", broken) //$NON-NLS-1$
-				.put("bundleProblemsTruncated", broken > problems.size()); //$NON-NLS-1$
+		json.put("bundleProblems", problems)
+				.put("bundleProblemCount", broken)
+				.put("bundleProblemsTruncated", broken > problems.size());
 
 		if (includeLocations) {
 			JsonArray locations = new JsonArray();
@@ -137,16 +137,16 @@ final class TargetPlatforms {
 				}
 				TargetBundle[] fromLocation = location.getBundles();
 				String xml = serialize(location);
-				locations.add(new JsonObject().put("type", location.getType()) //$NON-NLS-1$
-						.put("location", location(location)) //$NON-NLS-1$
-						.put("label", attribute(xml, "label")) //$NON-NLS-1$ //$NON-NLS-2$
-						.put("repositories", repositories(xml)) //$NON-NLS-1$
-						.put("resolved", location.isResolved()) //$NON-NLS-1$
-						.put("bundleCount", fromLocation == null ? 0 : fromLocation.length) //$NON-NLS-1$
-						.put("status", status(location.getStatus()))); //$NON-NLS-1$
+				locations.add(new JsonObject().put("type", location.getType())
+						.put("location", location(location))
+						.put("label", attribute(xml, "label"))
+						.put("repositories", repositories(xml))
+						.put("resolved", location.isResolved())
+						.put("bundleCount", fromLocation == null ? 0 : fromLocation.length)
+						.put("status", status(location.getStatus())));
 			}
-			json.put("locations", locations).put("locationCount", all.length) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("locationsTruncated", all.length > locations.size()); //$NON-NLS-1$
+			json.put("locations", locations).put("locationCount", all.length)
+					.put("locationsTruncated", all.length > locations.size());
 		}
 		return json;
 	}
@@ -156,28 +156,28 @@ final class TargetPlatforms {
 		if (status == null) {
 			return null;
 		}
-		JsonObject json = new JsonObject().put("severity", severity(status.getSeverity())) //$NON-NLS-1$
-				.put("message", status.getMessage()); //$NON-NLS-1$
+		JsonObject json = new JsonObject().put("severity", severity(status.getSeverity()))
+				.put("message", status.getMessage());
 		if (status.getException() != null) {
-			json.put("exception", String.valueOf(status.getException())); //$NON-NLS-1$
+			json.put("exception", String.valueOf(status.getException()));
 		}
 		if (status.isMultiStatus() && status.getChildren().length > 0) {
 			JsonArray children = new JsonArray();
 			for (IStatus child : status.getChildren()) {
 				children.add(status(child));
 			}
-			json.put("children", children); //$NON-NLS-1$
+			json.put("children", children);
 		}
 		return json;
 	}
 
 	static String severity(int severity) {
 		return switch (severity) {
-		case IStatus.OK -> "OK"; //$NON-NLS-1$
-		case IStatus.INFO -> "INFO"; //$NON-NLS-1$
-		case IStatus.WARNING -> "WARNING"; //$NON-NLS-1$
-		case IStatus.ERROR -> "ERROR"; //$NON-NLS-1$
-		case IStatus.CANCEL -> "CANCEL"; //$NON-NLS-1$
+		case IStatus.OK -> "OK";
+		case IStatus.INFO -> "INFO";
+		case IStatus.WARNING -> "WARNING";
+		case IStatus.ERROR -> "ERROR";
+		case IStatus.CANCEL -> "CANCEL";
 		default -> String.valueOf(severity);
 		};
 	}
@@ -207,7 +207,7 @@ final class TargetPlatforms {
 
 	private static boolean isTemporaryDirectory(String path) {
 		Path candidate = FileLocations.pathOf(path);
-		Path temporary = FileLocations.pathOf(System.getProperty("java.io.tmpdir")); //$NON-NLS-1$
+		Path temporary = FileLocations.pathOf(System.getProperty("java.io.tmpdir"));
 		return candidate != null && temporary != null
 				&& candidate.toAbsolutePath().normalize().equals(temporary.toAbsolutePath().normalize());
 	}
@@ -225,7 +225,7 @@ final class TargetPlatforms {
 		if (xml == null) {
 			return null;
 		}
-		var matcher = Pattern.compile(name + "=\"([^\"]*)\"").matcher(xml); //$NON-NLS-1$
+		var matcher = Pattern.compile(name + "=\"([^\"]*)\"").matcher(xml);
 		return matcher.find() ? matcher.group(1) : null;
 	}
 

@@ -129,7 +129,7 @@ final class QuickFixSupport {
 			List<ChangeCorrectionProposalCore> proposals = processor.getCorrections(unit, astRoot, problem);
 			Exception failure = processor.partialFailure();
 			return new Fixes(proposals, failure == null ? null
-					: "Some of JDT's fix computations failed, so a fix may be missing (see the Error Log): " //$NON-NLS-1$
+					: "Some of JDT's fix computations failed, so a fix may be missing (see the Error Log): "
 							+ Objects.requireNonNullElse(failure.getMessage(), failure.getClass().getName()));
 		} catch (LinkageError e) {
 			// the port subclasses internal classes whose abstract methods change between releases
@@ -139,24 +139,24 @@ final class QuickFixSupport {
 
 	/** Explains a linkage error from the internal subprocessors the port is compiled against. */
 	static String mismatch(LinkageError e) {
-		return "The installed org.eclipse.jdt.core.manipulation does not match the one these quick fixes were built against: " //$NON-NLS-1$
+		return "The installed org.eclipse.jdt.core.manipulation does not match the one these quick fixes were built against: "
 				+ e;
 	}
 
 	static JsonObject describe(IProblem problem) {
-		JsonObject entry = new JsonObject().put("problemId", Integer.valueOf(problem.getID())) //$NON-NLS-1$
-				.put("message", problem.getMessage()) //$NON-NLS-1$
-				.put("severity", problem.isError() ? "error" : problem.isWarning() ? "warning" : "info"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		JsonObject entry = new JsonObject().put("problemId", Integer.valueOf(problem.getID()))
+				.put("message", problem.getMessage())
+				.put("severity", problem.isError() ? "error" : problem.isWarning() ? "warning" : "info");
 		if (problem.getSourceLineNumber() > 0) {
 			// a problem without a position reports line 0, which eclipse_apply_quick_fix would refuse
-			entry.put("line", Integer.valueOf(problem.getSourceLineNumber())); //$NON-NLS-1$
+			entry.put("line", Integer.valueOf(problem.getSourceLineNumber()));
 		}
 		if (problem.getSourceStart() < 0) {
 			// an offset of -1 would be refused by eclipse_apply_quick_fix, so say why there is none
-			return entry.put("note", "JDT reports this problem without a position in the file, so it has no quick fix here."); //$NON-NLS-1$ //$NON-NLS-2$
+			return entry.put("note", "JDT reports this problem without a position in the file, so it has no quick fix here.");
 		}
-		return entry.put("offset", Integer.valueOf(problem.getSourceStart())) //$NON-NLS-1$
-				.put("length", Integer.valueOf(Math.max(0, problem.getSourceEnd() - problem.getSourceStart() + 1))); //$NON-NLS-1$
+		return entry.put("offset", Integer.valueOf(problem.getSourceStart()))
+				.put("length", Integer.valueOf(Math.max(0, problem.getSourceEnd() - problem.getSourceStart() + 1)));
 	}
 
 	/** Lists the files and text edits a change makes, or names a change that is not a text edit. */
@@ -173,13 +173,13 @@ final class QuickFixSupport {
 			}
 			return;
 		}
-		JsonObject entry = new JsonObject().put("name", change.getName()); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("name", change.getName());
 		if (change instanceof TextChange text) {
 			if (text instanceof TextFileChange fileChange) {
-				entry.put("file", fileChange.getFile().getFullPath().toString()); //$NON-NLS-1$
+				entry.put("file", fileChange.getFile().getFullPath().toString());
 			}
 			if (text.getEdit() != null) {
-				String content = Objects.requireNonNullElse(text.getCurrentContent(monitor), ""); //$NON-NLS-1$
+				String content = Objects.requireNonNullElse(text.getCurrentContent(monitor), "");
 				SourceText lines = SourceText.of(content);
 				JsonArray edits = new JsonArray();
 				List<TextEdit> leaves = leaves(text.getEdit());
@@ -194,34 +194,34 @@ final class QuickFixSupport {
 						edits.add(describe(edit, content, lines));
 					}
 				}
-				entry.put("edits", edits); //$NON-NLS-1$
+				entry.put("edits", edits);
 				if (total > edits.size()) {
-					entry.put("editsTotal", Integer.valueOf(total)).put("editsTruncated", Boolean.TRUE); //$NON-NLS-1$ //$NON-NLS-2$
+					entry.put("editsTotal", Integer.valueOf(total)).put("editsTruncated", Boolean.TRUE);
 				}
 			}
 		} else if (change instanceof ProjectOptionsChange options) {
 			JsonObject changed = new JsonObject();
 			options.changedOptions().forEach(changed::put);
-			entry.put("project", options.projectName()).put("options", changed) //$NON-NLS-1$ //$NON-NLS-2$
-					.put("note", "Only the compiler options change. The JRE on the build path stays as it is, so a problem " //$NON-NLS-1$ //$NON-NLS-2$
-							+ "that needs a newer library remains."); //$NON-NLS-1$
+			entry.put("project", options.projectName()).put("options", changed)
+					.put("note", "Only the compiler options change. The JRE on the build path stays as it is, so a problem "
+							+ "that needs a newer library remains.");
 		} else {
 			// a move, rename or new file: name what it is, since it changes more than text
-			entry.put("kind", change.getClass().getSimpleName()); //$NON-NLS-1$
+			entry.put("kind", change.getClass().getSimpleName());
 			if (change.getModifiedElement() instanceof IJavaElement element) {
-				entry.put("element", element.getElementName()); //$NON-NLS-1$
+				entry.put("element", element.getElementName());
 				if (element.getResource() != null) {
-					entry.put("file", element.getResource().getFullPath().toString()); //$NON-NLS-1$
+					entry.put("file", element.getResource().getFullPath().toString());
 				}
 				if (renamedTo(change) instanceof String target) {
 					// a rename, such as a unit renamed to its public class, names the file it becomes
-					entry.put("newFile", target); //$NON-NLS-1$
+					entry.put("newFile", target);
 				}
 			} else if (change.getModifiedElement() instanceof IResource resource) {
-				entry.put("element", resource.getFullPath().toString()); //$NON-NLS-1$
+				entry.put("element", resource.getFullPath().toString());
 			} else if (change.getModifiedElement() instanceof IPath file) {
 				// a new file, such as a package-info.java, is named by the path it will have
-				entry.put("file", file.toString()); //$NON-NLS-1$
+				entry.put("file", file.toString());
 			}
 		}
 		changes.add(entry);
@@ -252,7 +252,7 @@ final class QuickFixSupport {
 			files.add(file.getFile().getFullPath().toString());
 		} else if (change instanceof ProjectOptionsChange options) {
 			// the project's compiler options live in its JDT core preference file
-			files.add("/" + options.projectName() + "/.settings/org.eclipse.jdt.core.prefs"); //$NON-NLS-1$ //$NON-NLS-2$
+			files.add("/" + options.projectName() + "/.settings/org.eclipse.jdt.core.prefs");
 		} else if (change.getModifiedElement() instanceof IJavaElement element && element.getResource() != null) {
 			// a move, rename or new file; a renamed unit also touches the file it becomes
 			files.add(element.getResource().getFullPath().toString());
@@ -319,16 +319,16 @@ final class QuickFixSupport {
 		String newText = switch (edit) {
 			case ReplaceEdit replace -> replace.getText();
 			case InsertEdit insert -> insert.getText();
-			case DeleteEdit delete -> ""; //$NON-NLS-1$
+			case DeleteEdit delete -> "";
 			default -> null;
 		};
-		JsonObject entry = new JsonObject().put("line", Integer.valueOf(lines.lineOf(Math.min(offset, content.length())))) //$NON-NLS-1$
-				.put("offset", Integer.valueOf(offset)) //$NON-NLS-1$
-				.put("oldText", content.substring(Math.min(content.length(), offset), Math.min(content.length(), offset + length))); //$NON-NLS-1$
+		JsonObject entry = new JsonObject().put("line", Integer.valueOf(lines.lineOf(Math.min(offset, content.length()))))
+				.put("offset", Integer.valueOf(offset))
+				.put("oldText", content.substring(Math.min(content.length(), offset), Math.min(content.length(), offset + length)));
 		if (newText != null) {
-			entry.put("newText", newText); //$NON-NLS-1$
+			entry.put("newText", newText);
 		} else {
-			entry.put("kind", edit.getClass().getSimpleName()); //$NON-NLS-1$
+			entry.put("kind", edit.getClass().getSimpleName());
 		}
 		return entry;
 	}
