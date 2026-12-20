@@ -67,6 +67,32 @@ class GetBundleGraphToolTest {
 	}
 
 	@Test
+	void drawsTheGraphAsMermaid() throws Exception {
+		createPlugin("mcp.mermaid.base", "Export-Package: mcp.mermaid.base.api\n");
+		createPlugin("mcp.mermaid.user", "Require-Bundle: mcp.mermaid.base\n");
+		createPlugin("mcp.mermaid.importer", "Import-Package: mcp.mermaid.base.api\n");
+		createPlugin("mcp.mermaid.fragment", "Fragment-Host: mcp.mermaid.base\n");
+
+		Map<String, Object> plain = TestFixture.callAndParse(TOOL, Map.of("namePattern", "mcp.mermaid.*"));
+		assertTrue(!plain.containsKey("mermaid"), plain.toString());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("namePattern", "mcp.mermaid.*", "mermaid", Boolean.TRUE));
+		String mermaid = (String) result.get("mermaid");
+		assertTrue(mermaid.startsWith("flowchart TB\n"), mermaid);
+		assertTrue(mermaid.contains("%% bundle names without the prefix mcp.mermaid."), mermaid);
+		assertTrue(mermaid.contains("[\"base\"]") && mermaid.contains("[\"user\"]"), mermaid);
+		assertTrue(mermaid.matches("(?s).*b\\d+ --> b\\d+\n.*"), mermaid);
+		assertTrue(mermaid.matches("(?s).*b\\d+ -\\.->\\|\"api\"\\| b\\d+\n.*"), mermaid);
+		assertTrue(mermaid.matches("(?s).*b\\d+ ==> b\\d+\n.*"), mermaid);
+
+		Map<String, Object> fragmentOnly = TestFixture.callAndParse(TOOL,
+				Map.of("namePattern", "mcp.mermaid.fragment", "mermaid", Boolean.TRUE));
+		String outside = (String) fragmentOnly.get("mermaid");
+		assertTrue(outside.contains("[\"mcp.mermaid.base\"]") && outside.contains("class b1 external"), outside);
+	}
+
+	@Test
 	void refusesASelectionThatMatchesNothing() throws Exception {
 		TestFixture.assertRefused(TestFixture.call(TOOL, Map.of("namePattern", "no.such.bundle.*")), "No workspace bundle");
 	}
