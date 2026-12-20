@@ -175,6 +175,18 @@ public final class EvaluateTool implements IMcpTool {
 		} catch (org.eclipse.debug.core.DebugException e) {
 			return null;
 		}
+		return projectDeclaring(typeName);
+	}
+
+	/**
+	 * The first open Java project that resolves the type a stack frame names.
+	 * <p>
+	 * The debug model names a generic type with its type parameters, as in
+	 * {@code p.Box<T>}, which {@code IJavaProject.findType} does not resolve, so
+	 * the parameters are cut off first.
+	 */
+	public static IJavaProject projectDeclaring(String declaringTypeName) {
+		String typeName = withoutTypeParameters(declaringTypeName);
 		for (var project : org.eclipse.core.resources.ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
 			// one project that cannot answer must not end the scan: findType throws for a
 			// project without the Java nature
@@ -191,6 +203,12 @@ public final class EvaluateTool implements IMcpTool {
 			}
 		}
 		return null;
+	}
+
+	/** The type name up to its type parameters: {@code p.Box<K, V>} becomes {@code p.Box}. */
+	static String withoutTypeParameters(String typeName) {
+		int open = typeName.indexOf('<');
+		return open < 0 ? typeName : typeName.substring(0, open);
 	}
 
 	/** The project the launch configuration names, when it names one that exists. */
