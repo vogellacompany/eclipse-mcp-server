@@ -179,13 +179,15 @@ public final class EvaluateTool implements IMcpTool {
 	}
 
 	/**
-	 * The Java project that declares the type a stack frame names.
+	 * The Java project that declares the type a stack frame names, or for a library
+	 * type the first project that has it on its classpath.
 	 * <p>
 	 * The debug model names a generic type with its type parameters, as in
 	 * {@code p.Box<T>}, which {@code IJavaProject.findType} does not resolve for a
-	 * top-level type, so the parameters are cut off first. A project that only sees
-	 * the type on its classpath answers with the project that owns it, so the
-	 * expression compiles against the declaring project whatever the scan order.
+	 * top-level type, so the parameters are cut off first. A project that sees a
+	 * workspace type through a project dependency answers with the project that
+	 * owns it, so the expression compiles against the declaring project whatever
+	 * the scan order.
 	 */
 	public static IJavaProject projectDeclaring(String declaringTypeName) {
 		String typeName = withoutTypeParameters(declaringTypeName);
