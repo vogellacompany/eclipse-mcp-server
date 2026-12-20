@@ -15,6 +15,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 
+import com.vogella.eclipse.mcp.core.Globs;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -37,7 +38,7 @@ public final class ListProjectsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Lists workspace projects: name and open state. detail adds natures and location; summary answers counts only."; //$NON-NLS-1$
+		return "Lists workspace projects: name and open state. namePattern filters; detail adds natures and location; summary answers counts only."; //$NON-NLS-1$
 	}
 
 	@Override
@@ -46,6 +47,7 @@ public final class ListProjectsTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
+				    "namePattern": {"type":"string","description":"Glob over project names, '*' and '?', case insensitive."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":5000},
 				    "summary":    {"type":"boolean","default":false,"description":"Counts only."},
 				    "detail":     {"type":"boolean","default":false,"description":"Add natures, natureSource and location."}
@@ -60,11 +62,15 @@ public final class ListProjectsTool implements IMcpTool {
 		int maxResults = args.getInt("maxResults", 200, 1, 5000); //$NON-NLS-1$
 		boolean summary = args.getBoolean("summary", false); //$NON-NLS-1$
 		boolean detail = args.getBoolean("detail", false); //$NON-NLS-1$
+		Pattern namePattern = Globs.compile(args.getString("namePattern")); //$NON-NLS-1$
 		JsonArray projects = new JsonArray();
 		int total = 0;
 		int open = 0;
 		Map<String, Integer> byNature = new TreeMap<>();
 		for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
+			if (namePattern != null && !namePattern.matcher(project.getName()).matches()) {
+				continue;
+			}
 			total++;
 			if (summary) {
 				List<String> natures = null;

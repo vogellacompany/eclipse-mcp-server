@@ -133,7 +133,7 @@ Tools marked ✎ change something; the rest are read-only.
 
 | Tool | Purpose |
 |---|---|
-| `eclipse_list_projects` | Projects with natures and open state |
+| `eclipse_list_projects` | Projects with natures and open state, filtered by name |
 | `eclipse_resolve_path` | Maps project names, workspace paths and absolute paths to each other and to the git repository |
 | `eclipse_read_file`, `eclipse_read_working_copy`, `eclipse_search_text`, `eclipse_find_resources` | Read files as saved or with the unsaved changes of their working copy, search their text, find files by name in workspace, target platform and installation |
 | `eclipse_read_image` | Return a PNG, JPEG, GIF or WebP from a project as an image the model can see |
@@ -161,7 +161,8 @@ Tools marked ✎ change something; the rest are read-only.
 
 | Tool | Purpose |
 |---|---|
-| `eclipse_find_references` | References to a type or member, single or batched as counts |
+| `eclipse_find_references` | References to a type or member, single or batched as counts, optionally only within some projects |
+| `eclipse_get_code_metrics` | Lines, types, methods and test methods per project, with the largest types and the longest and most complex methods |
 | `eclipse_list_declarations` | Declarations cross-checked against the extension registry and e4 models, for dead code sweeps |
 | `eclipse_get_call_hierarchy`, `eclipse_get_type_hierarchy`, `eclipse_find_implementations` | Callers and callees, supertypes and subtypes, the classes and methods implementing an interface, abstract class or method |
 | `eclipse_get_source`, `eclipse_get_outline`, `eclipse_search_types` | Source and Javadoc of any type or single member on the classpath, a type's members with signatures, line ranges and the qualified names of the types they use, type search by name |
@@ -176,6 +177,8 @@ Tools marked ✎ change something; the rest are read-only.
 | Tool | Purpose |
 |---|---|
 | `eclipse_get_bundle_info` | Bundles as PDE resolved them |
+| `eclipse_get_bundle_graph` | The declared dependency graph of workspace bundles: edges by kind, cycles, layers, exports and x-friends grants |
+| `eclipse_list_extensions` | Extension points and contributions of workspace bundles, with classes they name that do not exist |
 | `eclipse_validate_launch_configuration` | Resolve the bundles of Eclipse Application and OSGi Framework launches without launching: missing constraints and what could provide them, configured bundles that exist nowhere, and what `automaticAdd` pulls in |
 | ✎ `eclipse_edit_manifest`, `eclipse_set_bree` | Edit manifest headers, set the execution environment |
 | `eclipse_get_target_platform`, ✎ `eclipse_set_target_platform` | Read and set the active target platform |

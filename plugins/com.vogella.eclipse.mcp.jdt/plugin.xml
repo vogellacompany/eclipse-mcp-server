@@ -18,6 +18,7 @@
       <tool class="com.vogella.eclipse.mcp.jdt.internal.SetJavaVersionTool" toolSet="java" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.GetTestResultsTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.ListDeclarationsTool" toolSet="java" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.jdt.internal.GetCodeMetricsTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.FindAffectedTestsTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.AnalyzeChangeImpactTool" toolSet="java" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.jdt.internal.DeleteTool" toolSet="java" effect="destructive" idempotent="true"/>

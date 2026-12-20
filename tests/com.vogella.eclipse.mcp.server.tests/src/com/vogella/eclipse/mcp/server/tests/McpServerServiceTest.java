@@ -964,6 +964,7 @@ class McpServerServiceTest {
 		// scoped to the fixture: an unscoped text search reads every file in the
 		// workspace and outruns the client timeout
 		case "eclipse_search_text" -> Map.of("pattern", "class", "projects", List.of(PROJECT));
+		case "eclipse_get_code_metrics" -> Map.of("projects", List.of(PROJECT));
 		default -> Map.of();
 		};
 	}
