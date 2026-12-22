@@ -1,6 +1,5 @@
 package com.vogella.eclipse.mcp.ui.internal;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,7 +20,6 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
-import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
@@ -916,13 +914,9 @@ public final class ScreenshotTools {
 				}
 				try {
 					ImageData scaled = pixels.width == width ? pixels : pixels.scaledTo(width, height);
-					ImageLoader loader = new ImageLoader();
-					loader.data = new ImageData[] { scaled };
-					ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-					loader.save(bytes, SWT.IMAGE_PNG);
+					byte[] encoded = Png.encode(scaled);
 					Path file = outputPath != null ? Path.of(outputPath)
 							: Files.createTempFile("eclipse-screenshot-", ".png");
-					byte[] encoded = bytes.toByteArray();
 					Files.write(file, encoded);
 					png.set(encoded);
 					answer.put("path", file.toAbsolutePath().toString())

@@ -531,7 +531,7 @@ public sealed interface WaitCondition {
 					running.add(job.getName());
 				}
 			}
-			return new Result(running.size() == 0, new JsonObject().put("running", running));
+			return new Result(running.isEmpty(), new JsonObject().put("running", running));
 		}
 
 		private boolean busy(Job job) {

@@ -134,8 +134,7 @@ public final class GetFramesTool implements IMcpTool {
 	}
 
 	private static JsonObject frameJson(int index, IJavaStackFrame frame) throws DebugException {
-		JsonArray argumentTypes = new JsonArray();
-		frame.getArgumentTypeNames().forEach(argumentTypes::add);
+		JsonArray argumentTypes = JsonArray.of(frame.getArgumentTypeNames());
 		JsonObject json = new JsonObject().put("index", Integer.valueOf(index))
 				.put("declaringType", frame.getDeclaringTypeName()).put("method", frame.getMethodName())
 				.put("argumentTypes", argumentTypes).put("line", Integer.valueOf(frame.getLineNumber()))

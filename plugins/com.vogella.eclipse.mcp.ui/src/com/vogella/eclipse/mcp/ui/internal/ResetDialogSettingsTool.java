@@ -166,7 +166,7 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 			result.put("failures", capped(failures, maxResults)).put("failuresTotal", failures.size());
 		}
 		JsonArray openDialogs = openDialogs();
-		if (openDialogs.size() > 0) {
+		if (!openDialogs.isEmpty()) {
 			result.put("openDialogs", openDialogs).put("openDialogsNote",
 					"These dialogs may have read their settings before the reset and save them when they close, which writes the old answers back. Close them and reset again.");
 		}
@@ -174,9 +174,7 @@ public final class ResetDialogSettingsTool implements IMcpTool {
 	}
 
 	private static JsonArray capped(List<?> all, int max) {
-		JsonArray part = new JsonArray();
-		all.stream().limit(max).forEach(part::add);
-		return part;
+		return JsonArray.of(all.stream().limit(max).toList());
 	}
 
 	/**

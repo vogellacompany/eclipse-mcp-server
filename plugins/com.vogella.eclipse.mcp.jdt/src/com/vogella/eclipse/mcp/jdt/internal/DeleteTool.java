@@ -173,8 +173,7 @@ public final class DeleteTool implements IMcpTool {
 			throw new McpToolException("Could not read " + file.getFullPath(), e);
 		}
 		if (!alsoDeclared.isEmpty()) {
-			JsonArray others = new JsonArray();
-			alsoDeclared.forEach(others::add);
+			JsonArray others = JsonArray.of(alsoDeclared);
 			return result.put("deleted", Boolean.FALSE).put("alsoDeclaredInThisFile", others)
 					.put("refusedBecause",
 							"The file declares other top level types, and deleting it would delete them too. This tool deletes files, not declarations.");
@@ -213,7 +212,7 @@ public final class DeleteTool implements IMcpTool {
 			blockers.add("%d reference(s) to it remain, so deleting it is a compile break rather than a cleanup"
 					.formatted(Integer.valueOf(references)));
 		}
-		if (registry.size() > 0) {
+		if (!registry.isEmpty()) {
 			blockers.add(
 					"%d registry position(s) name it, which this tool cannot update and which fail at runtime rather than at compile time"
 							.formatted(Integer.valueOf(registry.size())));
@@ -226,7 +225,7 @@ public final class DeleteTool implements IMcpTool {
 			return result.put("deleted", Boolean.FALSE)
 					.put("refusedBecause", String.join("; ", blockers) + ". Pass force to delete it anyway.");
 		}
-		if (registry.size() > 0) {
+		if (!registry.isEmpty()) {
 			result.put("danglingAfterDelete",
 					"The registry positions above are NOT updated by this tool and will name a class that no longer exists. Fix them by hand.");
 		}
@@ -335,8 +334,7 @@ public final class DeleteTool implements IMcpTool {
 		// like a registry position: a framework wires the member from outside any compilation unit
 		List<String> injection = InjectionAnnotations.on(member);
 		if (!injection.isEmpty()) {
-			JsonArray annotations = new JsonArray();
-			injection.forEach(annotations::add);
+			JsonArray annotations = JsonArray.of(injection);
 			result.put("injectionAnnotations", annotations)
 					.put("injectionNote", InjectionAnnotations.warning(injection));
 		}
@@ -350,7 +348,7 @@ public final class DeleteTool implements IMcpTool {
 		if (references > 0) {
 			blockers.add("%d reference(s) to it remain".formatted(Integer.valueOf(references)));
 		}
-		if (registry.size() > 0) {
+		if (!registry.isEmpty()) {
 			blockers.add("%d registry position(s) name it, and those fail at runtime rather than at compile time"
 					.formatted(Integer.valueOf(registry.size())));
 		}

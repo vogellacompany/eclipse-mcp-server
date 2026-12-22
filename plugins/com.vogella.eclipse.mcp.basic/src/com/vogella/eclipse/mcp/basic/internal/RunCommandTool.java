@@ -126,8 +126,7 @@ public final class RunCommandTool implements IMcpTool {
 		}
 
 		static JsonObject describe(CommandRegistry.Execution execution, int tailLines) {
-			JsonArray command = new JsonArray();
-			execution.command().forEach(command::add);
+			JsonArray command = JsonArray.of(execution.command());
 			List<String> tail = execution.tail(tailLines);
 			JsonObject json = new JsonObject().put("commandId", execution.id())
 					.put("command", command)

@@ -157,7 +157,7 @@ public final class VisibilityTool implements IMcpTool {
 		JsonObject result = new JsonObject().put("visible", Boolean.valueOf(visible))
 				.put("mode", visible ? null : mode)
 				.put("windows", windows);
-		if (windows.size() == 0) {
+		if (windows.isEmpty()) {
 			return result.put("note", "There is no workbench window to hide or show.");
 		}
 		if (!visible) {

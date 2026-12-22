@@ -54,8 +54,7 @@ public final class WidgetLocator {
 						.put("truncated", Boolean.valueOf(total > candidates.size()));
 			}
 			if (!expanded.isEmpty()) {
-				JsonArray rows = new JsonArray();
-				expanded.forEach(rows::add);
+				JsonArray rows = JsonArray.of(expanded);
 				answer.put("expandedOnTheWay", rows);
 			}
 			return answer;

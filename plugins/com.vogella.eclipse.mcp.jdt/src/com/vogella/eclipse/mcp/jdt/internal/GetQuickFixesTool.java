@@ -93,10 +93,10 @@ public final class GetQuickFixesTool implements IMcpTool {
 			if (listed.size() >= maxResults) {
 				break;
 			}
-			if (monitor.isCanceled() && listed.size() == 0) {
+			if (monitor.isCanceled() && listed.isEmpty()) {
 				return McpToolResult.error("The call ran out of time before the first problem's fixes were computed.");
 			}
-			if (listed.size() > 0 && (monitor.isCanceled() || CallBudget.leftMillis() == 0)) {
+			if (!listed.isEmpty() && (monitor.isCanceled() || CallBudget.leftMillis() == 0)) {
 				// answer with what is done rather than let the call time out with nothing; the monitor is cancelled
 				// only by the server's call timeout, so both mean the call's time is up
 				outOfTime = true;
@@ -119,7 +119,7 @@ public final class GetQuickFixesTool implements IMcpTool {
 				}
 			} catch (OperationCanceledException e) {
 				// JDT stopped on the cancelled monitor, which is the call's time running out, not a failure of this problem
-				if (listed.size() == 0) {
+				if (listed.isEmpty()) {
 					return McpToolResult.error("The call ran out of time before the first problem's fixes were computed.");
 				}
 				outOfTime = true;

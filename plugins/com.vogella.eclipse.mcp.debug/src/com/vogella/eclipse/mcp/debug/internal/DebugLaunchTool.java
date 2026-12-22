@@ -317,7 +317,7 @@ public final class DebugLaunchTool implements IMcpTool {
 			allGone &= gone;
 			ended.add(new JsonObject().put("sessionId", previous.id()).put("processGone", Boolean.valueOf(gone)));
 		}
-		if (ended.size() == 0) {
+		if (ended.isEmpty()) {
 			return null;
 		}
 		JsonObject json = new JsonObject().put("sessions", ended);

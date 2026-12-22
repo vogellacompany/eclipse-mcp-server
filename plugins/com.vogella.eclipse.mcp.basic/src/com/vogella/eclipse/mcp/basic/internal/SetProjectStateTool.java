@@ -209,10 +209,10 @@ public final class SetProjectStateTool implements IMcpTool {
 					dependents.add(referencing.getName());
 				}
 			}
-			if (inBatch.size() > 0) {
+			if (!inBatch.isEmpty()) {
 				entry.put("dependentsClosingTogether", inBatch);
 			}
-			if (dependents.size() > 0) {
+			if (!dependents.isEmpty()) {
 				entry.put("openDependents", dependents);
 				if (!force) {
 					return skip(entry, previous,

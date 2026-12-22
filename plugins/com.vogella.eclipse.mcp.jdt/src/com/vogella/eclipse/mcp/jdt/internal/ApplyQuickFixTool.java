@@ -252,8 +252,7 @@ public final class ApplyQuickFixTool implements IMcpTool {
 		try {
 			List<String> unsaved = QuickFixSupport.unsavedFiles(textFiles);
 			if (!unsaved.isEmpty()) {
-				JsonArray files = new JsonArray();
-				unsaved.forEach(files::add);
+				JsonArray files = JsonArray.of(unsaved);
 				result.put("unsavedFiles", files).put("note",
 						"These files had unsaved edits in an open editor, so the fix is in the editor and not yet on disk; the remaining errors are those of the editor's content.");
 			}

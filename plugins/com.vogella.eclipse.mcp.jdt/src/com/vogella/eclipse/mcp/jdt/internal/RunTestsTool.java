@@ -157,7 +157,7 @@ public final class RunTestsTool implements IMcpTool {
 			stopped = TestRunRegistry.getInstance().findRunning() != null;
 		}
 		JsonObject answer = new JsonObject().put("runs", runs);
-		if (notRun.size() > 0) {
+		if (!notRun.isEmpty()) {
 			answer.put("notRun", notRun);
 		}
 		return McpToolResult.of(answer.toString());
@@ -422,7 +422,7 @@ public final class RunTestsTool implements IMcpTool {
 					result.put("descriptorGeneration", descriptorGeneration(project));
 				}
 				JsonArray broken = projectsWithErrors(project);
-				if (broken.size() > 0) {
+				if (!broken.isEmpty()) {
 					result.put("launchedWithCompileErrors", broken)
 							.put("compileErrorPromptWas", compileErrorPromptWas)
 							.put("compileErrorNote",
@@ -780,8 +780,7 @@ public final class RunTestsTool implements IMcpTool {
 									.formatted(String.valueOf(e.getMessage()), Integer.valueOf(skipped)));
 		}
 		names.sort(String::compareTo);
-		JsonArray types = new JsonArray();
-		names.stream().limit(maxResults).forEach(types::add);
+		JsonArray types = JsonArray.of(names.stream().limit(maxResults).toList());
 		return result.put("total", Integer.valueOf(names.size()))
 				.put("truncated", Boolean.valueOf(names.size() > maxResults))
 				.put("testTypes", types);

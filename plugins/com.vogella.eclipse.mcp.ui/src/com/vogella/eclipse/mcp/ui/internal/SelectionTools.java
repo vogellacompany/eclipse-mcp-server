@@ -315,7 +315,7 @@ public final class SelectionTools {
 				if (selectRevealError != null) {
 					result.put("selectRevealError", selectRevealError);
 				}
-				if (unresolved.size() > 0) {
+				if (!unresolved.isEmpty()) {
 					result.put("unresolvedNote",
 							"Those could not be resolved and are not in the selection. A workspace path starts with '/', a project name does not, and a row path comes from eclipse_get_widget_tree with includeRows.");
 				}

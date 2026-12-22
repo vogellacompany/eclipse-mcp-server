@@ -522,8 +522,7 @@ public final class GetOutlineTool implements IMcpTool {
 				if (qualified.size() == 1) {
 					json.put(simple, qualified.iterator().next());
 				} else {
-					JsonArray all = new JsonArray();
-					qualified.forEach(all::add);
+					JsonArray all = JsonArray.of(qualified);
 					json.put(simple, all);
 				}
 			});

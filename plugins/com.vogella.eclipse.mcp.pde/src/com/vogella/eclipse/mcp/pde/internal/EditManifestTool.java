@@ -142,23 +142,23 @@ public final class EditManifestTool implements IMcpTool {
 			List<String> importers = importersOf(exported, description.getSymbolicName());
 			if (!importers.isEmpty()) {
 				blocked.add(new JsonObject().put("removing", "Export-Package " + exported)
-						.put("importedBy", array(importers)));
+						.put("importedBy", JsonArray.of(importers)));
 			}
 			if (!requiring.isEmpty()) {
 				// Require-Bundle dependents only MIGHT use the package; blocking on them
 				// refused almost every removal on a platform bundle
 				dependents.add(new JsonObject().put("package", exported)
-						.put("requireBundleDependents", array(requiring))
+						.put("requireBundleDependents", JsonArray.of(requiring))
 						.put("note",
 								"These require this bundle rather than importing the package, so they may or may not use it. Confirm with eclipse_find_references on a type of the package before removing the export; this does not block."));
 			}
 		}
-		if (dependents.size() > 0) {
+		if (!dependents.isEmpty()) {
 			result.put("mightAlsoUseIt", dependents);
 		}
 		// removing what THIS bundle requires cannot break anyone else, so only
 		// exports are checked for consumers
-		if (blocked.size() > 0) {
+		if (!blocked.isEmpty()) {
 			result.put("wouldBreak", blocked);
 			if (!force) {
 				return McpToolResult.of(result.put("applied", Boolean.FALSE)
@@ -343,7 +343,7 @@ public final class EditManifestTool implements IMcpTool {
 				.put("version", export.getVersion() == null ? null : export.getVersion().toString())
 				.put("visibility", export.isApi() ? "public" : "x-internal");
 		if (export.getFriends() != null && export.getFriends().length > 0) {
-			entry.put("visibility", "x-friends").put("friends", array(List.of(export.getFriends())));
+			entry.put("visibility", "x-friends").put("friends", JsonArray.of(List.of(export.getFriends())));
 		}
 		return entry;
 	}
@@ -415,22 +415,16 @@ public final class EditManifestTool implements IMcpTool {
 			}
 		}
 		JsonObject difference = new JsonObject();
-		if (added.size() > 0) {
+		if (!added.isEmpty()) {
 			difference.put("added", added);
 		}
-		if (removed.size() > 0) {
+		if (!removed.isEmpty()) {
 			difference.put("removed", removed);
 		}
-		if (changed.size() > 0) {
+		if (!changed.isEmpty()) {
 			difference.put("changed", changed);
 		}
 		return difference;
-	}
-
-	private static JsonArray array(List<String> values) {
-		JsonArray array = new JsonArray();
-		values.forEach(array::add);
-		return array;
 	}
 
 	private static String string(Map<String, Object> entry, String key) {

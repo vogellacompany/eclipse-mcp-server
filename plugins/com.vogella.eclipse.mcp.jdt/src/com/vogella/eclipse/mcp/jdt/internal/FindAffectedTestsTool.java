@@ -132,8 +132,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 				if (listed.add(type)) {
 					testClasses.add(type);
 				}
-				JsonArray names = new JsonArray();
-				methods.forEach(names::add);
+				JsonArray names = JsonArray.of(methods);
 				details.add(new JsonObject().put("testClass", type).put("project", projects.get(key))
 						.put("methods", names).put("reachedFrom", reachedFrom.get(key)));
 			}

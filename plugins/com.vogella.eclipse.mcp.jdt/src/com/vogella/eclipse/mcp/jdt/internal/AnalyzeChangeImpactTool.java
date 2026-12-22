@@ -78,8 +78,7 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		} catch (JavaModelException e) {
 			throw new McpToolException("Could not read the type hierarchy", e);
 		}
-		JsonArray projects = new JsonArray();
-		affectedProjects.forEach(projects::add);
+		JsonArray projects = JsonArray.of(affectedProjects);
 		JsonObject result = new JsonObject().put("elements", elements).put("affectedProjects", projects);
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
@@ -113,10 +112,8 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 			usingProjects.add(caller.getJavaProject().getElementName());
 		}
 		affectedProjects.addAll(usingProjects);
-		JsonArray callerNames = new JsonArray();
-		callers.stream().limit(maxResults).forEach(callerNames::add);
-		JsonArray projectNames = new JsonArray();
-		usingProjects.forEach(projectNames::add);
+		JsonArray callerNames = JsonArray.of(callers.stream().limit(maxResults).toList());
+		JsonArray projectNames = JsonArray.of(usingProjects);
 		JsonArray dependents = new JsonArray();
 		for (IProject referencing : member.getJavaProject().getProject().getReferencingProjects()) {
 			dependents.add(referencing.getName());

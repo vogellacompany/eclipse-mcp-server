@@ -445,7 +445,7 @@ public final class TestRunRegistry {
 					"State is done but no test was reported, which cannot both be true. Treat this as a run that did not happen.");
 			// the launched platform knows why a workbench that failed to start reported no tests
 			JsonArray launchErrors = launchedPlatformErrors(run);
-			if (launchErrors.size() > 0) {
+			if (!launchErrors.isEmpty()) {
 				counted.put("launchedPlatformErrors", launchErrors)
 						// the shadowing explanation is only offered when its symptom is present
 						.put("launchedPlatformNote", launchErrors.toString().contains("ClassNotFoundException")

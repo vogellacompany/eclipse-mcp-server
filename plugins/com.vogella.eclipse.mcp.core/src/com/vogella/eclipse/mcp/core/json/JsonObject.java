@@ -12,7 +12,7 @@ public final class JsonObject {
 
 	/**
 	 * Adds a member. Accepted values are {@link JsonObject}, {@link JsonArray},
-	 * {@link String}, {@link Number}, {@link Boolean} and {@code null}.
+	 * {@link String}, {@link Number}, {@link Boolean}, {@code null}, maps and collections.
 	 */
 	public JsonObject put(String name, Object value) {
 		values.put(name, value);

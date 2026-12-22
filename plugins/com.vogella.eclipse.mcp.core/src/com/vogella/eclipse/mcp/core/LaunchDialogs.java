@@ -20,10 +20,8 @@ public final class LaunchDialogs {
 			int detailsTotal) {
 
 		JsonObject describe() {
-			JsonArray labels = new JsonArray();
-			buttons.forEach(labels::add);
-			JsonArray lines = new JsonArray();
-			details.forEach(lines::add);
+			JsonArray labels = JsonArray.of(buttons);
+			JsonArray lines = JsonArray.of(details);
 			return new JsonObject().put("title", title).put("modal", Boolean.valueOf(modal))
 					.put("buttons", labels).put("details", lines)
 					.put("detailsTotal", Integer.valueOf(detailsTotal))

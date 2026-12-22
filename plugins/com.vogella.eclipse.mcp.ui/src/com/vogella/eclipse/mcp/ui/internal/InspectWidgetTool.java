@@ -67,9 +67,7 @@ public final class InspectWidgetTool implements IMcpTool {
 	}
 
 	private static JsonArray styleNames(Widget widget) {
-		JsonArray names = new JsonArray();
-		WidgetStyle.names(widget).forEach(names::add);
-		return names;
+		return JsonArray.of(WidgetStyle.names(widget));
 	}
 
 	private static JsonObject inspect(String partId, String shellTitle, String path, List<String> properties,

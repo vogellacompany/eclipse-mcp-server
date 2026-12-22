@@ -56,9 +56,7 @@ record AttributeChanges(Map<String, Object> values, Set<String> removals) {
 			return object;
 		}
 		if (value instanceof List<?> || value instanceof Set<?>) {
-			JsonArray array = new JsonArray();
-			(value instanceof Set<?> set ? new TreeSet<>(set) : (List<?>) value).forEach(array::add);
-			return array;
+			return JsonArray.of((value instanceof Set<?> set ? new TreeSet<>(set) : (List<?>) value));
 		}
 		return value;
 	}

@@ -43,8 +43,7 @@ public final class NativeDialogs {
 	public record Dialog(long handle, String title, Map<String, Long> buttons) {
 
 		public JsonObject describe() {
-			JsonArray labels = new JsonArray();
-			buttons.keySet().forEach(labels::add);
+			JsonArray labels = JsonArray.of(buttons.keySet());
 			return new JsonObject().put("title", title).put("native", Boolean.TRUE).put("buttons", labels);
 		}
 	}

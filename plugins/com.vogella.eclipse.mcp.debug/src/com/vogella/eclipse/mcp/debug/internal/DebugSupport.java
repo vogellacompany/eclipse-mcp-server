@@ -292,7 +292,7 @@ final class DebugSupport {
 			}
 			processes.add(entry);
 		}
-		if (processes.size() == 0) {
+		if (processes.isEmpty()) {
 			// a launch registers its process a moment after it starts, so an empty list
 			// right after launching means "not yet", not "never". Saying the opposite
 			// sent a caller looking for a failure that had not happened

@@ -191,7 +191,7 @@ public final class SetJavaVersionTool implements IMcpTool {
 		json.put("candidates", candidates);
 		if (best == null) {
 			return json.put("changed", Boolean.FALSE)
-					.put("reason", candidates.size() == 0
+					.put("reason", candidates.isEmpty()
 							? "No installed VM reports version %s. Add one in Preferences > Java > Installed JREs.".formatted(version)
 							: "Every installed VM of version %s failed the usability check, so none was chosen; the candidates say why.".formatted(version));
 		}

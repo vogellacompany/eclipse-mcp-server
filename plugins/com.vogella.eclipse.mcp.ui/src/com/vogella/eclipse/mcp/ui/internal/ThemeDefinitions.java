@@ -91,9 +91,7 @@ final class ThemeDefinitions {
 	}
 
 	private static JsonArray capped(List<JsonObject> entries, int maxResults) {
-		JsonArray array = new JsonArray();
-		entries.stream().limit(maxResults).forEach(array::add);
-		return array;
+		return JsonArray.of(entries.stream().limit(maxResults).toList());
 	}
 
 	private static ITheme activeTheme() {

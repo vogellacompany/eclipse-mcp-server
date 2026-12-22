@@ -129,7 +129,7 @@ record Deprecation(boolean annotated, boolean tagged, boolean flagged, boolean f
 		if (tagged) {
 			by.add("javadoc");
 		}
-		if (by.size() == 0) {
+		if (by.isEmpty()) {
 			// neither is visible here, which is what a binary member looks like
 			by.add("model");
 		}

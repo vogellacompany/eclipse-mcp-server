@@ -134,7 +134,7 @@ public final class ExitTool implements IMcpTool {
 				: "the workbench refused to close, which a save prompt or a listener veto does; the IDE is still up";
 		lastFailure = new JsonObject().put("at", Instant.now().toString())
 				.put("reason", reason)
-				.put("answeredDialogs", watch.answered().size() == 0 ? null : watch.answered())
+				.put("answeredDialogs", watch.answered().isEmpty() ? null : watch.answered())
 				.put("cause", failure == null ? null : String.valueOf(failure));
 		ILog.get().error("The exit did not take: " + reason, failure);
 	}

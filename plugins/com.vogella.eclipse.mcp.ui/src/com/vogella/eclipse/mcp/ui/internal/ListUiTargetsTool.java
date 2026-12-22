@@ -113,7 +113,7 @@ public final class ListUiTargetsTool implements IMcpTool {
 		JsonObject result = new JsonObject().put("shells", shells).put("parts", parts);
 		JsonArray nativeDialogs = new JsonArray();
 		NativeDialogs.list(display).forEach(dialog -> nativeDialogs.add(dialog.describe()));
-		if (nativeDialogs.size() > 0) {
+		if (!nativeDialogs.isEmpty()) {
 			result.put("nativeDialogs", nativeDialogs);
 		}
 		if (includeAvailableViews && Workbenches.ide()) {

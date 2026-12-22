@@ -200,15 +200,13 @@ final class WebPage {
 	static void addDialogs(WebBrowser browser, JsonObject answer) {
 		List<JsonObject> dialogs = browser.takeDialogs();
 		if (!dialogs.isEmpty()) {
-			JsonArray list = new JsonArray();
-			dialogs.forEach(list::add);
+			JsonArray list = JsonArray.of(dialogs);
 			answer.put("dialogs", list);
 		}
 		List<JsonObject> downloads = browser.takeDownloads();
 		int unlisted = browser.takeUnlistedDownloads();
 		if (!downloads.isEmpty()) {
-			JsonArray list = new JsonArray();
-			downloads.forEach(list::add);
+			JsonArray list = JsonArray.of(downloads);
 			answer.put("downloads", list);
 			if (unlisted > 0) {
 				answer.put("downloadsTotal", Integer.valueOf(downloads.size() + unlisted)).put("downloadsTruncated", Boolean.TRUE);

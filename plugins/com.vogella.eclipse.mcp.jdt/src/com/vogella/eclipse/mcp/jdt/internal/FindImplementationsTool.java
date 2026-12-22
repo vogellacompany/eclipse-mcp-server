@@ -165,8 +165,7 @@ public final class FindImplementationsTool implements IMcpTool {
 			JsonObject entry = entryOf(member);
 			List<String> inheritors = inheritedBy.get(member);
 			if (inheritors != null) {
-				JsonArray names = new JsonArray();
-				inheritors.stream().sorted().forEach(names::add);
+				JsonArray names = JsonArray.of(inheritors.stream().sorted().toList());
 				entry.put("inheritedBy", names);
 			}
 			return entry;

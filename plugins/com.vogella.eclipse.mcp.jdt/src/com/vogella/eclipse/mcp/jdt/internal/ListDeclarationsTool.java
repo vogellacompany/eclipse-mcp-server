@@ -179,12 +179,12 @@ public final class ListDeclarationsTool implements IMcpTool {
 			total += collect(type, index, kinds, visibility, status, deprecated, maxResults, declarations, lines, exports,
 					workspaceBundles, monitor);
 		}
-		JsonObject result = new JsonObject().put("kinds", array(kinds))
+		JsonObject result = new JsonObject().put("kinds", JsonArray.of(kinds))
 				.put("status", status)
 				.put("total", Integer.valueOf(total))
 				.put("truncated", Boolean.valueOf(total > declarations.size()))
 				.put("declarations", declarations);
-		if (unresolved.size() > 0) {
+		if (!unresolved.isEmpty()) {
 			result.put("unresolved", unresolved)
 					.put("unresolvedNote",
 							"These names did not resolve to a source type in this workspace. A binary type is not reported, because this tool is about source a project declares.");
@@ -218,11 +218,11 @@ public final class ListDeclarationsTool implements IMcpTool {
 			}
 		}
 		List<String> projectNames = projectNames(roots);
-		JsonObject result = new JsonObject().put("kinds", array(kinds))
+		JsonObject result = new JsonObject().put("kinds", JsonArray.of(kinds))
 				.put("status", status)
 				.put("total", Integer.valueOf(total))
 				.put("truncated", Boolean.valueOf(total > declarations.size()))
-				.put("projects", array(projectNames))
+				.put("projects", JsonArray.of(projectNames))
 				.put("declarations", declarations);
 		addCaveats(result, index, includeReflection, projectNames);
 		return result;
@@ -287,8 +287,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 				.put("apiTier", api.tier())
 				.put("searchIsAuthoritative", api.authoritative());
 		if (api.friends() != null) {
-			JsonArray friends = new JsonArray();
-			api.friends().forEach(friends::add);
+			JsonArray friends = JsonArray.of(api.friends());
 			entry.put("friends", friends);
 		}
 		Object restrictions = "type".equals(kind) ? apiRestrictions((IType) member) : null;
@@ -296,7 +295,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 			entry.put("apiRestrictions", restrictions);
 		}
 		JsonArray evidence = evidence(member, index, name, monitor);
-		if (evidence.size() > 0) {
+		if (!evidence.isEmpty()) {
 			entry.put("registryEvidence", evidence);
 		}
 		JsonArray typeTests = new JsonArray();
@@ -304,7 +303,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 			typeTests.add(new JsonObject().put("file", test.file())
 					.put("xpathOrHeader", test.position()));
 		}
-		if (typeTests.size() > 0) {
+		if (!typeTests.isEmpty()) {
 			entry.put("typeTests", typeTests)
 					.put("typeTestNote",
 							"Named by an instanceof test in an enablement expression, which is not instantiation and does not make it live. Deleting it breaks the expression silently: it stops matching rather than failing to compile.");
@@ -369,7 +368,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 					tags.add(tag.substring(1));
 				}
 			}
-			return tags.size() > 0 ? tags : null;
+			return !tags.isEmpty() ? tags : null;
 		} catch (JavaModelException e) {
 			return null;
 		}
@@ -594,11 +593,5 @@ public final class ListDeclarationsTool implements IMcpTool {
 			}
 		}
 		return values;
-	}
-
-	private static JsonArray array(List<String> values) {
-		JsonArray array = new JsonArray();
-		values.forEach(array::add);
-		return array;
 	}
 }

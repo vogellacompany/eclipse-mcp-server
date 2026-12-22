@@ -146,7 +146,7 @@ final class UiSettle {
 			answer.put("dialogOpen", Boolean.TRUE).put("dialog", opened.title())
 					.put("nativeDialog", Boolean.valueOf(opened.nativeDialog()));
 		}
-		if (dialogs != null && dialogs.size() > 0) {
+		if (dialogs != null && !dialogs.isEmpty()) {
 			answer.put("modalDialogs", dialogs);
 		}
 		return answer

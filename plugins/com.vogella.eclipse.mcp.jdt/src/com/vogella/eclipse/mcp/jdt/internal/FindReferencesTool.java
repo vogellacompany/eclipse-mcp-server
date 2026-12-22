@@ -225,8 +225,7 @@ public final class FindReferencesTool implements IMcpTool {
 				entry.put("declaration", Boolean.TRUE);
 			}
 			if (!hit.alsoIn().isEmpty()) {
-				JsonArray also = new JsonArray();
-				hit.alsoIn().forEach(also::add);
+				JsonArray also = JsonArray.of(hit.alsoIn());
 				entry.put("alsoIn", also);
 			}
 			reported.add(entry);
@@ -250,8 +249,7 @@ public final class FindReferencesTool implements IMcpTool {
 		List<String> injection = searched.stream().flatMap(overload -> overload.members().stream())
 				.flatMap(one -> InjectionAnnotations.on(one).stream()).distinct().toList();
 		if (!injection.isEmpty()) {
-			JsonArray annotations = new JsonArray();
-			injection.forEach(annotations::add);
+			JsonArray annotations = JsonArray.of(injection);
 			result.put("injectionAnnotations", annotations)
 					.put("injectionNote", InjectionAnnotations.warning(injection));
 		}
