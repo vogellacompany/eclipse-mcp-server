@@ -1,16 +1,20 @@
 package com.vogella.eclipse.mcp.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 
 /**
@@ -90,6 +94,36 @@ class ChangeImpactToolsTest {
 	}
 
 	@Test
+	void testsFoundBeforeTheNodeLimitAreReported() throws Exception {
+		StringBuilder callers = new StringBuilder("package example; public class Callers {");
+		for (int i = 0; i < 12; i++) {
+			callers.append(" int c").append(i).append("() { return new Service().compute(); }");
+		}
+		IJavaProject project = JavaCore.create(ResourcesPlugin.getWorkspace().getRoot().getProject(PROJECT));
+		TestFixture.addType(project, "example", "Callers", callers.append(" }").toString());
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_find_affected_tests",
+				Map.of("symbols", List.of("example.Service#compute"), "project", PROJECT, "maxNodes", 10));
+
+		assertEquals(Boolean.TRUE, result.get("truncated"), String.valueOf(result));
+		assertEquals(List.of("example.ServiceTest"), result.get("testClasses"), String.valueOf(result));
+	}
+
+	@Test
+	void anExhaustedCallBudgetStillAnswers() throws Exception {
+		CallBudget.enter(0);
+		try {
+			Map<String, Object> result = TestFixture.callAndParse("eclipse_find_affected_tests",
+					Map.of("symbols", List.of("example.Service#compute"), "project", PROJECT));
+
+			assertEquals(Boolean.TRUE, result.get("truncated"), String.valueOf(result));
+			assertTrue(String.valueOf(result.get("note")).contains("call timeout"), String.valueOf(result));
+		} finally {
+			CallBudget.leave();
+		}
+	}
+
+	@Test
 	void theImpactNamesCallersOverriddenMethodsAndProjects() throws Exception {
 		Map<String, Object> result = TestFixture.callAndParse("eclipse_analyze_change_impact",
 				Map.of("symbols", List.of("Service#helper", "Service#run"), "project", PROJECT));
@@ -101,6 +135,8 @@ class ChangeImpactToolsTest {
 		assertTrue(String.valueOf(run.get("overrides")).contains("example.Port.run()"), String.valueOf(run));
 		assertTrue(String.valueOf(run.get("callers")).contains("runsThroughThePort"), String.valueOf(run));
 		assertEquals(List.of(PROJECT), result.get("affectedProjects"));
+		assertEquals(Map.of(PROJECT, List.of()), result.get("dependentProjects"));
+		assertFalse(run.containsKey("dependentProjects"), String.valueOf(run));
 	}
 
 	@Test
