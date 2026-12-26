@@ -92,6 +92,8 @@ public final class FindAffectedTestsTool implements IMcpTool {
 		Set<String> seen = new HashSet<>();
 		Deque<Visit> queue = new ArrayDeque<>();
 		Deadline deadline = Deadline.inMillis(CallBudget.leftMillis());
+		// what a search found before it stopped is still recorded, within the margin the call keeps for its answer
+		Deadline answerBy = Deadline.inMillis(CallBudget.leftMillis() + 1500);
 		IProgressMonitor stop = new NullProgressMonitor() {
 			@Override
 			public boolean isCanceled() {
@@ -125,8 +127,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 					interrupted = true;
 				}
 				for (SearchMatch match : matches) {
-					if (deadline.passed()) {
-						// the search leaves a margin before the call timeout, and a large batch could use it up
+					if (answerBy.passed()) {
 						interrupted = true;
 						break;
 					}
