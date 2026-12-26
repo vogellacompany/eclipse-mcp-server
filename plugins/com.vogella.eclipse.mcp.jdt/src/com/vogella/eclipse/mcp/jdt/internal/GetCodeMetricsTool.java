@@ -2,8 +2,10 @@ package com.vogella.eclipse.mcp.jdt.internal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.eclipse.core.resources.IProject;
@@ -78,7 +80,7 @@ public final class GetCodeMetricsTool implements IMcpTool {
 				    "includeTests":  {"type":"boolean","default":false,"description":"Rank test sources too; they are always counted apart."},
 				    "longMethod":    {"type":"integer","default":50,"minimum":1,"description":"Lines from which a method counts as long."},
 				    "complexMethod": {"type":"integer","default":10,"minimum":1,"description":"Cyclomatic complexity from which a method counts as complex."},
-				    "maxResults":    {"type":"integer","default":10,"minimum":1,"maximum":500,"description":"Entries per ranking."},
+				    "maxResults":    {"type":"integer","default":10,"minimum":1,"maximum":500,"description":"Largest types, and methods per ranking; largestMethods merges the longest and the most complex."},
 				    %s
 				  },
 				  "additionalProperties": false
@@ -200,16 +202,12 @@ public final class GetCodeMetricsTool implements IMcpTool {
 		JsonArray largestTypes = new JsonArray();
 		types.stream().limit(maxResults).forEach(type -> largestTypes.add(new JsonObject().put("type", type.name)
 				.put("lines", type.lines).put("methods", type.methods).put("path", type.path).put("line", type.line)));
-		JsonArray longest = rank(methods, Comparator.comparingInt((MethodSize method) -> method.lines), maxResults);
-		JsonArray mostComplex = rank(methods, Comparator.comparingInt((MethodSize method) -> method.complexity),
-				maxResults);
 
 		JsonObject result = new JsonObject().put("projects", perProject)
 				.put("total", all.json())
 				.put("ranked", new JsonObject().put("types", types.size()).put("methods", methods.size()))
 				.put("largestTypes", largestTypes)
-				.put("longestMethods", longest)
-				.put("mostComplexMethods", mostComplex)
+				.put("largestMethods", largest(methods, maxResults))
 				.put("longMethods", new JsonObject().put("threshold", longMethod).put("count", longCount))
 				.put("complexMethods", new JsonObject().put("threshold", complexMethod).put("count", complexCount))
 				.put("refreshed", refresh && refreshNote == null);
@@ -226,12 +224,17 @@ public final class GetCodeMetricsTool implements IMcpTool {
 		return McpToolResult.of(result.toString());
 	}
 
-	private static JsonArray rank(List<MethodSize> methods, Comparator<MethodSize> by, int maxResults) {
-		JsonArray ranked = new JsonArray();
-		methods.stream().sorted(by.reversed()).limit(maxResults)
-				.forEach(method -> ranked.add(new JsonObject().put("method", method.name).put("lines", method.lines)
-						.put("complexity", method.complexity).put("path", method.path).put("line", method.line)));
-		return ranked;
+	/** The most complex and the longest methods in one list, since they are mostly the same; the path names the package. */
+	private static JsonArray largest(List<MethodSize> methods, int maxResults) {
+		Comparator<MethodSize> byComplexity = Comparator.comparingInt(MethodSize::complexity).reversed();
+		Set<MethodSize> largest = new LinkedHashSet<>();
+		methods.stream().sorted(byComplexity).limit(maxResults).forEach(largest::add);
+		methods.stream().sorted(Comparator.comparingInt(MethodSize::lines).reversed()).limit(maxResults)
+				.forEach(largest::add);
+		return JsonArray.of(largest.stream().sorted(byComplexity).map(method -> new JsonObject()
+				.put("method", method.name.substring(method.name.lastIndexOf('.', method.name.indexOf('#')) + 1))
+				.put("lines", method.lines).put("complexity", method.complexity)
+				.put("location", method.path + ":" + method.line)).toList());
 	}
 
 	/** Parses without bindings, which is all a count needs and keeps large projects affordable. */

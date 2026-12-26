@@ -78,8 +78,8 @@ class GetCodeMetricsToolTest {
 		assertEquals(Integer.valueOf(3), total.get("methods"), "the anonymous run counts as a method: " + result);
 		assertEquals(Integer.valueOf(1), total.get("testFiles"), "a file with a test method is test code: " + result);
 		assertEquals(Integer.valueOf(1), total.get("testMethods"), result.toString());
-		Map<String, Object> top = ((List<Map<String, Object>>) result.get("mostComplexMethods")).get(0);
-		assertEquals("metrics.Branchy#branchy", top.get("method"), result.toString());
+		Map<String, Object> top = ((List<Map<String, Object>>) result.get("largestMethods")).get(0);
+		assertEquals("Branchy#branchy", top.get("method"), result.toString());
 		// if, &&, for, ||, ?:, two cases; the anonymous class body is its own method
 		assertEquals(Integer.valueOf(8), top.get("complexity"), result.toString());
 		assertEquals(Map.of("threshold", Integer.valueOf(7), "count", Integer.valueOf(1)), result.get("complexMethods"),
