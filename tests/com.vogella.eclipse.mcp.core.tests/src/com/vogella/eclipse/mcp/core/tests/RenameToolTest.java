@@ -143,6 +143,14 @@ class RenameToolTest {
 	}
 
 	@Test
+	void aDryRunRefusesAnInvalidPackageName() throws Exception {
+		withTypes();
+
+		TestFixture.assertRefused(TestFixture.call(TOOL, Map.of("typeName", "sample.Target", "targetPackage",
+				"other..place", "project", PROJECT)), "no valid package name");
+	}
+
+	@Test
 	void aMoveNeverOverwritesATypeOfTheSameName() throws Exception {
 		IJavaProject project = withTypes();
 		TestFixture.addType(project, "taken", "Target", "package taken; public class Target { }");

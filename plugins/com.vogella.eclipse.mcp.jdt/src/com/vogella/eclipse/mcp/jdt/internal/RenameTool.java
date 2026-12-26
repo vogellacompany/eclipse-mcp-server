@@ -13,6 +13,7 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IField;
 import org.eclipse.jdt.core.IJavaElement;
@@ -22,6 +23,8 @@ import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaConventions;
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.refactoring.IJavaRefactorings;
 import org.eclipse.jdt.core.refactoring.descriptors.JavaRefactoringDescriptor;
@@ -72,7 +75,7 @@ public final class RenameTool implements IMcpTool {
 				    "targetPackage": {"type":"string","description":"Instead of newName: moves the top-level type's file there, in the same source folder; a missing package is created."},
 				    "project":     {"type":"string","description":"Resolves and scopes; default workspace."},
 				    "kind":        {"type":"string","enum":["auto","type","method","field","package","compilationUnit"],"default":"auto"},
-				    "updateReferences":      {"type":"boolean","default":true,"description":"False renames only the declaration."},
+				    "updateReferences":      {"type":"boolean","default":true,"description":"False leaves references as they are, which breaks them unless there are none."},
 				    "updateQualifiedNames":  {"type":"boolean","description":"Also textually update qualified names in non-Java files; for a move true by default, in plugin.xml, *.e4xmi and other XML files."},
 				    "renameGettersAndSetters": {"type":"boolean","default":false},
 				    "dryRun":      {"type":"boolean","default":true}
@@ -163,6 +166,12 @@ public final class RenameTool implements IMcpTool {
 			return McpToolResult.error("%s is already in %s.".formatted(type.getElementName(), targetPackage));
 		}
 		IPackageFragmentRoot root = (IPackageFragmentRoot) source.getParent();
+		IJavaProject project = unit.getJavaProject();
+		IStatus valid = JavaConventions.validatePackageName(targetPackage, project.getOption(JavaCore.COMPILER_SOURCE, true),
+				project.getOption(JavaCore.COMPILER_COMPLIANCE, true));
+		if (!targetPackage.isEmpty() && valid.getSeverity() == IStatus.ERROR) {
+			return McpToolResult.error("Refused: '%s' is no valid package name. %s".formatted(targetPackage, valid.getMessage()));
+		}
 		IPackageFragment target = root.getPackageFragment(targetPackage);
 		boolean create = !target.exists();
 		// JDT overwrites a file of the same name without a word
@@ -357,7 +366,7 @@ public final class RenameTool implements IMcpTool {
 		}
 		// getElementName, never toString: a package fragment root prints every package it contains
 		IJavaElement root = type.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT);
-		return "'%s' resolved to a binary type in %s, and renaming needs source. This usually means the name was found in build output rather than in a source project; pass 'project' to scope the resolution."
+		return "'%s' resolved to a binary type in %s, and renaming or moving needs source. This usually means the name was found in build output rather than in a source project; pass 'project' to scope the resolution."
 				.formatted(type.getFullyQualifiedName(), root == null ? "a library" : root.getElementName());
 	}
 
