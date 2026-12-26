@@ -37,7 +37,8 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class Unreferenced {
 
-	private final Deadline deadline = Deadline.inMillis(CallBudget.leftMillis());
+	// at least a moment, or a call that starts late would answer the offset it was given
+	private final Deadline deadline = Deadline.inMillis(Math.max(1000, CallBudget.leftMillis()));
 
 	private final IJavaSearchScope scope;
 
@@ -123,7 +124,9 @@ final class Unreferenced {
 		String packageName = member.getTypeRoot().getParent().getElementName();
 		entry.put("name", packageName.isEmpty() ? name : name.substring(packageName.length() + 1));
 		String file = String.valueOf(entry.remove("file"));
-		entry.remove("searchIsAuthoritative");
+		if (Boolean.TRUE.equals(entry.get("searchIsAuthoritative"))) {
+			entry.remove("searchIsAuthoritative");
+		}
 		if (!severalKinds) {
 			entry.remove("kind");
 		}
