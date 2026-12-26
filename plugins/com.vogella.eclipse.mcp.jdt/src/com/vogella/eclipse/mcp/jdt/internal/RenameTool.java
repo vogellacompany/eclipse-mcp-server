@@ -1,10 +1,14 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
@@ -18,8 +22,10 @@ import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.IType;
-import org.eclipse.jdt.core.manipulation.JavaManipulation;
+import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.refactoring.IJavaRefactorings;
+import org.eclipse.jdt.core.refactoring.descriptors.JavaRefactoringDescriptor;
+import org.eclipse.jdt.core.refactoring.descriptors.MoveDescriptor;
 import org.eclipse.jdt.core.refactoring.descriptors.RenameJavaElementDescriptor;
 import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.ltk.core.refactoring.CompositeChange;
@@ -37,7 +43,7 @@ import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
- * Renames a Java element through the JDT refactoring engine.
+ * Renames a Java element, or moves a type to another package, through the JDT refactoring engine.
  */
 public final class RenameTool implements IMcpTool {
 
@@ -50,7 +56,7 @@ public final class RenameTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Renames a Java type, method, field, package or compilation unit via JDT refactoring, updating references workspace-wide. MODIFIES SOURCE FILES; a dry run unless dryRun is false.";
+		return "Renames a Java type, method, field, package or compilation unit via JDT refactoring, or moves a type to another package with targetPackage, updating references workspace-wide. MODIFIES SOURCE FILES; a dry run unless dryRun is false.";
 	}
 
 	@Override
@@ -58,16 +64,16 @@ public final class RenameTool implements IMcpTool {
 		return """
 				{
 				  "type": "object",
-				  "required": ["newName"],
 				  "properties": {
 				    "typeName":    {"type":"string","description":"Fully qualified type (declaring type with memberName), or the package name."},
 				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "memberName":  {"type":"string","description":"Method or field; an overloaded method is refused."},
 				    "newName":     {"type":"string","description":"New simple name."},
+				    "targetPackage": {"type":"string","description":"Instead of newName: moves the top-level type's file there, in the same source folder; a missing package is created."},
 				    "project":     {"type":"string","description":"Resolves and scopes; default workspace."},
 				    "kind":        {"type":"string","enum":["auto","type","method","field","package","compilationUnit"],"default":"auto"},
 				    "updateReferences":      {"type":"boolean","default":true,"description":"False renames only the declaration."},
-				    "updateQualifiedNames":  {"type":"boolean","default":false,"description":"Also textually update qualified names in non-Java files."},
+				    "updateQualifiedNames":  {"type":"boolean","description":"Also textually update qualified names in non-Java files; for a move true by default, in plugin.xml, *.e4xmi and other XML files."},
 				    "renameGettersAndSetters": {"type":"boolean","default":false},
 				    "dryRun":      {"type":"boolean","default":true}
 				  },
@@ -82,17 +88,19 @@ public final class RenameTool implements IMcpTool {
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
 		}
-		// the rename processors read jdt.ui preferences, which are unregistered headless
-		if (JavaManipulation.getPreferenceNodeId() == null) {
-			JavaManipulation.setPreferenceNodeId("org.eclipse.jdt.ui");
-		}
+		// the processors read jdt.ui preferences, which are unregistered headless
+		OrganizeImportsTool.ensureCodeStylePreferences();
 		ToolArguments args = ToolArguments.of(arguments);
 		String typeName = args.getString("typeName");
 		String newName = args.getString("newName");
-		if (typeName == null || newName == null) {
-			return McpToolResult.error("The arguments 'typeName' and 'newName' are both required.");
+		String targetPackage = args.getString("targetPackage");
+		if (typeName == null || (newName == null) == (targetPackage == null)) {
+			return McpToolResult.error("Give 'typeName' and either 'newName' or 'targetPackage'.");
 		}
 		String memberName = args.getString("memberName");
+		if (targetPackage != null && memberName != null) {
+			return McpToolResult.error("'targetPackage' moves a type, not a member.");
+		}
 		String projectName = args.getString("project");
 		boolean dryRun = args.getBoolean("dryRun", true);
 
@@ -112,6 +120,9 @@ public final class RenameTool implements IMcpTool {
 		String binary = binaryReason(element);
 		if (binary != null) {
 			return McpToolResult.error(binary);
+		}
+		if (targetPackage != null) {
+			return move(element, targetPackage, args, projectName, dryRun, monitor);
 		}
 		String refactoringId = refactoringIdOf(element);
 		if (refactoringId == null) {
@@ -133,7 +144,108 @@ public final class RenameTool implements IMcpTool {
 			descriptor.setProject(projectName);
 		}
 
+		return perform(descriptor, element, new JsonObject().put("newName", newName), dryRun, monitor);
+	}
+
+	/** Moves the file of a top-level type, removing a package it created when the move is refused. */
+	private static McpToolResult move(IJavaElement element, String targetPackage, ToolArguments args, String projectName,
+			boolean dryRun, IProgressMonitor monitor) throws McpToolException {
+		if (!(element instanceof IType type) || type.getDeclaringType() != null) {
+			return McpToolResult.error("'targetPackage' needs a top-level type.");
+		}
+		ICompilationUnit unit = type.getCompilationUnit();
+		if (!type.equals(unit.findPrimaryType())) {
+			return McpToolResult.error("Refused: %s is declared in %s, and only the whole file could be moved."
+					.formatted(type.getElementName(), unit.getElementName()));
+		}
+		IPackageFragment source = (IPackageFragment) unit.getParent();
+		if (source.getElementName().equals(targetPackage)) {
+			return McpToolResult.error("%s is already in %s.".formatted(type.getElementName(), targetPackage));
+		}
+		IPackageFragmentRoot root = (IPackageFragmentRoot) source.getParent();
+		IPackageFragment target = root.getPackageFragment(targetPackage);
+		boolean create = !target.exists();
+		// JDT overwrites a file of the same name without a word
+		if (target.getCompilationUnit(unit.getElementName()).exists()) {
+			return McpToolResult.error("Refused: %s already holds %s.".formatted(targetPackage, unit.getElementName()));
+		}
+		JsonObject details = new JsonObject().put("targetPackage", targetPackage).put("createsPackage", create);
 		try {
+			describeMove(type, unit, source, details);
+		} catch (JavaModelException e) {
+			throw new McpToolException("Could not read " + unit.getElementName(), e);
+		}
+		if (create && dryRun) {
+			return McpToolResult.of(details.put("element", JavaModelSupport.describe(element)).put("dryRun", Boolean.TRUE)
+					.put("applied", Boolean.FALSE)
+					.put("note", "The package does not exist, and JDT checks a move only against an existing one, so the affected files are not known. With dryRun false the package is created and removed again if JDT refuses.")
+					.toString());
+		}
+		boolean done = false;
+		List<IPackageFragment> created = new ArrayList<>();
+		try {
+			for (String name = targetPackage; !name.isEmpty() && !root.getPackageFragment(name).exists(); name = name
+					.substring(0, Math.max(0, name.lastIndexOf('.')))) {
+				created.add(root.getPackageFragment(name));
+			}
+			if (create) {
+				root.createPackageFragment(targetPackage, false, monitor);
+			}
+			MoveDescriptor descriptor = (MoveDescriptor) RefactoringCore
+					.getRefactoringContribution(IJavaRefactorings.MOVE).createDescriptor();
+			descriptor.setProject(projectName != null ? projectName : unit.getJavaProject().getElementName());
+			descriptor.setMoveResources(new IFile[0], new IFolder[0], new ICompilationUnit[] { unit });
+			descriptor.setDestination(target);
+			descriptor.setUpdateReferences(args.getBoolean("updateReferences", true));
+			boolean qualified = args.getBoolean("updateQualifiedNames", true);
+			descriptor.setUpdateQualifiedNames(qualified);
+			if (qualified) {
+				descriptor.setFileNamePatterns("*.xml,*.e4xmi,*.exsd");
+			}
+			McpToolResult result = perform(descriptor, element, details, dryRun, monitor);
+			done = !result.isError();
+			return result;
+		} catch (JavaModelException e) {
+			return McpToolResult.error("The package '%s' could not be created: %s".formatted(targetPackage, e.getMessage()));
+		} finally {
+			if (!done) {
+				created.forEach(each -> removeEmpty(each, monitor));
+			}
+		}
+	}
+
+	/** Notes what moves with the type and an exported package it leaves empty. */
+	private static void describeMove(IType type, ICompilationUnit unit, IPackageFragment source, JsonObject details)
+			throws JavaModelException {
+		List<String> others = Arrays.stream(unit.getTypes()).filter(other -> !other.equals(type))
+				.map(IType::getElementName).toList();
+		if (!others.isEmpty()) {
+			details.put("movesWithIt", JsonArray.of(others));
+		}
+		String tier = new PackageExports().of(unit.getJavaProject().getProject(), source.getElementName()).tier();
+		if (source.getCompilationUnits().length == 1 && !PackageExports.NOT_EXPORTED.equals(tier)
+				&& !PackageExports.NOT_A_BUNDLE.equals(tier)) {
+			details.put("packageBecomesEmpty",
+					"The manifest still exports %s; remove it with eclipse_edit_manifest removeExportPackage, or the next build fails."
+							.formatted(source.getElementName()));
+		}
+	}
+
+	private static void removeEmpty(IPackageFragment target, IProgressMonitor monitor) {
+		try {
+			if (target.exists() && !target.hasChildren() && !target.hasSubpackages()) {
+				target.delete(false, monitor);
+			}
+		} catch (JavaModelException e) {
+			// an empty package left behind must not replace the reason of the refusal
+		}
+	}
+
+	private static McpToolResult perform(JavaRefactoringDescriptor descriptor, IJavaElement element, JsonObject result,
+			boolean dryRun, IProgressMonitor monitor) throws McpToolException {
+		try {
+			// read before the change, after which the element no longer exists
+			result.put("element", JavaModelSupport.describe(element));
 			RefactoringStatus status = new RefactoringStatus();
 			Refactoring refactoring = descriptor.createRefactoring(status);
 			if (refactoring == null) {
@@ -146,9 +258,7 @@ public final class RenameTool implements IMcpTool {
 			}
 
 			Change change = refactoring.createChange(monitor);
-			JsonObject result = new JsonObject().put("element", JavaModelSupport.describe(element))
-					.put("newName", newName)
-					.put("refactoring", refactoringId)
+			result.put("refactoring", descriptor.getID())
 					.put("dryRun", dryRun)
 					.put("warnings", warnings(status));
 			Set<String> files = new LinkedHashSet<>();
@@ -165,11 +275,11 @@ public final class RenameTool implements IMcpTool {
 			PerformChangeOperation operation = new PerformChangeOperation(change);
 			ResourcesPlugin.getWorkspace().run(operation, progress);
 			if (!operation.changeExecuted()) {
-				return McpToolResult.error("The rename was not applied: %s".formatted(operation.getValidationStatus()));
+				return McpToolResult.error("The refactoring was not applied: %s".formatted(operation.getValidationStatus()));
 			}
 			return McpToolResult.of(result.put("applied", Boolean.TRUE).toString());
 		} catch (CoreException e) {
-			throw new McpToolException("The rename failed", e);
+			throw new McpToolException("The refactoring failed", e);
 		}
 	}
 

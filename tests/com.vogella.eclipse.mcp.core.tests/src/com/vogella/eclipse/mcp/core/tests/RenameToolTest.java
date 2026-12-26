@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.core.resources.IFile;
 import org.eclipse.jdt.core.IJavaProject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +87,73 @@ class RenameToolTest {
 		assertFalse(project.getProject().getFile("src/sample/Target.java").exists());
 		String user = TestFixture.read(project.getProject().getFile("src/sample/User.java"));
 		assertTrue(user.contains("Renamed target = new Renamed()"), user);
+	}
+
+	@Test
+	void movesATypeToANewPackageWithItsReferences() throws Exception {
+		IJavaProject project = withTypes();
+		IFile pluginXml = project.getProject().getFile("plugin.xml");
+		pluginXml.create(new ByteArrayInputStream("<plugin><view class=\"sample.Target\"/></plugin>".getBytes()), true, null);
+		IFile model = project.getProject().getFile("Application.e4xmi");
+		model.create(new ByteArrayInputStream("<a uri=\"bundleclass://b/sample.Target\"/>".getBytes()), true, null);
+		Map<String, Object> arguments = Map.of("typeName", "sample.Target", "targetPackage", "other.place", "project",
+				PROJECT);
+
+		Map<String, Object> dry = TestFixture.callAndParse(TOOL, arguments);
+		assertEquals(Boolean.TRUE, dry.get("createsPackage"), dry.toString());
+		assertFalse(project.getProject().getFolder("src/other").exists(), "a dry run must not create the package");
+
+		Map<String, Object> wet = new HashMap<>(arguments);
+		wet.put("dryRun", Boolean.FALSE);
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, wet);
+
+		assertEquals(Boolean.TRUE, result.get("applied"), result.toString());
+		assertTrue(TestFixture.read(project.getProject().getFile("src/other/place/Target.java"))
+				.contains("package other.place;"));
+		assertFalse(project.getProject().getFile("src/sample/Target.java").exists());
+		String user = TestFixture.read(project.getProject().getFile("src/sample/User.java"));
+		assertTrue(user.contains("import other.place.Target;"), user);
+		assertTrue(TestFixture.read(pluginXml).contains("\"other.place.Target\""), TestFixture.read(pluginXml));
+		assertTrue(TestFixture.read(model).contains("b/other.place.Target\""), TestFixture.read(model));
+	}
+
+	@Test
+	void aSecondaryTypeIsNotMovedWithItsFile() throws Exception {
+		IJavaProject project = withTypes();
+		TestFixture.addType(project, "sample", "Primary", "package sample; public class Primary { } class Secondary { }");
+
+		TestFixture.assertRefused(TestFixture.call(TOOL, Map.of("typeName", "sample.Secondary", "targetPackage", "other",
+				"project", PROJECT)), "is declared in Primary.java");
+		assertEquals(List.of("Secondary"), TestFixture.callAndParse(TOOL, Map.of("typeName", "sample.Primary",
+				"targetPackage", "other", "project", PROJECT)).get("movesWithIt"));
+	}
+
+	@Test
+	void aMoveThatEmptiesAnExportedPackageSaysSo() throws Exception {
+		IJavaProject project = withTypes();
+		TestFixture.addType(project, "lonely", "Only", "package lonely; public class Only { }");
+		project.getProject().getFolder("META-INF").create(true, true, null);
+		project.getProject().getFile("META-INF/MANIFEST.MF").create(new ByteArrayInputStream(
+				"Manifest-Version: 1.0\nBundle-ManifestVersion: 2\nBundle-SymbolicName: x\nExport-Package: lonely\n".getBytes()),
+				true, null);
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("typeName", "lonely.Only", "targetPackage", "brand.fresh", "project", PROJECT));
+		assertTrue(String.valueOf(result.get("packageBecomesEmpty")).contains("lonely"), result.toString());
+	}
+
+	@Test
+	void aMoveNeverOverwritesATypeOfTheSameName() throws Exception {
+		IJavaProject project = withTypes();
+		TestFixture.addType(project, "taken", "Target", "package taken; public class Target { }");
+
+		McpToolResult result = TestFixture.call(TOOL, Map.of("typeName", "sample.Target", "targetPackage", "taken",
+				"project", PROJECT, "dryRun", Boolean.FALSE));
+
+		TestFixture.assertRefused(result, "already holds Target.java");
+		assertTrue(project.getProject().getFile("src/sample/Target.java").exists());
+		assertEquals("package taken; public class Target { }",
+				TestFixture.read(project.getProject().getFile("src/taken/Target.java")).strip());
 	}
 
 	@Test
