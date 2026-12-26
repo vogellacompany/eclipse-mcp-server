@@ -175,11 +175,10 @@ final class TargetLoad {
 					"Still resolving. Resolving a target that is not cached downloads from its p2 repositories and can take many minutes. Poll it with eclipse_get_target_platform.");
 			return json;
 		}
-		if (active != null && isFor(active)) {
-			// the answer already describes it as the active one
-			return json;
+		// the caller already describes the active one
+		if (active == null || !isFor(active)) {
+			json.put("definition", TargetPlatforms.describe(definition, includeLocations, maxProblems, maxResults));
 		}
-		json.put("definition", TargetPlatforms.describe(definition, includeLocations, maxProblems, maxResults));
 		if ("done".equals(state)) {
 			json.put("note", definition.getJREContainer() == null ? ACTIVE_NOTE : ACTIVE_NOTE + JRE_NOTE);
 		}

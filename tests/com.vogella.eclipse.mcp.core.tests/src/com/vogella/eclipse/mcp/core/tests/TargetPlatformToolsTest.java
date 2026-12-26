@@ -100,6 +100,8 @@ class TargetPlatformToolsTest {
 
 			Map<String, Object> read = TestFixture.callAndParse(GET, Map.of());
 			assertFalse(((Map<?, ?>) read.get("lastLoad")).containsKey("definition"), "active describes it, got " + read);
+			String note = String.valueOf(((Map<?, ?>) read.get("lastLoad")).get("note"));
+			assertTrue(note.contains("eclipse_build") && !note.contains("JRE"), "this target names no JRE, got " + read);
 			Map<String, Object> active = (Map<String, Object>) read.get("active");
 			assertEquals(Boolean.TRUE, TestFixture.callAndParse(GET, Map.of()).get("targetSet"));
 			assertEquals("MCP test target", active.get("name"));
