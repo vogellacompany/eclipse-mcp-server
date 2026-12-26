@@ -170,6 +170,11 @@ public final class RenameTool implements IMcpTool {
 			return McpToolResult.error("Refused: %s already holds %s.".formatted(targetPackage, unit.getElementName()));
 		}
 		JsonObject details = new JsonObject().put("targetPackage", targetPackage).put("createsPackage", create);
+		try {
+			describeMove(type, unit, source, details);
+		} catch (JavaModelException e) {
+			throw new McpToolException("Could not read " + unit.getElementName(), e);
+		}
 		if (create && dryRun) {
 			return McpToolResult.of(details.put("element", JavaModelSupport.describe(element)).put("dryRun", Boolean.TRUE)
 					.put("applied", Boolean.FALSE)
@@ -182,18 +187,6 @@ public final class RenameTool implements IMcpTool {
 			for (String name = targetPackage; !name.isEmpty() && !root.getPackageFragment(name).exists(); name = name
 					.substring(0, Math.max(0, name.lastIndexOf('.')))) {
 				created.add(root.getPackageFragment(name));
-			}
-			List<String> others = Arrays.stream(unit.getTypes()).filter(other -> !other.equals(type))
-					.map(IType::getElementName).toList();
-			if (!others.isEmpty()) {
-				details.put("movesWithIt", JsonArray.of(others));
-			}
-			String tier = new PackageExports().of(unit.getJavaProject().getProject(), source.getElementName()).tier();
-			if (source.getCompilationUnits().length == 1 && !PackageExports.NOT_EXPORTED.equals(tier)
-					&& !PackageExports.NOT_A_BUNDLE.equals(tier)) {
-				details.put("packageBecomesEmpty",
-						"The manifest still exports %s; remove it with eclipse_edit_manifest removeExportPackage, or the next build fails."
-								.formatted(source.getElementName()));
 			}
 			if (create) {
 				root.createPackageFragment(targetPackage, false, monitor);
@@ -218,6 +211,23 @@ public final class RenameTool implements IMcpTool {
 			if (!done) {
 				created.forEach(each -> removeEmpty(each, monitor));
 			}
+		}
+	}
+
+	/** Notes what moves with the type and an exported package it leaves empty. */
+	private static void describeMove(IType type, ICompilationUnit unit, IPackageFragment source, JsonObject details)
+			throws JavaModelException {
+		List<String> others = Arrays.stream(unit.getTypes()).filter(other -> !other.equals(type))
+				.map(IType::getElementName).toList();
+		if (!others.isEmpty()) {
+			details.put("movesWithIt", JsonArray.of(others));
+		}
+		String tier = new PackageExports().of(unit.getJavaProject().getProject(), source.getElementName()).tier();
+		if (source.getCompilationUnits().length == 1 && !PackageExports.NOT_EXPORTED.equals(tier)
+				&& !PackageExports.NOT_A_BUNDLE.equals(tier)) {
+			details.put("packageBecomesEmpty",
+					"The manifest still exports %s; remove it with eclipse_edit_manifest removeExportPackage, or the next build fails."
+							.formatted(source.getElementName()));
 		}
 	}
 

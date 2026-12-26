@@ -124,8 +124,6 @@ class RenameToolTest {
 
 		TestFixture.assertRefused(TestFixture.call(TOOL, Map.of("typeName", "sample.Secondary", "targetPackage", "other",
 				"project", PROJECT)), "is declared in Primary.java");
-		// the package exists, so this dry run is a full check
-		TestFixture.addType(project, "other", "Present", "package other; class Present { }");
 		assertEquals(List.of("Secondary"), TestFixture.callAndParse(TOOL, Map.of("typeName", "sample.Primary",
 				"targetPackage", "other", "project", PROJECT)).get("movesWithIt"));
 	}
@@ -140,7 +138,7 @@ class RenameToolTest {
 				true, null);
 
 		Map<String, Object> result = TestFixture.callAndParse(TOOL,
-				Map.of("typeName", "lonely.Only", "targetPackage", "sample", "project", PROJECT));
+				Map.of("typeName", "lonely.Only", "targetPackage", "brand.fresh", "project", PROJECT));
 		assertTrue(String.valueOf(result.get("packageBecomesEmpty")).contains("lonely"), result.toString());
 	}
 
