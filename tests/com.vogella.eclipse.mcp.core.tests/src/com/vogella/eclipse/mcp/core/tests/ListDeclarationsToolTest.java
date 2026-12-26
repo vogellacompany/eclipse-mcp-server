@@ -375,6 +375,7 @@ class ListDeclarationsToolTest {
 				public class SaveHandler {
 				  @interface Execute { }
 				  @interface Focus { }
+				  public SaveHandler() { }
 				  @Execute public void save() { }
 				  @Focus public void focus() { }
 				  public void leftover() { }
@@ -387,7 +388,7 @@ class ListDeclarationsToolTest {
 				"kinds", List.of("types", "methods"), "unreferenced", Boolean.TRUE));
 
 		assertEquals(List.of("SaveHandler#leftover"), names(result), "got " + result);
-		assertEquals(Integer.valueOf(3), result.get("calledByFrameworks"), "got " + result);
+		assertEquals(Integer.valueOf(4), result.get("calledByFrameworks"), "got " + result);
 	}
 
 	@Test

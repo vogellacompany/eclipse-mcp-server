@@ -295,7 +295,7 @@ public final class DeleteTool implements IMcpTool {
 		}
 		if (members.size() > 1) {
 			return McpToolResult.error(
-					"'%s#%s' resolves to %d members, so this tool cannot tell which to delete. To delete a method, pass 'symbol' with its parameter types, such as %s#%s()."
+					"'%s#%s' resolves to %d members, so this tool cannot tell which to delete. To delete a method, pass 'symbol' with its parameter types, such as %s#%s(int, String), or () for none."
 							.formatted(type.getFullyQualifiedName(), memberName, Integer.valueOf(members.size()),
 									type.getElementName(), memberName));
 		}

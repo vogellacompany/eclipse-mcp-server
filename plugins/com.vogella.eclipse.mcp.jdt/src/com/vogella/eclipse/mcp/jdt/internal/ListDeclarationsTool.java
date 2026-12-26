@@ -173,6 +173,9 @@ public final class ListDeclarationsTool implements IMcpTool {
 			if (monitor.isCanceled()) {
 				return new JsonObject().put("cancelled", Boolean.TRUE);
 			}
+			if (unreferenced != null && unreferenced.hasStopped()) {
+				break;
+			}
 			IType type;
 			try {
 				type = JavaModelSupport.findType(name, projects, monitor);
@@ -217,7 +220,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 				if (monitor.isCanceled()) {
 					return new JsonObject().put("cancelled", Boolean.TRUE);
 				}
-				if (!(child instanceof IPackageFragment fragment)) {
+				if (!(child instanceof IPackageFragment fragment) || unreferenced != null && unreferenced.hasStopped()) {
 					continue;
 				}
 				for (ICompilationUnit unit : fragment.getCompilationUnits()) {
@@ -275,6 +278,12 @@ public final class ListDeclarationsTool implements IMcpTool {
 		return matched;
 	}
 
+	/** Whether a registry file names the member, or the type whose constructor it is, which the framework then calls. */
+	private static boolean isInRegistry(IMember member, String name, RegistryIndex index) throws JavaModelException {
+		return !index.evidenceFor(name).isEmpty() || member instanceof IMethod method && method.isConstructor()
+				&& !index.evidenceFor(method.getDeclaringType().getFullyQualifiedName()).isEmpty();
+	}
+
 	private int consider(IMember member, String name, String kind, String enclosingVerdict, RegistryIndex index,
 			Set<String> visibility, String status, String deprecated, Unreferenced unreferenced, int maxResults, JsonArray into,
 			LineIndex lines, Api api,
@@ -292,7 +301,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 		if (!"all".equals(status) && !status.equals(verdict)) {
 			return 0;
 		}
-		if (unreferenced != null && !unreferenced.accepts(member, !index.evidenceFor(name).isEmpty())) {
+		if (unreferenced != null && !unreferenced.accepts(member, isInRegistry(member, name, index))) {
 			return 0;
 		}
 		if (into.size() >= maxResults) {
