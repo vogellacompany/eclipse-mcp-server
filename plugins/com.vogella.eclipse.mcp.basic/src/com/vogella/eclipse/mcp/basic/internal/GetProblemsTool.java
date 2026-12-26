@@ -76,7 +76,7 @@ public final class GetProblemsTool implements IMcpTool {
 				    "project":    {"type":"string"},
 				    "pathPrefix": {"type":"string","description":"Workspace path prefix."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
-				    "groupBy":    {"type":"string","enum":["message"],"description":"Answer 'groups' instead of 'problems': project and message with count and up to 3 locations; maxResults limits the groups."},
+				    "groupBy":    {"type":"string","enum":["message"],"description":"Answer 'groups' instead of 'problems': one per project, severity, type and message, with count and up to 3 locations. maxResults limits the groups; total still counts problems, groupTotal the groups."},
 				    "marker":     {"type":"string","description":"From eclipse_mark_problems."},
 				    "messageFilter": {"type":"string","description":"Message substring, case insensitive."},
 				    "types":        {"type":"array","items":{"type":"string"},"description":"Only these marker types, subtypes included."},
