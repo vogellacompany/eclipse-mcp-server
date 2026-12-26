@@ -88,7 +88,8 @@ public final class ListBreakpointsTool implements IMcpTool {
 	static List<IJavaBreakpoint> javaBreakpoints() {
 		List<IJavaBreakpoint> list = new ArrayList<>();
 		for (IBreakpoint breakpoint : breakpointManager().getBreakpoints()) {
-			if (breakpoint instanceof IJavaBreakpoint java) {
+			// the manager drops a breakpoint only some time after its marker is deleted
+			if (breakpoint instanceof IJavaBreakpoint java && java.getMarker() != null && java.getMarker().exists()) {
 				list.add(java);
 			}
 		}
