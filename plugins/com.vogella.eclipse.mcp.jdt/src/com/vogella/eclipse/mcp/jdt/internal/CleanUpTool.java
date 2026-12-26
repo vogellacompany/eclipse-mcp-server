@@ -203,7 +203,7 @@ public final class CleanUpTool implements IMcpTool {
 		}
 
 		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
-				.put("cleanUps", array(requested))
+				.put("cleanUps", JsonArray.of(requested))
 				.put("filesConsidered", Integer.valueOf(units.size()))
 				.put("filesChanged", Integer.valueOf(changedFiles))
 				.put("edits", Integer.valueOf(totalEdits))
@@ -279,11 +279,5 @@ public final class CleanUpTool implements IMcpTool {
 				}
 			}
 		}
-	}
-
-	private static JsonArray array(List<String> values) {
-		JsonArray array = new JsonArray();
-		values.forEach(array::add);
-		return array;
 	}
 }

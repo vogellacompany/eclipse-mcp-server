@@ -336,15 +336,13 @@ final class LaunchBundles {
 	}
 
 	private static void putStrings(JsonObject json, String name, List<String> values, int maxResults) {
-		JsonArray array = new JsonArray();
-		values.stream().limit(maxResults).forEach(array::add);
+		JsonArray array = JsonArray.of(values.stream().limit(maxResults).toList());
 		json.put(name, array).put(name + "Total", values.size())
 				.put(name + "Truncated", values.size() > array.size());
 	}
 
 	private static void putObjects(JsonObject json, String name, List<JsonObject> values, int maxResults) {
-		JsonArray array = new JsonArray();
-		values.stream().limit(maxResults).forEach(array::add);
+		JsonArray array = JsonArray.of(values.stream().limit(maxResults).toList());
 		json.put(name, array).put(name + "Total", values.size())
 				.put(name + "Truncated", values.size() > array.size());
 	}

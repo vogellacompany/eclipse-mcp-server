@@ -59,7 +59,7 @@ final class ErrorLogRefresh implements LogClearedHandlers.Handler {
 		}
 		JsonObject result = new JsonObject().put("updated", Boolean.valueOf(cleared > 0))
 				.put("viewsCleared", Integer.valueOf(cleared));
-		if (problems.size() > 0) {
+		if (!problems.isEmpty()) {
 			result.put("couldNotClear", problems).put("note",
 					"The Error Log view is open but did not empty, so it is still showing entries that no longer exist. Close and reopen it.");
 		} else if (cleared == 0) {

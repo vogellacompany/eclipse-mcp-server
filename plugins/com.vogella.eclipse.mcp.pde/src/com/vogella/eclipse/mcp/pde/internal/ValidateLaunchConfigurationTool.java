@@ -132,8 +132,7 @@ public final class ValidateLaunchConfigurationTool implements IMcpTool {
 		}
 
 		List<JsonObject> answered = List.copyOf(done);
-		JsonArray configurations = new JsonArray();
-		answered.forEach(configurations::add);
+		JsonArray configurations = JsonArray.of(answered);
 		JsonObject result = new JsonObject().put("configurations", configurations)
 				.put("total", matching.size())
 				.put("truncated", matching.size() > answered.size());

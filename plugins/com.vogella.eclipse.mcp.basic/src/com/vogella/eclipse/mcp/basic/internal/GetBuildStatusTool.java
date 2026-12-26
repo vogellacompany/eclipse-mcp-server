@@ -83,10 +83,8 @@ public final class GetBuildStatusTool implements IMcpTool {
 	}
 
 	static JsonObject toJson(BuildRegistry.Build build, boolean includeBuiltProjects) {
-		JsonArray projects = new JsonArray();
-		build.projects().forEach(projects::add);
-		JsonArray failures = new JsonArray();
-		build.builderFailures().forEach(failures::add);
+		JsonArray projects = JsonArray.of(build.projects());
+		JsonArray failures = JsonArray.of(build.builderFailures());
 		JsonObject json = new JsonObject().put("buildId", build.id())
 				.put("kind", build.kind())
 				.put("state", build.state())
@@ -105,8 +103,7 @@ public final class GetBuildStatusTool implements IMcpTool {
 				.put("warnings", build.warnings() < 0 ? null : Integer.valueOf(build.warnings()))
 				.put("builderFailures", failures);
 		if (includeBuiltProjects) {
-			JsonArray builtProjects = new JsonArray();
-			build.builtProjects().forEach(builtProjects::add);
+			JsonArray builtProjects = JsonArray.of(build.builtProjects());
 			json.put("builtProjects", builtProjects);
 		}
 		return json;

@@ -63,7 +63,7 @@ public final class CancelBuildTool implements IMcpTool {
 		boolean autoBuilding = ResourcesPlugin.getWorkspace().isAutoBuilding();
 		JsonObject result = new JsonObject().put("cancelled", cancelled)
 				.put("autoBuildEnabled", Boolean.valueOf(autoBuilding));
-		if (cancelled.size() == 0) {
+		if (cancelled.isEmpty()) {
 			return McpToolResult.of(result
 					.put("note", autoBuilding
 							? "Nothing was building, so nothing was cancelled. Auto-build is on, so a build starts by itself at the next change."
@@ -119,16 +119,15 @@ public final class CancelBuildTool implements IMcpTool {
 	/** Watches rather than joins: joining a build job waits for it to finish, which is the opposite of the point. */
 	private static void awaitEnd(IJobManager jobs, int waitSeconds) {
 		Deadline deadline = Deadline.inSeconds(waitSeconds);
-		while (!deadline.passed()) {
-			if (activeBuilds(jobs) == 0) {
-				return;
+		try (JobEnds ends = new JobEnds()) {
+			while (!deadline.passed()) {
+				if (activeBuilds(jobs) == 0) {
+					return;
+				}
+				ends.await(Math.min(100, deadline.leftMillis()));
 			}
-			try {
-				Thread.sleep(100);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return;
-			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
 		}
 	}
 }

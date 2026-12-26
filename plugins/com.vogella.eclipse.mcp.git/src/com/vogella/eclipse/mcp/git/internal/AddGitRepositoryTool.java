@@ -177,8 +177,6 @@ public final class AddGitRepositoryTool implements IMcpTool {
 	}
 
 	private static JsonArray configured() {
-		JsonArray registered = new JsonArray();
-		RepositoryUtil.INSTANCE.getConfiguredRepositories().forEach(registered::add);
-		return registered;
+		return JsonArray.of(RepositoryUtil.INSTANCE.getConfiguredRepositories());
 	}
 }

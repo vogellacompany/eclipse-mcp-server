@@ -133,6 +133,7 @@ A tool that needs editors, views, perspectives or commands refuses with `Workben
 A client pays for every character of a description, schema and answer, so descriptions are a few sentences and parameter descriptions one line, answers are compact JSON with long detail only on request, and a note appears only where something is unusual.
 Every list-returning tool honours `maxResults` and reports `total` and `truncated`.
 A picture is attached with `McpToolResult.withImage`, never as base64 inside the JSON.
+Encode a capture with `Png.encode` in the ui bundle rather than SWT's `ImageLoader`, whose Java deflater takes about two and a half times as long on a full HD image.
 Anything derived from files refreshes first through `WorkspaceSync.refresh`, since clients edit through their own shell; stale markers are worse than none.
 `eclipse_find_references`, `eclipse_get_call_hierarchy`, `eclipse_find_implementations` and `eclipse_list_declarations` pay that refresh on every call, which in a workspace of hundreds of projects is most of the call, so they take `refresh` (default true, reported as `refreshed` and `refreshMillis`) to let a client that already refreshed skip it; the default stays on.
 Read what the answer needs off a widget before the action that may dispose it, and report disposal as a fact (`shellClosed`); a completed operation must never come back as a failed call.

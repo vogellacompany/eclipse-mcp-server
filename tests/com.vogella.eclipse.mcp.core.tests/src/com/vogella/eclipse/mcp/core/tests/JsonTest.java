@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -125,5 +126,28 @@ class JsonTest {
 			assertThrows(IllegalArgumentException.class, () -> Json.parse(broken), broken);
 		}
 		assertEquals("\u00e9", Json.parse("\"\\u00e9\""));
+	}
+
+	@Test
+	void parsedDocumentsAndCollectionsAreWrittenAsJson() {
+		// a parsed answer put back into an answer used to come out as Map.toString
+		Object parsed = Json.parse("{\"a\":[1,\"two\",{\"b\":null}],\"c\":true}");
+		assertEquals("{\"a\":[1,\"two\",{\"b\":null}],\"c\":true}", Json.write(parsed));
+		assertEquals("[\"x\",\"y\"]", JsonArray.of(List.of("x", "y")).toString());
+		assertTrue(new JsonArray().isEmpty());
+		assertEquals("{\"notes\":[\"x\"]}", new JsonObject().put("notes", List.of("x")).toString());
+		// a Path is an Iterable of its own segments
+		assertEquals("\"file.txt\"", Json.write(Path.of("file.txt")));
+	}
+
+	@Test
+	void escapesAndControlCharactersRoundTripThroughTheFastPaths() {
+		String text = "plain \u0001 tab\t \"quoted\" back\\slash \u001f end \u00e9\u4e2d";
+		String written = Json.write(text);
+		assertEquals("\"plain \\u0001 tab\\t \\\"quoted\\\" back\\\\slash \\u001f end \u00e9\u4e2d\"", written);
+		assertEquals(text, Json.parse(written));
+		assertEquals(Long.valueOf(-12), Json.parse("-12"));
+		assertEquals(Double.valueOf(1.5e3), Json.parse("1.5e3"));
+		assertThrows(IllegalArgumentException.class, () -> Json.parse("\"\\u00g1\""));
 	}
 }

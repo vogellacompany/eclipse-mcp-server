@@ -122,7 +122,7 @@ final class Callees {
 					JsonArray deeper = calleesOf(call.target(), depth - 1, new JsonArray(), null);
 					if (deeper == null) {
 						node.put("body", reasonWithoutBody(call.target()));
-					} else if (deeper.size() > 0) {
+					} else if (!deeper.isEmpty()) {
 						node.put("callees", deeper);
 					}
 				} else {

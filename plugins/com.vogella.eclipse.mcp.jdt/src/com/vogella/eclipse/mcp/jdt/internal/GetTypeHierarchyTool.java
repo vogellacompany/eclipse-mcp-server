@@ -130,8 +130,6 @@ public final class GetTypeHierarchyTool implements IMcpTool {
 	}
 
 	private static JsonArray toArray(List<String> names, int maxResults) {
-		JsonArray array = new JsonArray();
-		names.stream().limit(maxResults).forEach(array::add);
-		return array;
+		return JsonArray.of(names.stream().limit(maxResults).toList());
 	}
 }

@@ -93,7 +93,7 @@ public final class GetLaunchOutputTool implements IMcpTool {
 						.formatted(workspace.logFile()));
 			}
 		}
-		if (processes.size() == 0) {
+		if (processes.isEmpty()) {
 			json.put("note", "No process is registered for this launch yet, or none was started.");
 		}
 		return McpToolResult.of(json.toString());

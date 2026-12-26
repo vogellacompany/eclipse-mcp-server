@@ -208,8 +208,7 @@ public final class ResetTool implements IMcpTool {
 		}
 
 		private static JsonObject listed(Collection<String> values, int max) {
-			JsonArray items = new JsonArray();
-			values.stream().limit(max).forEach(items::add);
+			JsonArray items = JsonArray.of(values.stream().limit(max).toList());
 			return new JsonObject().put("total", Integer.valueOf(values.size()))
 					.put("truncated", Boolean.valueOf(values.size() > items.size()))
 					.put("items", items);

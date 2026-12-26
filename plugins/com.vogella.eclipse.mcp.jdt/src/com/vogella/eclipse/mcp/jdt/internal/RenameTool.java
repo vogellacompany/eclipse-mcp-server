@@ -153,8 +153,7 @@ public final class RenameTool implements IMcpTool {
 					.put("warnings", warnings(status));
 			Set<String> files = new LinkedHashSet<>();
 			collectFiles(change, files);
-			JsonArray affected = new JsonArray();
-			files.forEach(affected::add);
+			JsonArray affected = JsonArray.of(files);
 			result.put("affectedFiles", affected).put("affectedFileCount", files.size());
 
 			if (dryRun) {

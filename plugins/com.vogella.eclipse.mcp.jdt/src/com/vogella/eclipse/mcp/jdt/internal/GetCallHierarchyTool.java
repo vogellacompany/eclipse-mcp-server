@@ -134,7 +134,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			Callees callees = new Callees(args.getBoolean("includeJdk", false), counter, monitor);
 			result.put("callees", callees.of(methods, depth));
 			result.put("jdkCallsHidden", callees.jdkCallsHidden());
-			if (callees.withoutBody().size() > 0) {
+			if (!callees.withoutBody().isEmpty()) {
 				result.put("withoutBody", callees.withoutBody());
 			}
 		}
@@ -204,7 +204,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			}
 			if (enclosing != null && depth > 1) {
 				JsonArray deeper = callersOf(List.of(enclosing), scope, depth - 1, seen, texts, counter, monitor);
-				if (deeper.size() > 0) {
+				if (!deeper.isEmpty()) {
 					node.put("callers", deeper);
 				}
 			}

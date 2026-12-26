@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.core.json;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,13 +11,15 @@ import java.util.Map;
  */
 public final class Json {
 
+	private static final char[] HEX = "0123456789abcdef".toCharArray();
+
 	private Json() {
 	}
 
 	/**
 	 * Serializes {@link JsonObject}, {@link JsonArray}, {@link JsonRaw}, {@link String},
-	 * {@link Number}, {@link Boolean} and {@code null} as compact JSON, since every
-	 * character of an answer costs the client tokens.
+	 * {@link Number}, {@link Boolean}, {@code null}, maps and collections as compact JSON, since
+	 * every character of an answer costs the client tokens. Anything else is written as its string.
 	 */
 	public static String write(Object value) {
 		StringBuilder out = new StringBuilder();
@@ -114,20 +117,27 @@ public final class Json {
 		}
 
 		private String string() {
-			at++;
-			StringBuilder out = new StringBuilder();
+			int start = ++at;
+			// most strings have no escape, and those are one substring with no builder at all
+			StringBuilder out = null;
 			while (true) {
 				if (atEnd()) {
 					throw error("Unterminated string");
 				}
-				char c = text.charAt(at++);
+				char c = text.charAt(at);
 				if (c == '"') {
-					return out.toString();
+					String value = out == null ? text.substring(start, at) : out.append(text, start, at).toString();
+					at++;
+					return value;
 				}
 				if (c != '\\') {
-					out.append(c);
+					at++;
 					continue;
 				}
+				if (out == null) {
+					out = new StringBuilder(at - start + 16);
+				}
+				out.append(text, start, at++);
 				if (atEnd()) {
 					throw error("Unterminated escape");
 				}
@@ -143,29 +153,41 @@ public final class Json {
 					if (at + 4 > text.length()) {
 						throw error("Truncated unicode escape");
 					}
-					try {
-						out.append((char) Integer.parseInt(text.substring(at, at + 4), 16));
-					} catch (NumberFormatException e) {
-						throw error("Invalid unicode escape");
+					int code = 0;
+					for (int end = at + 4; at < end; at++) {
+						int digit = Character.digit(text.charAt(at), 16);
+						if (digit < 0) {
+							throw error("Invalid unicode escape");
+						}
+						code = code << 4 | digit;
 					}
-					at += 4;
+					out.append((char) code);
 				}
 				default -> throw error("Invalid escape");
 				}
+				start = at;
 			}
 		}
 
 		private Number number() {
 			int start = at;
-			while (!atEnd() && "+-0123456789.eE".indexOf(text.charAt(at)) >= 0) {
+			boolean integral = true;
+			while (!atEnd()) {
+				char c = text.charAt(at);
+				if (c == '.' || c == 'e' || c == 'E') {
+					integral = false;
+				} else if ((c < '0' || c > '9') && c != '-' && c != '+') {
+					break;
+				}
 				at++;
 			}
-			String token = text.substring(start, at);
-			if (token.isEmpty()) {
+			if (at == start) {
 				throw error("Unexpected character");
 			}
+			String token = text.substring(start, at);
 			try {
-				if (token.indexOf('.') < 0 && token.indexOf('e') < 0 && token.indexOf('E') < 0) {
+				// not a conditional expression, which would unbox both and widen the long to a double
+				if (integral) {
 					return Long.valueOf(token);
 				}
 				return Double.valueOf(token);
@@ -211,32 +233,35 @@ public final class Json {
 	private static void writeValue(Object value, StringBuilder out) {
 		switch (value) {
 		case null -> out.append("null");
-		case JsonRaw raw -> out.append(raw.json());
+		case String string -> writeString(string, out);
 		case JsonObject object -> writeObject(object.values(), out);
 		case JsonArray array -> writeArray(array.values(), out);
-		case String string -> writeString(string, out);
 		case Boolean bool -> out.append(bool.booleanValue());
 		case Number number -> writeNumber(number, out);
+		case JsonRaw raw -> out.append(raw.json());
+		// a Collection rather than an Iterable, which a java.nio.file.Path is too
+		case Map<?, ?> map -> writeObject(map, out);
+		case Collection<?> values -> writeArray(values, out);
 		default -> writeString(String.valueOf(value), out);
 		}
 	}
 
-	private static void writeObject(Map<String, Object> values, StringBuilder out) {
+	private static void writeObject(Map<?, ?> values, StringBuilder out) {
 		out.append('{');
 		boolean first = true;
-		for (Map.Entry<String, Object> entry : values.entrySet()) {
+		for (Map.Entry<?, ?> entry : values.entrySet()) {
 			if (!first) {
 				out.append(',');
 			}
 			first = false;
-			writeString(entry.getKey(), out);
+			writeString(String.valueOf(entry.getKey()), out);
 			out.append(':');
 			writeValue(entry.getValue(), out);
 		}
 		out.append('}');
 	}
 
-	private static void writeArray(List<Object> values, StringBuilder out) {
+	private static void writeArray(Iterable<?> values, StringBuilder out) {
 		out.append('[');
 		boolean first = true;
 		for (Object value : values) {
@@ -264,8 +289,16 @@ public final class Json {
 
 	private static void writeString(String value, StringBuilder out) {
 		out.append('"');
-		for (int i = 0; i < value.length(); i++) {
+		// copies the runs between characters that need escaping in one append each
+		int start = 0;
+		int length = value.length();
+		for (int i = 0; i < length; i++) {
 			char c = value.charAt(i);
+			if (c >= 0x20 && c != '"' && c != '\\') {
+				continue;
+			}
+			out.append(value, start, i);
+			start = i + 1;
 			switch (c) {
 			case '"' -> out.append("\\\"");
 			case '\\' -> out.append("\\\\");
@@ -274,15 +307,9 @@ public final class Json {
 			case '\n' -> out.append("\\n");
 			case '\r' -> out.append("\\r");
 			case '\t' -> out.append("\\t");
-			default -> {
-				if (c < 0x20) {
-					out.append("\\u%04x".formatted((int) c));
-				} else {
-					out.append(c);
-				}
-			}
+			default -> out.append("\\u00").append(HEX[c >> 4]).append(HEX[c & 0xf]);
 			}
 		}
-		out.append('"');
+		out.append(value, start, length).append('"');
 	}
 }

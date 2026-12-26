@@ -80,27 +80,29 @@ final class WorkspaceJobs {
 	 */
 	static Quiet waitUntilQuiet(Deadline deadline) {
 		JsonArray waited = new JsonArray();
-		// repeated because a job ending in the second phase can schedule a build,
-		// the auto-build after JDT's initialisation for one
-		while (true) {
-			if (!joinFamilies(deadline, waited)) {
-				return new Quiet(waited, true);
-			}
-			if (!waitForOtherJobs(deadline, waited)) {
-				return new Quiet(waited, true);
-			}
-			boolean familyBusy = false;
-			for (Object[] family : FAMILIES) {
-				familyBusy |= !state(family[1]).equals("none");
-			}
-			if (!familyBusy) {
-				return new Quiet(waited, false);
-			}
-			try {
-				Thread.sleep(50);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return new Quiet(waited, true);
+		try (JobEnds ends = new JobEnds()) {
+			// repeated because a job ending in the second phase can schedule a build,
+			// the auto-build after JDT's initialisation for one
+			while (true) {
+				if (!joinFamilies(deadline, waited)) {
+					return new Quiet(waited, true);
+				}
+				if (!waitForOtherJobs(deadline, waited, ends)) {
+					return new Quiet(waited, true);
+				}
+				boolean familyBusy = false;
+				for (Object[] family : FAMILIES) {
+					familyBusy |= !state(family[1]).equals("none");
+				}
+				if (!familyBusy) {
+					return new Quiet(waited, false);
+				}
+				try {
+					ends.await(50);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					return new Quiet(waited, true);
+				}
 			}
 		}
 	}
@@ -125,27 +127,39 @@ final class WorkspaceJobs {
 		return true;
 	}
 
-	private static boolean waitForOtherJobs(Deadline deadline, JsonArray waited) {
+	private static boolean waitForOtherJobs(Deadline deadline, JsonArray waited, JobEnds ends) {
 		// the rest is whatever else the restart brought up, and a name is the only
 		// thing that can be said about it from here
 		long startedAt = Deadline.now();
 		List<String> last = List.of();
-		while (!deadline.passed()) {
+		boolean settled = false;
+		// a grace period that ran into the deadline still gets its last look
+		while (settled || !deadline.passed()) {
 			List<String> running = new ArrayList<>();
 			for (Job job : busy()) {
 				if (job.getState() == Job.RUNNING && !belongsToAFamily(job)) {
 					running.add(job.getName());
 				}
 			}
-			if (running.isEmpty()) {
-				if (!last.isEmpty()) {
-					waited.add(entry(String.join(", ", last), startedAt, "done"));
-				}
-				return true;
-			}
-			last = running;
 			try {
-				Thread.sleep(200);
+				if (running.isEmpty()) {
+					if (!last.isEmpty() && !settled) {
+						// a listener of the job that just ended may still schedule a follow-up
+						settled = true;
+						Thread.sleep(Math.min(100, deadline.leftMillis()));
+						continue;
+					}
+					if (!last.isEmpty()) {
+						waited.add(entry(String.join(", ", last), startedAt, "done"));
+					}
+					return true;
+				}
+				settled = false;
+				last = running;
+				if (deadline.passed()) {
+					break;
+				}
+				ends.await(Math.min(200, deadline.leftMillis()));
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				break;

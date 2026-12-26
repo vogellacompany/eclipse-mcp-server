@@ -1,6 +1,5 @@
 package com.vogella.eclipse.mcp.ui.internal;
 
-import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +8,6 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.graphics.ImageData;
-import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Widget;
@@ -137,11 +135,7 @@ public final class ComboListTool implements IMcpTool {
 				return null;
 			}
 			fills.forEach(Runnable::run);
-			ImageLoader loader = new ImageLoader();
-			loader.data = new ImageData[] { data };
-			ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-			loader.save(bytes, SWT.IMAGE_PNG);
-			return bytes.toByteArray();
+			return Png.encode(data);
 		}
 	}
 }

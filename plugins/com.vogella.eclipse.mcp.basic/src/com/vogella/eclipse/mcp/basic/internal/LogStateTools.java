@@ -138,7 +138,7 @@ public final class LogStateTools {
 			}
 			result.put("files", files).put("entriesDiscarded", Integer.valueOf(entries))
 					.put("bytes", Long.valueOf(bytes));
-			if (files.size() == 0) {
+			if (files.isEmpty()) {
 				return McpToolResult.of(result.put("cleared", Boolean.FALSE)
 						.put("note", "There is no log file to clear.").toString());
 			}
@@ -162,7 +162,7 @@ public final class LogStateTools {
 					failed.add(rotated.toString());
 				}
 			}
-			if (failed.size() > 0) {
+			if (!failed.isEmpty()) {
 				return McpToolResult.of(result.put("cleared", Boolean.FALSE).put("couldNotDelete", failed).toString());
 			}
 			// before the probe entry of verify() is written, so that what the view shows

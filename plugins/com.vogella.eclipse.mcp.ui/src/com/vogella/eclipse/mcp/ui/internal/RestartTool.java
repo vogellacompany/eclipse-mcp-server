@@ -191,7 +191,7 @@ public final class RestartTool implements IMcpTool {
 	private static void recordFailure(String reason, Throwable cause, JsonArray answeredDialogs) {
 		JsonObject failure = new JsonObject().put("at", Instant.now().toString())
 				.put("reason", reason)
-				.put("answeredDialogs", answeredDialogs.size() == 0 ? null : answeredDialogs)
+				.put("answeredDialogs", answeredDialogs.isEmpty() ? null : answeredDialogs)
 				.put("cause", cause == null ? null : String.valueOf(cause));
 		lastFailure = failure;
 		ILog.get().error("The restart did not take: " + reason, cause);
@@ -584,18 +584,18 @@ public final class RestartTool implements IMcpTool {
 	/** The answer when something blocks the close, or {@code null}. */
 	private static JsonObject closeRefusal(JsonArray modal, JsonArray dirty, List<MPart> dirtyModelParts, String discardVerb,
 			String underVerb) {
-		if (dirty.size() == 0 && dirtyModelParts.isEmpty() && modal.size() == 0) {
+		if (dirty.isEmpty() && dirtyModelParts.isEmpty() && modal.isEmpty()) {
 			return null;
 		}
 		// compose from whichever guard actually fired: naming unsaved work when the
 		// blocker is a dialog sends the caller to save, which changes nothing
 		StringBuilder reason = new StringBuilder("Refused: ");
-		if (dirty.size() > 0 || !dirtyModelParts.isEmpty()) {
+		if (!dirty.isEmpty() || !dirtyModelParts.isEmpty()) {
 			reason.append("there are unsaved changes, which %s would discard. Pass save to save them first, or force to discard them."
 					.formatted(discardVerb));
 		}
-		if (modal.size() > 0) {
-			if (dirty.size() > 0 || !dirtyModelParts.isEmpty()) {
+		if (!modal.isEmpty()) {
+			if (!dirty.isEmpty() || !dirtyModelParts.isEmpty()) {
 				reason.append(' ');
 			}
 			reason.append("a modal dialog is open, and %s under one loses whatever is in it. Close it with eclipse_dismiss_dialog, or pass force."
@@ -750,10 +750,10 @@ public final class RestartTool implements IMcpTool {
 				leftRunning.add(nameOf(launch));
 			}
 		}
-		if (terminated.size() > 0 || leftRunning.size() > 0) {
+		if (!terminated.isEmpty() || !leftRunning.isEmpty()) {
 			cleared.put("launchesTerminated", terminated);
 		}
-		if (leftRunning.size() > 0) {
+		if (!leftRunning.isEmpty()) {
 			cleared.put("launchesLeftRunning", leftRunning)
 					.put("launchWarning",
 							"These refused to terminate and will survive the restart, still holding whatever workspace or port they took.");

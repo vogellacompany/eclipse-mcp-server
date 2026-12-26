@@ -140,8 +140,7 @@ public final class OrganizeImportsTool implements IMcpTool {
 			throw new McpToolException("Could not organize the imports of " + path, e);
 		}
 
-		JsonArray reported = new JsonArray();
-		ambiguous.keySet().forEach(reported::add);
+		JsonArray reported = JsonArray.of(ambiguous.keySet());
 		JsonObject result = new JsonObject().put("path", path)
 				.put("importsAdded", operation.getNumberOfImportsAdded())
 				.put("importsRemoved", operation.getNumberOfImportsRemoved())

@@ -127,7 +127,7 @@ public final class RelaunchVmArguments {
 					.put("settings", settings)
 					.put("seconds", Integer.valueOf(seconds))
 					.put("stackDepth", Integer.valueOf(stackDepth))
-					.put("eventSettings", json(eventSettings))
+					.put("eventSettings", JsonArray.of(eventSettings))
 					.put("readWith", "JDK Mission Control")
 					.put("note", note(file, seconds));
 		}
@@ -302,7 +302,7 @@ public final class RelaunchVmArguments {
 
 	/** Adds what was requested to the answer of the restart. */
 	public void addTo(JsonObject result) {
-		result.put("vmArguments", json(vmArguments))
+		result.put("vmArguments", JsonArray.of(vmArguments))
 				.put("jvmCheck", jvmCheck)
 				.put("flightRecording", recording)
 				.put("vmArgumentsScope",
@@ -441,12 +441,6 @@ public final class RelaunchVmArguments {
 			strings.add(String.valueOf(item));
 		}
 		return strings;
-	}
-
-	private static JsonArray json(List<String> values) {
-		JsonArray array = new JsonArray();
-		values.forEach(array::add);
-		return array;
 	}
 
 	private static void delete(Path path) {

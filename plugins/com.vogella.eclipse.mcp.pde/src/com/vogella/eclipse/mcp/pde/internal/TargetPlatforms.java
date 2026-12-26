@@ -239,6 +239,6 @@ final class TargetPlatforms {
 		while (matcher.find()) {
 			urls.add(matcher.group(1));
 		}
-		return urls.size() == 0 ? null : urls;
+		return urls.isEmpty() ? null : urls;
 	}
 }

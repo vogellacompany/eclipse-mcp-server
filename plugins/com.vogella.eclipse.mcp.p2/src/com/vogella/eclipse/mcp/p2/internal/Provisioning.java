@@ -111,11 +111,11 @@ final class Provisioning {
 			if (changesTotal >= 0) {
 				json.put("total", Integer.valueOf(changesTotal)).put("truncated", Boolean.valueOf(changesTruncated));
 			}
-			if (trustPrompts.size() > 0 && trustedUnsigned) {
+			if (!trustPrompts.isEmpty() && trustedUnsigned) {
 				json.put("trustNote",
 						"p2 asked whether to trust content that is unsigned or signed by a certificate this IDE does not trust, and this server accepted it, because an install it performs is unattended and there is nobody to answer a dialog. A client can configure a new repository through eclipse_add_repository, so which sites are configured does not bound this. Nothing was added to the IDE's permanent trust store. Pass trustUnsigned false to refuse instead.");
 			}
-			if (trustPrompts.size() > 0 && !trustedUnsigned) {
+			if (!trustPrompts.isEmpty() && !trustedUnsigned) {
 				json.put("blockedBy",
 						"trustUnsigned was false, so this server refused content that is unsigned or signed by an untrusted certificate rather than installing it.");
 			}
@@ -255,8 +255,7 @@ final class Provisioning {
 
 	/** Records what p2 asked about, so the answer is visible instead of looking like a slow download. */
 	static void setTrust(Operation operation, HeadlessTrust trust, boolean trustUnsigned) {
-		JsonArray prompts = new JsonArray();
-		trust.prompts().forEach(prompts::add);
+		JsonArray prompts = JsonArray.of(trust.prompts());
 		operation.trustPrompts = prompts;
 		operation.trustPromptCount = trust.promptCount();
 		operation.trustedUnsigned = trustUnsigned && trust.prompted();

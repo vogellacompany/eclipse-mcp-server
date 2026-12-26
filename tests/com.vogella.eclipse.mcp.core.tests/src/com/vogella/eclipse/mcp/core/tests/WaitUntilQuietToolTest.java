@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.core.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.List;
 import java.util.Map;
@@ -41,27 +42,28 @@ class WaitUntilQuietToolTest {
 		// the first call is what makes the workspace quiet, the second is the measurement
 		TestFixture.callAndParse(TOOL, Map.of("timeoutSeconds", 60));
 
-		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("timeoutSeconds", 60));
-
-		assertEquals("quiet", result.get("state"), "got " + result);
-		Map<String, Object> after = (Map<String, Object>) result.get("jobsAfter");
-		assertNotNull(after, "got " + result);
-		assertNotBuilding(after, result);
-		List<Map<String, Object>> waitedFor = (List<Map<String, Object>>) result.get("waitedFor");
-		assertNotNull(waitedFor, "got " + result);
-		for (Map<String, Object> entry : waitedFor) {
-			assertEquals("done", entry.get("outcome"), "quiet must mean every wait finished, got " + result);
+		Map<String, Object> result = null;
+		// an auto-build can be scheduled between the snapshot and the wait, so one idle start proves nothing
+		for (int attempt = 0; attempt < 5; attempt++) {
+			result = TestFixture.callAndParse(TOOL, Map.of("timeoutSeconds", 60));
+			assertEquals("quiet", result.get("state"), "got " + result);
+			Map<String, Object> after = (Map<String, Object>) result.get("jobsAfter");
+			assertNotNull(after, "got " + result);
+			assertNotBuilding(after, result);
+			List<Map<String, Object>> waitedFor = (List<Map<String, Object>>) result.get("waitedFor");
+			assertNotNull(waitedFor, "got " + result);
+			for (Map<String, Object> entry : waitedFor) {
+				assertEquals("done", entry.get("outcome"), "quiet must mean every wait finished, got " + result);
+			}
+			Map<String, Object> before = (Map<String, Object>) result.get("jobsBefore");
+			// idle too, since a job the snapshot does not name can still schedule the auto-build
+			boolean idleBefore = Boolean.FALSE.equals(before.get("building"))
+					&& ((List<?>) before.get("otherJobs")).isEmpty() && Boolean.TRUE.equals(before.get("idle"));
+			if (!idleBefore || waitedFor.isEmpty()) {
+				return;
+			}
 		}
-		// emptiness only holds when nothing was pending at the start, and asserting it
-		// unconditionally is what made this flaky: another test's teardown schedules an
-		// auto-build that sits in sleeping between the two calls, which counts as busy,
-		// gets waited for and is then reported rather than dropped
-		Map<String, Object> before = (Map<String, Object>) result.get("jobsBefore");
-		// idle too, since a job the snapshot does not name can still schedule the auto-build
-		if (Boolean.FALSE.equals(before.get("building")) && ((List<?>) before.get("otherJobs")).isEmpty()
-				&& Boolean.TRUE.equals(before.get("idle"))) {
-			assertEquals(List.of(), waitedFor, "got " + result);
-		}
+		fail("every idle start waited for something, got " + result);
 	}
 
 	@Test

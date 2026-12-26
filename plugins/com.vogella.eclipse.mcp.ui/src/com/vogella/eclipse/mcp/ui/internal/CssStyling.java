@@ -297,15 +297,15 @@ final class CssStyling {
 			return new PreferenceOutcome(outcome.put("error", "Styling the preferences failed: " + e), false);
 		}
 		outcome.put("appliedKeys", applied).put("unchangedKeys", unchanged);
-		if (unchanged.size() > 0 && rule.media() != null) {
+		if (!unchanged.isEmpty() && rule.media() != null) {
 			// both skips leave the keys exactly as they were, so only the caller can tell them apart
 			outcome.put("note", "These keys kept their value, and the block sits inside @media " + rule.media()
 					+ ". Either that condition does not match this IDE, which makes the engine skip the block, or the theme engine left values it did not set itself alone, which it does until the theme has changed this session. Apply the block once without the @media wrapper: if the keys then take, the condition is what excluded it.");
-		} else if (unchanged.size() > 0) {
+		} else if (!unchanged.isEmpty()) {
 			outcome.put("note", "These keys kept their value: the theme engine overwrites a value it did not set itself only once the theme has changed this session. Activating another theme with eclipse_set_theme opens them up.");
 		}
 		return new PreferenceOutcome(outcome,
-				recognised && unchanged.size() == 0 && applied.size() == rule.values().size());
+				recognised && unchanged.isEmpty() && applied.size() == rule.values().size());
 	}
 
 	/** Whether a snippet parsed, and how many rules it produced where that can be counted. */

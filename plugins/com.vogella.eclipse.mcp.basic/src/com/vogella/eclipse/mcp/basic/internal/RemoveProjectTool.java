@@ -92,7 +92,7 @@ public final class RemoveProjectTool implements IMcpTool {
 					.put("hasProjectFile", Boolean.valueOf(hasProjectFile(project)));
 			List<String> blocking = ProjectSelection.blockingDependents(project, removing);
 			if (!blocking.isEmpty()) {
-				entry.put("dependents", of(blocking));
+				entry.put("dependents", JsonArray.of(blocking));
 			}
 			if (!blocking.isEmpty() && !force) {
 				refused++;
@@ -148,11 +148,5 @@ public final class RemoveProjectTool implements IMcpTool {
 	private static String location(IProject project) {
 		IPath location = project.getLocation();
 		return location == null ? null : location.toOSString();
-	}
-
-	private static JsonArray of(List<String> values) {
-		JsonArray array = new JsonArray();
-		values.forEach(array::add);
-		return array;
 	}
 }

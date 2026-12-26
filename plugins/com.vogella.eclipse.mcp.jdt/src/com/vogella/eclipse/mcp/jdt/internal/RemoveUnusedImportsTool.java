@@ -127,8 +127,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 		int removed = 0;
 		for (Map.Entry<ICompilationUnit, Set<String>> entry : unused.entrySet()) {
 			total += entry.getValue().size();
-			JsonArray imports = new JsonArray();
-			entry.getValue().forEach(imports::add);
+			JsonArray imports = JsonArray.of(entry.getValue());
 			JsonObject file = new JsonObject()
 					.put("file", entry.getKey().getResource() == null ? entry.getKey().getElementName()
 							: entry.getKey().getResource().getFullPath().toString())

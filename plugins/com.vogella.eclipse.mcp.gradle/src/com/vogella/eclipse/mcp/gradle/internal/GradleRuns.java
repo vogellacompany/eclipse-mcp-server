@@ -144,8 +144,7 @@ public final class GradleRuns {
 		}
 
 		public JsonObject describe(int tailLines) {
-			JsonArray taskList = new JsonArray();
-			tasks.forEach(taskList::add);
+			JsonArray taskList = JsonArray.of(tasks);
 			return new JsonObject().put("runId", id)
 					.put("kind", kind)
 					.put("project", project)
