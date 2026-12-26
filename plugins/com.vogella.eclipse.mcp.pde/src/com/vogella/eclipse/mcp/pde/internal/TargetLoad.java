@@ -150,7 +150,7 @@ final class TargetLoad {
 		return jobResult;
 	}
 
-	/** Whether this run loaded the definition {@code other} names, which is when a description of it can be reused. */
+	/** Whether this run loaded the definition {@code other} names. */
 	boolean isFor(ITargetDefinition other) {
 		String mine = TargetPlatforms.memento(definition.getHandle());
 		return mine != null && other != null && mine.equals(TargetPlatforms.memento(other.getHandle()));
