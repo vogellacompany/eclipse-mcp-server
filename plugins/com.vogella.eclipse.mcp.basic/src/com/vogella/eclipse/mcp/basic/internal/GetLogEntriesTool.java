@@ -81,7 +81,7 @@ public final class GetLogEntriesTool implements IMcpTool {
 			since = parseTimestamp(sinceText);
 			if (since == null) {
 				return McpToolResult.error(
-						"Could not read '%s' as a timestamp, expected something like 2026-08-20T11:00 or 2026-08-20."
+						"Could not read '%s' as a timestamp, expected something like 2026-08-20T11:00, 2026-08-20T09:00Z or 2026-08-20."
 								.formatted(sinceText));
 			}
 		}
