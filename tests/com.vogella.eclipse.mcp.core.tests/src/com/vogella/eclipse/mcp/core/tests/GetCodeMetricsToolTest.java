@@ -78,14 +78,30 @@ class GetCodeMetricsToolTest {
 		assertEquals(Integer.valueOf(3), total.get("methods"), "the anonymous run counts as a method: " + result);
 		assertEquals(Integer.valueOf(1), total.get("testFiles"), "a file with a test method is test code: " + result);
 		assertEquals(Integer.valueOf(1), total.get("testMethods"), result.toString());
-		Map<String, Object> top = ((List<Map<String, Object>>) result.get("mostComplexMethods")).get(0);
-		assertEquals("metrics.Branchy#branchy", top.get("method"), result.toString());
+		Map<String, Object> top = ((List<Map<String, Object>>) result.get("largestMethods")).get(0);
+		assertEquals("Branchy#branchy", top.get("method"), result.toString());
 		// if, &&, for, ||, ?:, two cases; the anonymous class body is its own method
 		assertEquals(Integer.valueOf(8), top.get("complexity"), result.toString());
 		assertEquals(Map.of("threshold", Integer.valueOf(7), "count", Integer.valueOf(1)), result.get("complexMethods"),
 				result.toString());
 		assertEquals("metrics.Branchy", ((List<Map<String, Object>>) result.get("largestTypes")).get(0).get("type"),
 				result.toString());
+	}
+
+	@Test
+	void theLimitCoversTheComplexAndTheLongMethodsTogether() throws Exception {
+		IJavaProject project = fixture.createJavaProject("mcp-metrics-limit-test");
+		TestFixture.addType(project, "metrics", "Two", "package metrics;\nclass Two {\n"
+				+ "int complex(boolean a) { return a || a || a || a ? 1 : 2; }\n"
+				+ "void lengthy() {\n" + "hashCode();\n".repeat(20) + "}\nvoid small() { }\n}\n");
+
+		for (int limit = 1; limit <= 2; limit++) {
+			List<?> methods = (List<?>) TestFixture.callAndParse(TOOL, Map.of("projects",
+					List.of("mcp-metrics-limit-test"), "maxResults", Integer.valueOf(limit))).get("largestMethods");
+			assertEquals(limit, methods.size(), methods.toString());
+			assertEquals(Boolean.valueOf(limit == 2), Boolean.valueOf(methods.toString().contains("lengthy")),
+					methods.toString());
+		}
 	}
 
 	@Test
