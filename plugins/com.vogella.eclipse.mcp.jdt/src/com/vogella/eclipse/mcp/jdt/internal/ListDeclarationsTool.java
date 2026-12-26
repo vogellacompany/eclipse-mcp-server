@@ -221,6 +221,9 @@ public final class ListDeclarationsTool implements IMcpTool {
 					continue;
 				}
 				for (ICompilationUnit unit : fragment.getCompilationUnits()) {
+					if (unreferenced != null && unreferenced.hasStopped()) {
+						break;
+					}
 					for (IType type : unit.getTypes()) {
 						total += collect(type, index, kinds, visibility, status, deprecated, unreferenced, maxResults, declarations, lines,
 								exports, workspaceBundles, monitor);

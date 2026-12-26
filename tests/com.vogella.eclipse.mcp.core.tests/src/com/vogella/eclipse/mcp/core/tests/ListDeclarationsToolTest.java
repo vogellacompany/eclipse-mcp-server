@@ -390,6 +390,22 @@ class ListDeclarationsToolTest {
 		assertEquals(Integer.valueOf(3), result.get("calledByFrameworks"), "got " + result);
 	}
 
+	@Test
+	void aCallToAnotherCopyOfTheTypeIsAReference() throws Exception {
+		String shared = "package dup; public class Shared { public void used(int a) { } public void unused() { } }";
+		IJavaProject first = fixture.createJavaProject("mcp-declarations-copy-a");
+		TestFixture.addType(first, "dup", "Shared", shared);
+		IJavaProject second = fixture.createJavaProject("mcp-declarations-copy-b");
+		TestFixture.addType(second, "dup", "Shared", shared);
+		TestFixture.addType(second, "dup", "Caller", "package dup; class Caller { { new Shared().used(1); } }");
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("projects", List.of("mcp-declarations-copy-a"), "kinds", List.of("methods"), "unreferenced",
+						Boolean.TRUE));
+
+		assertEquals(List.of("Shared#unused"), names(result), "got " + result);
+	}
+
 	private static List<String> names(Map<String, Object> result) {
 		return ((List<?>) result.get("files")).stream()
 				.flatMap(file -> ((List<?>) ((Map<?, ?>) file).get("declarations")).stream())

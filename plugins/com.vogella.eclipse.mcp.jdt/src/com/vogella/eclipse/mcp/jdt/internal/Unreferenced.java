@@ -2,8 +2,10 @@ package com.vogella.eclipse.mcp.jdt.internal;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -16,6 +18,7 @@ import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IMember;
 import org.eclipse.jdt.core.IMethod;
+import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.search.IJavaSearchConstants;
@@ -37,8 +40,9 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class Unreferenced {
 
-	// at least a moment, or a call that starts late would answer the offset it was given
-	private final Deadline deadline = Deadline.inMillis(Math.max(1000, CallBudget.leftMillis()));
+	private Deadline deadline = Deadline.inMillis(CallBudget.leftMillis());
+
+	private final List<IJavaProject> javaProjects = new ArrayList<>();
 
 	private final IJavaSearchScope scope;
 
@@ -77,6 +81,7 @@ final class Unreferenced {
 			IJavaProject javaProject = JavaCore.create(project);
 			if (javaProject != null && javaProject.exists()) {
 				projects.add(javaProject);
+				javaProjects.add(javaProject);
 			}
 		}
 		scope = SearchEngine.createJavaSearchScope(projects.toArray(IJavaElement[]::new), IJavaSearchScope.SOURCES);
@@ -94,6 +99,10 @@ final class Unreferenced {
 		if (position < offset) {
 			position++;
 			return false;
+		}
+		if (position == offset) {
+			// at least a moment, or a call that got here late would answer the offset it was given
+			deadline = Deadline.inMillis(Math.max(1000, CallBudget.leftMillis()));
 		}
 		if (found >= maxResults || deadline.passed() || monitor.isCanceled()) {
 			stopped = true;
@@ -140,6 +149,11 @@ final class Unreferenced {
 		return files;
 	}
 
+	/** Whether the call ended early, so that no later candidate is examined. */
+	boolean hasStopped() {
+		return stopped;
+	}
+
 	/** Whether an earlier answer already carried what does not change between pages. */
 	boolean continues() {
 		return offset > 0;
@@ -177,9 +191,14 @@ final class Unreferenced {
 	}
 
 	private boolean isReferenced(IMember member) throws CoreException {
-		SearchPattern pattern = SearchPattern.createPattern(member, IJavaSearchConstants.REFERENCES);
-		if (pattern == null) {
-			return true;
+		SearchPattern pattern = null;
+		// a search bound to one copy of a type declared in several projects misses the callers of the others
+		for (IMember copy : copies(member)) {
+			SearchPattern one = SearchPattern.createPattern(copy, IJavaSearchConstants.REFERENCES);
+			if (one == null) {
+				return true;
+			}
+			pattern = pattern == null ? one : SearchPattern.createOrPattern(pattern, one);
 		}
 		boolean[] hit = new boolean[1];
 		try {
@@ -198,6 +217,29 @@ final class Unreferenced {
 			}
 		}
 		return hit[0];
+	}
+
+	/** The member and its counterparts in other source copies of its type. */
+	private Set<IMember> copies(IMember member) throws JavaModelException {
+		Set<IMember> copies = new LinkedHashSet<>(List.of(member));
+		IType type = member instanceof IType self ? self : member.getDeclaringType();
+		for (IJavaProject project : javaProjects) {
+			IType copy = project.findType(type.getFullyQualifiedName('.'));
+			if (copy == null || copy.isBinary() || copy.equals(type)) {
+				continue;
+			}
+			if (member instanceof IType) {
+				copies.add(copy);
+			} else if (member instanceof IMethod method) {
+				IMethod[] same = copy.findMethods(method);
+				if (same != null) {
+					copies.addAll(List.of(same));
+				}
+			} else if (copy.getField(member.getElementName()).exists()) {
+				copies.add(copy.getField(member.getElementName()));
+			}
+		}
+		return copies;
 	}
 
 	private static boolean isInside(IJavaElement element, IMember member) {
