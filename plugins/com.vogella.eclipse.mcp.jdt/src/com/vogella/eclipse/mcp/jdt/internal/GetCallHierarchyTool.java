@@ -196,12 +196,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			}
 			JsonObject node = new JsonObject()
 					.put("caller", JavaModelSupport.describe(enclosing == null ? element : enclosing));
-			JavaModelSupport.describeLocation(match, node);
-			node.put("offset", match.getOffset());
-			int line = lineOf(element, match.getOffset(), texts);
-			if (line > 0) {
-				node.put("line", line);
-			}
+			describeLocation(match, element, texts, node);
 			if (enclosing != null && depth > 1) {
 				JsonArray deeper = callersOf(List.of(enclosing), scope, depth - 1, seen, texts, counter, monitor);
 				if (!deeper.isEmpty()) {
@@ -211,6 +206,23 @@ public final class GetCallHierarchyTool implements IMcpTool {
 			nodes.add(node);
 		}
 		return nodes;
+	}
+
+	/** The path, which names the project, and the line; a caller in a library has the library instead. */
+	private static void describeLocation(SearchMatch match, IJavaElement element, Map<String, SourceText> texts,
+			JsonObject node) {
+		if (element.getAncestor(IJavaElement.CLASS_FILE) != null) {
+			IJavaElement root = element.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT);
+			node.put("library", root == null ? null : root.getPath().toString());
+			return;
+		}
+		if (match.getResource() != null) {
+			node.put("path", match.getResource().getFullPath().toString());
+		}
+		int line = lineOf(element, match.getOffset(), texts);
+		if (line > 0) {
+			node.put("line", line);
+		}
 	}
 
 	/** The line of {@code offset}, indexing each file once however many callers it holds. */

@@ -46,6 +46,8 @@ class GetCallHierarchyToolTest {
 
 		Map<?, ?> first = (Map<?, ?>) ((List<?>) result.get("callers")).get(0);
 		assertEquals("example.Caller.a()", first.get("caller"));
+		assertEquals("/" + PROJECT + "/src/example/Caller.java", first.get("path"), "got " + first);
+		assertFalse(first.containsKey("library") || first.containsKey("project"), "the path names the project, got " + first);
 		assertEquals(1, ((List<?>) first.get("callers")).size(), "b calls a, got " + first);
 	}
 
