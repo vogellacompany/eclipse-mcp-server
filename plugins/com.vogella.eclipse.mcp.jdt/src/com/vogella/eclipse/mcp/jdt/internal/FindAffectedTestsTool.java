@@ -125,6 +125,11 @@ public final class FindAffectedTestsTool implements IMcpTool {
 					interrupted = true;
 				}
 				for (SearchMatch match : matches) {
+					if (deadline.passed()) {
+						// the search leaves a margin before the call timeout, and a large batch could use it up
+						interrupted = true;
+						break;
+					}
 					IMember caller = ChangedElements.enclosing(match);
 					if (!seen.add(caller.getHandleIdentifier())) {
 						continue;
