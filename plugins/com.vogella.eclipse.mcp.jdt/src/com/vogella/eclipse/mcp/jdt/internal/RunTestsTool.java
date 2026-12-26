@@ -287,8 +287,12 @@ public final class RunTestsTool implements IMcpTool {
 						"Give either product, for an RCP product, or application, for a bare application, not both.");
 			}
 			if (dryRun) {
-				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000),
-						launchedAs(project, args, base), vmArguments, kind).toString());
+				JsonObject listed = dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000),
+						launchedAs(project, args, base), vmArguments, kind);
+				if (notRefreshed != null) {
+					listed.put("refreshNote", notRefreshed);
+				}
+				return McpToolResult.of(listed.toString());
 			}
 
 			JsonObject built;
@@ -762,7 +766,11 @@ public final class RunTestsTool implements IMcpTool {
 			if (!current.isAccessible() || found.putIfAbsent(current.getName(), current) != null) {
 				continue;
 			}
-			queue.addAll(List.of(current.getReferencedProjects()));
+			try {
+				queue.addAll(List.of(current.getReferencedProjects()));
+			} catch (RuntimeException e) {
+				// PDE can throw while it computes the references, which must not fail the run or its results
+			}
 		}
 		return List.copyOf(found.values());
 	}
