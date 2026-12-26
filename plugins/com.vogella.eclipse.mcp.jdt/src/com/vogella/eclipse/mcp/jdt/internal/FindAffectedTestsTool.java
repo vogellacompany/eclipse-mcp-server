@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jdt.core.IAnnotation;
 import org.eclipse.jdt.core.IMember;
 import org.eclipse.jdt.core.IMethod;
@@ -19,6 +21,8 @@ import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchMatch;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -30,6 +34,9 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  * Finds the tests that reach changed code through its callers, so only those need to run.
  */
 public final class FindAffectedTestsTool implements IMcpTool {
+
+	/** Test methods named per class; running the class covers the rest. */
+	private static final int MAX_METHODS = 5;
 
 	private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest",
 			"TestFactory", "TestTemplate", "Theory");
@@ -84,57 +91,81 @@ public final class FindAffectedTestsTool implements IMcpTool {
 		Map<String, String> projects = new LinkedHashMap<>();
 		Set<String> seen = new HashSet<>();
 		Deque<Visit> queue = new ArrayDeque<>();
-		for (IMember member : changed) {
-			queue.add(new Visit(member, JavaModelSupport.describe(member), 0));
-			seen.add(member.getHandleIdentifier());
-		}
+		Deadline deadline = Deadline.inMillis(CallBudget.leftMillis());
+		IProgressMonitor stop = new NullProgressMonitor() {
+			@Override
+			public boolean isCanceled() {
+				return monitor.isCanceled() || deadline.passed();
+			}
+		};
 		int visited = 0;
 		boolean truncated = false;
+		boolean interrupted = false;
 		int deepest = 0;
 		try {
-			while (!queue.isEmpty() && !monitor.isCanceled()) {
+			for (IMember member : changed) {
+				String origin = JavaModelSupport.describe(member);
+				queue.add(new Visit(member, origin, 0));
+				seen.add(member.getHandleIdentifier());
+				record(member, origin, tests, reachedFrom, projects);
+			}
+			while (!queue.isEmpty() && !truncated && !interrupted && !stop.isCanceled()) {
 				Visit visit = queue.poll();
-				record(visit.member(), visit.origin(), tests, reachedFrom, projects);
 				if (visit.level() >= depth) {
 					continue;
 				}
-				List<IMember> targets = new ArrayList<>(List.of(visit.member()));
-				if (visit.member() instanceof IMethod method && !method.isConstructor()) {
-					targets.addAll(ChangedElements.overridden(method, monitor));
+				List<SearchMatch> matches = new ArrayList<>();
+				try {
+					List<IMember> targets = new ArrayList<>(List.of(visit.member()));
+					if (visit.member() instanceof IMethod method && !method.isConstructor()) {
+						targets.addAll(ChangedElements.overridden(method, stop));
+					}
+					ChangedElements.references(targets, scope, matches, stop);
+				} catch (OperationCanceledException e) {
+					interrupted = true;
 				}
-				for (SearchMatch match : ChangedElements.references(targets, scope, monitor)) {
+				for (SearchMatch match : matches) {
 					IMember caller = ChangedElements.enclosing(match);
 					if (!seen.add(caller.getHandleIdentifier())) {
 						continue;
 					}
+					// recorded when found rather than when visited, so a walk that stops early reports it
+					record(caller, visit.origin(), tests, reachedFrom, projects);
+					deepest = Math.max(deepest, visit.level() + 1);
 					if (++visited > maxNodes) {
 						truncated = true;
-						break;
+					} else {
+						queue.add(new Visit(caller, visit.origin(), visit.level() + 1));
 					}
-					deepest = Math.max(deepest, visit.level() + 1);
-					queue.add(new Visit(caller, visit.origin(), visit.level() + 1));
-				}
-				if (truncated) {
-					break;
 				}
 			}
 		} catch (JavaModelException e) {
 			throw new McpToolException("Could not read the type hierarchy", e);
 		}
 
-		boolean cancelled = monitor.isCanceled() && !queue.isEmpty();
+		boolean stopped = !truncated && (interrupted || !queue.isEmpty());
 		JsonArray testClasses = new JsonArray();
 		JsonArray details = new JsonArray();
 		Set<String> listed = new HashSet<>();
+		boolean oneProject = new HashSet<>(projects.values()).size() == 1;
 		tests.forEach((key, methods) -> {
 			if (details.size() < maxResults) {
 				String type = key.substring(key.indexOf('/') + 1);
 				if (listed.add(type)) {
 					testClasses.add(type);
 				}
-				JsonArray names = JsonArray.of(methods);
-				details.add(new JsonObject().put("testClass", type).put("project", projects.get(key))
-						.put("methods", names).put("reachedFrom", reachedFrom.get(key)));
+				JsonObject test = new JsonObject().put("testClass", type)
+						.put("methods", JsonArray.of(methods.stream().limit(MAX_METHODS).toList()));
+				if (methods.size() > MAX_METHODS) {
+					test.put("methodTotal", Integer.valueOf(methods.size()));
+				}
+				if (!oneProject) {
+					test.put("project", projects.get(key));
+				}
+				if (changed.size() > 1) {
+					test.put("reachedFrom", reachedFrom.get(key));
+				}
+				details.add(test);
 			}
 		});
 		JsonArray changedNames = new JsonArray();
@@ -143,14 +174,18 @@ public final class FindAffectedTestsTool implements IMcpTool {
 				.put("testClasses", testClasses)
 				.put("tests", details)
 				.put("total", Integer.valueOf(tests.size()))
-				.put("truncated", Boolean.valueOf(truncated || cancelled || tests.size() > maxResults))
+				.put("truncated", Boolean.valueOf(truncated || stopped || tests.size() > maxResults))
 				.put("callersVisited", Integer.valueOf(Math.min(visited, maxNodes)))
 				.put("depthReached", Integer.valueOf(deepest));
+		if (oneProject) {
+			result.put("project", projects.values().iterator().next());
+		}
 		if (truncated) {
 			result.put("note", "Stopped after maxNodes callers, so tests further out may be missing; raise maxNodes or lower depth.");
 		}
-		if (cancelled) {
-			result.put("note", "Cancelled before every caller was visited, so tests may be missing.");
+		if (stopped) {
+			result.put("note", monitor.isCanceled() ? "Cancelled before every caller was visited, so tests may be missing."
+					: "Stopped before the call timeout, so tests further out may be missing; lower depth or name fewer elements.");
 		}
 		return McpToolResult.of(refreshed.report(result).toString());
 	}

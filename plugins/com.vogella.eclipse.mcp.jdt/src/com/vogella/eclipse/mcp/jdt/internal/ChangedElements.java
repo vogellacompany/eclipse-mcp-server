@@ -202,6 +202,14 @@ final class ChangedElements {
 	/** References to any of the members, in source only. */
 	static List<SearchMatch> references(List<? extends IMember> targets, IJavaSearchScope scope,
 			IProgressMonitor monitor) throws McpToolException {
+		List<SearchMatch> matches = new ArrayList<>();
+		references(targets, scope, matches, monitor);
+		return matches;
+	}
+
+	/** Adds the references as they are found, so a cancelled search leaves those it had. */
+	static void references(List<? extends IMember> targets, IJavaSearchScope scope, List<SearchMatch> matches,
+			IProgressMonitor monitor) throws McpToolException {
 		SearchPattern combined = null;
 		for (IMember target : targets) {
 			SearchPattern pattern = SearchPattern.createPattern(target, IJavaSearchConstants.REFERENCES);
@@ -210,9 +218,8 @@ final class ChangedElements {
 			}
 		}
 		if (combined == null) {
-			return List.of();
+			return;
 		}
-		List<SearchMatch> matches = new ArrayList<>();
 		try {
 			new SearchEngine().search(combined, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
 					scope, new SearchRequestor() {
@@ -226,7 +233,6 @@ final class ChangedElements {
 		} catch (org.eclipse.core.runtime.CoreException e) {
 			throw new McpToolException("The JDT reference search failed", e);
 		}
-		return matches;
 	}
 
 	/** The method, field or type a match lies in, the innermost member that contains it. */
