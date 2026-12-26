@@ -146,7 +146,7 @@ class DeleteMemberTest {
 				Map.of("typeName", "example.Holder", "memberName", "run", "project", PROJECT));
 
 		assertTrue(result.isError());
-		assertTrue(result.text().contains("by hand"), result.text());
+		assertTrue(result.text().contains("pass 'symbol' with its parameter types"), result.text());
 	}
 
 	@Test
