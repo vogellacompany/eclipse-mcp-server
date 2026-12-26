@@ -160,6 +160,9 @@ class GetProblemsToolTest {
 				group.get("message"));
 		assertEquals(List.of("/" + PROJECT + "/a.txt:1 A", "/" + PROJECT + "/b.txt:2 B"), group.get("samples"));
 
+		assertEquals(Integer.valueOf(2), TestFixture.callAndParse("eclipse_get_problems", Map.of("project", PROJECT,
+				"severity", "all", "messageFilter", String.valueOf(group.get("message")))).get("total"));
+
 		Map<String, Object> plain = TestFixture.callAndParse("eclipse_get_problems",
 				Map.of("project", PROJECT, "severity", "all"));
 		assertFalse(plain.toString().contains("/opt/ide"), "got " + plain);

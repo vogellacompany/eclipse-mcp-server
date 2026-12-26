@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
@@ -161,8 +162,7 @@ public final class GetProblemsTool implements IMcpTool {
 				continue;
 			}
 			Problem problem = toProblem(marker, severity, projectName, pathPrefix);
-			if (problem != null && (lowerFilter == null || problem.message()
-					.toLowerCase(Locale.ROOT).contains(lowerFilter))) {
+			if (problem != null && (lowerFilter == null || saysAnyOf(problem.message(), lowerFilter))) {
 				problems.add(problem);
 			}
 		}
@@ -180,7 +180,7 @@ public final class GetProblemsTool implements IMcpTool {
 				}
 				resolvedTotal++;
 				if (resolved.size() < maxResults) {
-					resolved.add(gone);
+					resolved.add(shorten(gone));
 				}
 			}
 			Set<String> was = baseline.problems();
@@ -248,7 +248,7 @@ public final class GetProblemsTool implements IMcpTool {
 					.put("resolvedTruncated", Boolean.valueOf(resolvedTotal > resolved.size()))
 					.put("resolved", resolved)
 					.put("note",
-							"'problems' are the ones that appeared since the marker and 'resolved' the ones that went away. Everything unchanged is omitted, which is the point.");
+							(groupBy == null ? "'problems'" : "'groups'") + " are the ones that appeared since the marker and 'resolved' the ones that went away. Everything unchanged is omitted, which is the point.");
 		}
 		if (!staleness.isEmpty()) {
 			result.put("staleness", String.join(" ", staleness));
@@ -262,10 +262,8 @@ public final class GetProblemsTool implements IMcpTool {
 		}
 		Map<Kind, List<Problem>> groups = new LinkedHashMap<>();
 		for (Problem problem : problems) {
-			String message = RESTRICTION.matcher(problem.message()).find()
-					? MEMBER.matcher(shorten(problem.message())).replaceFirst("'...'")
-					: problem.message();
-			groups.computeIfAbsent(new Kind(problem.project(), problem.severity(), problem.type(), message),
+			groups.computeIfAbsent(
+					new Kind(problem.project(), problem.severity(), problem.type(), groupMessage(problem.message())),
 					kind -> new ArrayList<>()).add(problem);
 		}
 		List<List<Problem>> sorted = new ArrayList<>(groups.values());
@@ -285,6 +283,17 @@ public final class GetProblemsTool implements IMcpTool {
 		return message.substring(0, restriction.start(2)) + name + message.substring(restriction.end(2));
 	}
 
+	/** The message without the member of an access restriction, which is what differs within a group. */
+	private static String groupMessage(String message) {
+		return RESTRICTION.matcher(message).find() ? MEMBER.matcher(shorten(message)).replaceFirst("'...'") : message;
+	}
+
+	/** Whether the filter matches the marker's message or one of the forms an answer shows it in. */
+	private static boolean saysAnyOf(String message, String lowerFilter) {
+		return Stream.of(message, shorten(message), groupMessage(message))
+				.anyMatch(form -> form.toLowerCase(Locale.ROOT).contains(lowerFilter));
+	}
+
 	/** The location, and for an access restriction the member, which the group's message leaves out. */
 	private static String sample(Problem problem) {
 		String location = problem.line() < 0 ? problem.path() : problem.path() + ":" + problem.line();
@@ -295,13 +304,9 @@ public final class GetProblemsTool implements IMcpTool {
 
 	private static JsonObject describe(List<Problem> group) {
 		Problem first = group.get(0);
-		String message = shorten(first.message());
-		if (RESTRICTION.matcher(message).find()) {
-			message = MEMBER.matcher(message).replaceFirst("'...'");
-		}
 		return new JsonObject().put("project", first.project())
 				.put("severity", severityName(first.severity()))
-				.put("message", message)
+				.put("message", groupMessage(first.message()))
 				.put("type", first.type())
 				.put("count", Integer.valueOf(group.size()))
 				.put("samples", JsonArray.of(group.stream().limit(SAMPLES)
@@ -346,7 +351,7 @@ public final class GetProblemsTool implements IMcpTool {
 		if (wanted != null && !String.valueOf(wanted).equals(parts[2])) {
 			return false;
 		}
-		return messageFilter == null || parts[4].toLowerCase(Locale.ROOT).contains(messageFilter.toLowerCase(Locale.ROOT));
+		return messageFilter == null || saysAnyOf(parts[4], messageFilter.toLowerCase(Locale.ROOT));
 	}
 
 	/** The type filters applied to a type name alone, for a problem that no longer has a marker. */
