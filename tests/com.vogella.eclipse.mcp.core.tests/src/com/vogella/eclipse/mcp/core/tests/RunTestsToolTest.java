@@ -14,6 +14,7 @@ import java.util.jar.JarOutputStream;
 
 import javax.tools.ToolProvider;
 
+import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunchConfiguration;
@@ -104,6 +105,25 @@ class RunTestsToolTest {
 				""");
 		TestFixture.build(project.getProject());
 		return project;
+	}
+
+	@Test
+	void anUnknownTestMethodIsRefusedByName() throws Exception {
+		withTests();
+		TestFixture.assertRefused(TestFixture.call(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.SampleTest", "testMethod", "nope")), "No method 'nope'");
+	}
+
+	@Test
+	void onlyCompilerErrorsCountAsCompileErrors() throws Exception {
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		IMarker other = project.getProject().createMarker(IMarker.PROBLEM);
+		other.setAttribute(IMarker.SEVERITY, IMarker.SEVERITY_ERROR);
+		assertEquals("[]", RunTestsTool.projectsWithErrors(project.getProject()).toString());
+
+		TestFixture.addType(project, "sample", "Broken", "package sample; public class Broken { int x = \"\"; }");
+		TestFixture.build(project.getProject());
+		assertEquals("[\"" + PROJECT + "\"]", RunTestsTool.projectsWithErrors(project.getProject()).toString());
 	}
 
 	/**

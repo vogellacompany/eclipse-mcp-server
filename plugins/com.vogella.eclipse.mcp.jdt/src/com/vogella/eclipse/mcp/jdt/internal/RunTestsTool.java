@@ -1,7 +1,7 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
 import com.vogella.eclipse.mcp.core.ToolErrors;
-import com.vogella.eclipse.mcp.core.json.JsonRaw;
+import com.vogella.eclipse.mcp.core.json.Json;
 import java.util.concurrent.TimeUnit;
 import java.util.HashMap;
 import java.nio.file.Path;
@@ -35,7 +35,9 @@ import java.util.List;
 
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IJavaModelMarker;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.JavaModelException;
@@ -78,6 +80,9 @@ public final class RunTestsTool implements IMcpTool {
 
 	/** Launch configuration attributes of the JUnit launcher, which are a stable contract. */
 	private static final String ATTR_CONTAINER = "org.eclipse.jdt.junit.CONTAINER";
+
+	private static final List<String> COMPILE_ERROR_KEYS = List.of("launchedWithCompileErrors", "compileErrorPromptWas",
+			"compileErrorNote");
 
 	private static final String ATTR_TEST_KIND = "org.eclipse.jdt.junit.TEST_KIND";
 
@@ -127,6 +132,7 @@ public final class RunTestsTool implements IMcpTool {
 	}
 
 	/** Runs one class after the other, since two runs must not overlap, and stops at one that does not finish in time. */
+	@SuppressWarnings("unchecked")
 	private McpToolResult runEach(Map<String, Object> arguments, List<?> classes, IProgressMonitor monitor)
 			throws McpToolException {
 		if (arguments.get("testClass") != null || arguments.get("testMethod") != null) {
@@ -136,6 +142,7 @@ public final class RunTestsTool implements IMcpTool {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
 		JsonArray runs = new JsonArray();
 		JsonArray notRun = new JsonArray();
+		Map<String, Object> compileErrors = new LinkedHashMap<>();
 		boolean stopped = false;
 		for (Object name : classes) {
 			long left = TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime());
@@ -152,11 +159,19 @@ public final class RunTestsTool implements IMcpTool {
 			if (result.isError()) {
 				runs.add(new JsonObject().put("testClass", String.valueOf(name)).put("error", result.text()));
 			} else {
-				runs.add(new JsonRaw(result.text()));
+				Map<String, Object> run = (Map<String, Object>) Json.parse(result.text());
+				// the project's state, which would repeat in every run
+				for (String key : COMPILE_ERROR_KEYS) {
+					if (run.containsKey(key)) {
+						compileErrors.put(key, run.remove(key));
+					}
+				}
+				runs.add(run);
 			}
 			stopped = TestRunRegistry.getInstance().findRunning() != null;
 		}
 		JsonObject answer = new JsonObject().put("runs", runs);
+		compileErrors.forEach(answer::put);
 		if (!notRun.isEmpty()) {
 			answer.put("notRun", notRun);
 		}
@@ -233,6 +248,9 @@ public final class RunTestsTool implements IMcpTool {
 				type = javaProject.findType(testClass);
 				if (type == null || !type.exists()) {
 					return McpToolResult.error("No type '%s' in project '%s'.".formatted(testClass, projectName));
+				}
+				if (testMethod != null && !declaresMethod(type, testMethod, monitor)) {
+					return McpToolResult.error("No method '%s' in %s or its supertypes.".formatted(testMethod, testClass));
 				}
 			}
 			String vmArguments = args.getString("vmArguments");
@@ -458,7 +476,7 @@ public final class RunTestsTool implements IMcpTool {
 	 * The projects the launch depends on that do not compile, transitively.
 	 * The launch delegate checks the whole required closure, not just direct references.
 	 */
-	private static JsonArray projectsWithErrors(IProject project) {
+	public static JsonArray projectsWithErrors(IProject project) {
 		Set<String> seen = new LinkedHashSet<>();
 		ArrayDeque<IProject> queue = new ArrayDeque<>(List.of(project));
 		JsonArray broken = new JsonArray();
@@ -479,18 +497,33 @@ public final class RunTestsTool implements IMcpTool {
 		return broken;
 	}
 
+	/** Compiler and build path errors only, since API Tools or manifest errors leave no stale classes. */
 	private static boolean hasErrors(IProject project) {
 		try {
-			for (IMarker marker : project.findMarkers(
-					IMarker.PROBLEM, true,
-					IResource.DEPTH_INFINITE)) {
-				if (marker.getAttribute(IMarker.SEVERITY,
-						-1) == IMarker.SEVERITY_ERROR) {
+			for (String type : List.of(IJavaModelMarker.JAVA_MODEL_PROBLEM_MARKER, IJavaModelMarker.BUILDPATH_PROBLEM_MARKER)) {
+				if (project.findMaxProblemSeverity(type, true, IResource.DEPTH_INFINITE) == IMarker.SEVERITY_ERROR) {
 					return true;
 				}
 			}
 		} catch (CoreException e) {
 			// a project whose markers cannot be read is not evidence either way
+		}
+		return false;
+	}
+
+	/** Whether the class or a supertype has a method of this name; parameters after the name are ignored. */
+	private static boolean declaresMethod(IType type, String testMethod, IProgressMonitor monitor)
+			throws JavaModelException {
+		int parameters = testMethod.indexOf('(');
+		String name = parameters < 0 ? testMethod : testMethod.substring(0, parameters);
+		List<IType> types = new ArrayList<>(List.of(type));
+		types.addAll(List.of(type.newSupertypeHierarchy(monitor).getAllSupertypes(type)));
+		for (IType declaring : types) {
+			for (IMethod method : declaring.getMethods()) {
+				if (method.getElementName().equals(name)) {
+					return true;
+				}
+			}
 		}
 		return false;
 	}
