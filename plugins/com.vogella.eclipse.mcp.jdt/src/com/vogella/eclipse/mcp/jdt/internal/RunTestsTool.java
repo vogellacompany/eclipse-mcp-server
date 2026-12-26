@@ -1,7 +1,7 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
 import com.vogella.eclipse.mcp.core.ToolErrors;
-import com.vogella.eclipse.mcp.core.json.JsonRaw;
+import com.vogella.eclipse.mcp.core.json.Json;
 import java.util.concurrent.TimeUnit;
 import java.util.HashMap;
 import java.nio.file.Path;
@@ -19,6 +19,7 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.IScopeContext;
 import org.eclipse.core.runtime.preferences.InstanceScope;
@@ -35,7 +36,9 @@ import java.util.List;
 
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IJavaModelMarker;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.JavaModelException;
@@ -55,6 +58,7 @@ import com.vogella.eclipse.mcp.core.LaunchRecording;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -79,6 +83,9 @@ public final class RunTestsTool implements IMcpTool {
 	/** Launch configuration attributes of the JUnit launcher, which are a stable contract. */
 	private static final String ATTR_CONTAINER = "org.eclipse.jdt.junit.CONTAINER";
 
+	private static final List<String> COMPILE_ERROR_KEYS = List.of("launchedWithCompileErrors", "compileErrorPromptWas",
+			"compileErrorNote");
+
 	private static final String ATTR_TEST_KIND = "org.eclipse.jdt.junit.TEST_KIND";
 
 	private static final String ATTR_TEST_NAME = "org.eclipse.jdt.junit.TESTNAME";
@@ -90,7 +97,7 @@ public final class RunTestsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Runs JUnit tests with the IDE's test runner and reports failures with stack trace, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results. For SWTBot against an RCP product pass product (or application) and uiThread false, or run a saved JUnit Plug-in Test configuration by name. While a dialog keeps the launch from starting, the answer carries dialogOpen and 'dialogs'.";
+		return "Runs JUnit tests with the IDE's test runner and reports failures with the project's stack frames, expected and actual value. RUNS PROJECT CODE. Version and classpath come from the project. Pass testClasses to run several classes in one call. Plug-in projects launch as JUnit Plug-in Test (a second Eclipse, slower); poll a returned runId with eclipse_get_test_results. For SWTBot against an RCP product pass product (or application) and uiThread false, or run a saved JUnit Plug-in Test configuration by name. While a dialog keeps the launch from starting, the answer carries dialogOpen and 'dialogs'.";
 	}
 
 	@Override
@@ -104,7 +111,7 @@ public final class RunTestsTool implements IMcpTool {
 				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several classes, one result each in runs."},
 				    "testMethod":     {"type":"string","description":"Single method of testClass."},
  				    "pluginTest":     {"type":"string","enum":["auto","true","false"],"default":"auto","description":"'auto' launches a platform for a plug-in project."},
-				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"full also regenerates OSGi component descriptors; costly in a large workspace."},
+				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"never tests what is compiled, without reading outside edits; full also regenerates OSGi component descriptors; costly in a large workspace."},
 				    "display":        {"type":"string","description":"X display for a UI run, such as :99; GTK only."},
 				    "workspacePlugins": {"type":"string","enum":["required","all"],"default":"required","description":"required: the test bundle and its dependencies; all: every workspace plug-in."},
 				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
@@ -127,6 +134,7 @@ public final class RunTestsTool implements IMcpTool {
 	}
 
 	/** Runs one class after the other, since two runs must not overlap, and stops at one that does not finish in time. */
+	@SuppressWarnings("unchecked")
 	private McpToolResult runEach(Map<String, Object> arguments, List<?> classes, IProgressMonitor monitor)
 			throws McpToolException {
 		if (arguments.get("testClass") != null || arguments.get("testMethod") != null) {
@@ -136,6 +144,7 @@ public final class RunTestsTool implements IMcpTool {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
 		JsonArray runs = new JsonArray();
 		JsonArray notRun = new JsonArray();
+		Map<String, Object> compileErrors = new LinkedHashMap<>();
 		boolean stopped = false;
 		for (Object name : classes) {
 			long left = TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime());
@@ -152,11 +161,19 @@ public final class RunTestsTool implements IMcpTool {
 			if (result.isError()) {
 				runs.add(new JsonObject().put("testClass", String.valueOf(name)).put("error", result.text()));
 			} else {
-				runs.add(new JsonRaw(result.text()));
+				Map<String, Object> run = (Map<String, Object>) Json.parse(result.text());
+				// the project's state, which would repeat in every run
+				for (String key : COMPILE_ERROR_KEYS) {
+					if (run.containsKey(key)) {
+						compileErrors.put(key, run.remove(key));
+					}
+				}
+				runs.add(run);
 			}
 			stopped = TestRunRegistry.getInstance().findRunning() != null;
 		}
 		JsonObject answer = new JsonObject().put("runs", runs);
+		compileErrors.forEach(answer::put);
 		if (!notRun.isEmpty()) {
 			answer.put("notRun", notRun);
 		}
@@ -207,6 +224,12 @@ public final class RunTestsTool implements IMcpTool {
 		if (projectName == null) {
 			String wanted = args.getString("testClass");
 			List<String> holding = wanted == null ? List.of() : projectsDeclaring(wanted);
+			if (wanted != null && holding.isEmpty() && !"never".equals(args.getString("buildFirst", "auto"))
+					&& TestRunRegistry.getInstance().findRunning() == null) {
+				// the class may have been written outside the IDE
+				refresh(ResourcesPlugin.getWorkspace().getRoot(), monitor);
+				holding = projectsDeclaring(wanted);
+			}
 			if (holding.size() != 1) {
 				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace."
 						: "'%s' is declared in %s, so give 'project'.".formatted(wanted, String.join(", ", holding)));
@@ -226,6 +249,18 @@ public final class RunTestsTool implements IMcpTool {
 		if (testMethod != null && testClass == null) {
 			return McpToolResult.error("'testMethod' needs a 'testClass' to belong to.");
 		}
+		boolean dryRun = args.getBoolean("dryRun", false);
+		TestRunRegistry.Run running = TestRunRegistry.getInstance().findRunning();
+		if (!dryRun && running != null) {
+			return overlapping(running);
+		}
+		String buildFirst = args.getString("buildFirst", "auto");
+		long prepareStart = System.nanoTime();
+		// a refresh would rebuild classes under an active run
+		String notRefreshed = running != null || "never".equals(buildFirst) ? null : refreshAll(project, monitor);
+		if (notRefreshed != null && !dryRun) {
+			return McpToolResult.error("No test was run, since old classes could have been tested. " + notRefreshed);
+		}
 
 		try {
 			IType type = null;
@@ -233,6 +268,9 @@ public final class RunTestsTool implements IMcpTool {
 				type = javaProject.findType(testClass);
 				if (type == null || !type.exists()) {
 					return McpToolResult.error("No type '%s' in project '%s'.".formatted(testClass, projectName));
+				}
+				if (testMethod != null && !declaresMethod(type, testMethod, monitor)) {
+					return McpToolResult.error("No method '%s' in %s or its supertypes.".formatted(testMethod, testClass));
 				}
 			}
 			String vmArguments = args.getString("vmArguments");
@@ -248,17 +286,23 @@ public final class RunTestsTool implements IMcpTool {
 				return McpToolResult.error(
 						"Give either product, for an RCP product, or application, for a bare application, not both.");
 			}
-			if (args.getBoolean("dryRun", false)) {
-				return McpToolResult.of(dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000),
-						launchedAs(project, args, base), vmArguments, kind).toString());
+			if (dryRun) {
+				JsonObject listed = dryRun(javaProject, type, monitor, args.getInt("maxResults", 50, 1, 2000),
+						launchedAs(project, args, base), vmArguments, kind);
+				if (notRefreshed != null) {
+					listed.put("refreshNote", notRefreshed);
+				}
+				return McpToolResult.of(listed.toString());
 			}
 
-			TestRunRegistry.Run active = TestRunRegistry.getInstance().findRunning();
-			if (active != null) {
+			JsonObject built;
+			try {
+				built = buildForLaunch(project, buildFirst, monitor);
+			} catch (OperationCanceledException e) {
 				return McpToolResult.error(
-						"A test run is already in progress (%s). Two overlapping runs share JDT's AST parser and can fail with an IllegalStateException, so this one is refused; poll eclipse_get_test_results for the active run first."
-								.formatted(active.id()));
+						"No test was run: the build did not finish in the time the call had, and old classes would have been tested. Run eclipse_build, then call this again.");
 			}
+			int prepareSeconds = (int) TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - prepareStart);
 			boolean ui = (base == null && args.getBoolean("ui", false)) || product != null || application != null
 					|| (base != null && asPlugin && !CORE_TEST_APPLICATION
 							.equals(base.getAttribute(IPDELauncherConstants.APPLICATION, (String) null)));
@@ -267,6 +311,9 @@ public final class RunTestsTool implements IMcpTool {
 			String compileErrorPromptWas = CompileErrorPrompt.originalValue();
 			TestRunRegistry.Run run = TestRunRegistry.getInstance()
 					.create(testClass == null ? projectName : testClass + (testMethod == null ? "" : "#" + testMethod));
+			if (run == null) {
+				return McpToolResult.error("Another test run started while this one was being prepared; poll eclipse_get_test_results for it first.");
+			}
 
 			// a run stuck in "running" would block every later run until abandoned
 			boolean scheduled = false;
@@ -317,9 +364,6 @@ public final class RunTestsTool implements IMcpTool {
 											(String) null),
 									LaunchRecording.vmArgument(recording, recordingFile, 0)));
 				}
-				String buildFirst = args.getString("buildFirst", "auto");
-				boolean autoBuilding = ResourcesPlugin.getWorkspace().isAutoBuilding();
-				JsonObject built = asPlugin ? buildForLaunch(project, buildFirst, autoBuilding, monitor) : null;
 				JsonObject displayed = ui && asPlugin ? applyDisplay(configuration, args.getString("display")) : null;
 				boolean allWorkspacePlugins = "all".equals(
 						args.getString("workspacePlugins", product != null ? "all" : "required"));
@@ -345,6 +389,7 @@ public final class RunTestsTool implements IMcpTool {
 				JsonObject preflight = ui && asPlugin ? unbuiltWorkspacePlugins() : null;
 				// launched in a job: preLaunchCheck alone can outlast wait:false
 				run.launchedAs(launchedAs);
+				run.project(project);
 				boolean debug = args.getBoolean("debug", false);
 				run.dialogs(LaunchDialogs.watch());
 				Job.create("MCP test launch " + run.id(), progress -> {
@@ -366,12 +411,12 @@ public final class RunTestsTool implements IMcpTool {
 
 				if (args.getBoolean("wait", !asPlugin)) {
 					try {
-						run.awaitUnlessBlocked(args.getInt("timeoutSeconds", 25, 1, 3600));
+						run.awaitUnlessBlocked(Math.max(1, args.getInt("timeoutSeconds", 25, 1, 3600) - prepareSeconds));
 					} catch (InterruptedException e) {
 						Thread.currentThread().interrupt();
 					}
 				}
-				JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000), false)
+				JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000), false, false)
 						.put("testKind", kind);
 				if (asPlugin && run.running()) {
 					result.put("note",
@@ -407,7 +452,8 @@ public final class RunTestsTool implements IMcpTool {
 				if (preflight != null) {
 					result.put("workspacePluginErrors", preflight);
 				}
-				if (built != null) {
+				// a plain run is told only what may have made it test old classes
+				if (asPlugin || built.get("note") != null || built.get("reason") != null) {
 					result.put("buildBeforeLaunch", built);
 				}
 				if (displayed != null) {
@@ -458,7 +504,7 @@ public final class RunTestsTool implements IMcpTool {
 	 * The projects the launch depends on that do not compile, transitively.
 	 * The launch delegate checks the whole required closure, not just direct references.
 	 */
-	private static JsonArray projectsWithErrors(IProject project) {
+	public static JsonArray projectsWithErrors(IProject project) {
 		Set<String> seen = new LinkedHashSet<>();
 		ArrayDeque<IProject> queue = new ArrayDeque<>(List.of(project));
 		JsonArray broken = new JsonArray();
@@ -479,18 +525,33 @@ public final class RunTestsTool implements IMcpTool {
 		return broken;
 	}
 
+	/** Compiler and build path errors only, since API Tools or manifest errors leave no stale classes. */
 	private static boolean hasErrors(IProject project) {
 		try {
-			for (IMarker marker : project.findMarkers(
-					IMarker.PROBLEM, true,
-					IResource.DEPTH_INFINITE)) {
-				if (marker.getAttribute(IMarker.SEVERITY,
-						-1) == IMarker.SEVERITY_ERROR) {
+			for (String type : List.of(IJavaModelMarker.JAVA_MODEL_PROBLEM_MARKER, IJavaModelMarker.BUILDPATH_PROBLEM_MARKER)) {
+				if (project.findMaxProblemSeverity(type, true, IResource.DEPTH_INFINITE) == IMarker.SEVERITY_ERROR) {
 					return true;
 				}
 			}
 		} catch (CoreException e) {
 			// a project whose markers cannot be read is not evidence either way
+		}
+		return false;
+	}
+
+	/** Whether the class or a supertype has a method of this name; parameters after the name are ignored. */
+	private static boolean declaresMethod(IType type, String testMethod, IProgressMonitor monitor)
+			throws JavaModelException {
+		int parameters = testMethod.indexOf('(');
+		String name = parameters < 0 ? testMethod : testMethod.substring(0, parameters);
+		List<IType> types = new ArrayList<>(List.of(type));
+		types.addAll(List.of(type.newSupertypeHierarchy(monitor).getAllSupertypes(type)));
+		for (IType declaring : types) {
+			for (IMethod method : declaring.getMethods()) {
+				if (method.getElementName().equals(name)) {
+					return true;
+				}
+			}
 		}
 		return false;
 	}
@@ -626,29 +687,38 @@ public final class RunTestsTool implements IMcpTool {
 	 * Builds the projects going into the launch, when anything else would not.
 	 * The OSGI-INF descriptors are written by the DS builder, so current class files can still come with stale descriptors.
 	 */
-	private static JsonObject buildForLaunch(IProject project, String buildFirst, boolean autoBuilding,
-			IProgressMonitor monitor) {
+	private static JsonObject buildForLaunch(IProject project, String buildFirst, IProgressMonitor monitor) {
+		boolean autoBuilding = ResourcesPlugin.getWorkspace().isAutoBuilding();
 		boolean full = "full".equals(buildFirst);
 		boolean wanted = full || ("auto".equals(buildFirst) && !autoBuilding);
+		IProgressMonitor bounded = WorkspaceSync.untilBudget(monitor);
+		// the refresh may just have started an auto-build
+		if (!"never".equals(buildFirst) && !WorkspaceSync.waitForBuild(bounded)) {
+			throw new OperationCanceledException();
+		}
 		JsonObject result = new JsonObject().put("requested", buildFirst)
 				.put("autoBuilding", Boolean.valueOf(autoBuilding));
 		if (!wanted) {
 			result.put("built", Boolean.FALSE);
-			if (!autoBuilding) {
+			if ("never".equals(buildFirst)) {
 				result.put("note",
-						"Auto-build is OFF and no build was run, so this launch may use stale artefacts; pass buildFirst auto or full.");
+						"Nothing was refreshed or built, so this launch may use stale artefacts; pass buildFirst auto or full.");
 			}
 			return result;
 		}
 		JsonArray builtProjects = new JsonArray();
 		long started = System.nanoTime();
 		try {
-			for (IProject each : launchProjects(project)) {
+			// dependencies first, or the tests compile against their old classes
+			for (IProject each : ResourcesPlugin.getWorkspace()
+					.computeProjectOrder(launchProjects(project).toArray(IProject[]::new)).projects) {
 				// descriptors come from a compilation participant, so an incremental build may write none
 				each.build(full ? IncrementalProjectBuilder.FULL_BUILD
-						: IncrementalProjectBuilder.INCREMENTAL_BUILD, monitor);
+						: IncrementalProjectBuilder.INCREMENTAL_BUILD, bounded);
 				builtProjects.add(each.getName());
 			}
+		} catch (OperationCanceledException e) {
+			throw e;
 		} catch (CoreException | RuntimeException e) {
 			return result.put("built", Boolean.FALSE).put("projects", builtProjects)
 					.put("reason", String.valueOf(e.getMessage()));
@@ -658,8 +728,37 @@ public final class RunTestsTool implements IMcpTool {
 				.put("elapsedMillis", Long.valueOf((System.nanoTime() - started) / 1_000_000L));
 	}
 
+	private static McpToolResult overlapping(TestRunRegistry.Run active) {
+		return McpToolResult.error(
+				"A test run is already in progress (%s). Two overlapping runs share JDT's AST parser and can fail with an IllegalStateException, so this one is refused; poll eclipse_get_test_results for the active run first."
+						.formatted(active.id()));
+	}
+
+	/** Reads outside edits of the test project and its dependencies, and returns why it could not, or null. */
+	private static String refreshAll(IProject project, IProgressMonitor monitor) throws McpToolException {
+		try {
+			for (IProject each : launchProjects(project)) {
+				String note = refresh(each, monitor);
+				if (note != null) {
+					return note;
+				}
+			}
+			return null;
+		} catch (CoreException e) {
+			throw new McpToolException("Could not read the project references", e);
+		}
+	}
+
+	private static String refresh(IResource resource, IProgressMonitor monitor) throws McpToolException {
+		try {
+			return WorkspaceSync.refreshWithinBudget(resource, monitor);
+		} catch (CoreException e) {
+			throw new McpToolException("Could not refresh the projects", e);
+		}
+	}
+
 	/** The test project and what it references, which is what the launch runs. */
-	private static List<IProject> launchProjects(IProject project) throws CoreException {
+	static List<IProject> launchProjects(IProject project) throws CoreException {
 		LinkedHashMap<String, IProject> found = new LinkedHashMap<>();
 		ArrayDeque<IProject> queue = new ArrayDeque<>(List.of(project));
 		while (!queue.isEmpty() && found.size() < 200) {
@@ -667,7 +766,11 @@ public final class RunTestsTool implements IMcpTool {
 			if (!current.isAccessible() || found.putIfAbsent(current.getName(), current) != null) {
 				continue;
 			}
-			queue.addAll(List.of(current.getReferencedProjects()));
+			try {
+				queue.addAll(List.of(current.getReferencedProjects()));
+			} catch (RuntimeException e) {
+				// PDE can throw while it computes the references, which must not fail the run or its results
+			}
 		}
 		return List.copyOf(found.values());
 	}
