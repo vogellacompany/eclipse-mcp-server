@@ -123,6 +123,53 @@ class GetProblemsToolTest {
 	}
 
 	@Test
+	void groupsProblemsThatDifferOnlyInTheirLocation() throws Exception {
+		IProject project = fixture.createProject(PROJECT);
+		for (int i = 0; i < 4; i++) {
+			createMarker(project, "same" + i + ".txt", IMarker.SEVERITY_WARNING, "Same thing", i + 1);
+		}
+		createMarker(project, "other.txt", IMarker.SEVERITY_ERROR, "Other thing", 7);
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_get_problems",
+				Map.of("project", PROJECT, "severity", "all", "groupBy", "message"));
+
+		assertFalse(result.containsKey("problems"), "got " + result);
+		assertEquals(Integer.valueOf(5), result.get("total"), "got " + result);
+		List<?> groups = (List<?>) result.get("groups");
+		assertEquals(2, groups.size(), "got " + result);
+		assertEquals("Other thing", ((Map<?, ?>) groups.get(0)).get("message"), "errors come first, got " + result);
+		Map<?, ?> same = (Map<?, ?>) groups.get(1);
+		assertEquals(Integer.valueOf(4), same.get("count"), "got " + result);
+		assertEquals(List.of("/" + PROJECT + "/same0.txt:1", "/" + PROJECT + "/same1.txt:2",
+				"/" + PROJECT + "/same2.txt:3"), same.get("samples"), "got " + result);
+	}
+
+	@Test
+	void accessRestrictionsOfOneLibraryFormOneGroup() throws Exception {
+		IProject project = fixture.createProject(PROJECT);
+		String library = "(restriction on required library '/opt/ide/plugins/lib_1.0.jar')";
+		createMarker(project, "a.txt", IMarker.SEVERITY_WARNING, "Discouraged access: The type 'A' is not API " + library, 1);
+		createMarker(project, "b.txt", IMarker.SEVERITY_WARNING, "Discouraged access: The type 'B' is not API " + library, 2);
+
+		Map<String, Object> grouped = TestFixture.callAndParse("eclipse_get_problems",
+				Map.of("project", PROJECT, "severity", "all", "groupBy", "message"));
+		List<?> groups = (List<?>) grouped.get("groups");
+		assertEquals(1, groups.size(), "got " + grouped);
+		Map<?, ?> group = (Map<?, ?>) groups.get(0);
+		assertEquals("Discouraged access: The type '...' is not API (restriction on required library 'lib_1.0.jar')",
+				group.get("message"));
+		assertEquals(List.of("/" + PROJECT + "/a.txt:1 A", "/" + PROJECT + "/b.txt:2 B"), group.get("samples"));
+
+		assertEquals(Integer.valueOf(2), TestFixture.callAndParse("eclipse_get_problems", Map.of("project", PROJECT,
+				"severity", "all", "messageFilter", String.valueOf(group.get("message")))).get("total"));
+
+		Map<String, Object> plain = TestFixture.callAndParse("eclipse_get_problems",
+				Map.of("project", PROJECT, "severity", "all"));
+		assertFalse(plain.toString().contains("/opt/ide"), "got " + plain);
+		assertTrue(plain.toString().contains("'A' is not API"), "got " + plain);
+	}
+
+	@Test
 	void aMarkerSaysWhenNothingWasBuiltSince() throws Exception {
 		IWorkspace workspace = ResourcesPlugin.getWorkspace();
 		IWorkspaceDescription description = workspace.getDescription();
