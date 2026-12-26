@@ -342,6 +342,7 @@ public final class TestRunRegistry {
 		run.launch = launch;
 		Thread watchdog = new Thread(() -> {
 			Deadline deadline = Deadline.inSeconds(staleAfterSeconds);
+			int endedChecks = 0;
 			while (run.running) {
 				try {
 					if (run.await(2)) {
@@ -358,6 +359,12 @@ public final class TestRunRegistry {
 				if (launch != null && launch.isTerminated() && !anyResult) {
 					run.finish("cancelled",
 							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise.");
+					return;
+				}
+				// the end event normally arrives with the end of the process
+				if (launch != null && launch.isTerminated() && ++endedChecks > 3) {
+					run.finish("incomplete",
+							"The test process ended without reporting the end of the run, so tests may be missing. It crashed, called System.exit or was terminated.");
 					return;
 				}
 				if (deadline.passed() && !anyResult) {
