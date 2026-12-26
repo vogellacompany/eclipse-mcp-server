@@ -24,6 +24,10 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class TargetLoad {
 
+	private static final String ACTIVE_NOTE = "This is now the active target platform. Every plug-in project compiles against it without a changed file, so run eclipse_build with kind full and read its builderFailures before believing any error count.";
+
+	private static final String JRE_NOTE = " The target names a JRE, which became the workspace default VM: projects without an execution environment follow it, and activating another target does not undo that.";
+
 	private static TargetLoad current;
 
 	private final String target;
@@ -153,12 +157,11 @@ final class TargetLoad {
 	}
 
 	JsonObject toJson(boolean includeLocations, int maxProblems, int maxResults) {
-		return toJson(includeLocations, maxProblems, maxResults, null, null);
+		return toJson(includeLocations, maxProblems, maxResults, null);
 	}
 
-	/** {@code activeJson} is the already computed description of {@code active}, reused when it is this run's target. */
-	JsonObject toJson(boolean includeLocations, int maxProblems, int maxResults, ITargetDefinition active,
-			JsonObject activeJson) {
+	/** Leaves the definition out when it is {@code active}, which the caller describes itself. */
+	JsonObject toJson(boolean includeLocations, int maxProblems, int maxResults, ITargetDefinition active) {
 		JsonObject json = new JsonObject().put("target", target)
 				.put("state", state)
 				.put("resolveOnly", resolveOnly)
@@ -172,12 +175,12 @@ final class TargetLoad {
 					"Still resolving. Resolving a target that is not cached downloads from its p2 repositories and can take many minutes. Poll it with eclipse_get_target_platform.");
 			return json;
 		}
-		json.put("definition",
-				activeJson != null && isFor(active) ? activeJson
-						: TargetPlatforms.describe(definition, includeLocations, maxProblems, maxResults));
+		// the caller already describes the active one
+		if (active == null || !isFor(active)) {
+			json.put("definition", TargetPlatforms.describe(definition, includeLocations, maxProblems, maxResults));
+		}
 		if ("done".equals(state)) {
-			json.put("note",
-					"This is now the active target platform, and PDE recomputed the plug-in classpaths against it. THE JRE BINDING IS NOT UNDONE BY ACTIVATING SOMETHING ELSE: a target that names a JRE overwrites the WORKSPACE DEFAULT VM, measured, not assumed, and every project whose JRE container names no execution environment follows that one setting. It outlives the target that set it, so going back to another target leaves the new VM in place, and a project compiling for a newer release than that VM can serve then fails with a message about the release rather than about the target. The jre field says which install this one names. Problem markers across the workspace change with it: eclipse_get_problems builds first and reports the new state, and eclipse_get_bundle_info with unresolvedOnly names the bundles that still do not resolve. BUILD FULLY BEFORE BELIEVING ANY ERROR COUNT: a target switch changes what every plug-in project compiles against without changing a single file, so an incremental build, which starts from a resource delta, can leave thousands of stale errors standing. Use eclipse_build with kind 'full', and read builderFailures in its answer, since an exception inside JavaBuilder never becomes a problem marker.");
+			json.put("note", definition.getJREContainer() == null ? ACTIVE_NOTE : ACTIVE_NOTE + JRE_NOTE);
 		}
 		return json;
 	}

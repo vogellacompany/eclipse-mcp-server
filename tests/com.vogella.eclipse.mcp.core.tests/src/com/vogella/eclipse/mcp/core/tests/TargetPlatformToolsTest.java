@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -97,7 +98,11 @@ class TargetPlatformToolsTest {
 
 			assertEquals("done", result.get("state"), String.valueOf(result));
 
-			Map<String, Object> active = (Map<String, Object>) TestFixture.callAndParse(GET, Map.of()).get("active");
+			Map<String, Object> read = TestFixture.callAndParse(GET, Map.of());
+			assertFalse(((Map<?, ?>) read.get("lastLoad")).containsKey("definition"), "active describes it, got " + read);
+			String note = String.valueOf(((Map<?, ?>) read.get("lastLoad")).get("note"));
+			assertTrue(note.contains("eclipse_build") && !note.contains("JRE"), "this target names no JRE, got " + read);
+			Map<String, Object> active = (Map<String, Object>) read.get("active");
 			assertEquals(Boolean.TRUE, TestFixture.callAndParse(GET, Map.of()).get("targetSet"));
 			assertEquals("MCP test target", active.get("name"));
 			assertEquals(Boolean.TRUE, active.get("resolved"));
