@@ -223,15 +223,16 @@ public final class RunTestsTool implements IMcpTool {
 		}
 		if (projectName == null) {
 			String wanted = args.getString("testClass");
+			String stale = null;
 			List<String> holding = wanted == null ? List.of() : projectsDeclaring(wanted);
 			if (wanted != null && holding.isEmpty() && !"never".equals(args.getString("buildFirst", "auto"))
 					&& TestRunRegistry.getInstance().findRunning() == null) {
 				// the class may have been written outside the IDE
-				refresh(ResourcesPlugin.getWorkspace().getRoot(), monitor);
+				stale = refresh(ResourcesPlugin.getWorkspace().getRoot(), monitor);
 				holding = projectsDeclaring(wanted);
 			}
 			if (holding.size() != 1) {
-				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace."
+				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace." + (stale == null ? "" : " " + stale)
 						: "'%s' is declared in %s, so give 'project'.".formatted(wanted, String.join(", ", holding)));
 			}
 			projectName = holding.get(0);
