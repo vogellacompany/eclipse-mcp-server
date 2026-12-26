@@ -191,7 +191,7 @@ public final class ImportProjectTool implements IMcpTool {
 		if (!finished) {
 			answer.put("waitNote",
 					"The import did not finish within %d seconds and is still running; nothing was cancelled. eclipse_list_projects is what shows it finishing, and 'imported' here counts only what had landed when the wait ran out."
-							.formatted(Integer.valueOf(waitSeconds)) + (configure
+							.formatted(Integer.valueOf(waitSeconds)) + (configure && !dryRun
 									? " pom.tycho files that Tycho leaves in the source tree are not listed either."
 									: ""));
 		}
