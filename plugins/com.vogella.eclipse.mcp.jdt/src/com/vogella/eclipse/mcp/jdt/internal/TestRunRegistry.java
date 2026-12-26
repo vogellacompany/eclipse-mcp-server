@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -14,12 +15,18 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.variables.VariablesPlugin;
 import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.model.IProcess;
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.junit.JUnitCore;
 import org.eclipse.jdt.junit.TestRunListener;
 import org.eclipse.jdt.junit.model.ITestCaseElement;
@@ -102,6 +109,12 @@ public final class TestRunRegistry {
 		/** Which launcher was used, kept so a polled result can say what it is waiting on. */
 		public void launchedAs(String value) {
 			launchedAs = value;
+		}
+
+		private volatile IProject project;
+
+		void project(IProject value) {
+			project = value;
 		}
 
 		private volatile LaunchDialogs.Watch dialogs;
@@ -394,8 +407,35 @@ public final class TestRunRegistry {
 		return launch.isTerminated();
 	}
 
-	/** Failures first, since that is what a caller asked the question for. */
-	public static JsonObject toJson(Run run, int maxResults, boolean includePassed) {
+	/** Whether a class is source in the test project or a project it references. */
+	private static Predicate<String> ownClasses(IProject project) {
+		List<IJavaProject> projects = new ArrayList<>();
+		try {
+			if (project != null) {
+				RunTestsTool.launchProjects(project).stream().map(JavaCore::create).filter(IJavaProject::exists)
+						.forEach(projects::add);
+			}
+		} catch (CoreException e) {
+			// the trace then keeps only the throwing frames
+		}
+		Map<String, Boolean> known = new HashMap<>();
+		return name -> known.computeIfAbsent(name.replaceFirst("\\$.*", ""), outer -> {
+			try {
+				for (IJavaProject each : projects) {
+					IType type = each.findType(outer);
+					if (type != null && !type.isBinary()) {
+						return Boolean.TRUE;
+					}
+				}
+			} catch (JavaModelException e) {
+				// not a class of the workspace, then
+			}
+			return Boolean.FALSE;
+		});
+	}
+
+	/** Reports the failures, and the passed cases when asked; {@code fullTrace} leaves their texts uncut. */
+	public static JsonObject toJson(Run run, int maxResults, boolean includePassed, boolean fullTrace) {
 		List<Case> cases;
 		synchronized (run.cases) {
 			cases = List.copyOf(run.cases);
@@ -422,14 +462,17 @@ public final class TestRunRegistry {
 		int shown = Math.min(maxResults, interesting.size());
 		// grouped, so a class name is spelled once however many of its cases are listed
 		Map<String, JsonArray> byClass = new LinkedHashMap<>();
+		Predicate<String> own = fullTrace ? null : ownClasses(run.project);
 		for (Case testCase : interesting.subList(0, shown)) {
 			JsonObject json = new JsonObject().put("method", testCase.methodName())
 					.put("result", testCase.result())
 					.put("seconds", Math.round(testCase.seconds() * 1000) / 1000.0);
 			if (testCase.trace() != null) {
-				json.put("trace", testCase.trace())
-						.put("expected", testCase.expected())
-						.put("actual", testCase.actual());
+				String expected = testCase.expected();
+				String actual = testCase.actual();
+				json.put("trace", fullTrace ? testCase.trace() : FailureText.trace(testCase.trace(), own))
+						.put("expected", fullTrace ? expected : FailureText.cut(expected, actual))
+						.put("actual", fullTrace ? actual : FailureText.cut(actual, expected));
 			}
 			byClass.computeIfAbsent(String.valueOf(testCase.className()), name -> new JsonArray()).add(json);
 		}

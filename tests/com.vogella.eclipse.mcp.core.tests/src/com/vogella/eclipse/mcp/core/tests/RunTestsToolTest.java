@@ -115,6 +115,23 @@ class RunTestsToolTest {
 	}
 
 	@Test
+	void anEditOutsideTheIdeIsTested() throws Exception {
+		IJavaProject project = withTests();
+		Path source = JavaCore.create(project.getProject()).findType("sample.SampleTest").getResource().getLocation()
+				.toPath();
+		Files.writeString(source, Files.readString(source).replace("\"actual\"", "\"expected\"").replace("passes()", "renamed()"));
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.SampleTest", "testMethod", "renamed",
+						"timeoutSeconds", Integer.valueOf(120)));
+		assertEquals(Integer.valueOf(1), result.get("passed"), result.toString());
+
+		result = TestFixture.callAndParse(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.SampleTest", "timeoutSeconds", Integer.valueOf(120)));
+		assertEquals(Integer.valueOf(2), result.get("passed"), "the old class ran: " + result);
+	}
+
+	@Test
 	void onlyCompilerErrorsCountAsCompileErrors() throws Exception {
 		IJavaProject project = fixture.createJavaProject(PROJECT);
 		IMarker other = project.getProject().createMarker(IMarker.PROBLEM);
@@ -356,7 +373,7 @@ class RunTestsToolTest {
 		assertEquals("fails", failure.get("method"));
 		assertEquals("expected", failure.get("expected"));
 		assertEquals("actual", failure.get("actual"));
-		assertNotNull(failure.get("trace"));
+		assertTrue(String.valueOf(failure.get("trace")).contains("sample.SampleTest.fails"), String.valueOf(failure));
 		assertTrue(List.of("FAILURE", "ERROR").contains(failure.get("result")), String.valueOf(failure));
 
 		int counted = ((Number) result.get("passed")).intValue() + ((Number) result.get("failed")).intValue()
