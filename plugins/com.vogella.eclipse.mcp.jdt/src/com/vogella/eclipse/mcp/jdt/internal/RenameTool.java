@@ -1,5 +1,7 @@
 package com.vogella.eclipse.mcp.jdt.internal;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -152,6 +154,10 @@ public final class RenameTool implements IMcpTool {
 			return McpToolResult.error("'targetPackage' needs a top-level type.");
 		}
 		ICompilationUnit unit = type.getCompilationUnit();
+		if (!type.equals(unit.findPrimaryType())) {
+			return McpToolResult.error("Refused: %s is declared in %s, and only the whole file could be moved."
+					.formatted(type.getElementName(), unit.getElementName()));
+		}
 		IPackageFragment source = (IPackageFragment) unit.getParent();
 		if (source.getElementName().equals(targetPackage)) {
 			return McpToolResult.error("%s is already in %s.".formatted(type.getElementName(), targetPackage));
@@ -171,7 +177,24 @@ public final class RenameTool implements IMcpTool {
 					.toString());
 		}
 		boolean done = false;
+		List<IPackageFragment> created = new ArrayList<>();
 		try {
+			for (String name = targetPackage; !name.isEmpty() && !root.getPackageFragment(name).exists(); name = name
+					.substring(0, Math.max(0, name.lastIndexOf('.')))) {
+				created.add(root.getPackageFragment(name));
+			}
+			List<String> others = Arrays.stream(unit.getTypes()).filter(other -> !other.equals(type))
+					.map(IType::getElementName).toList();
+			if (!others.isEmpty()) {
+				details.put("movesWithIt", JsonArray.of(others));
+			}
+			String tier = new PackageExports().of(unit.getJavaProject().getProject(), source.getElementName()).tier();
+			if (source.getCompilationUnits().length == 1 && !PackageExports.NOT_EXPORTED.equals(tier)
+					&& !PackageExports.NOT_A_BUNDLE.equals(tier)) {
+				details.put("packageBecomesEmpty",
+						"The manifest still exports %s; remove it with eclipse_edit_manifest removeExportPackage, or the next build fails."
+								.formatted(source.getElementName()));
+			}
 			if (create) {
 				root.createPackageFragment(targetPackage, false, monitor);
 			}
@@ -192,15 +215,15 @@ public final class RenameTool implements IMcpTool {
 		} catch (JavaModelException e) {
 			return McpToolResult.error("The package '%s' could not be created: %s".formatted(targetPackage, e.getMessage()));
 		} finally {
-			if (create && !done) {
-				removeEmpty(target, monitor);
+			if (!done) {
+				created.forEach(each -> removeEmpty(each, monitor));
 			}
 		}
 	}
 
 	private static void removeEmpty(IPackageFragment target, IProgressMonitor monitor) {
 		try {
-			if (target.exists() && !target.containsJavaResources()) {
+			if (target.exists() && !target.hasChildren() && !target.hasSubpackages()) {
 				target.delete(false, monitor);
 			}
 		} catch (JavaModelException e) {

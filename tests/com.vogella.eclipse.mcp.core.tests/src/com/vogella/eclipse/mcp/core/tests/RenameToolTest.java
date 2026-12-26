@@ -118,6 +118,33 @@ class RenameToolTest {
 	}
 
 	@Test
+	void aSecondaryTypeIsNotMovedWithItsFile() throws Exception {
+		IJavaProject project = withTypes();
+		TestFixture.addType(project, "sample", "Primary", "package sample; public class Primary { } class Secondary { }");
+
+		TestFixture.assertRefused(TestFixture.call(TOOL, Map.of("typeName", "sample.Secondary", "targetPackage", "other",
+				"project", PROJECT)), "is declared in Primary.java");
+		// the package exists, so this dry run is a full check
+		TestFixture.addType(project, "other", "Present", "package other; class Present { }");
+		assertEquals(List.of("Secondary"), TestFixture.callAndParse(TOOL, Map.of("typeName", "sample.Primary",
+				"targetPackage", "other", "project", PROJECT)).get("movesWithIt"));
+	}
+
+	@Test
+	void aMoveThatEmptiesAnExportedPackageSaysSo() throws Exception {
+		IJavaProject project = withTypes();
+		TestFixture.addType(project, "lonely", "Only", "package lonely; public class Only { }");
+		project.getProject().getFolder("META-INF").create(true, true, null);
+		project.getProject().getFile("META-INF/MANIFEST.MF").create(new ByteArrayInputStream(
+				"Manifest-Version: 1.0\nBundle-ManifestVersion: 2\nBundle-SymbolicName: x\nExport-Package: lonely\n".getBytes()),
+				true, null);
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("typeName", "lonely.Only", "targetPackage", "sample", "project", PROJECT));
+		assertTrue(String.valueOf(result.get("packageBecomesEmpty")).contains("lonely"), result.toString());
+	}
+
+	@Test
 	void aMoveNeverOverwritesATypeOfTheSameName() throws Exception {
 		IJavaProject project = withTypes();
 		TestFixture.addType(project, "taken", "Target", "package taken; public class Target { }");
