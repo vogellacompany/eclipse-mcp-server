@@ -5,9 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.Status;
+import org.eclipse.debug.core.model.IBreakpoint;
 import org.eclipse.jdt.core.IJavaProject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,6 +86,28 @@ class BreakpointToolsTest {
 
 		listed = TestFixture.callAndParse("eclipse_list_breakpoints", Map.of());
 		assertEquals(Integer.valueOf(0), ((Number) listed.get("total")).intValue(), String.valueOf(listed));
+	}
+
+	@Test
+	void aBreakpointWhoseMarkerIsGoneIsIgnored() throws Exception {
+		Map<String, Object> main4 = Map.of("type", "sample.Main", "line", Integer.valueOf(4));
+		TestFixture.callAndParse("eclipse_set_breakpoint", main4);
+		List<Map<String, Object>> answers = new ArrayList<>();
+
+		// the breakpoint manager hears of the deleted marker only when the operation ends
+		ResourcesPlugin.getWorkspace().run(monitor -> {
+			ResourcesPlugin.getWorkspace().getRoot().getProject(PROJECT).deleteMarkers(IBreakpoint.BREAKPOINT_MARKER,
+					true, IResource.DEPTH_INFINITE);
+			try {
+				answers.add(TestFixture.callAndParse("eclipse_list_breakpoints", Map.of()));
+				answers.add(TestFixture.callAndParse("eclipse_set_breakpoint", main4));
+			} catch (Exception e) {
+				throw new CoreException(Status.error("a tool failed", e));
+			}
+		}, null);
+
+		assertEquals(Integer.valueOf(0), answers.get(0).get("total"), answers.toString());
+		assertEquals(Boolean.TRUE, answers.get(1).get("created"), answers.toString());
 	}
 
 	@Test
