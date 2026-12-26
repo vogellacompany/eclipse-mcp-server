@@ -78,7 +78,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 				    "kinds":      {"type":"array","items":{"type":"string","enum":["types","methods","fields"]},"default":["types"]},
 				    "visibility": {"type":"array","items":{"type":"string","enum":["public","protected","package","private"]},"description":"Omit for all."},
 				    "status":     {"type":"string","enum":["dead","live-via-registry","undecidable","all"],"default":"all","description":"Filter by registryStatus."},
-				    "unreferenced":{"type":"boolean","default":false,"description":"Only declarations without a source reference in the workspace, apart from overriding methods, grouped by file; registryStatus is given only when not dead. Slow; an answer with nextOffset is not complete."},
+				    "unreferenced":{"type":"boolean","default":false,"description":"Only declarations without a source reference in the workspace, apart from overriding methods, grouped by file; those a framework calls (injection annotations, plugin.xml, e4xmi) are only counted, as calledByFrameworks; registryStatus is given only when not dead. Slow; an answer with nextOffset is not complete."},
 				    "offset":     {"type":"integer","default":0,"minimum":0,"description":"With unreferenced: the nextOffset of the previous answer, to continue."},
 				    "deprecated": {"type":"string","enum":["all","yes","no","forRemoval","annotationOnly","javadocOnly"],"default":"all","description":"'yes' is annotation or Javadoc tag; 'annotationOnly'/'javadocOnly' find mismatches."},
 				    "includeTest":{"type":"boolean","default":false,"description":"Include test source folders."},
@@ -289,7 +289,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 		if (!"all".equals(status) && !status.equals(verdict)) {
 			return 0;
 		}
-		if (unreferenced != null && !unreferenced.accepts(member)) {
+		if (unreferenced != null && !unreferenced.accepts(member, !index.evidenceFor(name).isEmpty())) {
 			return 0;
 		}
 		if (into.size() >= maxResults) {
@@ -508,6 +508,9 @@ public final class ListDeclarationsTool implements IMcpTool {
 		result.put("truncated", Boolean.valueOf(unreferenced.nextOffset() >= 0)).put("files", unreferenced.files());
 		if (unreferenced.nextOffset() >= 0) {
 			result.put("nextOffset", Integer.valueOf(unreferenced.nextOffset()));
+		}
+		if (unreferenced.calledByFrameworks() > 0) {
+			result.put("calledByFrameworks", Integer.valueOf(unreferenced.calledByFrameworks()));
 		}
 		if (unreferenced.continues()) {
 			return;

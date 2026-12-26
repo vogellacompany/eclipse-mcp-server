@@ -61,7 +61,7 @@ public final class DeleteTool implements IMcpTool {
 				    "typeName": {"type":"string","description":"Fully qualified type."},
 				    "symbol":         {"type":"string","description":"Instead of typeName, memberName and paramTypes: Foo, com.x.Foo#bar(String), Foo/bar or Foo::bar; an ambiguous name answers candidates."},
 				    "typeNames": {"type":"array","items":{"type":"string"},"description":"Delete several types, each reported separately."},
-				    "memberName": {"type":"string","description":"Member to delete instead of the file; overloaded names are refused."},
+				    "memberName": {"type":"string","description":"Member to delete instead of the file; an overloaded name, or one a field and a method share, needs symbol with parameter types."},
 				    "project":  {"type":"string","description":"Default: all Java projects."},
 				    "dryRun":   {"type":"boolean","default":true},
 				    "force":    {"type":"boolean","default":false,"description":"Delete despite the refusal reasons."}
@@ -295,8 +295,9 @@ public final class DeleteTool implements IMcpTool {
 		}
 		if (members.size() > 1) {
 			return McpToolResult.error(
-					"'%s#%s' resolves to %d members, so this tool cannot tell which to delete. Overloaded methods have to be removed by hand."
-							.formatted(type.getFullyQualifiedName(), memberName, Integer.valueOf(members.size())));
+					"'%s#%s' resolves to %d members, so this tool cannot tell which to delete. To delete a method, pass 'symbol' with its parameter types, such as %s#%s()."
+							.formatted(type.getFullyQualifiedName(), memberName, Integer.valueOf(members.size()),
+									type.getElementName(), memberName));
 		}
 		IMember member = members.get(0);
 		String name = type.getFullyQualifiedName() + "#" + memberName;

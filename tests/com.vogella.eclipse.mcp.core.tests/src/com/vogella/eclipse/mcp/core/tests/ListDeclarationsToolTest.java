@@ -367,6 +367,29 @@ class ListDeclarationsToolTest {
 		assertFalse(second.containsKey("caveats") || second.containsKey("closedProjects"), "got " + second);
 	}
 
+	@Test
+	void unreferencedOnlyCountsWhatAFrameworkCalls() throws Exception {
+		IJavaProject javaProject = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(javaProject, "ui", "SaveHandler", """
+				package ui;
+				public class SaveHandler {
+				  @interface Execute { }
+				  @interface Focus { }
+				  @Execute public void save() { }
+				  @Focus public void focus() { }
+				  public void leftover() { }
+				}
+				""");
+		write(javaProject.getProject(), "Application.e4xmi",
+				"<application:Application xmlns:application=\"x\"><handlers contributionURI=\"bundleclass://b/ui.SaveHandler\"/></application:Application>");
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("typeNames", List.of("ui.SaveHandler"),
+				"kinds", List.of("types", "methods"), "unreferenced", Boolean.TRUE));
+
+		assertEquals(List.of("SaveHandler#leftover"), names(result), "got " + result);
+		assertEquals(Integer.valueOf(3), result.get("calledByFrameworks"), "got " + result);
+	}
+
 	private static List<String> names(Map<String, Object> result) {
 		return ((List<?>) result.get("files")).stream()
 				.flatMap(file -> ((List<?>) ((Map<?, ?>) file).get("declarations")).stream())

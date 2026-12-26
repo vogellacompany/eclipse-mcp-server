@@ -25,7 +25,8 @@ final class InjectionAnnotations {
 	private static final Set<String> SIMPLE_NAMES = Set.of("Reference",
 			"Activate", "Deactivate", "Modified", // OSGi declarative services
 			"Inject", "PostConstruct", "PreDestroy", // jakarta and javax inject
-			"Execute", "CanExecute", "Optional", // e4 dependency injection
+			"Execute", "CanExecute", "Optional", "Focus", "Persist", "PersistState", "PreSave", "PostContextCreate",
+			"ProcessAdditions", "ProcessRemovals", "AboutToShow", "AboutToHide", // e4 dependency injection
 			"Preference", "EventTopic", "Service", "UIEventTopic",
 			"Autowired", "Value", "Bean", // Spring
 			"Entity", "Column", "Id", "XmlElement", "XmlAttribute");

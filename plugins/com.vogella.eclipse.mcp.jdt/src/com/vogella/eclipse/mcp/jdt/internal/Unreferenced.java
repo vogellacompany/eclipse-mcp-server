@@ -57,6 +57,8 @@ final class Unreferenced {
 
 	private int found;
 
+	private int calledByFrameworks;
+
 	private boolean stopped;
 
 	/** @param offset how many candidates earlier calls examined */
@@ -79,8 +81,12 @@ final class Unreferenced {
 		scope = SearchEngine.createJavaSearchScope(projects.toArray(IJavaElement[]::new), IJavaSearchScope.SOURCES);
 	}
 
-	/** Whether to report the candidate; false for every one after the call has stopped. */
-	boolean accepts(IMember member) throws CoreException {
+	/**
+	 * Whether to report the candidate; false for every one after the call has stopped.
+	 *
+	 * @param inRegistry whether a plugin.xml, e4xmi or similar file names it
+	 */
+	boolean accepts(IMember member, boolean inRegistry) throws CoreException {
 		if (stopped) {
 			return false;
 		}
@@ -101,6 +107,10 @@ final class Unreferenced {
 		}
 		position++;
 		if (referenced) {
+			return false;
+		}
+		if (inRegistry || !InjectionAnnotations.on(member).isEmpty()) {
+			calledByFrameworks++;
 			return false;
 		}
 		found++;
@@ -135,6 +145,11 @@ final class Unreferenced {
 	/** Where the next call continues, or -1 when every candidate was examined. */
 	int nextOffset() {
 		return stopped ? position : -1;
+	}
+
+	/** How many unreferenced declarations this call left out because a framework reaches them. */
+	int calledByFrameworks() {
+		return calledByFrameworks;
 	}
 
 	/** The projects whose sources were not searched. */
