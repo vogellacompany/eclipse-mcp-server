@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.core.resources.IProject;
@@ -119,15 +120,22 @@ public final class ImportProjectTool implements IMcpTool {
 		Map<File, List<ProjectConfigurator>>[] scanned = newProposalHolder();
 
 		// the scan runs inside the job: asking every configurator walks the whole tree and can outlast the call timeout
+		List<Path> generated = new CopyOnWriteArrayList<>();
 		Job work = Job.create("Smart import of " + directory.getAbsolutePath(), (IProgressMonitor jobMonitor) -> {
-			Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
-			if (!configure) {
-				proposals = onlyExistingProjects(proposals);
-			}
-			scanned[0] = proposals;
-			if (!dryRun && !proposals.isEmpty()) {
-				job.setDirectoriesToImport(proposals.keySet());
-				job.run(jobMonitor);
+			GeneratedPoms poms = GeneratedPoms.before(directory.toPath());
+			try {
+				Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
+				if (!configure) {
+					proposals = onlyExistingProjects(proposals);
+				}
+				scanned[0] = proposals;
+				if (!dryRun && !proposals.isEmpty()) {
+					job.setDirectoriesToImport(proposals.keySet());
+					job.run(jobMonitor);
+				}
+			} finally {
+				// projects imported as Maven projects may be bound to these files, so only then they stay
+				generated.addAll(configure && !dryRun ? poms.added() : poms.removeAdded());
 			}
 		});
 
@@ -164,6 +172,10 @@ public final class ImportProjectTool implements IMcpTool {
 
 		JsonObject answer = describe(proposals, maxResults, dryRun, dryRun ? null : job);
 		answer.put("stillRunning", Boolean.valueOf(!finished));
+		if (!generated.isEmpty()) {
+			answer.put("generatedFiles", JsonArray.of(generated.stream().map(Path::toString).toList()))
+					.put("generatedNote", "Tycho's pomless extension wrote these into the source tree when m2e read it.");
+		}
 		answer.put("note", dryRun
 				? "Nothing was imported. Pass dryRun false to carry it out."
 				: "The projects stay where they are on disk; the workspace only gained entries pointing at them.");
