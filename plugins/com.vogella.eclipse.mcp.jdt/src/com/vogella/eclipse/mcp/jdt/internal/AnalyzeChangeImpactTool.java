@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -79,7 +80,13 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 			throw new McpToolException("Could not read the type hierarchy", e);
 		}
 		JsonArray projects = JsonArray.of(affectedProjects);
-		JsonObject result = new JsonObject().put("elements", elements).put("affectedProjects", projects);
+		// once per project rather than in every element, where the same list would repeat
+		JsonObject dependents = new JsonObject();
+		changed.stream().map(member -> member.getJavaProject().getProject()).distinct()
+				.forEach(project -> dependents.put(project.getName(), JsonArray
+						.of(Stream.of(project.getReferencingProjects()).map(IProject::getName).toList())));
+		JsonObject result = new JsonObject().put("elements", elements).put("affectedProjects", projects)
+				.put("dependentProjects", dependents);
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
 
@@ -94,14 +101,16 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 			List<IMethod> overridden = ChangedElements.overridden(method, monitor);
 			targets.addAll(overridden);
 			List<IMethod> overriders = ChangedElements.overriders(method, monitor);
-			entry.put("overrides", names(overridden, maxResults));
-			entry.put("overriddenBy", names(overriders, maxResults));
+			putNames(entry, "overrides", overridden, maxResults);
+			putNames(entry, "overriddenBy", overriders, maxResults);
 			truncated = overridden.size() > maxResults || overriders.size() > maxResults;
 		} else if (member instanceof IType type) {
 			IType[] subtypes = type.newTypeHierarchy(monitor).getAllSubtypes(type);
 			truncated = subtypes.length > maxResults;
-			entry.put("subtypes", names(List.of(subtypes), maxResults))
-					.put("subtypeTotal", Integer.valueOf(subtypes.length));
+			putNames(entry, "subtypes", List.of(subtypes), maxResults);
+			if (truncated) {
+				entry.put("subtypeTotal", Integer.valueOf(subtypes.length));
+			}
 		}
 		List<SearchMatch> matches = ChangedElements.references(targets, scope, monitor);
 		Set<String> callers = new TreeSet<>();
@@ -114,21 +123,22 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		affectedProjects.addAll(usingProjects);
 		JsonArray callerNames = JsonArray.of(callers.stream().limit(maxResults).toList());
 		JsonArray projectNames = JsonArray.of(usingProjects);
-		JsonArray dependents = new JsonArray();
-		for (IProject referencing : member.getJavaProject().getProject().getReferencingProjects()) {
-			dependents.add(referencing.getName());
+		entry.put("references", Integer.valueOf(matches.size())).put("callers", callerNames);
+		if (callers.size() > maxResults) {
+			entry.put("callerTotal", Integer.valueOf(callers.size()));
 		}
-		return entry.put("references", Integer.valueOf(matches.size()))
-				.put("callers", callerNames)
-				.put("callerTotal", Integer.valueOf(callers.size()))
-				.put("truncated", Boolean.valueOf(truncated || callers.size() > maxResults))
-				.put("usedInProjects", projectNames)
-				.put("dependentProjects", dependents);
+		if (truncated || callers.size() > maxResults) {
+			entry.put("truncated", Boolean.TRUE);
+		}
+		if (!usingProjects.isEmpty() && !usingProjects.equals(Set.of(home))) {
+			entry.put("usedInProjects", projectNames);
+		}
+		return entry;
 	}
 
-	private static JsonArray names(List<? extends IMember> members, int maxResults) {
-		JsonArray names = new JsonArray();
-		members.stream().limit(maxResults).forEach(member -> names.add(JavaModelSupport.describe(member)));
-		return names;
+	private static void putNames(JsonObject entry, String key, List<? extends IMember> members, int maxResults) {
+		if (!members.isEmpty()) {
+			entry.put(key, JsonArray.of(members.stream().limit(maxResults).map(JavaModelSupport::describe).toList()));
+		}
 	}
 }
