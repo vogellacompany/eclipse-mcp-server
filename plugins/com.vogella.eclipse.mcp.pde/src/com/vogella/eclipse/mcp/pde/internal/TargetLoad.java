@@ -24,7 +24,7 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 final class TargetLoad {
 
-	private static final String ACTIVE_NOTE = "This is now the active target platform. Every plug-in project compiles against it without a changed file, so run eclipse_build with kind full before believing any error count.";
+	private static final String ACTIVE_NOTE = "This is now the active target platform. Every plug-in project compiles against it without a changed file, so run eclipse_build with kind full and read its builderFailures before believing any error count.";
 
 	private static final String JRE_NOTE = " The target names a JRE, which became the workspace default VM: projects without an execution environment follow it, and activating another target does not undo that.";
 
