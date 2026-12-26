@@ -85,7 +85,7 @@ public final class GetTargetPlatformTool implements IMcpTool {
 			}
 			TargetLoad load = TargetLoad.current();
 			if (load != null) {
-				result.put("lastLoad", load.toJson(includeLocations, maxProblems, maxResults, active, activeJson));
+				result.put("lastLoad", load.toJson(includeLocations, maxProblems, maxResults, active));
 			}
 			waited.reportInto(result, requested);
 			if (includeKnown) {
