@@ -44,7 +44,7 @@ public final class GetBundleGraphTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports the declared dependency graph between workspace bundles from their manifests: Require-Bundle, Import-Package (by exporter) and Fragment-Host edges, layers, bundle cycles and which bundles x-friends exports admit, optionally also as a Mermaid flowchart. Read-only. For type-level use see eclipse_find_references.";
+		return "Reports the declared dependency graph between workspace bundles from their manifests: Require-Bundle, Import-Package (by exporter) and Fragment-Host edges, layers, bundle cycles and which bundles x-friends exports admit. Read-only. For type-level use see eclipse_find_references.";
 	}
 
 	@Override
@@ -56,8 +56,7 @@ public final class GetBundleGraphTool implements IMcpTool {
 				    "namePattern":     {"type":"string","description":"Glob over symbolic names of the bundles to include, e.g. com.acme.*; default every workspace bundle."},
 				    "exclude":         {"type":"string","description":"Glob of symbolic names to drop, e.g. *.tests."},
 				    "includeExternal": {"type":"boolean","default":false,"description":"Also list edges to bundles outside the selection."},
-				    "maxResults":      {"type":"integer","default":500,"minimum":1,"maximum":5000,"description":"Edges listed."},
-				    "mermaid":         {"type":"boolean","default":false,"description":"Also return the graph as a Mermaid flowchart in 'mermaid': the selected bundles and the hosts of their fragments, plus every edge to bundles outside the selection when includeExternal is set."}
+				    "maxResults":      {"type":"integer","default":500,"minimum":1,"maximum":5000,"description":"Edges listed."}
 				  },
 				  "additionalProperties": false
 				}""";
@@ -70,7 +69,6 @@ public final class GetBundleGraphTool implements IMcpTool {
 		Pattern exclude = Globs.compile(args.getString("exclude"));
 		boolean includeExternal = args.getBoolean("includeExternal", false);
 		int maxResults = args.getInt("maxResults", 500, 1, 5000);
-		boolean mermaid = args.getBoolean("mermaid", false);
 
 		Map<String, IPluginModelBase> selected = new TreeMap<>();
 		for (IPluginModelBase model : PluginRegistry.getWorkspaceModels()) {
@@ -155,38 +153,10 @@ public final class GetBundleGraphTool implements IMcpTool {
 				.put("edges", edgeArray)
 				.put("cycles", cycles)
 				.put("friendGrants", grants);
-		if (mermaid) {
-			result.put("mermaid", mermaid(selected.keySet(), edges, components, includeExternal, maxResults));
-		}
 		if (cycles.size() > 0) {
 			result.put("note", "Bundles in a cycle share a layer; an optional edge counts as a dependency.");
 		}
 		return McpToolResult.of(result.toString());
-	}
-
-	private static String mermaid(Set<String> selected, List<Edge> edges, List<List<String>> components,
-			boolean includeExternal, int maxResults) {
-		Set<String> inCycle = new TreeSet<>();
-		for (List<String> component : components) {
-			if (component.size() > 1) {
-				inCycle.addAll(component);
-			}
-		}
-		List<BundleGraphMermaid.Arrow> arrows = new ArrayList<>();
-		boolean truncated = false;
-		for (Edge edge : edges) {
-			if (!includeExternal && !selected.contains(edge.to) && !"fragmentHost".equals(edge.kind)) {
-				continue;
-			}
-			if (arrows.size() >= maxResults) {
-				truncated = true;
-				break;
-			}
-			String label = "import".equals(edge.kind) ? BundleGraphMermaid.importLabel(edge.packages, edge.to)
-					: edge.optional ? "optional" : null;
-			arrows.add(new BundleGraphMermaid.Arrow(edge.from, edge.to, edge.kind, label));
-		}
-		return BundleGraphMermaid.render(selected, arrows, inCycle, truncated);
 	}
 
 	private static List<Edge> edges(Map<String, IPluginModelBase> selected, Map<String, String> exporters) {

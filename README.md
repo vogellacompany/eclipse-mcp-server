@@ -177,7 +177,7 @@ Tools marked ✎ change something; the rest are read-only.
 | Tool | Purpose |
 |---|---|
 | `eclipse_get_bundle_info` | Bundles as PDE resolved them |
-| `eclipse_get_bundle_graph` | The declared dependency graph of workspace bundles: edges by kind, cycles, layers, exports and x-friends grants, optionally as a Mermaid flowchart |
+| `eclipse_get_bundle_graph` | The declared dependency graph of workspace bundles: edges by kind, cycles, layers, exports and x-friends grants |
 | `eclipse_list_extensions` | Extension points and contributions of workspace bundles, with classes they name that do not exist |
 | `eclipse_validate_launch_configuration` | Resolve the bundles of Eclipse Application and OSGi Framework launches without launching: missing constraints and what could provide them, configured bundles that exist nowhere, and what `automaticAdd` pulls in |
 | ✎ `eclipse_edit_manifest`, `eclipse_set_bree` | Edit manifest headers, set the execution environment |
