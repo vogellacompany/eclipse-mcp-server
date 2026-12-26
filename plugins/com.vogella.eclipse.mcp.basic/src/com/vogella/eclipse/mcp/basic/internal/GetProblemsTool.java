@@ -3,12 +3,15 @@ package com.vogella.eclipse.mcp.basic.internal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
@@ -38,6 +41,15 @@ public final class GetProblemsTool implements IMcpTool {
 
 	private static final int DEFAULT_MAX_RESULTS = 200;
 
+	/** The end of JDT's access restriction messages, with the classpath entry they name. */
+	private static final Pattern RESTRICTION = Pattern
+			.compile("\\(restriction on (classpath entry|required project|required library) '([^']*)'\\)$");
+
+	private static final Pattern MEMBER = Pattern.compile("'([^']*)'");
+
+	/** Locations listed per group. */
+	private static final int SAMPLES = 3;
+
 	private static final Set<String> SEVERITIES = Set.of("error", "warning", "info", "all");
 
 	private record Problem(String path, String project, int line, int severity, String message, String type) {
@@ -63,6 +75,7 @@ public final class GetProblemsTool implements IMcpTool {
 				    "project":    {"type":"string"},
 				    "pathPrefix": {"type":"string","description":"Workspace path prefix."},
 				    "maxResults": {"type":"integer","default":200,"minimum":1,"maximum":2000},
+				    "groupBy":    {"type":"string","enum":["message"],"description":"Answer 'groups' instead of 'problems': project and message with count and up to 3 locations; maxResults limits the groups."},
 				    "marker":     {"type":"string","description":"From eclipse_mark_problems."},
 				    "messageFilter": {"type":"string","description":"Message substring, case insensitive."},
 				    "types":        {"type":"array","items":{"type":"string"},"description":"Only these marker types, subtypes included."},
@@ -84,6 +97,10 @@ public final class GetProblemsTool implements IMcpTool {
 		}
 		String projectName = args.getString("project");
 		String pathPrefix = args.getString("pathPrefix");
+		String groupBy = args.getString("groupBy");
+		if (groupBy != null && !"message".equals(groupBy)) {
+			return McpToolResult.error("Unknown groupBy '%s', expected message.".formatted(groupBy));
+		}
 		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
 		boolean refresh = args.getBoolean("refresh", true);
 		String messageFilter = args.getString("messageFilter");
@@ -172,13 +189,18 @@ public final class GetProblemsTool implements IMcpTool {
 		problems.sort(Comparator.comparingInt(Problem::severity).reversed().thenComparing(Problem::path)
 				.thenComparingInt(Problem::line));
 
+		List<List<Problem>> groups = groupBy == null ? List.of() : groups(problems);
 		JsonArray reported = new JsonArray();
-		for (Problem problem : problems.subList(0, Math.min(maxResults, problems.size()))) {
+		for (List<Problem> group : groups.subList(0, Math.min(maxResults, groups.size()))) {
+			reported.add(describe(group));
+		}
+		for (Problem problem : groupBy != null ? List.<Problem>of()
+				: problems.subList(0, Math.min(maxResults, problems.size()))) {
 			reported.add(new JsonObject().put("path", problem.path())
 					.put("project", problem.project())
 					.put("line", problem.line() < 0 ? null : Integer.valueOf(problem.line()))
 					.put("severity", severityName(problem.severity()))
-					.put("message", problem.message())
+					.put("message", shorten(problem.message()))
 					.put("type", problem.type()));
 		}
 		// which builders contribute, so that a set flickering across rebuilds can be
@@ -190,12 +212,15 @@ public final class GetProblemsTool implements IMcpTool {
 		perType.forEach(byType::put);
 		JsonObject result = new JsonObject().put("total", problems.size())
 				.put("byType", byType)
-				.put("truncated", problems.size() > reported.size())
+				.put("truncated", (groupBy == null ? problems.size() : groups.size()) > reported.size())
 				.put("refreshed", Boolean.valueOf(refresh && notRefreshed == null))
 				.put("waitedForBuild", Boolean.valueOf(waited))
 				.put("upToDate", upToDate)
 				.put("autoBuild", WorkspaceSync.isAutoBuilding())
-				.put("problems", reported);
+				.put(groupBy == null ? "problems" : "groups", reported);
+		if (groupBy != null) {
+			result.put("groupTotal", Integer.valueOf(groups.size()));
+		}
 		List<String> staleness = new ArrayList<>();
 		if (!WorkspaceSync.isAutoBuilding()) {
 			staleness.add(
@@ -229,6 +254,58 @@ public final class GetProblemsTool implements IMcpTool {
 			result.put("staleness", String.join(" ", staleness));
 		}
 		return McpToolResult.of(result.toString());
+	}
+
+	/** The problems that differ only in their location, the most severe and then the largest groups first. */
+	private static List<List<Problem>> groups(List<Problem> problems) {
+		record Kind(String project, int severity, String type, String message) {
+		}
+		Map<Kind, List<Problem>> groups = new LinkedHashMap<>();
+		for (Problem problem : problems) {
+			String message = RESTRICTION.matcher(problem.message()).find()
+					? MEMBER.matcher(shorten(problem.message())).replaceFirst("'...'")
+					: problem.message();
+			groups.computeIfAbsent(new Kind(problem.project(), problem.severity(), problem.type(), message),
+					kind -> new ArrayList<>()).add(problem);
+		}
+		List<List<Problem>> sorted = new ArrayList<>(groups.values());
+		sorted.sort(Comparator.comparingInt((List<Problem> group) -> group.get(0).severity())
+				.thenComparingInt(List::size).reversed());
+		return sorted;
+	}
+
+	/** An access restriction names its library by an absolute path, of which the file name says enough. */
+	private static String shorten(String message) {
+		Matcher restriction = RESTRICTION.matcher(message);
+		if (!restriction.find()) {
+			return message;
+		}
+		String entry = restriction.group(2);
+		String name = entry.substring(Math.max(entry.lastIndexOf('/'), entry.lastIndexOf('\\')) + 1);
+		return message.substring(0, restriction.start(2)) + name + message.substring(restriction.end(2));
+	}
+
+	/** The location, and for an access restriction the member, which the group's message leaves out. */
+	private static String sample(Problem problem) {
+		String location = problem.line() < 0 ? problem.path() : problem.path() + ":" + problem.line();
+		Matcher member = MEMBER.matcher(problem.message());
+		return RESTRICTION.matcher(problem.message()).find() && member.find() ? location + " " + member.group(1)
+				: location;
+	}
+
+	private static JsonObject describe(List<Problem> group) {
+		Problem first = group.get(0);
+		String message = shorten(first.message());
+		if (RESTRICTION.matcher(message).find()) {
+			message = MEMBER.matcher(message).replaceFirst("'...'");
+		}
+		return new JsonObject().put("project", first.project())
+				.put("severity", severityName(first.severity()))
+				.put("message", message)
+				.put("type", first.type())
+				.put("count", Integer.valueOf(group.size()))
+				.put("samples", JsonArray.of(group.stream().limit(SAMPLES)
+						.map(GetProblemsTool::sample).toList()));
 	}
 
 	/**
