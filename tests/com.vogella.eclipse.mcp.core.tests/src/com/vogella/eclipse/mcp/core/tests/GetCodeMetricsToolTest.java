@@ -89,6 +89,22 @@ class GetCodeMetricsToolTest {
 	}
 
 	@Test
+	void theLimitCoversTheComplexAndTheLongMethodsTogether() throws Exception {
+		IJavaProject project = fixture.createJavaProject("mcp-metrics-limit-test");
+		TestFixture.addType(project, "metrics", "Two", "package metrics;\nclass Two {\n"
+				+ "int complex(boolean a) { return a || a || a || a ? 1 : 2; }\n"
+				+ "void lengthy() {\n" + "hashCode();\n".repeat(20) + "}\nvoid small() { }\n}\n");
+
+		for (int limit = 1; limit <= 2; limit++) {
+			List<?> methods = (List<?>) TestFixture.callAndParse(TOOL, Map.of("projects",
+					List.of("mcp-metrics-limit-test"), "maxResults", Integer.valueOf(limit))).get("largestMethods");
+			assertEquals(limit, methods.size(), methods.toString());
+			assertEquals(Boolean.valueOf(limit == 2), Boolean.valueOf(methods.toString().contains("lengthy")),
+					methods.toString());
+		}
+	}
+
+	@Test
 	void refusesWithoutProjects() throws Exception {
 		TestFixture.assertRefused(TestFixture.call(TOOL, Map.of()), "Name the projects");
 	}

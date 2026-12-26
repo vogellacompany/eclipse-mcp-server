@@ -228,10 +228,15 @@ public final class GetCodeMetricsTool implements IMcpTool {
 	private static JsonArray largest(List<MethodSize> methods, int maxResults) {
 		Comparator<MethodSize> byComplexity = Comparator.comparingInt(MethodSize::complexity).reversed();
 		Set<MethodSize> largest = new LinkedHashSet<>();
-		methods.stream().sorted(byComplexity).limit(maxResults).forEach(largest::add);
-		methods.stream().sorted(Comparator.comparingInt(MethodSize::lines).reversed()).limit(maxResults)
-				.forEach(largest::add);
-		return JsonArray.of(largest.stream().sorted(byComplexity).map(method -> new JsonObject()
+		List<MethodSize> complex = methods.stream().sorted(byComplexity).limit(maxResults).toList();
+		List<MethodSize> longest = methods.stream().sorted(Comparator.comparingInt(MethodSize::lines).reversed())
+				.limit(maxResults).toList();
+		// alternating, so that the limit cuts both rankings alike
+		for (int i = 0; i < complex.size(); i++) {
+			largest.add(complex.get(i));
+			largest.add(longest.get(i));
+		}
+		return JsonArray.of(largest.stream().limit(maxResults).sorted(byComplexity).map(method -> new JsonObject()
 				.put("method", method.name.substring(method.name.lastIndexOf('.', method.name.indexOf('#')) + 1))
 				.put("lines", method.lines).put("complexity", method.complexity)
 				.put("location", method.path + ":" + method.line)).toList());
