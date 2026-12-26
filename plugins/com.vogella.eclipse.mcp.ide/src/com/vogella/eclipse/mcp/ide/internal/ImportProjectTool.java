@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.core.resources.IProject;
@@ -119,15 +120,29 @@ public final class ImportProjectTool implements IMcpTool {
 		Map<File, List<ProjectConfigurator>>[] scanned = newProposalHolder();
 
 		// the scan runs inside the job: asking every configurator walks the whole tree and can outlast the call timeout
+		List<Path> generated = new CopyOnWriteArrayList<>();
+		List<Path> notDeleted = new CopyOnWriteArrayList<>();
 		Job work = Job.create("Smart import of " + directory.getAbsolutePath(), (IProgressMonitor jobMonitor) -> {
-			Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
-			if (!configure) {
-				proposals = onlyExistingProjects(proposals);
-			}
-			scanned[0] = proposals;
-			if (!dryRun && !proposals.isEmpty()) {
-				job.setDirectoriesToImport(proposals.keySet());
-				job.run(jobMonitor);
+			GeneratedPoms poms = GeneratedPoms.before(directory.toPath());
+			boolean imported = false;
+			try {
+				Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
+				if (!configure) {
+					proposals = onlyExistingProjects(proposals);
+				}
+				scanned[0] = proposals;
+				if (!dryRun && !proposals.isEmpty()) {
+					job.setDirectoriesToImport(proposals.keySet());
+					imported = true;
+					job.run(jobMonitor);
+				}
+			} finally {
+				// projects imported as Maven projects may be bound to these files, so only then they stay
+				if (configure && imported) {
+					generated.addAll(poms.added());
+				} else {
+					notDeleted.addAll(poms.removeAdded());
+				}
 			}
 		});
 
@@ -159,20 +174,36 @@ public final class ImportProjectTool implements IMcpTool {
 		if (proposals.isEmpty()) {
 			return McpToolResult.error(
 					"No project was recognised below '%s'. Nothing there has a .project file; pass configure true if it holds a Maven or Gradle module that has never been imported."
-							.formatted(location));
+							.formatted(location)
+							+ (notDeleted.isEmpty() ? ""
+									: " Tycho wrote these files during the scan, and they could not be deleted: " + notDeleted));
 		}
 
 		JsonObject answer = describe(proposals, maxResults, dryRun, dryRun ? null : job);
 		answer.put("stillRunning", Boolean.valueOf(!finished));
+		putFiles(answer, "generatedFiles", generated, maxResults,
+				"Tycho's pomless extension wrote these into the source tree when m2e read it; they stay because the imported projects may use them.");
+		putFiles(answer, "notDeleted", notDeleted, maxResults,
+				"Tycho's pomless extension wrote these into the source tree when m2e read it, and they could not be deleted.");
 		answer.put("note", dryRun
 				? "Nothing was imported. Pass dryRun false to carry it out."
 				: "The projects stay where they are on disk; the workspace only gained entries pointing at them.");
 		if (!finished) {
 			answer.put("waitNote",
 					"The import did not finish within %d seconds and is still running; nothing was cancelled. eclipse_list_projects is what shows it finishing, and 'imported' here counts only what had landed when the wait ran out."
-							.formatted(Integer.valueOf(waitSeconds)));
+							.formatted(Integer.valueOf(waitSeconds)) + (configure
+									? " pom.tycho files that Tycho leaves in the source tree are not listed either."
+									: ""));
 		}
 		return McpToolResult.of(answer.toString());
+	}
+
+	private static void putFiles(JsonObject answer, String key, List<Path> files, int maxResults, String note) {
+		if (files.isEmpty()) {
+			return;
+		}
+		answer.put(key, JsonArray.of(files.stream().limit(maxResults).map(Path::toString).toList()))
+				.put(key + "Total", Integer.valueOf(files.size())).put(key + "Note", note);
 	}
 
 	@SuppressWarnings("unchecked")
