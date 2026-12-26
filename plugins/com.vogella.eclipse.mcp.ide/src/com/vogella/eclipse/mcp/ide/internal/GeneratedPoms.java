@@ -32,7 +32,7 @@ public final class GeneratedPoms {
 
 	private GeneratedPoms(Path root) {
 		this.root = root;
-		before = new HashSet<>(find(root));
+		before = new HashSet<>(find(root, false));
 	}
 
 	/** Remembers the files that exist now, which {@link #added} leaves out. */
@@ -43,7 +43,7 @@ public final class GeneratedPoms {
 
 	/** The generated files that appeared since. */
 	public List<Path> added() {
-		return find(root).stream().filter(file -> !before.contains(file)).toList();
+		return find(root, true).stream().filter(file -> !before.contains(file)).toList();
 	}
 
 	/** Deletes the generated files that appeared since and returns those that could not be. */
@@ -59,7 +59,7 @@ public final class GeneratedPoms {
 		return left;
 	}
 
-	private static List<Path> find(Path root) {
+	private static List<Path> find(Path root, boolean onlyGenerated) {
 		List<Path> found = new ArrayList<>();
 		try {
 			Files.walkFileTree(root, new SimpleFileVisitor<>() {
@@ -72,7 +72,7 @@ public final class GeneratedPoms {
 
 				@Override
 				public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-					if (file.getFileName().toString().equals(FILE_NAME) && isGenerated(file)) {
+					if (file.getFileName().toString().equals(FILE_NAME) && (!onlyGenerated || isGenerated(file))) {
 						found.add(file);
 					}
 					return FileVisitResult.CONTINUE;

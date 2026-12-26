@@ -174,7 +174,9 @@ public final class ImportProjectTool implements IMcpTool {
 		if (proposals.isEmpty()) {
 			return McpToolResult.error(
 					"No project was recognised below '%s'. Nothing there has a .project file; pass configure true if it holds a Maven or Gradle module that has never been imported."
-							.formatted(location));
+							.formatted(location)
+							+ (notDeleted.isEmpty() ? ""
+									: " Tycho wrote these files during the scan, and they could not be deleted: " + notDeleted));
 		}
 
 		JsonObject answer = describe(proposals, maxResults, dryRun, dryRun ? null : job);
