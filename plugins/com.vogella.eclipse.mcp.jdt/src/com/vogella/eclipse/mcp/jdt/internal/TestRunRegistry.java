@@ -246,7 +246,11 @@ public final class TestRunRegistry {
 	/** Distinguishes launch names across server generations, since the ids restart. */
 	private static final long GENERATION = System.currentTimeMillis();
 
+	/** Registers a run, or returns null while another one is in progress. */
 	public synchronized Run create(String scope) {
+		if (findRunning() != null) {
+			return null;
+		}
 		listen();
 		String id = "testrun-" + ids.incrementAndGet();
 		// ids restart with the server, so the generation keeps launch names (and .launch files) apart

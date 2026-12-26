@@ -111,7 +111,7 @@ public final class RunTestsTool implements IMcpTool {
 				    "testClasses":    {"type":"array","items":{"type":"string"},"description":"Several classes, one result each in runs."},
 				    "testMethod":     {"type":"string","description":"Single method of testClass."},
  				    "pluginTest":     {"type":"string","enum":["auto","true","false"],"default":"auto","description":"'auto' launches a platform for a plug-in project."},
-				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"Outside edits are read and built in any case but never; full also regenerates OSGi component descriptors; costly in a large workspace."},
+				    "buildFirst":     {"type":"string","enum":["auto","full","never"],"default":"auto","description":"never tests what is compiled, without reading outside edits; full also regenerates OSGi component descriptors; costly in a large workspace."},
 				    "display":        {"type":"string","description":"X display for a UI run, such as :99; GTK only."},
 				    "workspacePlugins": {"type":"string","enum":["required","all"],"default":"required","description":"required: the test bundle and its dependencies; all: every workspace plug-in."},
 				    "ui":             {"type":"boolean","default":false,"description":"Use the UI test application, which opens a workbench window on the user's screen."},
@@ -224,6 +224,12 @@ public final class RunTestsTool implements IMcpTool {
 		if (projectName == null) {
 			String wanted = args.getString("testClass");
 			List<String> holding = wanted == null ? List.of() : projectsDeclaring(wanted);
+			if (wanted != null && holding.isEmpty() && !"never".equals(args.getString("buildFirst", "auto"))
+					&& TestRunRegistry.getInstance().findRunning() == null) {
+				// the class may have been written outside the IDE
+				refresh(ResourcesPlugin.getWorkspace().getRoot(), monitor);
+				holding = projectsDeclaring(wanted);
+			}
 			if (holding.size() != 1) {
 				return McpToolResult.error(holding.isEmpty() ? "Give 'project', or a 'testClass' declared in the workspace."
 						: "'%s' is declared in %s, so give 'project'.".formatted(wanted, String.join(", ", holding)));
@@ -244,14 +250,15 @@ public final class RunTestsTool implements IMcpTool {
 			return McpToolResult.error("'testMethod' needs a 'testClass' to belong to.");
 		}
 		boolean dryRun = args.getBoolean("dryRun", false);
-		if (!dryRun && TestRunRegistry.getInstance().findRunning() != null) {
-			// before the refresh, which would rebuild classes under the active run
-			return overlapping(TestRunRegistry.getInstance().findRunning());
+		TestRunRegistry.Run running = TestRunRegistry.getInstance().findRunning();
+		if (!dryRun && running != null) {
+			return overlapping(running);
 		}
 		String buildFirst = args.getString("buildFirst", "auto");
 		long prepareStart = System.nanoTime();
-		String notRefreshed = refresh(project, monitor);
-		if (notRefreshed != null && !dryRun && !"never".equals(buildFirst)) {
+		// a refresh would rebuild classes under an active run
+		String notRefreshed = running != null || "never".equals(buildFirst) ? null : refreshAll(project, monitor);
+		if (notRefreshed != null && !dryRun) {
 			return McpToolResult.error("No test was run, since old classes could have been tested. " + notRefreshed);
 		}
 
@@ -284,19 +291,12 @@ public final class RunTestsTool implements IMcpTool {
 						launchedAs(project, args, base), vmArguments, kind).toString());
 			}
 
-			TestRunRegistry.Run active = TestRunRegistry.getInstance().findRunning();
-			if (active != null) {
-				return overlapping(active);
-			}
 			JsonObject built;
 			try {
 				built = buildForLaunch(project, buildFirst, monitor);
 			} catch (OperationCanceledException e) {
 				return McpToolResult.error(
 						"No test was run: the build did not finish in the time the call had, and old classes would have been tested. Run eclipse_build, then call this again.");
-			}
-			if (notRefreshed != null) {
-				built.put("refreshNote", notRefreshed);
 			}
 			int prepareSeconds = (int) TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - prepareStart);
 			boolean ui = (base == null && args.getBoolean("ui", false)) || product != null || application != null
@@ -307,6 +307,9 @@ public final class RunTestsTool implements IMcpTool {
 			String compileErrorPromptWas = CompileErrorPrompt.originalValue();
 			TestRunRegistry.Run run = TestRunRegistry.getInstance()
 					.create(testClass == null ? projectName : testClass + (testMethod == null ? "" : "#" + testMethod));
+			if (run == null) {
+				return McpToolResult.error("Another test run started while this one was being prepared; poll eclipse_get_test_results for it first.");
+			}
 
 			// a run stuck in "running" would block every later run until abandoned
 			boolean scheduled = false;
@@ -446,7 +449,7 @@ public final class RunTestsTool implements IMcpTool {
 					result.put("workspacePluginErrors", preflight);
 				}
 				// a plain run is told only what may have made it test old classes
-				if (asPlugin || notRefreshed != null || built.get("note") != null || built.get("reason") != null) {
+				if (asPlugin || built.get("note") != null || built.get("reason") != null) {
 					result.put("buildBeforeLaunch", built);
 				}
 				if (displayed != null) {
@@ -686,16 +689,16 @@ public final class RunTestsTool implements IMcpTool {
 		boolean wanted = full || ("auto".equals(buildFirst) && !autoBuilding);
 		IProgressMonitor bounded = WorkspaceSync.untilBudget(monitor);
 		// the refresh may just have started an auto-build
-		if (!WorkspaceSync.waitForBuild(bounded) && !"never".equals(buildFirst)) {
+		if (!"never".equals(buildFirst) && !WorkspaceSync.waitForBuild(bounded)) {
 			throw new OperationCanceledException();
 		}
 		JsonObject result = new JsonObject().put("requested", buildFirst)
 				.put("autoBuilding", Boolean.valueOf(autoBuilding));
 		if (!wanted) {
 			result.put("built", Boolean.FALSE);
-			if (!autoBuilding) {
+			if ("never".equals(buildFirst)) {
 				result.put("note",
-						"Auto-build is OFF and no build was run, so this launch may use stale artefacts; pass buildFirst auto or full.");
+						"Nothing was refreshed or built, so this launch may use stale artefacts; pass buildFirst auto or full.");
 			}
 			return result;
 		}
@@ -728,15 +731,23 @@ public final class RunTestsTool implements IMcpTool {
 	}
 
 	/** Reads outside edits of the test project and its dependencies, and returns why it could not, or null. */
-	private static String refresh(IProject project, IProgressMonitor monitor) throws McpToolException {
+	private static String refreshAll(IProject project, IProgressMonitor monitor) throws McpToolException {
 		try {
 			for (IProject each : launchProjects(project)) {
-				String note = WorkspaceSync.refreshWithinBudget(each, monitor);
+				String note = refresh(each, monitor);
 				if (note != null) {
 					return note;
 				}
 			}
 			return null;
+		} catch (CoreException e) {
+			throw new McpToolException("Could not read the project references", e);
+		}
+	}
+
+	private static String refresh(IResource resource, IProgressMonitor monitor) throws McpToolException {
+		try {
+			return WorkspaceSync.refreshWithinBudget(resource, monitor);
 		} catch (CoreException e) {
 			throw new McpToolException("Could not refresh the projects", e);
 		}

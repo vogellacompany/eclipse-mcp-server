@@ -447,6 +447,19 @@ class GetProblemsToolTest {
 		});
 	}
 
+	@Test
+	void aRefreshRightAfterABuildLosesNothing() throws Exception {
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		Path folder = project.getProject().getLocation().toPath().resolve("src");
+		rightAfterAFullBuild(() -> {
+			Files.writeString(folder.resolve("Late.java"), "public class Late { int x = \"\"; }");
+			TestFixture.call("eclipse_refresh", Map.of("project", PROJECT));
+			Map<String, Object> result = TestFixture.callAndParse("eclipse_get_problems", Map.of("project", PROJECT));
+			assertTrue(result.toString().contains("Late.java"), "the new error is missing: " + result);
+			return null;
+		});
+	}
+
 	/** Switches auto-build on for {@code body}, which starts right after a full build. */
 	private static void rightAfterAFullBuild(Callable<Void> body) throws Exception {
 		boolean was = ResourcesPlugin.getWorkspace().isAutoBuilding();

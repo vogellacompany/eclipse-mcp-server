@@ -45,7 +45,7 @@ public final class WorkspaceSync {
 	 * Waits until no auto-build is scheduled any more. The one that follows a build of the whole workspace builds
 	 * nothing, and a change that reaches the workspace before it runs is never built.
 	 */
-	private static void passScheduledAutoBuild(IProgressMonitor monitor) {
+	public static void passScheduledAutoBuild(IProgressMonitor monitor) {
 		if (Job.getJobManager().currentRule() != null) {
 			// the auto-build could not start while this thread holds its lock
 			return;

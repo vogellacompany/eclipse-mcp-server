@@ -227,7 +227,13 @@ public final class BuildRegistry {
 	 * before scheduling would make a call block for its whole duration even when
 	 * the caller asked not to wait, which defeats the point of handing back an id.
 	 */
-	public synchronized Build start(Request request) {
+	public Build start(Request request) {
+		// not in the job, which holds the lock the auto-build needs
+		WorkspaceSync.passScheduledAutoBuild(null);
+		return register(request);
+	}
+
+	private synchronized Build register(Request request) {
 		String id = "build-" + ids.incrementAndGet();
 		Build build = new Build(id, request.kind(), request.projectNames());
 		builds.put(id, build);
