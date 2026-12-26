@@ -5,6 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -54,7 +56,7 @@ public final class GetLogEntriesTool implements IMcpTool {
 				    "plugin":             {"type":"string","description":"Bundle symbolic name."},
 				    "messageFilter":      {"type":"string","description":"Message substring, case insensitive."},
 				    "marker":             {"type":"string","description":"From eclipse_mark_log; only entries logged after it."},
-				    "since":              {"type":"string","description":"Local timestamp, e.g. 2026-08-20T11:00 or 2026-08-20."},
+				    "since":              {"type":"string","description":"Local timestamp, e.g. 2026-08-20T11:00 or 2026-08-20, or one with an offset or Z."},
 				    "maxResults":         {"type":"integer","default":50,"minimum":1,"maximum":500},
 				    "includeStackTraces": {"type":"boolean","default":true,"description":"False for a compact overview."},
 				    "newestFirst":        {"type":"boolean","default":true}
@@ -205,7 +207,12 @@ public final class GetLogEntriesTool implements IMcpTool {
 		try {
 			return LocalDateTime.parse(text);
 		} catch (DateTimeParseException e) {
-			// a bare date is the more convenient thing to type
+			// other tools answer with a zone, and a bare date is convenient to type
+		}
+		try {
+			return OffsetDateTime.parse(text).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+		} catch (DateTimeParseException e) {
+			// not one with an offset either
 		}
 		try {
 			return LocalDate.parse(text).atStartOfDay();

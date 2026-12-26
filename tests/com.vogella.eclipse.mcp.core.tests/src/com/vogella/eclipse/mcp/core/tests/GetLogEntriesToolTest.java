@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -94,6 +96,22 @@ class GetLogEntriesToolTest {
 
 		assertTrue(result.isError());
 		assertTrue(result.text().contains("fatal"), result.text());
+	}
+
+	@Test
+	void sinceTakesATimestampWithAnOffset() throws Exception {
+		String message = "mcp since marker " + System.nanoTime();
+		log(new Status(IStatus.WARNING, PLUGIN, message));
+		awaitEntry(message);
+
+		// an offset far from any local zone, so that dropping it instead of converting shows
+		OffsetDateTime now = OffsetDateTime.now(ZoneOffset.ofHours(-18));
+		assertEquals(Integer.valueOf(1), TestFixture.callAndParse(TOOL,
+				Map.of("messageFilter", message, "since", now.minusMinutes(5).toString())).get("total"));
+		assertEquals(Integer.valueOf(0), TestFixture.callAndParse(TOOL,
+				Map.of("messageFilter", message, "since", now.plusMinutes(5).toString())).get("total"));
+		assertEquals(Integer.valueOf(0), TestFixture.callAndParse(TOOL, Map.of("messageFilter", message, "since",
+				now.plusMinutes(5).toInstant().toString())).get("total"));
 	}
 
 	@Test
