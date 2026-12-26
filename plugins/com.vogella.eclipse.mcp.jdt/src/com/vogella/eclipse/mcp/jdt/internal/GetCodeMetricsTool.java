@@ -80,7 +80,7 @@ public final class GetCodeMetricsTool implements IMcpTool {
 				    "includeTests":  {"type":"boolean","default":false,"description":"Rank test sources too; they are always counted apart."},
 				    "longMethod":    {"type":"integer","default":50,"minimum":1,"description":"Lines from which a method counts as long."},
 				    "complexMethod": {"type":"integer","default":10,"minimum":1,"description":"Cyclomatic complexity from which a method counts as complex."},
-				    "maxResults":    {"type":"integer","default":10,"minimum":1,"maximum":500,"description":"Largest types, and methods per ranking; largestMethods merges the longest and the most complex."},
+				    "maxResults":    {"type":"integer","default":10,"minimum":1,"maximum":500,"description":"Limits largestTypes and largestMethods each; the longest and the most complex methods share the latter."},
 				    %s
 				  },
 				  "additionalProperties": false
