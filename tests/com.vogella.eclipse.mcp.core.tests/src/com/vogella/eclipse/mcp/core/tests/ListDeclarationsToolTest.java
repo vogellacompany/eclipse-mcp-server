@@ -392,7 +392,8 @@ class ListDeclarationsToolTest {
 
 	@Test
 	void aCallToAnotherCopyOfTheTypeIsAReference() throws Exception {
-		String shared = "package dup; public class Shared { public void used(int a) { } public void unused() { } }";
+		String shared = "package dup; public class Shared { public void used(int a) { } public void unused() { }"
+				+ " public void loop() { loop(); } }";
 		IJavaProject first = fixture.createJavaProject("mcp-declarations-copy-a");
 		TestFixture.addType(first, "dup", "Shared", shared);
 		IJavaProject second = fixture.createJavaProject("mcp-declarations-copy-b");
@@ -403,7 +404,19 @@ class ListDeclarationsToolTest {
 				Map.of("projects", List.of("mcp-declarations-copy-a"), "kinds", List.of("methods"), "unreferenced",
 						Boolean.TRUE));
 
-		assertEquals(List.of("Shared#unused"), names(result), "got " + result);
+		assertEquals(List.of("Shared#unused", "Shared#loop"), names(result), "got " + result);
+	}
+
+	@Test
+	void aTypeNamedOnlyByAnImportIsReferenced() throws Exception {
+		IJavaProject project = fixture.createJavaProject("mcp-declarations-import");
+		TestFixture.addType(project, "dup", "Constants", "package dup; public class Constants { public static final int ONE = 1; }");
+		TestFixture.addType(project, "other", "User", "package other; import static dup.Constants.ONE; class User { int a = ONE; }");
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("projects",
+				List.of("mcp-declarations-import"), "kinds", List.of("types"), "unreferenced", Boolean.TRUE));
+
+		assertEquals(List.of("User"), names(result), "got " + result);
 	}
 
 	private static List<String> names(Map<String, Object> result) {

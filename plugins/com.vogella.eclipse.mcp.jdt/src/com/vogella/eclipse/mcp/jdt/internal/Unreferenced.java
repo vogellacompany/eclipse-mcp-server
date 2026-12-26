@@ -193,7 +193,8 @@ final class Unreferenced {
 	private boolean isReferenced(IMember member) throws CoreException {
 		SearchPattern pattern = null;
 		// a search bound to one copy of a type declared in several projects misses the callers of the others
-		for (IMember copy : copies(member)) {
+		Set<IMember> copies = copies(member);
+		for (IMember copy : copies) {
 			SearchPattern one = SearchPattern.createPattern(copy, IJavaSearchConstants.REFERENCES);
 			if (one == null) {
 				return true;
@@ -206,8 +207,9 @@ final class Unreferenced {
 					scope, new SearchRequestor() {
 						@Override
 						public void acceptSearchMatch(SearchMatch match) {
-							hit[0] |= !match.isInsideDocComment() && match.getElement() instanceof IMember from
-									&& !isInside(from, member);
+							// an import counts too, since deleting what it names breaks it
+							hit[0] |= !match.isInsideDocComment() && match.getElement() instanceof IJavaElement from
+									&& copies.stream().noneMatch(copy -> isInside(from, copy));
 						}
 					}, stopAtDeadline(hit));
 		} catch (OperationCanceledException e) {
