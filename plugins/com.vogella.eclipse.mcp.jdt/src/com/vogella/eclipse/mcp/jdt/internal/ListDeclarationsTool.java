@@ -47,6 +47,9 @@ public final class ListDeclarationsTool implements IMcpTool {
 
 	private static final String UNDECIDABLE = "undecidable";
 
+	/** The apiTier of a member no other package can name, whatever its package exports. */
+	private static final String NOT_VISIBLE = "not-visible";
+
 	private static final Set<String> KINDS = Set.of("types", "methods", "fields");
 
 	private static final int MAX_REFLECTION_FILES = 4000;
@@ -60,7 +63,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Finds unused or dead code: lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' (no known registry names it, not proof it is safe to delete), 'live-via-registry' (not provably dead) or 'undecidable'. Use for dead code candidates. Confirm them with eclipse_find_references.";
+		return "Lists types, methods or fields declared in project source, with deprecation marks and a registryStatus: 'dead' means only that no extension registry, e4 model or reflection literal names it, as for most ordinary code; else 'live-via-registry' or 'undecidable'. To find unused or dead code pass unreferenced true with status dead, which keeps the declarations no workspace source refers to; dependency injection and callers outside the workspace are not seen.";
 	}
 
 	@Override
@@ -75,6 +78,8 @@ public final class ListDeclarationsTool implements IMcpTool {
 				    "kinds":      {"type":"array","items":{"type":"string","enum":["types","methods","fields"]},"default":["types"]},
 				    "visibility": {"type":"array","items":{"type":"string","enum":["public","protected","package","private"]},"description":"Omit for all."},
 				    "status":     {"type":"string","enum":["dead","live-via-registry","undecidable","all"],"default":"all","description":"Filter by registryStatus."},
+				    "unreferenced":{"type":"boolean","default":false,"description":"Only declarations without a source reference in the workspace, apart from overriding methods, grouped by file; registryStatus is given only when not dead. Slow; an answer with nextOffset is not complete."},
+				    "offset":     {"type":"integer","default":0,"minimum":0,"description":"With unreferenced: the nextOffset of the previous answer, to continue."},
 				    "deprecated": {"type":"string","enum":["all","yes","no","forRemoval","annotationOnly","javadocOnly"],"default":"all","description":"'yes' is annotation or Javadoc tag; 'annotationOnly'/'javadocOnly' find mismatches."},
 				    "includeTest":{"type":"boolean","default":false,"description":"Include test source folders."},
 				    "includeReflection":{"type":"boolean","default":true,"description":"Count Class.forName and loadClass literals as registry positions."},
@@ -132,15 +137,18 @@ public final class ListDeclarationsTool implements IMcpTool {
 			List<String> typeNames = strings(arguments, "typeNames");
 			JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, null, monitor);
 			RegistryIndex index = RegistryIndex.build(monitor);
+			Unreferenced unreferenced = args.getBoolean("unreferenced", false)
+					? new Unreferenced(args.getInt("offset", 0, 0, Integer.MAX_VALUE), maxResults, kinds.size() > 1, monitor)
+					: null;
 			if (!typeNames.isEmpty()) {
 				return McpToolResult.of(refreshed.report(reportNamed(typeNames, projects, index, kinds, visibility, status,
-						deprecated, maxResults, includeReflection, monitor)).toString());
+						deprecated, unreferenced, maxResults, includeReflection, monitor)).toString());
 			}
 			List<IPackageFragmentRoot> roots = sourceRoots(projects, includeTest);
 			if (includeReflection) {
 				index.indexReflection(containers(roots), MAX_REFLECTION_FILES, monitor);
 			}
-			return McpToolResult.of(refreshed.report(report(roots, index, kinds, visibility, status, deprecated, maxResults,
+			return McpToolResult.of(refreshed.report(report(roots, index, kinds, visibility, status, deprecated, unreferenced, maxResults,
 					includeReflection, monitor)).toString());
 		} catch (JavaModelException e) {
 			throw new McpToolException("Could not read the Java model", e);
@@ -153,7 +161,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 	 * Reports named types directly, sharing one registry index build across all of them.
 	 */
 	private JsonObject reportNamed(List<String> typeNames, List<IJavaProject> projects, RegistryIndex index,
-			List<String> kinds, Set<String> visibility, String status, String deprecated, int maxResults, boolean includeReflection,
+			List<String> kinds, Set<String> visibility, String status, String deprecated, Unreferenced unreferenced, int maxResults, boolean includeReflection,
 			IProgressMonitor monitor) throws CoreException, McpToolException {
 		LineIndex lines = new LineIndex();
 		PackageExports exports = new PackageExports();
@@ -176,7 +184,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 				unresolved.add(name);
 				continue;
 			}
-			total += collect(type, index, kinds, visibility, status, deprecated, maxResults, declarations, lines, exports,
+			total += collect(type, index, kinds, visibility, status, deprecated, unreferenced, maxResults, declarations, lines, exports,
 					workspaceBundles, monitor);
 		}
 		JsonObject result = new JsonObject().put("kinds", JsonArray.of(kinds))
@@ -189,12 +197,15 @@ public final class ListDeclarationsTool implements IMcpTool {
 					.put("unresolvedNote",
 							"These names did not resolve to a source type in this workspace. A binary type is not reported, because this tool is about source a project declares.");
 		}
-		addCaveats(result, index, includeReflection, List.of());
+		addSearchLimits(result, unreferenced);
+		if (unreferenced == null || !unreferenced.continues()) {
+			addCaveats(result, index, includeReflection, List.of());
+		}
 		return result;
 	}
 
 	private JsonObject report(List<IPackageFragmentRoot> roots, RegistryIndex index, List<String> kinds,
-			Set<String> visibility, String status, String deprecated, int maxResults, boolean includeReflection, IProgressMonitor monitor)
+			Set<String> visibility, String status, String deprecated, Unreferenced unreferenced, int maxResults, boolean includeReflection, IProgressMonitor monitor)
 			throws CoreException {
 		LineIndex lines = new LineIndex();
 		PackageExports exports = new PackageExports();
@@ -211,7 +222,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 				}
 				for (ICompilationUnit unit : fragment.getCompilationUnits()) {
 					for (IType type : unit.getTypes()) {
-						total += collect(type, index, kinds, visibility, status, deprecated, maxResults, declarations, lines,
+						total += collect(type, index, kinds, visibility, status, deprecated, unreferenced, maxResults, declarations, lines,
 								exports, workspaceBundles, monitor);
 					}
 				}
@@ -224,44 +235,48 @@ public final class ListDeclarationsTool implements IMcpTool {
 				.put("truncated", Boolean.valueOf(total > declarations.size()))
 				.put("projects", JsonArray.of(projectNames))
 				.put("declarations", declarations);
-		addCaveats(result, index, includeReflection, projectNames);
+		addSearchLimits(result, unreferenced);
+		if (unreferenced == null || !unreferenced.continues()) {
+			addCaveats(result, index, includeReflection, projectNames);
+		}
 		return result;
 	}
 
 	/** Returns how many declarations matched, which is not how many were reported. */
 	private int collect(IType type, RegistryIndex index, List<String> kinds, Set<String> visibility, String status, String deprecated,
-			int maxResults, JsonArray into, LineIndex lines, PackageExports exports, Set<String> workspaceBundles,
+			Unreferenced unreferenced, int maxResults, JsonArray into, LineIndex lines, PackageExports exports, Set<String> workspaceBundles,
 			IProgressMonitor monitor) throws CoreException {
 		int matched = 0;
 		String verdict = verdict(type, index, null);
 		Api api = api(type, exports, workspaceBundles);
 		if (kinds.contains("types")) {
 			matched += consider(type, type.getFullyQualifiedName(), "type", verdict, index, visibility, status,
-					deprecated, maxResults, into, lines, api, monitor);
+					deprecated, unreferenced, maxResults, into, lines, api, monitor);
 		}
 		if (kinds.contains("methods")) {
 			for (IMethod method : type.getMethods()) {
 				matched += consider(method, name(type, method), "method", verdict, index, visibility, status,
-						deprecated, maxResults, into, lines, api, monitor);
+						deprecated, unreferenced, maxResults, into, lines, api, monitor);
 			}
 		}
 		if (kinds.contains("fields")) {
 			for (IField field : type.getFields()) {
 				matched += consider(field, name(type, field), "field", verdict, index, visibility, status,
-						deprecated, maxResults, into, lines, api, monitor);
+						deprecated, unreferenced, maxResults, into, lines, api, monitor);
 			}
 		}
 		for (IType nested : type.getTypes()) {
-			matched += collect(nested, index, kinds, visibility, status, deprecated, maxResults, into, lines, exports,
+			matched += collect(nested, index, kinds, visibility, status, deprecated, unreferenced, maxResults, into, lines, exports,
 					workspaceBundles, monitor);
 		}
 		return matched;
 	}
 
 	private int consider(IMember member, String name, String kind, String enclosingVerdict, RegistryIndex index,
-			Set<String> visibility, String status, String deprecated, int maxResults, JsonArray into, LineIndex lines, Api api,
+			Set<String> visibility, String status, String deprecated, Unreferenced unreferenced, int maxResults, JsonArray into,
+			LineIndex lines, Api api,
 			IProgressMonitor monitor) throws CoreException {
-		String visible = visibility(member.getFlags());
+		String visible = visibility(member);
 		if (!visibility.isEmpty() && !visibility.contains(visible)) {
 			return 0;
 		}
@@ -274,8 +289,14 @@ public final class ListDeclarationsTool implements IMcpTool {
 		if (!"all".equals(status) && !status.equals(verdict)) {
 			return 0;
 		}
+		if (unreferenced != null && !unreferenced.accepts(member)) {
+			return 0;
+		}
 		if (into.size() >= maxResults) {
 			return 1;
+		}
+		if (!api.authoritative() && !visibleOutsidePackage(member)) {
+			api = new Api(NOT_VISIBLE, true, null);
 		}
 		IResource resource = member.getResource();
 		JsonObject entry = new JsonObject().put("name", name)
@@ -309,7 +330,14 @@ public final class ListDeclarationsTool implements IMcpTool {
 							"Named by an instanceof test in an enablement expression, which is not instantiation and does not make it live. Deleting it breaks the expression silently: it stops matching rather than failing to compile.");
 		}
 		deprecation.describe(entry);
-		into.add(entry);
+		if (unreferenced != null) {
+			if (DEAD.equals(verdict)) {
+				entry.remove("registryStatus");
+			}
+			unreferenced.report(member, entry);
+		} else {
+			into.add(entry);
+		}
 		return 1;
 	}
 
@@ -472,6 +500,27 @@ public final class ListDeclarationsTool implements IMcpTool {
 		return Boolean.TRUE;
 	}
 
+	private static void addSearchLimits(JsonObject result, Unreferenced unreferenced) {
+		if (unreferenced == null) {
+			return;
+		}
+		result.remove("declarations");
+		result.put("truncated", Boolean.valueOf(unreferenced.nextOffset() >= 0)).put("files", unreferenced.files());
+		if (unreferenced.nextOffset() >= 0) {
+			result.put("nextOffset", Integer.valueOf(unreferenced.nextOffset()));
+		}
+		if (unreferenced.continues()) {
+			return;
+		}
+		List<String> closed = unreferenced.closedProjects();
+		if (!closed.isEmpty()) {
+			result.put("closedProjects", JsonArray.of(closed.stream().limit(20).toList()))
+					.put("closedProjectsNote",
+							"%d closed projects were not searched and may use these declarations, as the sources of another platform would."
+									.formatted(Integer.valueOf(closed.size())));
+		}
+	}
+
 	private static void addCaveats(JsonObject result, RegistryIndex index, boolean includeReflection,
 			List<String> projects) {
 		JsonArray caveats = new JsonArray();
@@ -561,8 +610,24 @@ public final class ListDeclarationsTool implements IMcpTool {
 		}
 	}
 
-	private static String visibility(int flags) {
-		if (Flags.isPublic(flags)) {
+	/** Whether the member and every type around it are public or protected. */
+	private static boolean visibleOutsidePackage(IMember member) throws JavaModelException {
+		for (IMember current = member; current != null; current = current.getDeclaringType()) {
+			String visible = visibility(current);
+			if ("private".equals(visible) || "package".equals(visible)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static String visibility(IMember member) throws JavaModelException {
+		int flags = member.getFlags();
+		IType declaring = member.getDeclaringType();
+		// public without saying so in the source
+		boolean implicit = declaring != null && declaring.isInterface() && !Flags.isPrivate(flags)
+				|| member instanceof IField field && field.isEnumConstant();
+		if (Flags.isPublic(flags) || implicit) {
 			return "public";
 		}
 		if (Flags.isProtected(flags)) {

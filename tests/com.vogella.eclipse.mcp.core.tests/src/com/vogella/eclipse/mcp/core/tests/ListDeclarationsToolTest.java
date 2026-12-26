@@ -21,6 +21,7 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -323,6 +324,73 @@ class ListDeclarationsToolTest {
 		Map<String, Object> result = TestFixture.callAndParse(TOOL,
 				Map.of("project", PROJECT, "visibility", List.of("private")));
 		assertEquals(0, declarations(result).size(), "every fixture type is public");
+	}
+
+	@Test
+	void aMemberNoOtherPackageCanNameIsNotPublicApi() throws Exception {
+		fixtureProject();
+		addUsage();
+		Map<String, Object> all = TestFixture.callAndParse(TOOL,
+				Map.of("typeNames", List.of("published.Usage", "published.Contract"), "kinds", List.of("methods")));
+
+		assertEquals("not-visible", find(all, "published.Usage#unusedPrivate").get("apiTier"));
+		assertEquals(Boolean.TRUE, find(all, "published.Usage#unusedPrivate").get("searchIsAuthoritative"));
+		assertEquals("public-api", find(all, "published.Usage#unusedPublic").get("apiTier"));
+		assertEquals("public", find(all, "published.Contract#agreed").get("visibility"));
+	}
+
+	@Test
+	void unreferencedKeepsOnlyWhatNoSourceNames() throws Exception {
+		fixtureProject();
+		addUsage();
+		Map<String, Object> arguments = Map.of("typeNames", List.of("published.Usage"), "kinds", List.of("methods"),
+				"unreferenced", Boolean.TRUE);
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, arguments);
+
+		assertEquals(List.of("Usage#unusedPrivate", "Usage#unusedPublic", "Usage#recursive"),
+				names(result), "got " + result);
+		assertFalse(String.valueOf(result.get("files")).contains("registryStatus"), "got " + result);
+		assertFalse(result.containsKey("nextOffset"), "got " + result);
+
+		fixture.createProject("mcp-declarations-closed").close(null);
+		assertTrue(String.valueOf(TestFixture.callAndParse(TOOL, arguments).get("closedProjects"))
+				.contains("mcp-declarations-closed"));
+
+		Map<String, Object> limited = new HashMap<>(arguments);
+		limited.put("maxResults", Integer.valueOf(1));
+		Map<String, Object> first = TestFixture.callAndParse(TOOL, limited);
+		assertEquals(List.of("Usage#unusedPrivate"), names(first), "got " + first);
+		assertEquals(Boolean.TRUE, first.get("truncated"), "got " + first);
+		limited.put("offset", first.get("nextOffset"));
+		Map<String, Object> second = TestFixture.callAndParse(TOOL, limited);
+		assertEquals(List.of("Usage#unusedPublic"), names(second));
+		assertFalse(second.containsKey("caveats") || second.containsKey("closedProjects"), "got " + second);
+	}
+
+	private static List<String> names(Map<String, Object> result) {
+		return ((List<?>) result.get("files")).stream()
+				.flatMap(file -> ((List<?>) ((Map<?, ?>) file).get("declarations")).stream())
+				.map(entry -> (String) ((Map<?, ?>) entry).get("name")).toList();
+	}
+
+	private static void addUsage() throws Exception {
+		IJavaProject javaProject = JavaCore.create(ResourcesPlugin.getWorkspace().getRoot().getProject(PROJECT));
+		TestFixture.addType(javaProject, "published", "Contract",
+				"package published;\npublic interface Contract {\n  void agreed();\n}\n");
+		TestFixture.addType(javaProject, "published", "Usage", """
+				package published;
+				public class Usage implements Contract {
+				  private Usage() { }
+				  private void unusedPrivate() { }
+				  public void unusedPublic() { used(); }
+				  /** {@link #unusedPublic()} is no use. */
+				  void used() { }
+				  void recursive() { recursive(); }
+				  public void agreed() { }
+				  @Override public String toString() { return ""; }
+				  public static void main(String[] args) { }
+				}
+				""");
 	}
 
 	// --- fixture ----------------------------------------------------------
