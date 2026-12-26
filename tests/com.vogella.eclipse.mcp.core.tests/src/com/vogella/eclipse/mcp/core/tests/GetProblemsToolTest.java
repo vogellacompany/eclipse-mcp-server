@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -18,6 +19,7 @@ import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.IWorkspaceDescription;
+import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
@@ -29,6 +31,7 @@ import org.eclipse.jdt.core.IJavaProject;
 import com.vogella.eclipse.mcp.basic.internal.BuildRegistry;
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.McpToolResult;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -429,5 +432,38 @@ class GetProblemsToolTest {
 		marker.setAttribute(IMarker.SEVERITY, severity);
 		marker.setAttribute(IMarker.MESSAGE, message);
 		marker.setAttribute(IMarker.LINE_NUMBER, line);
+	}
+
+	@Test
+	void aFileCreatedRightAfterABuildIsReported() throws Exception {
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(project, "sample", "Fine", "package sample; public class Fine { }");
+		Path folder = project.getProject().getLocation().toPath().resolve("src/sample");
+		rightAfterAFullBuild(() -> {
+			Files.writeString(folder.resolve("Late.java"), "package sample; public class Late { int x = \"\"; }");
+			Map<String, Object> result = TestFixture.callAndParse("eclipse_get_problems", Map.of("project", PROJECT));
+			assertTrue(result.toString().contains("Late.java"), "the new error is missing: " + result);
+			return null;
+		});
+	}
+
+	/** Switches auto-build on for {@code body}, which starts right after a full build. */
+	private static void rightAfterAFullBuild(Callable<Void> body) throws Exception {
+		boolean was = ResourcesPlugin.getWorkspace().isAutoBuilding();
+		setAutoBuilding(true);
+		try {
+			WorkspaceSync.waitForBuild(null);
+			// only a build of the whole workspace makes the platform skip the next auto-build
+			ResourcesPlugin.getWorkspace().build(IncrementalProjectBuilder.FULL_BUILD, null);
+			body.call();
+		} finally {
+			setAutoBuilding(was);
+		}
+	}
+
+	private static void setAutoBuilding(boolean value) throws Exception {
+		IWorkspaceDescription description = ResourcesPlugin.getWorkspace().getDescription();
+		description.setAutoBuilding(value);
+		ResourcesPlugin.getWorkspace().setDescription(description);
 	}
 }

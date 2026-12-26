@@ -330,6 +330,8 @@ public final class BuildRegistry {
 		if (request.countProblems()) {
 			countProblems(build, projectNames);
 		}
+		// it is due anyway, and until it has run the platform drops changes instead of building them
+		WorkspaceSync.wakeAutoBuild();
 		build.clock.stop();
 		build.state = state;
 		build.finished.countDown();

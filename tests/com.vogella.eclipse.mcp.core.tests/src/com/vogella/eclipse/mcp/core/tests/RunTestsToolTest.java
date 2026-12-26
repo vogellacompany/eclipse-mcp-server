@@ -9,12 +9,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
 import javax.tools.ToolProvider;
 
 import org.eclipse.core.resources.IMarker;
+import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.IWorkspaceDescription;
+import org.eclipse.core.resources.IncrementalProjectBuilder;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunchConfiguration;
@@ -28,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.vogella.eclipse.mcp.core.McpToolResult;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.jdt.internal.RunTestsTool;
 
 class RunTestsToolTest {
@@ -479,5 +485,45 @@ class RunTestsToolTest {
 	/** The cases of the per class groups under 'tests'. */
 	private static List<?> cases(List<?> groups) {
 		return groups.stream().flatMap(group -> ((List<?>) ((Map<?, ?>) group).get("methods")).stream()).toList();
+	}
+
+	@Test
+	void aFileCreatedRightAfterABuildIsTested() throws Exception {
+		IJavaProject project = withTests();
+		Path folder = project.getProject().getLocation().toPath().resolve("src/sample");
+		rightAfterAFullBuild(() -> {
+			Files.writeString(folder.resolve("LateTest.java"), """
+					package sample;
+					public class LateTest {
+						@org.junit.jupiter.api.Test
+						public void late() {
+						}
+					}
+					""");
+			Map<String, Object> result = TestFixture.callAndParse(TOOL,
+					Map.of("project", PROJECT, "timeoutSeconds", Integer.valueOf(120)));
+			assertEquals(Integer.valueOf(3), result.get("total"), "the new class did not run: " + result);
+			return null;
+		});
+	}
+
+	/** Switches auto-build on for {@code body}, which starts right after a full build. */
+	private static void rightAfterAFullBuild(Callable<Void> body) throws Exception {
+		boolean was = ResourcesPlugin.getWorkspace().isAutoBuilding();
+		setAutoBuilding(true);
+		try {
+			WorkspaceSync.waitForBuild(null);
+			// only a build of the whole workspace makes the platform skip the next auto-build
+			ResourcesPlugin.getWorkspace().build(IncrementalProjectBuilder.FULL_BUILD, null);
+			body.call();
+		} finally {
+			setAutoBuilding(was);
+		}
+	}
+
+	private static void setAutoBuilding(boolean value) throws Exception {
+		IWorkspaceDescription description = ResourcesPlugin.getWorkspace().getDescription();
+		description.setAutoBuilding(value);
+		ResourcesPlugin.getWorkspace().setDescription(description);
 	}
 }

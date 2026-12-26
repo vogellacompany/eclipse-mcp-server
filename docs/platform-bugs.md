@@ -429,3 +429,12 @@ Observed 2026-11-03 on Windows 11 with `org.eclipse.swt.win32.win32.x86_64` 3.13
 `Button.WM_SETFOCUS` (win32, `Button.java:1212` in that build) sends the event through `super.WM_SETFOCUS` and then calls `menuShell ().setDefaultButton (this, false)` without checking `isDisposed`.
 `FocusCalls` catches the exception only when the control is disposed and the stack names `Control.menuShell` under `Button.WM_SETFOCUS`, so `eclipse_press_widget` and a synthetic `eclipse_click` answer rather than fail (`PressRowTest.aFocusListenerThatDisposesTheButtonGivesAStructuredAnswer` drives the real failure on win32, and `theSwtFocusBugOnADisposedButtonAnswersFalse`, `aPressWhoseFocusHitsTheSwtBugGivesAStructuredAnswer` and `aClickStopsWhenFocusDisposedTheButton` imitate it everywhere).
 Nothing filed upstream yet.
+
+## A change made right after a build of the whole workspace is never auto-built
+
+Observed 2026-12-26 with auto-build on: `IWorkspace.build` returned, a Java file was created on disk and refreshed while the auto-build job was still scheduled, and no class file appeared, however long the caller waited.
+It happened in every run in which the job was still sleeping at the refresh, which is up to a second after the build, and in none after `IProject.build`.
+`BuildManager.endBuild` (`org.eclipse.core.resources`) calls `AutoBuildJob.avoidBuild` after a full or incremental build, and the change only sets `buildNeeded` on the same scheduled job.
+`AutoBuildJob.shouldBuild` then returns false because of `avoidBuild` and clears `buildNeeded` with it, so the change is lost until the next one.
+`WorkspaceSync` therefore lets a scheduled auto-build run before it refreshes, and `eclipse_build` wakes it at the end of a build.
+Nothing filed upstream yet.

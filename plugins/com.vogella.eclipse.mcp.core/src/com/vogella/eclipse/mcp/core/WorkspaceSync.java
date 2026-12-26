@@ -34,9 +34,47 @@ public final class WorkspaceSync {
 	private WorkspaceSync() {
 	}
 
+	/** Lets an auto-build that is only scheduled run now. */
+	public static void wakeAutoBuild() {
+		for (Job job : Job.getJobManager().find(ResourcesPlugin.FAMILY_AUTO_BUILD)) {
+			job.wakeUp();
+		}
+	}
+
+	/**
+	 * Waits until no auto-build is scheduled any more. The one that follows a build of the whole workspace builds
+	 * nothing, and a change that reaches the workspace before it runs is never built.
+	 */
+	private static void passScheduledAutoBuild(IProgressMonitor monitor) {
+		if (Job.getJobManager().currentRule() != null) {
+			// the auto-build could not start while this thread holds its lock
+			return;
+		}
+		Deadline deadline = Deadline.inMillis(Math.min(5000, CallBudget.leftMillis()));
+		while (!deadline.passed() && (monitor == null || !monitor.isCanceled())) {
+			boolean scheduled = false;
+			for (Job job : Job.getJobManager().find(ResourcesPlugin.FAMILY_AUTO_BUILD)) {
+				if (job.getState() == Job.SLEEPING || job.getState() == Job.WAITING) {
+					scheduled = true;
+					job.wakeUp();
+				}
+			}
+			if (!scheduled) {
+				return;
+			}
+			try {
+				Thread.sleep(10);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return;
+			}
+		}
+	}
+
 	/** Reads changes made outside the IDE into the workspace. */
 	public static void refresh(IResource resource, IProgressMonitor monitor) throws CoreException {
 		if (resource != null && resource.exists()) {
+			passScheduledAutoBuild(monitor);
 			resource.refreshLocal(IResource.DEPTH_INFINITE, monitor);
 		}
 	}
@@ -55,6 +93,7 @@ public final class WorkspaceSync {
 			refresh(resource, monitor);
 			return null;
 		}
+		passScheduledAutoBuild(monitor);
 		long budget = CallBudget.leftMillis();
 		if (budget <= 0) {
 			return "Not refreshed: the call had no time left for it; the answer may miss edits made outside the IDE.";
