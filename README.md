@@ -163,7 +163,7 @@ Tools marked ✎ change something; the rest are read-only.
 |---|---|
 | `eclipse_find_references` | References to a type or member, single or batched as counts, optionally only within some projects |
 | `eclipse_get_code_metrics` | Lines, types, methods and test methods per project, with the largest types and the longest and most complex methods |
-| `eclipse_list_declarations` | Declarations cross-checked against the extension registry and e4 models, for dead code sweeps |
+| `eclipse_list_declarations` | Declarations cross-checked against the extension registry and e4 models, and on request only those no source refers to, for dead code sweeps |
 | `eclipse_get_call_hierarchy`, `eclipse_get_type_hierarchy`, `eclipse_find_implementations` | Callers and callees, supertypes and subtypes, the classes and methods implementing an interface, abstract class or method |
 | `eclipse_get_source`, `eclipse_get_outline`, `eclipse_search_types` | Source and Javadoc of any type or single member on the classpath, a type's members with signatures, line ranges and the qualified names of the types they use, type search by name |
 | ✎ `eclipse_rename` | Rename through the JDT refactoring |
