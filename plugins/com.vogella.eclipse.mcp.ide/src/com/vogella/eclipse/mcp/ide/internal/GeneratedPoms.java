@@ -11,6 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.vogella.eclipse.mcp.core.FileLocations;
+
 /**
  * Finds and removes the {@code pom.tycho} files that Tycho's pomless extension writes into a source tree when a Maven
  * configurator merely reads it, and deletes only when the JVM ends.
@@ -35,7 +37,8 @@ public final class GeneratedPoms {
 
 	/** Remembers the files that exist now, which {@link #added} leaves out. */
 	public static GeneratedPoms before(Path root) {
-		return new GeneratedPoms(root);
+		// a walk does not descend into a root that is a link itself
+		return new GeneratedPoms(FileLocations.realPath(root));
 	}
 
 	/** The generated files that appeared since. */

@@ -3,7 +3,9 @@ package com.vogella.eclipse.mcp.core.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -30,11 +32,28 @@ class GeneratedPomsTest {
 		Path added = write("tests/pom.tycho", GENERATED);
 		Path written = write("sites/pom.tycho", "<project/>");
 
-		assertEquals(List.of(added), poms.added());
+		assertEquals(List.of(added.toRealPath()), poms.added());
 		assertEquals(List.of(), poms.removeAdded());
 		assertFalse(Files.exists(added));
 		assertTrue(Files.exists(existing));
 		assertTrue(Files.exists(written));
+	}
+
+	@Test
+	void aRootThatIsALinkIsSearched() throws Exception {
+		Path real = Files.createDirectory(root.resolve("real"));
+		Path link;
+		try {
+			link = Files.createSymbolicLink(root.resolve("link"), real);
+		} catch (IOException | UnsupportedOperationException e) {
+			assumeTrue(false, "no symbolic links here");
+			return;
+		}
+		GeneratedPoms poms = GeneratedPoms.before(link);
+		Path added = write("real/bundles/pom.tycho", GENERATED);
+
+		assertEquals(List.of(), poms.removeAdded());
+		assertFalse(Files.exists(added));
 	}
 
 	private Path write(String path, String content) throws Exception {

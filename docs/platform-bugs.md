@@ -429,3 +429,10 @@ Observed 2026-11-03 on Windows 11 with `org.eclipse.swt.win32.win32.x86_64` 3.13
 `Button.WM_SETFOCUS` (win32, `Button.java:1212` in that build) sends the event through `super.WM_SETFOCUS` and then calls `menuShell ().setDefaultButton (this, false)` without checking `isDisposed`.
 `FocusCalls` catches the exception only when the control is disposed and the stack names `Control.menuShell` under `Button.WM_SETFOCUS`, so `eclipse_press_widget` and a synthetic `eclipse_click` answer rather than fail (`PressRowTest.aFocusListenerThatDisposesTheButtonGivesAStructuredAnswer` drives the real failure on win32, and `theSwtFocusBugOnADisposedButtonAnswersFalse`, `aPressWhoseFocusHitsTheSwtBugGivesAStructuredAnswer` and `aClickStopsWhenFocusDisposedTheButton` imitate it everywhere).
 Nothing filed upstream yet.
+
+## Reading a pomless Tycho repository through m2e leaves `pom.tycho` files behind
+
+Observed 2026-12-26 with Tycho 5.0.4: a smart import scan with the Maven configurator, a dry run included, wrote `bundles/pom.tycho`, `tests/pom.tycho`, `features/pom.tycho` and `sites/pom.tycho` into the repository.
+The files start with `## tycho automatic module detection` and are apparently deleted only when the JVM ends, which in an IDE is hours later.
+`GeneratedPoms` recognizes them by that line, and `eclipse_import_project` deletes the ones it caused unless it imported Maven projects, which may be bound to them.
+Nothing filed upstream yet.

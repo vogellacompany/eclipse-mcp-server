@@ -121,8 +121,10 @@ public final class ImportProjectTool implements IMcpTool {
 
 		// the scan runs inside the job: asking every configurator walks the whole tree and can outlast the call timeout
 		List<Path> generated = new CopyOnWriteArrayList<>();
+		List<Path> notDeleted = new CopyOnWriteArrayList<>();
 		Job work = Job.create("Smart import of " + directory.getAbsolutePath(), (IProgressMonitor jobMonitor) -> {
 			GeneratedPoms poms = GeneratedPoms.before(directory.toPath());
+			boolean imported = false;
 			try {
 				Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
 				if (!configure) {
@@ -131,11 +133,16 @@ public final class ImportProjectTool implements IMcpTool {
 				scanned[0] = proposals;
 				if (!dryRun && !proposals.isEmpty()) {
 					job.setDirectoriesToImport(proposals.keySet());
+					imported = true;
 					job.run(jobMonitor);
 				}
 			} finally {
 				// projects imported as Maven projects may be bound to these files, so only then they stay
-				generated.addAll(configure && !dryRun ? poms.added() : poms.removeAdded());
+				if (configure && imported) {
+					generated.addAll(poms.added());
+				} else {
+					notDeleted.addAll(poms.removeAdded());
+				}
 			}
 		});
 
@@ -172,19 +179,29 @@ public final class ImportProjectTool implements IMcpTool {
 
 		JsonObject answer = describe(proposals, maxResults, dryRun, dryRun ? null : job);
 		answer.put("stillRunning", Boolean.valueOf(!finished));
-		if (!generated.isEmpty()) {
-			answer.put("generatedFiles", JsonArray.of(generated.stream().map(Path::toString).toList()))
-					.put("generatedNote", "Tycho's pomless extension wrote these into the source tree when m2e read it.");
-		}
+		putFiles(answer, "generatedFiles", generated, maxResults,
+				"Tycho's pomless extension wrote these into the source tree when m2e read it; they stay because the imported projects may use them.");
+		putFiles(answer, "notDeleted", notDeleted, maxResults,
+				"Tycho's pomless extension wrote these into the source tree when m2e read it, and they could not be deleted.");
 		answer.put("note", dryRun
 				? "Nothing was imported. Pass dryRun false to carry it out."
 				: "The projects stay where they are on disk; the workspace only gained entries pointing at them.");
 		if (!finished) {
 			answer.put("waitNote",
 					"The import did not finish within %d seconds and is still running; nothing was cancelled. eclipse_list_projects is what shows it finishing, and 'imported' here counts only what had landed when the wait ran out."
-							.formatted(Integer.valueOf(waitSeconds)));
+							.formatted(Integer.valueOf(waitSeconds)) + (configure
+									? " pom.tycho files that Tycho leaves in the source tree are not listed either."
+									: ""));
 		}
 		return McpToolResult.of(answer.toString());
+	}
+
+	private static void putFiles(JsonObject answer, String key, List<Path> files, int maxResults, String note) {
+		if (files.isEmpty()) {
+			return;
+		}
+		answer.put(key, JsonArray.of(files.stream().limit(maxResults).map(Path::toString).toList()))
+				.put(key + "Total", Integer.valueOf(files.size())).put(key + "Note", note);
 	}
 
 	@SuppressWarnings("unchecked")
