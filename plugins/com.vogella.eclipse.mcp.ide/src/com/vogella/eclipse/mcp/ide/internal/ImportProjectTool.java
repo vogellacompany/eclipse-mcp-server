@@ -305,7 +305,13 @@ public final class ImportProjectTool implements IMcpTool {
 			String name = descriptionName(directory);
 			if (name == null) {
 				// smart import names it after the folder and evades a name already taken
-				first.putIfAbsent(directory.getName(), directory);
+				if (!exists(directory.getName())) {
+					first.putIfAbsent(directory.getName(), directory);
+				}
+				continue;
+			}
+			if (exists(name)) {
+				// already imported from here
 				continue;
 			}
 			File other = first.putIfAbsent(name, directory);
@@ -314,6 +320,10 @@ public final class ImportProjectTool implements IMcpTool {
 			}
 		}
 		return taken;
+	}
+
+	private static boolean exists(String projectName) {
+		return ResourcesPlugin.getWorkspace().getRoot().getProject(projectName).exists();
 	}
 
 	/** The natures the directory's .project names that no installed plug-in provides. */
@@ -423,11 +433,9 @@ public final class ImportProjectTool implements IMcpTool {
 	public static String reason(Throwable error) {
 		List<String> messages = new ArrayList<>();
 		for (Throwable each = error; each != null; each = each.getCause()) {
-			if (each.getMessage() != null) {
-				messages.add(each.getMessage());
-			}
+			messages.add(each.getMessage() != null ? each.getMessage() : each.getClass().getSimpleName());
 		}
-		return messages.isEmpty() ? error.getClass().getSimpleName() : String.join("\n", messages);
+		return String.join("\n", messages);
 	}
 
 	private static JsonArray errors(SmartImportJob job) {

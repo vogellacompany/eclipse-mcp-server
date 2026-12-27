@@ -122,6 +122,27 @@ class ImportProjectNamesTest {
 	}
 
 	@Test
+	void anImportedProjectKeepsItsNameBesideAFolderOfThatName() throws Exception {
+		Path folder = Files.createDirectory(directory.resolve("mcp-import-kept"));
+		Path imported = Files.createDirectory(directory.resolve("mcp-import-kept-named"));
+		Files.writeString(imported.resolve(".project"),
+				"<projectDescription><name>mcp-import-kept</name></projectDescription>");
+		IWorkspace workspace = ResourcesPlugin.getWorkspace();
+		project = workspace.getRoot().getProject("mcp-import-kept");
+		IProjectDescription description = workspace.newProjectDescription(project.getName());
+		description.setLocation(IPath.fromPath(imported));
+		project.create(description, null);
+
+		assertEquals(Map.of(), ImportProjectTool.namesTaken(List.of(folder.toFile(), imported.toFile())));
+	}
+
+	@Test
+	void aCauseWithoutAMessageIsNamedByItsType() {
+		assertEquals("Could not import\nNullPointerException",
+				ImportProjectTool.reason(new IllegalStateException("Could not import", new NullPointerException())));
+	}
+
+	@Test
 	void naturesNoPlugInProvidesAreReported() throws Exception {
 		Files.writeString(directory.resolve(".project"), """
 				<?xml version="1.0" encoding="UTF-8"?>
