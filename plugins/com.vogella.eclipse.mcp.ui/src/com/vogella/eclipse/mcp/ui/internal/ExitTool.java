@@ -60,7 +60,7 @@ public final class ExitTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-		if (!PlatformUI.isWorkbenchRunning()) {
+		if (!Workbenches.ide()) {
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);

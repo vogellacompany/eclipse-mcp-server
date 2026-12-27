@@ -35,8 +35,19 @@ public final class Workbenches {
 
 	/** Whether the IDE's 3.x workbench is running. */
 	static boolean ide() {
-		return PlatformUI.isWorkbenchRunning();
+		if (withoutWorkbenchBundle) {
+			return false;
+		}
+		try {
+			return PlatformUI.isWorkbenchRunning();
+		} catch (NoClassDefFoundError e) {
+			withoutWorkbenchBundle = true;
+			return false;
+		}
 	}
+
+	/** Set once org.eclipse.ui proved to be missing, which a pure E4 application can do without. */
+	private static volatile boolean withoutWorkbenchBundle;
 
 	/** Whether any workbench with a Display is running. */
 	public static boolean running() {
@@ -70,8 +81,8 @@ public final class Workbenches {
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */
 	public static String describe(Throwable e) {
-		if (e instanceof IllegalStateException && fromPlatformUi(e) && !ide() && running()) {
-			return NEEDS_IDE;
+		if (!ide() && (e instanceof IllegalStateException && fromPlatformUi(e) || missesWorkbenchBundle(e))) {
+			return noIde();
 		}
 		return isRefusal(e) ? e.getMessage() : "The request failed: " + e;
 	}
@@ -83,10 +94,15 @@ public final class Workbenches {
 				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp.");
 	}
 
+	/** Whether a tool built on the 3.x workbench ran without org.eclipse.ui. */
+	private static boolean missesWorkbenchBundle(Throwable e) {
+		return e instanceof NoClassDefFoundError && e.getMessage() != null && e.getMessage().startsWith("org/eclipse/ui/");
+	}
+
 	/** Whether PlatformUI threw it, since a tool's own IllegalStateException carries its own explanation. */
 	private static boolean fromPlatformUi(Throwable e) {
 		for (StackTraceElement frame : e.getStackTrace()) {
-			if (PlatformUI.class.getName().equals(frame.getClassName())) {
+			if ("org.eclipse.ui.PlatformUI".equals(frame.getClassName())) {
 				return true;
 			}
 		}

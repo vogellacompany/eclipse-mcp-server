@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchWindow;
-import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.views.IViewDescriptor;
 
@@ -102,7 +102,7 @@ public final class ViewTools {
 						.put("wasAlreadyOpen", Boolean.valueOf(alreadyOpen))
 						.put("activated", Boolean.valueOf(activate))
 						.put("perspective", perspective(page));
-			} catch (PartInitException e) {
+			} catch (CoreException e) {
 				return new JsonObject().put("shown", Boolean.FALSE)
 						.put("id", descriptor.getId())
 						.put("reason", String.valueOf(e.getMessage()));

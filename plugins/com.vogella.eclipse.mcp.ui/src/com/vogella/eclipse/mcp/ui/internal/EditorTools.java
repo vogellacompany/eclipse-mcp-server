@@ -7,12 +7,12 @@ import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.Adapters;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.IWorkbenchPage;
-import org.eclipse.ui.PartInitException;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -199,7 +199,7 @@ public final class EditorTools {
 			if (file != null) {
 				return file.getFullPath().toString();
 			}
-		} catch (PartInitException e) {
+		} catch (CoreException e) {
 			// an editor whose input cannot be restored still has a title
 		}
 		return null;

@@ -47,7 +47,7 @@ The server reads the skills each time it starts.
 
 The server starts through a declarative service, so an RCP application needs `org.apache.felix.scr` and a workspace, but no `org.eclipse.ui.startup`.
 Install `com.vogella.eclipse.mcp.core`, `com.vogella.eclipse.mcp.basic`, `com.vogella.eclipse.mcp.server` and the third party bundles the feature lists; specialized provider bundles are optional and each adds its own tools.
-`com.vogella.eclipse.mcp.ui` also resolves in a pure E4 application that ships the `org.eclipse.ui` bundles it requires, which then gets the widget, screenshot, keyboard, dialog and settle tools, with parts named by their model element id; `eclipse_run_workbench_command` runs the application's commands, and the tools built on editors, views, perspectives and the command list need the 3.x workbench and say so.
+`com.vogella.eclipse.mcp.ui` also resolves in a pure E4 application, which then gets the widget, screenshot, keyboard, dialog and settle tools, with parts named by their model element id; `eclipse_run_workbench_command` runs the application's commands, and the tools built on editors, views, perspectives and the command list need the 3.x workbench and say so.
 Without the ui bundle there is no preference page, so enable the server in `plugin_customization.ini`:
 
 ```
@@ -62,5 +62,6 @@ The server bundle's built manifest requires the `osgi.component` extender, so wi
 A product materialized by Tycho does not start bundles on its own, so start `org.apache.felix.scr` (`org.apache.felix.scr@2:start` in `config.ini`) for the server, and `org.eclipse.core.runtime@start` and `org.eclipse.equinox.common@2:start` for the application itself, in the `.product` configuration or as `osgi.bundles` entries; an application whose runtime bundles are not started fails with "Unable to acquire application service".
 
 The ui bundle is optional: `core`, `basic` and `server` run the server with the workspace, file, build and log tools but no UI tools.
-Adding `com.vogella.eclipse.mcp.ui` requires the 3.x workbench and the other bundles listed in its `META-INF/MANIFEST.MF`, but not `org.eclipse.ui.ide`, `org.eclipse.compare` or `org.eclipse.debug.ui`, so it adds no p2, navigator or Debug perspective to a product; leave it out unless you want the screenshot, widget and keyboard tools, or in an IDE the editor and view tools.
-`com.vogella.eclipse.mcp.ide` holds the IDE-only tools, `eclipse_open`, `eclipse_open_compare`, `eclipse_run_launch_shortcut` and `eclipse_import_project`; leave it out of an RCP product.
+Adding `com.vogella.eclipse.mcp.ui` requires the bundles listed in its `META-INF/MANIFEST.MF`, where the 3.x workbench (`org.eclipse.ui`, `org.eclipse.ui.workbench.texteditor`) is optional, but not `org.eclipse.ui.ide`, `org.eclipse.compare` or `org.eclipse.debug.ui`, so it adds no p2, navigator or Debug perspective to a product; leave it out unless you want the screenshot, widget and keyboard tools, or in an IDE the editor and view tools.
+Keep `org.eclipse.ui.workbench` out of a pure E4 application: when its model is assembled, `BindingToModelProcessor` removes every key binding of the application model that no `org.eclipse.ui.bindings` extension declares, so the application's own shortcuts stop working.
+`com.vogella.eclipse.mcp.ide` holds the IDE-only tools, `eclipse_open`, `eclipse_open_compare`, `eclipse_run_launch_shortcut` and `eclipse_import_project`; it requires `org.eclipse.ui`, so leave it out of an RCP product.

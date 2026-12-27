@@ -46,7 +46,7 @@ public final class GetEditorContextTool implements IMcpTool {
 
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
-		if (!PlatformUI.isWorkbenchRunning()) {
+		if (!Workbenches.ide()) {
 			return McpToolResult.of(noEditor().toString());
 		}
 		return UiThread.call(UI_TIMEOUT_SECONDS, GetEditorContextTool::collect);

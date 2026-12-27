@@ -6,12 +6,12 @@ import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.IPerspectiveDescriptor;
 import org.eclipse.ui.PlatformUI;
-import org.eclipse.ui.WorkbenchException;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -103,7 +103,7 @@ public final class WindowTools implements IMcpTool {
 					.put("newWindowTitle", created == null || created.getShell() == null ? null
 							: created.getShell().getText())
 					.put("windows", windows());
-		} catch (WorkbenchException e) {
+		} catch (CoreException e) {
 			return new JsonObject().put("opened", Boolean.FALSE)
 					.put("perspective", perspectiveId)
 					.put("reason", String.valueOf(e.getMessage())).put("windows", windows());
