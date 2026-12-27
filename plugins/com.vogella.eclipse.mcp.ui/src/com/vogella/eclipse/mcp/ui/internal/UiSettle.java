@@ -130,7 +130,7 @@ final class UiSettle {
 			}
 			// never let the probes take more of the UI thread than the pauses leave
 			// free: a slow probe stretches the pause rather than the freeze
-			sleep(Math.max(pauseMillis, probe));
+			sleep(Math.max(pauseMillis, probe), deadline);
 		}
 		return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
 				"The budget ran out with %d of the %d consecutive quiet rounds needed. Something kept the UI thread or the job manager busy; jobs below is what it looked like at the end, and a dialog under modalDialogs may be what a job waits on."
@@ -259,12 +259,13 @@ final class UiSettle {
 		return new JsonObject().put("busy", Boolean.valueOf(busy)).put("nonSystemJobs", running);
 	}
 
-	private static void sleep(long millis) {
+	private static void sleep(long requested, Deadline deadline) {
+		long millis = Math.min(requested, deadline.leftMillis());
 		long start = Deadline.now();
 		// the headless display clock only moves while the display pauses; the rest of the round still waits in real
 		// time, since jobs do and a display clock running ahead of them would put minutes of nothing into a recording
 		if (HeadlessInput.applies()) {
-			HeadlessInput.pauseFromWorker(millis);
+			HeadlessInput.pauseFromWorker(millis, deadline.leftMillis());
 		}
 		try {
 			Thread.sleep(Math.max(0, millis - Deadline.millisSince(start)));
