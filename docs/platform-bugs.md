@@ -383,13 +383,6 @@ That is why this tool lives in the ide bundle and refuses headlessly instead of 
 
 Not filed upstream yet; a task description for both was handed to a session working in `eclipse.platform.ui`.
 
-## `SmartImportJob` finds nothing below a folder starting with a dot
-
-Observed 2026-12-27: importing from `<repository>/.claude/worktrees/<name>`, which holds a `.project`, answered that no project was recognised.
-`SmartImportJob.getImportProposals` drops every proposal for which `isInsideDotFolder` is true, and that method walks all parents up to the file system root rather than up to the directory being imported.
-`ImportProjectTool.proposals` turns the filter off through the package-private `setSkipDotFolders` for such a location and skips the dot folders below it itself.
-Nothing filed upstream yet.
-
 ## `Control.print` on GTK 3 leaves the printed widget unpainted on screen
 
 Observed 2026-09-03 on GTK 3.24 under Xvfb, reported by a session recording a demo headless: after a widget capture (`eclipse_screenshot` printing through `Control.print`, which a screencast does once per frame) had printed a PDE feature editor once, a root capture of that editor was 3 KB of section backgrounds where the capture a second earlier was 26 KB of tables, headings and buttons, and it stayed that way after the printing stopped until a tab switch forced a repaint.
@@ -451,4 +444,11 @@ It happened in every run in which the job was still sleeping at the refresh, whi
 `BuildManager.endBuild` (`org.eclipse.core.resources`) calls `AutoBuildJob.avoidBuild` after a full or incremental build, and the change only sets `buildNeeded` on the same scheduled job.
 `AutoBuildJob.shouldBuild` then returns false because of `avoidBuild` and clears `buildNeeded` with it, so the change is lost until the next one.
 `WorkspaceSync` therefore lets a scheduled auto-build run before it refreshes, and `eclipse_build` wakes it at the end of a build.
+Nothing filed upstream yet.
+
+## `SmartImportJob` finds nothing below a folder starting with a dot
+
+Observed 2026-12-27: importing from `<repository>/.claude/worktrees/<name>`, which holds a `.project`, answered that no project was recognised.
+`SmartImportJob.getImportProposals` drops every proposal for which `isInsideDotFolder` is true, and that method walks all parents up to the file system root rather than up to the directory being imported.
+`ImportProjectTool.proposals` turns the filter off through the package-private `setSkipDotFolders` for such a location and skips the dot folders below it itself.
 Nothing filed upstream yet.
