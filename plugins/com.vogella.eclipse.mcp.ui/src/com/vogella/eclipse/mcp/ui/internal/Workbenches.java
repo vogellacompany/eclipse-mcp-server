@@ -163,13 +163,22 @@ public final class Workbenches {
 
 	/** The control of the E4 part with this element id, or null. */
 	static Control e4Part(String argument) {
+		var chosen = e4PartOrActive(argument);
+		return chosen == null ? null : chosen.ref();
+	}
+
+	/** The rendered E4 part the argument names, the active one for null; null if there is none. */
+	static PartAddress.Candidate<Control> e4PartOrActive(String argument) {
 		var candidates = e4Candidates();
+		if (argument == null) {
+			return candidates.stream().filter(PartAddress.Candidate::active).findFirst().orElse(null);
+		}
 		var query = PartAddress.parse(argument);
 		var chosen = PartAddress.choose(candidates, query);
 		if (chosen == null && query.qualifier() != null) {
 			throw new IllegalStateException(PartAddress.refusal(argument, candidates));
 		}
-		return chosen == null ? null : chosen.ref();
+		return chosen;
 	}
 
 	/** The rendered E4 parts as address candidates; E4 parts have no editor input, so no path. */

@@ -65,22 +65,30 @@ public final class ContextMenuTool implements IMcpTool {
 	}
 
 	private static JsonObject collect(String partId, String widget, String path, int maxDepth, int maxResults) {
-		IWorkbenchPart part = SelectionTools.partFor(partId);
-		if (part == null) {
+		String id;
+		Control control;
+		if (Workbenches.ide()) {
+			IWorkbenchPart part = SelectionTools.partFor(partId);
+			id = part == null ? null : part.getSite().getId();
+			control = part == null ? null : controlFor(part, widget);
+		} else {
+			PartAddress.Candidate<Control> part = Workbenches.e4PartOrActive(partId);
+			id = part == null ? null : part.id();
+			control = part == null ? null : controlIn(part.ref(), widget, withMenu(part.ref(), 0));
+		}
+		if (id == null) {
 			throw new IllegalArgumentException(partId == null
 					? "There is no active part. Give 'part'."
 					: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId));
 		}
-		Control control = controlFor(part, widget);
 		if (control == null) {
-			throw new IllegalStateException(
-					"The part '%s' has no control that could carry a context menu.".formatted(part.getSite().getId()));
+			throw new IllegalStateException("The part '%s' has no control that could carry a context menu.".formatted(id));
 		}
 		List<Menu> shown = new ArrayList<>();
 		try {
 			Menu menu = detect(control);
 			if (menu == null) {
-				return new JsonObject().put("part", part.getSite().getId())
+				return new JsonObject().put("part", id)
 						.put("found", Boolean.FALSE)
 						.put("reason",
 								"The control answered no menu after a MenuDetect, so this part contributes no context menu, or it builds one only for a real mouse event.");
@@ -94,7 +102,7 @@ public final class ContextMenuTool implements IMcpTool {
 			if (path != null && !path.isBlank()) {
 				start = submenu(menu, path, shown);
 				if (start == null) {
-					return new JsonObject().put("part", part.getSite().getId())
+					return new JsonObject().put("part", id)
 							.put("found", Boolean.FALSE)
 							.put("path", path)
 							.put("reason", "No submenu '%s' in this context menu.".formatted(path))
@@ -102,7 +110,7 @@ public final class ContextMenuTool implements IMcpTool {
 				}
 			}
 			walk(start, 0, maxDepth, maxResults, items, total, emitted, shown);
-			return new JsonObject().put("part", part.getSite().getId())
+			return new JsonObject().put("part", id)
 					.put("found", Boolean.TRUE)
 					.put("path", path)
 					.put("total", Integer.valueOf(total[0]))
@@ -122,7 +130,11 @@ public final class ContextMenuTool implements IMcpTool {
 
 	/** The control whose menu is meant: the widget asked for, else the focus control, else the part's viewer. */
 	static Control controlFor(IWorkbenchPart part, String widget) {
-		Control root = ScreenshotTools.Capture.controlOf(part);
+		return controlIn(ScreenshotTools.Capture.controlOf(part), widget, viewerControl(part));
+	}
+
+	/** The same below the control a part renders into, with {@code fallback} where neither widget nor focus decides. */
+	private static Control controlIn(Control root, String widget, Control fallback) {
 		if (widget != null) {
 			Widget target = root == null ? null : WidgetTools.resolve(root, widget);
 			Control control = target instanceof Control own ? own : target == null ? null : WidgetTools.parentOf(target);
@@ -132,14 +144,14 @@ public final class ContextMenuTool implements IMcpTool {
 			Control withMenu = nearestMenu(control, root);
 			return withMenu != null ? withMenu : control;
 		}
-		Control focus = part.getSite().getShell().getDisplay().getFocusControl();
-		if (focus != null && root != null && WidgetTools.Click.isInside(focus, root)) {
+		Control focus = root == null ? null : root.getDisplay().getFocusControl();
+		if (focus != null && WidgetTools.Click.isInside(focus, root)) {
 			Control withMenu = nearestMenu(focus, root);
 			if (withMenu != null) {
 				return withMenu;
 			}
 		}
-		return viewerControl(part);
+		return fallback;
 	}
 
 	/** This control or the closest ancestor up to {@code root} that has a menu, or {@code null}. */
