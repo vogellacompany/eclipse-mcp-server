@@ -230,7 +230,7 @@ public final class TestRunRegistry {
 		} else {
 			run.neverReported = true;
 			run.finish("failed",
-					"The test process ended before it reported any test, so nothing is known about the tests. Run them again; if it repeats, the process does not start properly.");
+					"The test process ended before it reported any test, so nothing is known about the tests. Unless it was terminated on purpose, run them again; if it repeats, the process does not start properly.");
 		}
 	}
 
@@ -388,6 +388,11 @@ public final class TestRunRegistry {
 				synchronized (run.cases) {
 					anyResult = !run.cases.isEmpty();
 				}
+				if (launch != null && launch.isTerminated() && !anyResult && launch.getProcesses().length > 0) {
+					// a process ran and died, and JDT announces that for some JUnit versions only
+					stopped(run);
+					return;
+				}
 				if (launch != null && launch.isTerminated() && !anyResult) {
 					run.finish("cancelled",
 							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise.");
@@ -418,6 +423,7 @@ public final class TestRunRegistry {
 		if (!run.running) {
 			return false;
 		}
+		run.terminating = true;
 		boolean killed = terminate(run);
 		run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated."
 				: "Abandoned on request, but its launch could NOT be terminated and may still be running.");
@@ -526,7 +532,7 @@ public final class TestRunRegistry {
 			counted.put("stateInconsistent",
 					"State is done but no test was reported, which cannot both be true. Treat this as a run that did not happen.");
 		}
-		if (cases.isEmpty() && ("done".equals(run.state) || run.neverReported)) {
+		if (cases.isEmpty() && ("done".equals(run.state) || "failed".equals(run.state) && run.neverReported)) {
 			// the launched platform knows why a workbench that failed to start reported no tests
 			JsonArray launchErrors = launchedPlatformErrors(run);
 			if (!launchErrors.isEmpty()) {

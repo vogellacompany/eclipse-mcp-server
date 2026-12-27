@@ -59,11 +59,13 @@ public final class GetTestResultsTool implements IMcpTool {
 		boolean abandoned = args.getBoolean("abandon", false) && TestRunRegistry.abandon(run);
 		JsonObject result = TestRunRegistry.toJson(run, args.getInt("maxResults", 50, 1, 2000),
 				args.getBoolean("includePassed", false), args.getBoolean("fullTrace", false));
-		if (args.getBoolean("abandon", false)) {
+		if (abandoned) {
 			// zero tests is the expected outcome of an abandon, so the warnings would be false alarms
 			result.remove("stateInconsistent");
 			result.remove("launchedPlatformErrors");
 			result.remove("launchedPlatformNote");
+		}
+		if (args.getBoolean("abandon", false)) {
 			result.put("abandoned", abandoned)
 					.put("abandonNote", abandoned ? "The run was abandoned and its launch terminated."
 							: "Nothing to abandon; the run had already finished.");

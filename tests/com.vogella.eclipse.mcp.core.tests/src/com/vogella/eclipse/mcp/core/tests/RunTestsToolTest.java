@@ -411,6 +411,27 @@ class RunTestsToolTest {
 	}
 
 	@Test
+	void aJUnit4ProcessThatEndsBeforeAnyTestIsAFailedRunToo() throws Exception {
+		IJavaProject project = withTests(4);
+		TestFixture.addType(project, "sample", "OldTest", """
+				package sample;
+				import org.junit.Test;
+				public class OldTest {
+					@Test
+					public void passes() {
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.OldTest", "pluginTest", "false",
+						"vmArguments", "-version", "timeoutSeconds", Integer.valueOf(120)));
+
+		assertEquals("failed", result.get("state"), result.toString());
+	}
+
+	@Test
 	void aTestProcessThatEndsHalfwayIsAnIncompleteRun() throws Exception {
 		IJavaProject project = withTests();
 		TestFixture.addType(project, "sample", "HaltingTest", """
