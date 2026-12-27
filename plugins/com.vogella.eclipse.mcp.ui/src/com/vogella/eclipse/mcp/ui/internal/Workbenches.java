@@ -161,13 +161,13 @@ public final class Workbenches {
 		return parts;
 	}
 
-	/** The control of the E4 part with this element id, or null. */
+	/** The control of the part {@link #e4PartOrActive} answers, or null. */
 	static Control e4Part(String argument) {
 		var chosen = e4PartOrActive(argument);
 		return chosen == null ? null : chosen.ref();
 	}
 
-	/** The rendered E4 part the argument names, the active one for null; null if there is none. */
+	/** The rendered E4 part the argument names, the active one for null; null if there is none, and refused when a qualified argument matches nothing. */
 	static PartAddress.Candidate<Control> e4PartOrActive(String argument) {
 		var candidates = e4Candidates();
 		if (argument == null) {

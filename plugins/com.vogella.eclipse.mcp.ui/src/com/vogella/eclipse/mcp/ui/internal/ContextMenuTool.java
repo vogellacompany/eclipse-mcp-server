@@ -67,16 +67,19 @@ public final class ContextMenuTool implements IMcpTool {
 	private static JsonObject collect(String partId, String widget, String path, int maxDepth, int maxResults) {
 		String id;
 		Control control;
+		boolean open;
 		if (Workbenches.ide()) {
 			IWorkbenchPart part = SelectionTools.partFor(partId);
+			open = part != null;
 			id = part == null ? null : part.getSite().getId();
 			control = part == null ? null : controlFor(part, widget);
 		} else {
 			PartAddress.Candidate<Control> part = Workbenches.e4PartOrActive(partId);
+			open = part != null;
 			id = part == null ? null : part.id();
 			control = part == null ? null : controlIn(part.ref(), widget, withMenu(part.ref(), 0));
 		}
-		if (id == null) {
+		if (!open) {
 			throw new IllegalArgumentException(partId == null
 					? "There is no active part. Give 'part'."
 					: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId));
