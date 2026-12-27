@@ -53,6 +53,15 @@ class PartAddressTest {
 	}
 
 	@Test
+	void anIdMayHoldTheSeparator() {
+		Candidate<String> labelled = new Candidate<>("mail", "user@host", "user@host", null, false, true);
+		Candidate<String> qualified = editor("a.e4xmi", "/p/a.e4xmi", false, true);
+		List<Candidate<String>> all = List.of(labelled, qualified);
+		assertEquals("mail", PartAddress.choose(all, PartAddress.address(labelled, all)).ref());
+		assertEquals("a.e4xmi", PartAddress.choose(all, E4 + "@/p/a.e4xmi").ref());
+	}
+
+	@Test
 	void addressesOnlyAmbiguousIdsAndRefusalListsThem() {
 		Candidate<String> one = editor("a.e4xmi", "/p/a.e4xmi", false, true);
 		Candidate<String> two = editor("b.e4xmi", "/p/b.e4xmi", false, false);

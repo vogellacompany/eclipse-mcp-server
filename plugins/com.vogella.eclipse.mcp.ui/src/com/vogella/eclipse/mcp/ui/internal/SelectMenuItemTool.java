@@ -216,15 +216,15 @@ public final class SelectMenuItemTool implements IMcpTool {
 
 	private static Menu contextMenu(String partId, String widget, JsonObject result) {
 		if (!Workbenches.ide()) {
-			Control control = partId == null ? null : Workbenches.e4Part(partId);
-			if (control == null) {
+			PartAddress.Candidate<Control> part = Workbenches.e4PartOrActive(partId);
+			if (part == null) {
 				return null;
 			}
-			result.put("part", partId);
+			result.put("part", part.id());
 			if (widget != null) {
 				result.put("widgetIgnored", "A part without the 3.x workbench answers its first menu, whatever the widget.");
 			}
-			return firstMenu(control);
+			return firstMenu(part.ref());
 		}
 		IWorkbenchPart part = SelectionTools.partFor(partId);
 		if (part == null) {

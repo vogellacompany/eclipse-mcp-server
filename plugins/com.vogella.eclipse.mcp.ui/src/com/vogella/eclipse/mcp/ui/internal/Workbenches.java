@@ -167,15 +167,14 @@ public final class Workbenches {
 		return chosen == null ? null : chosen.ref();
 	}
 
-	/** The rendered E4 part the argument names, the active one for null; null if there is none, and refused when a qualified argument matches nothing. */
+	/** The rendered E4 part the argument names, the active one for null or blank; null if there is none, and refused when a qualified argument matches nothing. */
 	static PartAddress.Candidate<Control> e4PartOrActive(String argument) {
 		var candidates = e4Candidates();
-		if (argument == null) {
+		if (argument == null || argument.isBlank()) {
 			return candidates.stream().filter(PartAddress.Candidate::active).findFirst().orElse(null);
 		}
-		var query = PartAddress.parse(argument);
-		var chosen = PartAddress.choose(candidates, query);
-		if (chosen == null && query.qualifier() != null) {
+		var chosen = PartAddress.choose(candidates, argument);
+		if (chosen == null && PartAddress.parse(argument).qualifier() != null) {
 			throw new IllegalStateException(PartAddress.refusal(argument, candidates));
 		}
 		return chosen;
@@ -188,8 +187,9 @@ public final class Workbenches {
 		for (MPart part : e4Parts()) {
 			if (part.getWidget() instanceof Control control && !control.isDisposed()) {
 				// a part created in code can lack an element id, and is then addressed by its label
-				String id = part.getElementId() != null ? part.getElementId() : String.valueOf(part.getLocalizedLabel());
-				candidates.add(new PartAddress.Candidate<>(control, id, part.getLocalizedLabel(), null,
+				String label = part.getLocalizedLabel();
+				String id = part.getElementId() != null ? part.getElementId() : label != null ? label : "unnamed part";
+				candidates.add(new PartAddress.Candidate<>(control, id, label, null,
 						part == active, control.isVisible()));
 			}
 		}

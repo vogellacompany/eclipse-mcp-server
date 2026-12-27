@@ -71,6 +71,12 @@ public final class PartAddress {
 		return matching.isEmpty() ? null : matching.get(0);
 	}
 
+	/** The candidate the argument names, where an id that holds the separator itself wins over a qualified one. */
+	public static <T> Candidate<T> choose(List<Candidate<T>> candidates, String argument) {
+		Candidate<T> exact = choose(candidates, new Query(argument, null));
+		return exact != null ? exact : choose(candidates, parse(argument));
+	}
+
 	/** The argument that selects this candidate, or its plain id when the id is unique; parts equal in id, path and title cannot be told apart. */
 	public static String address(Candidate<?> candidate, List<? extends Candidate<?>> all) {
 		long sameId = all.stream().filter(other -> other.id().equals(candidate.id())).count();
