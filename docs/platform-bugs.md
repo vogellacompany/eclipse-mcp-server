@@ -101,8 +101,8 @@ makes it a trap.
 On GTK the GDK scale factor separates the pixels on screen from the points SWT measures widgets in, and nothing about a capture says which it got: an image of the right size at zoom 100 is what a 200% display produced while three quarters of its pixels were thrown away.
 A screen read fills an `Image` whose surface carries the device scale it was created with; the plain width and height constructor makes a 1:1 surface, so the copy is downsampled on the way in, while an image built from `ImageData` is scaled up to the device zoom by SWT and takes the real pixels.
 A widget print goes through `gtk_widget_draw`, which paints in logical coordinates, so a 1:1 canvas of device size leaves the picture at 1x in a corner; painting into a surface that carries the device scale makes GTK rasterise at device resolution, glyphs included.
-A scale transform on a 1:1 canvas does not replace that surface: `GC.fillGradientRectangle` (`bundles/org.eclipse.swt/Eclipse SWT/gtk/org/eclipse/swt/graphics/GC.java`) sets the target surface's device scale to the device zoom and never restores it, so everything painted after the first gradient, which the Light theme's tabs draw, lands at twice the scale.
-`DeviceScale.paint` still keeps the transform for a zoom other than the screen's, since no surface of this display carries that scale, and the gradient write breaks such a capture either way.
+A scale transform on a 1:1 canvas does not replace that surface: `GC.fillGradientRectangle` (`bundles/org.eclipse.swt/Eclipse SWT/gtk/org/eclipse/swt/graphics/GC.java`) sets the target surface's device scale to the device zoom and, before SWT commit 50449b7607 of 2026-09-15, never restored it, so everything painted after the first gradient, which the Light theme's tabs draw, landed at twice the scale.
+`DeviceScale.paint` still keeps the transform for a zoom other than the screen's, since no surface of this display carries that scale, and on an SWT without that commit a gradient breaks such a capture either way.
 At zoom 100, and off GTK, it uses the `ImageGcDrawer` image of the `Control.print` entry above; the scaled surface is only for a zoom equal to the screen's.
 SWT scales its own drawing on Windows and macOS, where `Image` sizes are in points, so `DeviceScale` leaves those platforms alone and derives the reported zoom from the pixels that came back.
 Not filed.
@@ -355,34 +355,6 @@ leaves the current theme alone. It does not throw and corrupts nothing, but the
 warning goes where an MCP caller cannot read it, which is why
 `eclipse_set_theme` refuses unregistered ids itself instead of forwarding them.
 
-## `LineNumberRulerColumn` paints from a range the widget has already moved past
-
-Observed 2026-08-29 on 4.41 (`org.eclipse.jface.text.source_3.31.100.v20260814-0956`, stock): three `IllegalArgumentException: Index out of bounds` logged as "Unhandled event loop exception", thrown out of `LineNumberRulerColumn.doubleBufferPaint`.
-
-`doubleBufferPaint` captures the `ILineRange visibleLines` at line 695 and then hands it to an `ImageGcDrawer` at 709-714.
-SWT invokes that drawer lazily rather than at construction: the stack shows the callback firing from inside `Image.getImageData` during `GC.drawImage` (`GC.java:810` to `916`, `Image.java:1148`, `1267`, `1286`), one frame below `doubleBufferPaint:705`.
-By then the widget can have scrolled or shrunk, `JFaceTextUtil.modelLineToWidgetLine` yields a widget line the `StyledText` no longer has, and `doPaint:868` `getOffsetAtLine` raises `SWT.ERROR_INVALID_RANGE`.
-
-Here it surfaced during shutdown, inside the nested event loop of `SaveableHelper.waitForBackgroundSaveJobs`, which widens the window between the capture and the callback.
-Four independent stack frames match the shipped source exactly (616, 705, 712, 868), and no `org.eclipse.jface.text` has ever been substituted in this installation, so it is not a local artifact.
-
-Nothing filed upstream yet; the session working in the platform text editors has the analysis.
-
-## `SmartImportJob` leaves auto-build switched off when an import fails
-
-Observed 2026-08-31 on 4.42 while replacing `eclipse_import_project` with the platform's own smart import (`org.eclipse.ui.ide`, `org.eclipse.ui.internal.wizards.datatransfer.SmartImportJob`).
-
-`run(IProgressMonitor)` reads `workspace.isAutoBuilding()`, switches auto-build off, and switches it back on near the end of the same `try` block.
-The `catch (Exception ex)` below that returns an error status without restoring it, and there is no `finally` anywhere in the file.
-So any exception in between, a `CoreException` out of project creation or anything a third party `ProjectConfigurator` throws, returns a failed import and leaves the workspace with auto-build off, silently and for good.
-`ImportProjectTool` restores what it found from a listener on the job's `done` rather than trusting the job.
-
-The same class also calls `PlatformUI.getWorkbench().getWorkingSetManager().addToWorkingSets(res, this.workingSets)` unconditionally in `toExistingOrNewProject`, on every project it creates, without checking whether any working set was asked for.
-Adding to zero working sets is a no-op, but the call still forces `PlatformUI.getWorkbench()`, so the class cannot run without a workbench even when no working set is involved.
-That is why this tool lives in the ide bundle and refuses headlessly instead of being testable in the core test run.
-
-Not filed upstream yet; a task description for both was handed to a session working in `eclipse.platform.ui`.
-
 ## `Control.print` on GTK 3 leaves the printed widget unpainted on screen
 
 Observed 2026-09-03 on GTK 3.24 under Xvfb, reported by a session recording a demo headless: after a widget capture (`eclipse_screenshot` printing through `Control.print`, which a screencast does once per frame) had printed a PDE feature editor once, a root capture of that editor was 3 KB of section backgrounds where the capture a second earlier was 26 KB of tables, headings and buttons, and it stayed that way after the printing stopped until a tab switch forced a repaint.
@@ -398,15 +370,6 @@ Observed 2026-09-03 on 4.42 in the Xvfb test IDE: after `eclipse_install_bundle`
 Restarting with `-clean` made the same restored editors work.
 The extension registry cache written at shutdown evidently held objects from the refreshed contributor, and the restored editor references resolved their descriptors against it.
 `eclipse_restart` therefore adds `-clean` by default after a hot install or a substitution, and reports it; the startup costs a few seconds more and the registry and resolver caches are rebuilt.
-Nothing filed upstream yet.
-
-## `Display.post` of a mouse button does nothing on GTK 3
-
-Observed 2026-09-15 on GTK 3.24 under Xvfb with `GDK_BACKEND=x11`, SWT `3.135.100.v20260911-2129`: `eclipse_click` moved the pointer onto a `CTabItem` through `Display.post(MouseMove)`, read it back at the right place over the right `CTabFolder`, and posted `MouseDown` and `MouseUp`, both returning true; neither a left click nor a right click changed anything on screen.
-An XTest button event from outside the IDE at the same point selected the tab.
-
-`Display.post` (`org.eclipse.swt.widgets.Display`, GTK, `case SWT.MouseDown`) builds a `GdkEventButton` with `send_event = 1` for the window under the pointer and hands it to `gdk_event_put`, and GTK does not deliver it to the widget; `MouseMove` works because it warps through `setCursorLocation` instead.
-`XTestInput` sends the button through libXtst with the FFM API and keeps `Display.post` for the move and for other window systems.
 Nothing filed upstream yet.
 
 ## `Display.getActiveShell` on GTK reports a refused `forceActive` as granted
