@@ -19,7 +19,8 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 /**
  * Pointer input for SWT's headless backend, which has no window system to post to: its
  * {@code RecordingInput} feeds the events to the display directly. Reached by name, so the bundle stays usable on
- * every other platform; every method runs on the UI thread and answers {@code null} or why it failed.
+ * every other platform. The input methods run on the UI thread and answer {@code null} or why they failed; the ones
+ * that wait are for a worker thread.
  */
 public final class HeadlessInput {
 
@@ -29,6 +30,8 @@ public final class HeadlessInput {
 
 	/** For the frames a pause paints, which can take longer than the pause itself. */
 	private static final long PAUSE_SLACK_MILLIS = 2_000;
+
+	private static final long ARRIVAL_MILLIS = 10_000;
 
 	private static final AtomicBoolean QUEUE_FAILURE_LOGGED = new AtomicBoolean();
 
@@ -74,7 +77,11 @@ public final class HeadlessInput {
 
 	/** The longest pause that leaves room in the call for the wait to outlast it. */
 	static int longestPauseMillis() {
-		long left = CallBudget.leftMillis();
+		return longestPauseMillis(CallBudget.leftMillis());
+	}
+
+	/** The same for a wait that has {@code left} milliseconds. */
+	static int longestPauseMillis(long left) {
 		return (int) Math.max(1, left - Math.min(PAUSE_SLACK_MILLIS, left / 10));
 	}
 
@@ -140,6 +147,22 @@ public final class HeadlessInput {
 			if (QUEUE_FAILURE_LOGGED.compareAndSet(false, true)) {
 				ILog.get().warn("Work cannot be queued behind posted input on this SWT, so waits can end before posted keys arrive", e);
 			}
+			return false;
+		}
+	}
+
+	/**
+	 * Waits, on a worker, until the UI has dispatched the input {@code marker} was queued behind; a dialog that input
+	 * opens dispatches the marker itself.
+	 */
+	static boolean arrived(CompletableFuture<Void> marker) {
+		try {
+			marker.get(Math.min(CallBudget.leftMillis(), ARRIVAL_MILLIS), TimeUnit.MILLISECONDS);
+			return true;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
+		} catch (ExecutionException | TimeoutException e) {
 			return false;
 		}
 	}

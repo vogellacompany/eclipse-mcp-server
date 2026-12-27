@@ -363,25 +363,11 @@ public final class KeyboardTools {
 			if (cancelledOnUi.get()) {
 				return McpToolResult.error(CANCELLED);
 			}
-			if (delivered.get() != null && outcome.value() != null && !UiThread.onUiThread() && !arrived(delivered.get())) {
+			if (delivered.get() != null && outcome.value() != null && !UiThread.onUiThread() && !HeadlessInput.arrived(delivered.get())) {
 				outcome.value().put("delivered", Boolean.FALSE)
 						.put("deliveryNote", "The keys are queued but were not all dispatched in time; they still arrive once the UI is free.");
 			}
 			return outcome.error() == null ? McpToolResult.of(outcome.value().toString()) : outcome.errorResult();
-		}
-
-		/** Waits until the UI has dispatched the posted keys; a dialog one of them opens dispatches the rest itself. */
-		private static boolean arrived(CompletableFuture<Void> delivered) {
-			try {
-				delivered.get(Math.min(CallBudget.leftMillis(), TimeUnit.SECONDS.toMillis(UI_TIMEOUT_SECONDS)),
-						TimeUnit.MILLISECONDS);
-				return true;
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return false;
-			} catch (ExecutionException | TimeoutException e) {
-				return false;
-			}
 		}
 
 		/** The answer for a synthetic key whose listener opened a dialog and is waiting inside it. */

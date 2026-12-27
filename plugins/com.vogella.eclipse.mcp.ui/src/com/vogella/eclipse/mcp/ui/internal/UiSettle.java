@@ -280,7 +280,8 @@ final class UiSettle {
 		// the headless display clock only moves while the display pauses; the rest of the round still waits in real
 		// time, since jobs do and a display clock running ahead of them would put minutes of nothing into a recording
 		if (HeadlessInput.applies()) {
-			HeadlessInput.pauseFromWorker(millis, deadline.leftMillis());
+			long left = deadline.leftMillis();
+			HeadlessInput.pauseFromWorker(Math.min(millis, HeadlessInput.longestPauseMillis(left)), left);
 		}
 		try {
 			Thread.sleep(Math.max(0, millis - Deadline.millisSince(start)));

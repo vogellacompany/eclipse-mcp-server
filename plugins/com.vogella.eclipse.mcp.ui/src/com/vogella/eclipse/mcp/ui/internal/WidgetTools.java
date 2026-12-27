@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.ui.internal;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -381,6 +382,7 @@ public final class WidgetTools {
 			DialogWatch watch = new DialogWatch();
 			// a snapshot taken right before the press, since the dialog answer is written while the press still runs
 			AtomicReference<String> clicking = new AtomicReference<>("{}");
+			AtomicReference<CompletableFuture<Void>> delivered = new AtomicReference<>();
 			UiThread.Outcome outcome = UiThread.run(10, () -> {
 				Display display = Workbenches.display();
 				watch.mark(display);
@@ -431,6 +433,10 @@ public final class WidgetTools {
 					// queued, so a listener that opens a modal dialog runs after this call has answered
 					result.put("method", HeadlessInput.METHOD + "Post");
 					halfPosted = !post(display, SWT.MouseUp, button);
+					CompletableFuture<Void> arrived = new CompletableFuture<>();
+					if (HeadlessInput.afterPostedInput(display, () -> arrived.complete(null))) {
+						delivered.set(arrived);
+					}
 					failure = halfPosted ? "Display.post took the press but refused the release, so the button may still be down." : null;
 				} else if (HeadlessInput.applies()) {
 					// this backend refuses posted buttons, so the click runs inside the call and a dialog it opens holds it
@@ -472,6 +478,12 @@ public final class WidgetTools {
 				}
 				return result;
 			}, watch, dialog -> dialogOpen(clicking.get(), dialog, button));
+			if (delivered.get() != null && outcome.value() != null && !UiThread.onUiThread()) {
+				boolean arrived = HeadlessInput.arrived(delivered.get());
+				outcome.value().put("delivered", Boolean.valueOf(arrived)).put("note", arrived
+						? "The click was dispatched. Verify what it did with eclipse_screenshot or eclipse_list_ui_targets."
+						: "The click is queued but was not dispatched in time; it still arrives once the UI is free.");
+			}
 			return outcome.error() == null ? McpToolResult.of(outcome.value().toString()) : outcome.errorResult();
 		}
 
