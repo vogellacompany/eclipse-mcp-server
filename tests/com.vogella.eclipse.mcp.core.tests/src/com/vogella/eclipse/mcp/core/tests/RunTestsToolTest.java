@@ -58,18 +58,9 @@ class RunTestsToolTest {
 		return withTests(5);
 	}
 
-	/** A project with the given JUnit on its build path and one passing, one failing test. */
+	/** A project on the given JUnit, 5 or later, with one passing and one failing test. */
 	private IJavaProject withTests(int junitVersion) throws Exception {
-		IJavaProject project = fixture.createJavaProject(PROJECT);
-		IClasspathEntry[] existing = project.getRawClasspath();
-		IClasspathEntry[] withJUnit = new IClasspathEntry[existing.length + 1];
-		System.arraycopy(existing, 0, withJUnit, 0, existing.length);
-		// the literal container path, because JUnitCore is access restricted here: this
-		// bundle does not require org.eclipse.jdt.junit.core, only the tool under test does
-		withJUnit[existing.length] = JavaCore
-				.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/" + junitVersion));
-		project.setRawClasspath(withJUnit, null);
-
+		IJavaProject project = withJUnit(junitVersion);
 		TestFixture.addType(project, "sample", "SampleTest", """
 				package sample;
 				import org.junit.jupiter.api.Test;
@@ -86,6 +77,19 @@ class RunTestsToolTest {
 				}
 				""");
 		TestFixture.build(project.getProject());
+		return project;
+	}
+
+	private IJavaProject withJUnit(int junitVersion) throws Exception {
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		IClasspathEntry[] existing = project.getRawClasspath();
+		IClasspathEntry[] withJUnit = new IClasspathEntry[existing.length + 1];
+		System.arraycopy(existing, 0, withJUnit, 0, existing.length);
+		// the literal container path, because JUnitCore is access restricted here: this
+		// bundle does not require org.eclipse.jdt.junit.core, only the tool under test does
+		withJUnit[existing.length] = JavaCore
+				.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/" + junitVersion));
+		project.setRawClasspath(withJUnit, null);
 		return project;
 	}
 
@@ -412,7 +416,7 @@ class RunTestsToolTest {
 
 	@Test
 	void aJUnit4ProcessThatEndsBeforeAnyTestIsAFailedRunToo() throws Exception {
-		IJavaProject project = withTests(4);
+		IJavaProject project = withJUnit(4);
 		TestFixture.addType(project, "sample", "OldTest", """
 				package sample;
 				import org.junit.Test;
@@ -429,6 +433,7 @@ class RunTestsToolTest {
 						"vmArguments", "-version", "timeoutSeconds", Integer.valueOf(120)));
 
 		assertEquals("failed", result.get("state"), result.toString());
+		assertTrue(String.valueOf(result.get("message")).contains("before it reported any test"), result.toString());
 	}
 
 	@Test

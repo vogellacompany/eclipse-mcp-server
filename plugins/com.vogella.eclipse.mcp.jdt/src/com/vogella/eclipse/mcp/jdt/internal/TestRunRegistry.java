@@ -150,16 +150,17 @@ public final class TestRunRegistry {
 			return finished.await(seconds, TimeUnit.SECONDS);
 		}
 
-		/** Moves to a terminal state, once, so a later sessionFinished cannot overwrite "abandoned" with "done". */
-		synchronized void finish(String terminalState, String reason) {
+		/** Moves to a terminal state, once, so a later sessionFinished cannot overwrite "abandoned" with "done"; false if it already had one. */
+		synchronized boolean finish(String terminalState, String reason) {
 			if (!running) {
-				return;
+				return false;
 			}
 			state = terminalState;
 			message = reason;
 			clock.stop();
 			running = false;
 			finished.countDown();
+			return true;
 		}
 	}
 
@@ -418,16 +419,15 @@ public final class TestRunRegistry {
 		watchdog.start();
 	}
 
-	/** Abandons a run and kills what it launched. */
+	/** Abandons a run and kills what it launched; false if the run had already finished by itself. */
 	public static boolean abandon(Run run) {
 		if (!run.running) {
 			return false;
 		}
 		run.terminating = true;
 		boolean killed = terminate(run);
-		run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated."
+		return run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated."
 				: "Abandoned on request, but its launch could NOT be terminated and may still be running.");
-		return true;
 	}
 
 	/** Terminates the launch and its processes. Reports whether anything is still alive. */
