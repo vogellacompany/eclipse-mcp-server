@@ -325,9 +325,11 @@ public final class SelectMenuItemTool implements IMcpTool {
 	private static JsonObject describe(MenuItem item) {
 		boolean check = (item.getStyle() & (SWT.CHECK | SWT.RADIO)) != 0;
 		String label = ContextMenuTool.label(item);
-		return new JsonObject().put("label", label)
-				.put("inPath", label.indexOf('/') < 0 ? null : escaped(label))
-				.put("enabled", Boolean.valueOf(item.isEnabled()))
+		JsonObject entry = new JsonObject().put("label", label);
+		if (label.indexOf('/') >= 0) {
+			entry.put("inPath", escaped(label));
+		}
+		return entry.put("enabled", Boolean.valueOf(item.isEnabled()))
 				.put("command", ContextMenuTool.commandOf(item))
 				.put("checked", check ? Boolean.valueOf(item.getSelection()) : null)
 				.put("hasSubmenu", Boolean.valueOf(item.getMenu() != null));

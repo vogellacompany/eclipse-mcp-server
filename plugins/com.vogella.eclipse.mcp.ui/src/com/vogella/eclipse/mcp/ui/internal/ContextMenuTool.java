@@ -44,7 +44,7 @@ public final class ContextMenuTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "part":       {"type":"string","description":"Defaults to the active part; id@editor input path or title if several."},
-				    "path":       {"type":"string","description":"Only this submenu, by label, nested with /, e.g. 'Team/Advanced'."},
+				    "path":       {"type":"string","description":"Only this submenu, by label, nested with /, e.g. 'Team/Advanced'; a / inside a label is written \\\\/."},
 				    "widget":     {"type":"string","description":"Widget path in the part; defaults to the focus control, then the viewer."},
 				    "maxDepth":   {"type":"integer","default":2,"minimum":1,"maximum":6,"description":"Submenu levels to open."},
 				    "maxResults": {"type":"integer","default":300,"minimum":1,"maximum":2000}
@@ -232,7 +232,7 @@ public final class ContextMenuTool implements IMcpTool {
 
 	private static Menu submenu(Menu menu, String path, List<Menu> shown) {
 		Menu current = menu;
-		for (String segment : path.split("/")) {
+		for (String segment : SelectMenuItemTool.segments(path)) {
 			String wanted = segment.strip();
 			Menu next = null;
 			for (MenuItem item : current.getItems()) {
