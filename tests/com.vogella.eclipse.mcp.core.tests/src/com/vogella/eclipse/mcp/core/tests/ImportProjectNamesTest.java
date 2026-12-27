@@ -111,6 +111,17 @@ class ImportProjectNamesTest {
 	}
 
 	@Test
+	void aFolderWithoutDotProjectTakesItsOwnNameFirst() throws Exception {
+		Path folder = Files.createDirectory(directory.resolve("mcp-import-folder"));
+		Path named = Files.createDirectory(directory.resolve("mcp-import-folder-named"));
+		Files.writeString(named.resolve(".project"),
+				"<projectDescription><name>mcp-import-folder</name></projectDescription>");
+
+		assertEquals(Map.of(named.toFile(), folder.toFile().getAbsolutePath()),
+				ImportProjectTool.namesTaken(List.of(named.toFile(), folder.toFile())));
+	}
+
+	@Test
 	void naturesNoPlugInProvidesAreReported() throws Exception {
 		Files.writeString(directory.resolve(".project"), """
 				<?xml version="1.0" encoding="UTF-8"?>

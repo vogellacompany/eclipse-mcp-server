@@ -282,9 +282,11 @@ public final class ImportProjectTool implements IMcpTool {
 			return null;
 		}
 		IProject existing = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
-		return existing.exists() && existing.getLocation() != null && projectAt(List.of(existing), directory) == null
-				? existing.getLocation()
-				: null;
+		if (!existing.exists() || projectAt(List.of(existing), directory) != null) {
+			return null;
+		}
+		// a project on another file system has no local location
+		return existing.getLocation() != null ? existing.getLocation() : existing.getFullPath();
 	}
 
 	/** The directories that cannot be imported because their name is taken, each with the location that has it. */
@@ -301,7 +303,12 @@ public final class ImportProjectTool implements IMcpTool {
 				continue;
 			}
 			String name = descriptionName(directory);
-			File other = name == null ? null : first.putIfAbsent(name, directory);
+			if (name == null) {
+				// smart import names it after the folder and evades a name already taken
+				first.putIfAbsent(directory.getName(), directory);
+				continue;
+			}
+			File other = first.putIfAbsent(name, directory);
 			if (other != null) {
 				taken.put(directory, other.getAbsolutePath());
 			}
