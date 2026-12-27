@@ -70,7 +70,7 @@ public final class OpenMenusTool implements IMcpTool {
 				continue;
 			}
 			for (Control child : shell.getChildren()) {
-				Accessible accessible = existing(child);
+				Accessible accessible = child.isVisible() ? existing(child) : null;
 				if (accessible != null && role(accessible, ACC.CHILDID_SELF) == ACC.ROLE_MENU) {
 					menus.add(describe(accessible, maxResults, total));
 				}
