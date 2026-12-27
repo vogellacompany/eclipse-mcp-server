@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.ide.internal;
 
 import java.io.File;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -126,7 +127,7 @@ public final class ImportProjectTool implements IMcpTool {
 			GeneratedPoms poms = GeneratedPoms.before(directory.toPath());
 			boolean imported = false;
 			try {
-				Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
+				Map<File, List<ProjectConfigurator>> proposals = proposals(job, directory, jobMonitor);
 				if (!configure) {
 					proposals = onlyExistingProjects(proposals);
 				}
@@ -209,6 +210,41 @@ public final class ImportProjectTool implements IMcpTool {
 	@SuppressWarnings("unchecked")
 	private static Map<File, List<ProjectConfigurator>>[] newProposalHolder() {
 		return new Map[1];
+	}
+
+	/**
+	 * What the job finds below {@code directory}, also when that directory is itself below one starting with a dot,
+	 * such as a worktree in {@code .claude/worktrees}, where the job drops every proposal.
+	 */
+	public static Map<File, List<ProjectConfigurator>> proposals(SmartImportJob job, File directory,
+			IProgressMonitor monitor) {
+		if (!hasDotFolder(directory.getAbsoluteFile().toPath())) {
+			return job.getImportProposals(monitor);
+		}
+		try {
+			Method setter = SmartImportJob.class.getDeclaredMethod("setSkipDotFolders", boolean.class);
+			setter.setAccessible(true);
+			setter.invoke(job, Boolean.FALSE);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return job.getImportProposals(monitor);
+		}
+		Map<File, List<ProjectConfigurator>> kept = new LinkedHashMap<>(job.getImportProposals(monitor));
+		Path root = directory.getAbsoluteFile().toPath();
+		kept.keySet().removeIf(found -> {
+			Path path = found.getAbsoluteFile().toPath();
+			return path.startsWith(root) && hasDotFolder(root.relativize(path));
+		});
+		return kept;
+	}
+
+	private static boolean hasDotFolder(Path path) {
+		for (Path name : path) {
+			String text = name.toString();
+			if (text.startsWith(".") && !".".equals(text) && !"..".equals(text)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
