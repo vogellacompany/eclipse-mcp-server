@@ -230,7 +230,7 @@ public final class ImportProjectTool implements IMcpTool {
 			setter.setAccessible(true);
 			setter.invoke(job, Boolean.FALSE);
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			ILog.get().warn("Smart import finds nothing below '%s', because a folder in its path starts with a dot"
+			ILog.get().warn("Smart import cannot be told to look into folders starting with a dot, so it can miss projects below '%s'"
 					.formatted(directory), e);
 			return job.getImportProposals(monitor);
 		}

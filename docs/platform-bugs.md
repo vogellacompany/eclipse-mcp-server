@@ -450,5 +450,5 @@ Nothing filed upstream yet.
 
 Observed 2026-12-27: importing from `<repository>/.claude/worktrees/<name>`, which holds a `.project`, answered that no project was recognised.
 `SmartImportJob.getImportProposals` drops every proposal for which `isInsideDotFolder` is true, and that method walks all parents up to the file system root rather than up to the directory being imported.
-`ImportProjectTool.proposals` turns the filter off through the package-private `setSkipDotFolders` for such a location and skips the dot folders below it itself.
+`ImportProjectTool.proposals` turns the filter off through the package-private `setSkipDotFolders` for such a location and drops what it finds in the dot folders below it, which are still scanned.
 Nothing filed upstream yet.
