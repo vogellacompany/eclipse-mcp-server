@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import org.eclipse.core.runtime.ILog;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Display;
 
@@ -28,6 +29,8 @@ public final class HeadlessInput {
 
 	/** For the frames a pause paints, which can take longer than the pause itself. */
 	private static final long PAUSE_SLACK_MILLIS = 2_000;
+
+	private static final AtomicBoolean QUEUE_FAILURE_LOGGED = new AtomicBoolean();
 
 	private HeadlessInput() {
 	}
@@ -67,6 +70,12 @@ public final class HeadlessInput {
 	 */
 	static String pauseFromWorker(long millis) {
 		return pauseFromWorker(millis, CallBudget.leftMillis());
+	}
+
+	/** The longest pause that leaves room in the call for the wait to outlast it. */
+	static int longestPauseMillis() {
+		long left = CallBudget.leftMillis();
+		return (int) Math.max(1, left - Math.min(PAUSE_SLACK_MILLIS, left / 10));
 	}
 
 	/** The same, waiting at most {@code maxWaitMillis} for a pause that is held up. */
@@ -128,6 +137,9 @@ public final class HeadlessInput {
 					.invoke(access.invoke(null, display), work);
 			return true;
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			if (QUEUE_FAILURE_LOGGED.compareAndSet(false, true)) {
+				ILog.get().warn("Work cannot be queued behind posted input on this SWT, so waits can end before posted keys arrive", e);
+			}
 			return false;
 		}
 	}
