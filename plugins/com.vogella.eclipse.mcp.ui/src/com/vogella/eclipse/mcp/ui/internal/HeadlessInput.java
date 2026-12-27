@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Display;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 
@@ -22,7 +23,8 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 public final class HeadlessInput {
 
 	static final String METHOD = "headless";
-	private static final String RECORDING_INPUT = "org.eclipse.swt.internal.headless.RecordingInput";
+	private static final String PACKAGE = "org.eclipse.swt.internal.headless.";
+	private static final String RECORDING_INPUT = PACKAGE + "RecordingInput";
 
 	/** For the frames a pause paints, which can take longer than the pause itself. */
 	private static final long PAUSE_SLACK_MILLIS = 2_000;
@@ -107,6 +109,26 @@ public final class HeadlessInput {
 		} catch (InterruptedException | ExecutionException e) {
 			claimed.set(true);
 			return UiThread.failure(e);
+		}
+	}
+
+	/**
+	 * Queues work behind the input already posted to the display, which this backend dispatches one event per turn of the
+	 * event loop while an {@code asyncExec} overtakes it. Answers false, without running it, where that is not possible.
+	 */
+	public static boolean afterPostedInput(Display display, Runnable work) {
+		if (!applies()) {
+			return false;
+		}
+		try {
+			ClassLoader swt = SWT.class.getClassLoader();
+			Method access = Class.forName(PACKAGE + "Headless", true, swt).getDeclaredMethod("requireAccess", Display.class);
+			access.setAccessible(true);
+			Class.forName(PACKAGE + "HeadlessAccess", true, swt).getMethod("post", Runnable.class)
+					.invoke(access.invoke(null, display), work);
+			return true;
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			return false;
 		}
 	}
 

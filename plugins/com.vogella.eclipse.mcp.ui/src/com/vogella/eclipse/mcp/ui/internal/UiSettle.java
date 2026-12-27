@@ -188,7 +188,7 @@ final class UiSettle {
 		}
 		CompletableFuture<Fenced> ran = new CompletableFuture<>();
 		long posted = Deadline.now();
-		display.asyncExec(() -> {
+		Runnable probe = () -> {
 			long waited = Deadline.millisSince(posted);
 			Reconcilers.State state;
 			try {
@@ -201,18 +201,23 @@ final class UiSettle {
 			DialogWatch.Seen opened = null;
 			JsonArray dialogs = null;
 			try {
-				if (baseline.shells == null) {
-					// a late fence may run inside the nested loop of a dialog the busy work opened, which must not become the baseline
-					boolean prompt = waited <= FENCE_BUDGET_MILLIS;
-					baseline.shells = prompt ? Set.of(display.getShells()) : Set.of();
-					baseline.nativeDialogs = prompt ? NativeDialogs.handles(display) : Set.of();
-				}
 				opened = DialogWatch.newDialog(display, baseline.shells, baseline.nativeDialogs);
 				dialogs = modalDialogs(display);
 			} catch (RuntimeException | LinkageError e) {
 				// a shell disposed mid-probe costs the dialog check, never the fence
 			}
 			ran.complete(new Fenced(waited, state, opened, dialogs));
+		};
+		display.asyncExec(() -> {
+			try {
+				takeBaseline(display, baseline, Deadline.millisSince(posted));
+			} catch (RuntimeException | LinkageError e) {
+				// costs the dialog check, never the fence
+			}
+			// keys and clicks still queued there are work the UI has yet to do
+			if (!HeadlessInput.afterPostedInput(display, probe)) {
+				probe.run();
+			}
 		});
 		try {
 			return ran.get(budgetMillis, TimeUnit.MILLISECONDS);
@@ -222,6 +227,16 @@ final class UiSettle {
 		} catch (Exception e) {
 			return new Fenced(-1, null, null, null);
 		}
+	}
+
+	private static void takeBaseline(Display display, Baseline baseline, long waited) {
+		if (baseline.shells != null) {
+			return;
+		}
+		// a late fence may run inside the nested loop of a dialog the busy work opened, which must not become the baseline
+		boolean prompt = waited <= FENCE_BUDGET_MILLIS;
+		baseline.nativeDialogs = prompt ? NativeDialogs.handles(display) : Set.of();
+		baseline.shells = prompt ? Set.of(display.getShells()) : Set.of();
 	}
 
 	/** The titles of every open modal dialog, which can hold a job that started before the wait. */

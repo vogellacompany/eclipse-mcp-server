@@ -27,6 +27,13 @@ class HeadlessInputTest {
 	}
 
 	@Test
+	void withoutTheHeadlessBackendNothingIsQueuedBehindPostedInput() {
+		AtomicBoolean ran = new AtomicBoolean();
+		assertFalse(HeadlessInput.afterPostedInput(null, () -> ran.set(true)));
+		assertFalse(ran.get());
+	}
+
+	@Test
 	void aPauseHeldByADialogEndsTheWaitAndTheNextOneRunsInsideTheDialog() throws Exception {
 		EventLoop ui = new EventLoop();
 		CountDownLatch closed = new CountDownLatch(1);
