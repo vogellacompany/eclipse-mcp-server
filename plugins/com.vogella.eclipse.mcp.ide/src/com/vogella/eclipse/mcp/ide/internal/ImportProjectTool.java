@@ -54,9 +54,8 @@ import com.vogella.eclipse.mcp.ui.internal.Workbenches;
  * It raises a modal question when it decides the root project is not worth
  * keeping, and that branch is reachable only when no directories to import were
  * set, so this always sets them, from the proposals it just read. It switches
- * auto-build off for the duration and switches it back on at the end of its try
- * block, with no finally, so any exception leaves the workspace with auto-build
- * off for good; this restores what it found. And it creates a project for every
+ * auto-build off for the duration, and before eclipse.platform.ui#4256 any
+ * exception leaves it off for good; this restores what it found. And it creates a project for every
  * directory it is handed whatever {@code configureProjects} says, which writes a
  * {@code .project} file, so {@code configure false} filters the proposals down
  * to what is already a project rather than passing on everything a configurator
