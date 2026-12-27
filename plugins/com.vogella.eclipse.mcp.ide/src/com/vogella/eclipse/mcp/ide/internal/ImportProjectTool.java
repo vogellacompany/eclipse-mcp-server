@@ -95,8 +95,8 @@ public final class ImportProjectTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		if (!PlatformUI.isWorkbenchRunning()) {
-			// SmartImportJob reaches the working set manager through PlatformUI on every
-			// project it creates, without checking whether any working set was asked for
+			// before eclipse.platform.ui#4316 SmartImportJob needs PlatformUI for every project
+			// it creates, whether or not any working set was asked for
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
@@ -235,10 +235,8 @@ public final class ImportProjectTool implements IMcpTool {
 	/**
 	 * Puts auto-build back the way it was found.
 	 * <p>
-	 * SmartImportJob switches it off at the start of its run and back on at the
-	 * end of the same try block. The catch below that returns an error status
-	 * without restoring it, and there is no finally, so a failed import silently
-	 * leaves the workspace with auto-build off. Setting it to what it already is
+	 * Before eclipse.platform.ui#4256 a failed SmartImportJob silently leaves the
+	 * workspace with auto-build off. Setting it to what it already is
 	 * costs nothing, so this does not try to work out whether that happened.
 	 */
 	private static void restoreAutoBuilding(IWorkspace workspace, boolean wasAutoBuilding) {
