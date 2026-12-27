@@ -188,12 +188,16 @@ public final class Workbenches {
 			if (part.getWidget() instanceof Control control && !control.isDisposed()) {
 				// a part created in code can lack an element id, and is then addressed by its label
 				String label = part.getLocalizedLabel();
-				String id = part.getElementId() != null ? part.getElementId() : label != null ? label : "unnamed part";
+				String id = hasText(part.getElementId()) ? part.getElementId() : hasText(label) ? label : "unnamed part";
 				candidates.add(new PartAddress.Candidate<>(control, id, label, null,
 						part == active, control.isVisible()));
 			}
 		}
 		return candidates;
+	}
+
+	private static boolean hasText(String text) {
+		return text != null && !text.isBlank();
 	}
 
 	private static MPart activeE4Part() {

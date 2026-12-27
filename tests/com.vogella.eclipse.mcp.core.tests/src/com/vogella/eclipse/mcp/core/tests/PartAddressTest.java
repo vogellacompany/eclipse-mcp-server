@@ -59,6 +59,9 @@ class PartAddressTest {
 		List<Candidate<String>> all = List.of(labelled, qualified);
 		assertEquals("mail", PartAddress.choose(all, PartAddress.address(labelled, all)).ref());
 		assertEquals("a.e4xmi", PartAddress.choose(all, E4 + "@/p/a.e4xmi").ref());
+		Candidate<String> other = new Candidate<>("other", "user@host", "Other", null, false, true);
+		List<Candidate<String>> ambiguous = List.of(labelled, other);
+		assertEquals("other", PartAddress.choose(ambiguous, PartAddress.address(other, ambiguous)).ref());
 	}
 
 	@Test

@@ -85,7 +85,7 @@ public final class ListUiTargetsTool implements IMcpTool {
 					.put("title", part.getLocalizedLabel())
 					.put("kind", "part")
 					.put("visible", Boolean.valueOf(((Control) part.getWidget()).isVisible()));
-			if (!address.equals(part.getElementId())) {
+			if (address != null && !address.equals(part.getElementId())) {
 				entry.put("address", address);
 			}
 			parts.add(entry);

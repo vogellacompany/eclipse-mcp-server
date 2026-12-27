@@ -74,10 +74,10 @@ public final class ContextMenuTool implements IMcpTool {
 		} else {
 			PartAddress.Candidate<Control> part = Workbenches.e4PartOrActive(partId);
 			id = part == null ? null : part.id();
-			control = part == null ? null : controlIn(part.ref(), widget, withMenu(part.ref(), 0));
+			control = part == null ? null : part.ref();
 		}
 		if (id == null) {
-			throw new IllegalArgumentException(partId == null
+			throw new IllegalArgumentException(partId == null || partId.isBlank()
 					? "There is no active part. Give 'part'."
 					: "No open part has the id '%s'. eclipse_list_ui_targets lists the open parts.".formatted(partId));
 		}
@@ -86,7 +86,7 @@ public final class ContextMenuTool implements IMcpTool {
 		}
 		List<Menu> shown = new ArrayList<>();
 		try {
-			Menu menu = detect(control);
+			Menu menu = Workbenches.ide() ? detect(control) : e4Menu(control, widget);
 			if (menu == null) {
 				return new JsonObject().put("part", id)
 						.put("found", Boolean.FALSE)
@@ -133,7 +133,31 @@ public final class ContextMenuTool implements IMcpTool {
 		return controlIn(ScreenshotTools.Capture.controlOf(part), widget, viewerControl(part));
 	}
 
-	/** The same below the control a part renders into, with {@code fallback} where neither widget nor focus decides. */
+	/** The menu of an E4 part: that of the widget or focus control, else the first one a control in it builds. */
+	static Menu e4Menu(Control root, String widget) {
+		Control control = controlIn(root, widget, null);
+		Menu menu = control == null ? null : detect(control);
+		return menu != null || widget != null ? menu : firstMenu(root);
+	}
+
+	/** A menu can exist only after its control, often a viewer's inside the part, was asked for it. */
+	private static Menu firstMenu(Control control) {
+		Menu menu = detect(control);
+		if (menu != null) {
+			return menu;
+		}
+		if (control instanceof org.eclipse.swt.widgets.Composite composite) {
+			for (Control child : composite.getChildren()) {
+				menu = firstMenu(child);
+				if (menu != null) {
+					return menu;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The control below the one a part renders into, with {@code fallback} where neither widget nor focus decides. */
 	private static Control controlIn(Control root, String widget, Control fallback) {
 		if (widget != null) {
 			Widget target = root == null ? null : WidgetTools.resolve(root, widget);
