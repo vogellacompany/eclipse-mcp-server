@@ -187,7 +187,9 @@ public final class Workbenches {
 		MPart active = activeE4Part();
 		for (MPart part : e4Parts()) {
 			if (part.getWidget() instanceof Control control && !control.isDisposed()) {
-				candidates.add(new PartAddress.Candidate<>(control, part.getElementId(), part.getLocalizedLabel(), null,
+				// a part created in code can lack an element id, and is then addressed by its label
+				String id = part.getElementId() != null ? part.getElementId() : String.valueOf(part.getLocalizedLabel());
+				candidates.add(new PartAddress.Candidate<>(control, id, part.getLocalizedLabel(), null,
 						part == active, control.isVisible()));
 			}
 		}
