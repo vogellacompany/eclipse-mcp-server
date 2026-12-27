@@ -20,6 +20,7 @@ import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.IWorkspaceDescription;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.jobs.IJobChangeEvent;
@@ -226,6 +227,8 @@ public final class ImportProjectTool implements IMcpTool {
 			setter.setAccessible(true);
 			setter.invoke(job, Boolean.FALSE);
 		} catch (ReflectiveOperationException | RuntimeException e) {
+			ILog.get().warn("Smart import finds nothing below '%s', because a folder in its path starts with a dot"
+					.formatted(directory), e);
 			return job.getImportProposals(monitor);
 		}
 		Map<File, List<ProjectConfigurator>> kept = new LinkedHashMap<>(job.getImportProposals(monitor));
@@ -239,8 +242,7 @@ public final class ImportProjectTool implements IMcpTool {
 
 	private static boolean hasDotFolder(Path path) {
 		for (Path name : path) {
-			String text = name.toString();
-			if (text.startsWith(".") && !".".equals(text) && !"..".equals(text)) {
+			if (name.toString().startsWith(".")) {
 				return true;
 			}
 		}
