@@ -8,8 +8,6 @@ import java.util.Map;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.graphics.Rectangle;
-import org.eclipse.e4.ui.model.application.ui.basic.MPart;
-import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.IViewReference;
@@ -78,14 +76,13 @@ public final class ListUiTargetsTool implements IMcpTool {
 		}
 		JsonArray parts = new JsonArray();
 		var e4Candidates = Workbenches.e4Candidates();
-		for (MPart part : Workbenches.e4Parts()) {
-			String address = e4Candidates.stream().filter(c -> c.ref() == part.getWidget()).findFirst()
-					.map(c -> PartAddress.address(c, e4Candidates)).orElse(part.getElementId());
-			JsonObject entry = new JsonObject().put("id", part.getElementId())
-					.put("title", part.getLocalizedLabel())
+		for (var candidate : e4Candidates) {
+			JsonObject entry = new JsonObject().put("id", candidate.id())
+					.put("title", candidate.title())
 					.put("kind", "part")
-					.put("visible", Boolean.valueOf(((Control) part.getWidget()).isVisible()));
-			if (address != null && !address.equals(part.getElementId())) {
+					.put("visible", Boolean.valueOf(candidate.visible()));
+			String address = PartAddress.address(candidate, e4Candidates);
+			if (!address.equals(candidate.id())) {
 				entry.put("address", address);
 			}
 			parts.add(entry);

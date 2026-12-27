@@ -73,6 +73,14 @@ public final class PartAddress {
 
 	/** The candidate the argument names; the id can hold the separator itself, so every split of the argument is tried. */
 	public static <T> Candidate<T> choose(List<Candidate<T>> candidates, String argument) {
+		if (argument.indexOf(SEPARATOR) >= 0) {
+			// an address handed out by address() means the part it was made for, wherever its id or title holds the separator
+			List<Candidate<T>> addressed = candidates.stream()
+					.filter(candidate -> address(candidate, candidates).equals(argument)).toList();
+			if (!addressed.isEmpty()) {
+				return choose(addressed, new Query(null, null));
+			}
+		}
 		Candidate<T> chosen = choose(candidates, new Query(argument, null));
 		if (chosen == null) {
 			chosen = choose(candidates, parse(argument));

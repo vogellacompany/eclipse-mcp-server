@@ -136,7 +136,11 @@ public final class ContextMenuTool implements IMcpTool {
 	/** The menu of an E4 part: that of the widget or focus control, else the first one a control in it builds. */
 	static Menu e4Menu(Control root, String widget) {
 		Control control = controlIn(root, widget, null);
-		Menu menu = control == null ? null : detect(control);
+		Menu menu = null;
+		for (Control current = control; menu == null && current != null; current = current == root ? null : current.getParent()) {
+			// a menu detect nobody answers goes on to the parent
+			menu = detect(current);
+		}
 		return menu != null || widget != null ? menu : firstMenu(root);
 	}
 

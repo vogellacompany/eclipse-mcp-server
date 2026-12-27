@@ -65,6 +65,16 @@ class PartAddressTest {
 	}
 
 	@Test
+	void anAddressSelectsThePartItWasMadeFor() {
+		Candidate<String> first = new Candidate<>("first", "a", "b@c", null, true, true);
+		Candidate<String> second = new Candidate<>("second", "a@b", "c", null, false, true);
+		Candidate<String> third = new Candidate<>("third", "a@b", "d", null, false, true);
+		List<Candidate<String>> all = List.of(first, second, third);
+		assertEquals("second", PartAddress.choose(all, PartAddress.address(second, all)).ref());
+		assertEquals("third", PartAddress.choose(all, PartAddress.address(third, all)).ref());
+	}
+
+	@Test
 	void addressesOnlyAmbiguousIdsAndRefusalListsThem() {
 		Candidate<String> one = editor("a.e4xmi", "/p/a.e4xmi", false, true);
 		Candidate<String> two = editor("b.e4xmi", "/p/b.e4xmi", false, false);

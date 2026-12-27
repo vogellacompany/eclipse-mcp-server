@@ -161,9 +161,9 @@ public final class Workbenches {
 		return parts;
 	}
 
-	/** The control of the part {@link #e4PartOrActive} answers, or null. */
+	/** The control of the rendered E4 part the argument names, or null, also for a blank argument. */
 	static Control e4Part(String argument) {
-		var chosen = e4PartOrActive(argument);
+		var chosen = argument == null || argument.isBlank() ? null : e4PartOrActive(argument);
 		return chosen == null ? null : chosen.ref();
 	}
 
