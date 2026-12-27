@@ -52,7 +52,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "path":{"type":"string","description":"Labels separated by /, without mnemonics. Empty with dryRun lists the top level."},
+				    "path":{"type":"string","description":"Labels separated by /, without mnemonics; a / inside a label is written \\\\/. Empty with dryRun lists the top level."},
 				    "part":{"type":"string","description":"Use this part's context menu; id@editor input path or title if ambiguous."},
 				    "contextMenu":{"type":"boolean","default":false,"description":"Use the active part's context menu."},
 				    "widget":{"type":"string","description":"With part: context menu of this widget path."},
@@ -92,7 +92,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 			if (context) {
 				ContextMenuTool.show(current, shown);
 			}
-			String[] segments = path.isBlank() ? new String[0] : path.split("/");
+			String[] segments = segments(path);
 			Menu appMenu = context ? null : appMenu();
 			String under = "the top level";
 			if (appMenu != null && segments.length > 0 && isAppMenu(segments[0].strip())) {
@@ -111,7 +111,8 @@ public final class SelectMenuItemTool implements IMcpTool {
 			for (int i = 0; i < segments.length; i++) {
 				MenuItem item = find(current, segments[i].strip(), current == appMenu);
 				if (item == null) {
-					String parent = i == 0 ? under : prefixed(under, String.join("/", List.of(segments).subList(0, i)));
+					String parent = i == 0 ? under : prefixed(under, String.join("/",
+							List.of(segments).subList(0, i).stream().map(SelectMenuItemTool::escaped).toList()));
 					result.put("selected", Boolean.FALSE)
 							.put("reason", "No single entry '%s' under '%s'.".formatted(segments[i].strip(), parent))
 							.put("available", entries(current));
@@ -186,6 +187,23 @@ public final class SelectMenuItemTool implements IMcpTool {
 				hideAll(shown);
 			}
 		}
+	}
+
+	/** The labels in a path, where \/ stands for a slash inside a label. */
+	public static String[] segments(String path) {
+		if (path.isBlank()) {
+			return new String[0];
+		}
+		String[] segments = path.split("(?<!\\\\)/");
+		for (int i = 0; i < segments.length; i++) {
+			segments[i] = segments[i].replace("\\/", "/");
+		}
+		return segments;
+	}
+
+	/** A label the way a path has to spell it. */
+	public static String escaped(String label) {
+		return label.replace("/", "\\/");
 	}
 
 	private static final String APPLICATION = "Application";
@@ -306,7 +324,9 @@ public final class SelectMenuItemTool implements IMcpTool {
 
 	private static JsonObject describe(MenuItem item) {
 		boolean check = (item.getStyle() & (SWT.CHECK | SWT.RADIO)) != 0;
-		return new JsonObject().put("label", ContextMenuTool.label(item))
+		String label = ContextMenuTool.label(item);
+		return new JsonObject().put("label", label)
+				.put("inPath", label.indexOf('/') < 0 ? null : escaped(label))
 				.put("enabled", Boolean.valueOf(item.isEnabled()))
 				.put("command", ContextMenuTool.commandOf(item))
 				.put("checked", check ? Boolean.valueOf(item.getSelection()) : null)
