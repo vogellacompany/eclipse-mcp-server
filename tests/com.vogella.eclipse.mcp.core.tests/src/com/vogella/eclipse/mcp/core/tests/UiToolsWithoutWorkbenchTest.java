@@ -72,6 +72,28 @@ class UiToolsWithoutWorkbenchTest {
 		}
 	}
 
+	@Test
+	void aMenuEntryNamesItsCommand() throws Exception {
+		Class<?> tool = Class.forName(UI_PACKAGE + "ContextMenuTool", true, loader);
+		assertEquals("app.save", tool.getMethod("commandOf", Object.class).invoke(null, new Contribution()));
+	}
+
+	/** Has the shape of the contribution behind an E4 menu entry. */
+	public static final class Contribution {
+
+		public Contribution getModel() {
+			return this;
+		}
+
+		public Contribution getCommand() {
+			return this;
+		}
+
+		public String getElementId() {
+			return "app.save";
+		}
+	}
+
 	private IMcpTool create(String name) throws ReflectiveOperationException {
 		String type = McpToolRegistry.getInstance().findTool(name).orElseThrow().getClass().getName();
 		return (IMcpTool) Class.forName(type, true, loader).getDeclaredConstructor().newInstance();
