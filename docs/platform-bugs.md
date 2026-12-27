@@ -9,14 +9,6 @@ rather than because we are.
 
 ## Open
 
-### Orbit `com.google.javascript` exports `org.jspecify.annotations` without importing it
-
-Orbit wraps the Closure Compiler with `-noimport:=true`, so versions from 0.0.20250407 on carry their own copy of the jspecify classes and list `org.jspecify.annotations` in the `Export-Package` header of their `META-INF/MANIFEST.MF` without a matching `Import-Package`, and no other bundle can replace it.
-`org.eclipse.wst.jsdt.core` requires both that bundle and Guava, and Guava imports `org.jspecify.annotations` `[1.0,2)` optionally, so once the feature installs `org.jspecify.jspecify` 1.0.1 (which the MCP SDK and reactor-core need) Guava wires to it and JSDT is exposed to two copies: a uses constraint violation that leaves JSDT and JBoss Tools unresolved (#150).
-A plain EPP install ships `com.google.javascript` 0.0.20160315, which exports no jspecify, so only JSDT combined with an Orbit repository from 2025 on is affected.
-`com.vogella.eclipse.mcp.jspecify` is a fragment of `com.google.javascript` that imports the package, which makes the host drop its own copy; it is installed by the opt-in `com.vogella.eclipse.mcp.jsdt.feature`, because an unresolved fragment fails PDE's launch validation; its `p2.inf` makes the host requirement optional and not greedy, and the target platform names the host only so that Tycho can resolve the fragment.
-Not filed upstream yet; reactor-core and the MCP SDK importing `org.jspecify.annotations` optionally would let the feature drop jspecify and this fragment.
-
 ### SWT GTK: `GC.copyArea` on a display GC returns a stale root read at GDK scale 2
 
 At `GDK_SCALE=2` the first `copyArea(Image, x, y)` of a display GC for an area is returned again for every later read of that area, while a read of a different area is current and `gdk_pixbuf_get_from_window` on the same area is current too.
@@ -60,7 +52,7 @@ Reached from `IProject.getReferencedProjects()` through
 Observed after a p2 update plus bulk project close and open in a 755 project
 workspace.
 
-Not filed upstream as of 2026-08-21; no matching issue in `eclipse-pde/eclipse.pde`.
+Filed as https://github.com/eclipse-pde/eclipse.pde/issues/2427, which was closed without a fix.
 Worked around in `GetProjectDependenciesTool` by catching and skipping, which
 protects our call only.
 `DynamicPluginProjectReferences` is registered unconditionally in `plugin.xml`,
@@ -338,7 +330,7 @@ Observed 2026-09-30 on GNOME Wayland with SWT `3.135.100.v20260924-0820`: after 
 Under Xvfb the same program got focus and both agreed.
 `Shell.bringToTop` (GTK) ends with `display.activeShell = this; display.activePending = true;` after `gdk_window_focus`, before any focus-in event, so the active shell reads back the request rather than the result.
 `NativeForeground.isForeground` therefore trusts the active shell only once `activePending` is false, and otherwise asks `gtk_window_is_active` for each shell, both reached by name.
-Nothing filed upstream yet.
+Filed as https://github.com/eclipse-platform/eclipse.platform.swt/issues/3834.
 
 ## Reading a pomless Tycho repository through m2e leaves `pom.tycho` files behind
 
