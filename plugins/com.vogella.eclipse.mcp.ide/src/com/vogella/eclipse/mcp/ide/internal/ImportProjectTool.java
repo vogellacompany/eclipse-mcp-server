@@ -232,9 +232,9 @@ public final class ImportProjectTool implements IMcpTool {
 			return job.getImportProposals(monitor);
 		}
 		Map<File, List<ProjectConfigurator>> kept = new LinkedHashMap<>(job.getImportProposals(monitor));
-		Path root = directory.getAbsoluteFile().toPath();
+		Path root = FileLocations.realPath(directory.toPath());
 		kept.keySet().removeIf(found -> {
-			Path path = found.getAbsoluteFile().toPath();
+			Path path = FileLocations.realPath(found.toPath());
 			return path.startsWith(root) && hasDotFolder(root.relativize(path));
 		});
 		return kept;
