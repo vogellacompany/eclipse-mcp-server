@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.MultiStatus;
 import org.eclipse.core.runtime.Status;
 import org.gradle.tooling.BuildException;
 import org.junit.jupiter.api.AfterEach;
@@ -131,6 +132,7 @@ class GradleToolsTest {
 
 		assertEquals(IStatus.WARNING, failed.getSeverity(), "got " + failed);
 		assertFalse(GradleRuns.succeeded(failed));
+		assertFalse(GradleRuns.succeeded(new MultiStatus("p", 0, new IStatus[] { failed }, "several problems", null)));
 		assertTrue(GradleRuns.succeeded(Status.OK_STATUS));
 		assertTrue(GradleRuns.succeeded(Status.warning("a remark of a project configurator")));
 		assertFalse(GradleRuns.succeeded(Status.error("a project could not be configured")));
