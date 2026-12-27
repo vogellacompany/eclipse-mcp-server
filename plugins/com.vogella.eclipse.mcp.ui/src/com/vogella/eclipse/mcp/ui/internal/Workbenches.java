@@ -30,6 +30,9 @@ public final class Workbenches {
 	/** The refusal of a tool that needs the IDE's workbench when only an E4 one is running. */
 	static final String NEEDS_IDE = "This tool needs the Eclipse IDE workbench (org.eclipse.ui), and this application runs a pure E4 workbench. The widget, screenshot, keyboard, menu, dialog and part tools work there; the ones built on editors, views, perspectives and the command list do not.";
 
+	/** The refusal in an application with the 3.x workbench but without the text editor bundle. */
+	private static final String NEEDS_TEXT_EDITOR = "This tool needs the text editor bundle org.eclipse.ui.workbench.texteditor, which this application does not have.";
+
 	private Workbenches() {
 	}
 
@@ -84,6 +87,9 @@ public final class Workbenches {
 		if (!ide() && (e instanceof IllegalStateException && fromPlatformUi(e) || missesWorkbenchBundle(e))) {
 			return noIde();
 		}
+		if (missesWorkbenchBundle(e)) {
+			return NEEDS_TEXT_EDITOR;
+		}
 		return isRefusal(e) ? e.getMessage() : "The request failed: " + e;
 	}
 
@@ -94,7 +100,7 @@ public final class Workbenches {
 				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp.");
 	}
 
-	/** Whether a tool built on the 3.x workbench ran without org.eclipse.ui. */
+	/** Whether a tool ran without the org.eclipse.ui bundle its class came from. */
 	private static boolean missesWorkbenchBundle(Throwable e) {
 		return e instanceof NoClassDefFoundError && e.getMessage() != null && e.getMessage().startsWith("org/eclipse/ui/");
 	}

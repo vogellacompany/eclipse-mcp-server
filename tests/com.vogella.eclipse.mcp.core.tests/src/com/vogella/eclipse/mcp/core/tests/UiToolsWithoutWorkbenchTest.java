@@ -73,6 +73,14 @@ class UiToolsWithoutWorkbenchTest {
 	}
 
 	@Test
+	void aMissingWorkbenchClassIsARefusal() throws Exception {
+		Class<?> workbenches = Class.forName(UI_PACKAGE + "Workbenches", true, loader);
+		Object answer = workbenches.getMethod("describe", Throwable.class).invoke(null,
+				new NoClassDefFoundError("org/eclipse/ui/IWorkbenchPage"));
+		assertEquals(workbenches.getMethod("noIde").invoke(null), answer);
+	}
+
+	@Test
 	void aMenuEntryNamesItsCommand() throws Exception {
 		Class<?> tool = Class.forName(UI_PACKAGE + "ContextMenuTool", true, loader);
 		assertEquals("app.save", tool.getMethod("commandOf", Object.class).invoke(null, new Contribution()));
