@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -36,6 +37,17 @@ class ImportProposalsTest {
 		projectIn(project.resolve(".claude/worktrees/feature"));
 
 		assertEquals(Set.of(project.toFile()), found(project));
+	}
+
+	@Test
+	void aLinkIntoADotFolderIsFollowed() throws Exception {
+		assumeTrue(File.separatorChar == '/', "links need a privilege on Windows");
+		Path worktree = projectIn(directory.resolve(".claude/worktrees/feature"));
+		projectIn(worktree.resolve("nested"));
+		projectIn(worktree.resolve(".hidden/other"));
+		Path link = Files.createSymbolicLink(directory.resolve("link"), worktree);
+
+		assertEquals(Set.of(link.toFile(), link.resolve("nested").toFile()), found(link));
 	}
 
 	private static Set<File> found(Path location) {
