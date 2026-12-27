@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -322,7 +323,10 @@ public final class ImportProjectTool implements IMcpTool {
 		configured.keySet().forEach(project -> importedNames.add(project.getName()));
 
 		JsonArray projects = new JsonArray();
+		Map<File, List<String>> missingByDirectory = new HashMap<>();
+		proposals.keySet().forEach(found -> missingByDirectory.put(found, missingNatures(found)));
 		Set<String> allMissing = new TreeSet<>();
+		missingByDirectory.values().forEach(allMissing::addAll);
 		List<File> directories = new ArrayList<>(proposals.keySet());
 		directories.sort((left, right) -> left.getAbsolutePath().compareTo(right.getAbsolutePath()));
 		for (File candidate : directories) {
@@ -334,10 +338,9 @@ public final class ImportProjectTool implements IMcpTool {
 					.put("location", candidate.getAbsolutePath())
 					.put("imported", Boolean.valueOf(imported != null))
 					.put("configurators", names(proposals.get(candidate)));
-			List<String> missing = missingNatures(candidate);
+			List<String> missing = missingByDirectory.get(candidate);
 			if (!missing.isEmpty()) {
 				entry.put("missingNatures", JsonArray.of(missing));
-				allMissing.addAll(missing);
 			}
 			projects.add(entry);
 		}
