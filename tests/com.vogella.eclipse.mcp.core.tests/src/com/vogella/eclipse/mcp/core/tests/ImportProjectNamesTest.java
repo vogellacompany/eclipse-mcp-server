@@ -3,11 +3,13 @@ package com.vogella.eclipse.mcp.core.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
@@ -71,5 +73,28 @@ class ImportProjectNamesTest {
 	@Test
 	void aDirectoryWithoutDotProjectHasNoNameUntilItIsImported() {
 		assertNull(ImportProjectTool.nameOf(directory.toFile(), null));
+		assertEquals(List.of(), ImportProjectTool.missingNatures(directory.toFile()));
+	}
+
+	@Test
+	void naturesNoPlugInProvidesAreReported() throws Exception {
+		Files.writeString(directory.resolve(".project"), """
+				<?xml version="1.0" encoding="UTF-8"?>
+				<projectDescription>
+					<name>com.example.natures</name>
+					<natures>
+						<nature>org.eclipse.jdt.core.javanature</nature>
+						<nature>com.example.missingnature</nature>
+					</natures>
+				</projectDescription>
+				""");
+
+		assertEquals(List.of("com.example.missingnature"), ImportProjectTool.missingNatures(directory.toFile()));
+	}
+
+	@Test
+	void theNoteNamesTheFeatureForAMissingGradleNature() {
+		assertTrue(ImportProjectTool.missingNaturesNote(Set.of("org.eclipse.buildship.core.gradleprojectnature"))
+				.contains("org.eclipse.buildship.feature.group"));
 	}
 }

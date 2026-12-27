@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
@@ -272,14 +273,43 @@ public final class ImportProjectTool implements IMcpTool {
 		return null;
 	}
 
+	/** The natures the directory's .project names that no installed plug-in provides. */
+	public static List<String> missingNatures(File directory) {
+		IProjectDescription description = description(directory);
+		if (description == null) {
+			return List.of();
+		}
+		IWorkspace workspace = ResourcesPlugin.getWorkspace();
+		return Stream.of(description.getNatureIds()).filter(nature -> workspace.getNatureDescriptor(nature) == null)
+				.toList();
+	}
+
+	/** What missing natures mean for the projects, with the feature to install where it is known. */
+	public static String missingNaturesNote(Set<String> natures) {
+		StringBuilder note = new StringBuilder(
+				"No installed plug-in provides these natures, so their builders and classpath containers do not work and the projects can show errors that are not in the code.");
+		if (natures.contains("org.eclipse.buildship.core.gradleprojectnature")) {
+			note.append(" Gradle projects need org.eclipse.buildship.feature.group.");
+		}
+		if (natures.contains("org.eclipse.m2e.core.maven2Nature")) {
+			note.append(" Maven projects need org.eclipse.m2e.feature.feature.group.");
+		}
+		return note.toString();
+	}
+
 	/** The name in the directory's .project, or null when it has none yet. */
 	private static String descriptionName(File directory) {
+		IProjectDescription description = description(directory);
+		return description == null ? null : description.getName();
+	}
+
+	private static IProjectDescription description(File directory) {
 		File file = new File(directory, IProjectDescription.DESCRIPTION_FILE_NAME);
 		if (!file.isFile()) {
 			return null;
 		}
 		try {
-			return ResourcesPlugin.getWorkspace().loadProjectDescription(IPath.fromFile(file)).getName();
+			return ResourcesPlugin.getWorkspace().loadProjectDescription(IPath.fromFile(file));
 		} catch (CoreException e) {
 			return null;
 		}
@@ -292,6 +322,7 @@ public final class ImportProjectTool implements IMcpTool {
 		configured.keySet().forEach(project -> importedNames.add(project.getName()));
 
 		JsonArray projects = new JsonArray();
+		Set<String> allMissing = new TreeSet<>();
 		List<File> directories = new ArrayList<>(proposals.keySet());
 		directories.sort((left, right) -> left.getAbsolutePath().compareTo(right.getAbsolutePath()));
 		for (File candidate : directories) {
@@ -299,10 +330,16 @@ public final class ImportProjectTool implements IMcpTool {
 				break;
 			}
 			IProject imported = projectAt(configured.keySet(), candidate);
-			projects.add(new JsonObject().put("name", nameOf(candidate, imported))
+			JsonObject entry = new JsonObject().put("name", nameOf(candidate, imported))
 					.put("location", candidate.getAbsolutePath())
 					.put("imported", Boolean.valueOf(imported != null))
-					.put("configurators", names(proposals.get(candidate))));
+					.put("configurators", names(proposals.get(candidate)));
+			List<String> missing = missingNatures(candidate);
+			if (!missing.isEmpty()) {
+				entry.put("missingNatures", JsonArray.of(missing));
+				allMissing.addAll(missing);
+			}
+			projects.add(entry);
 		}
 
 		JsonObject answer = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
@@ -312,6 +349,9 @@ public final class ImportProjectTool implements IMcpTool {
 				.put("listed", Integer.valueOf(projects.size()))
 				.put("truncated", Boolean.valueOf(projects.size() < proposals.size()))
 				.put("projects", projects);
+		if (!allMissing.isEmpty()) {
+			answer.put("missingNaturesNote", missingNaturesNote(allMissing));
+		}
 		if (job != null) {
 			answer.put("errors", errors(job));
 		}
