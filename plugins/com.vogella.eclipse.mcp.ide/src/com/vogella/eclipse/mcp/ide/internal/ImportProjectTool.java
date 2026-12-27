@@ -219,7 +219,10 @@ public final class ImportProjectTool implements IMcpTool {
 	 */
 	public static Map<File, List<ProjectConfigurator>> proposals(SmartImportJob job, File directory,
 			IProgressMonitor monitor) {
-		if (!hasDotFolder(directory.getAbsoluteFile().toPath())) {
+		Path given = directory.getAbsoluteFile().toPath();
+		Path root = FileLocations.realPath(given);
+		// a configurator may answer paths with links resolved, so either one counts
+		if (!hasDotFolder(given) && !hasDotFolder(root)) {
 			return job.getImportProposals(monitor);
 		}
 		try {
@@ -232,12 +235,15 @@ public final class ImportProjectTool implements IMcpTool {
 			return job.getImportProposals(monitor);
 		}
 		Map<File, List<ProjectConfigurator>> kept = new LinkedHashMap<>(job.getImportProposals(monitor));
-		Path root = FileLocations.realPath(directory.toPath());
 		kept.keySet().removeIf(found -> {
-			Path path = FileLocations.realPath(found.toPath());
-			return path.startsWith(root) && hasDotFolder(root.relativize(path));
+			Path path = found.getAbsoluteFile().toPath();
+			return dotFolderBelow(given, path) || dotFolderBelow(root, FileLocations.realPath(path));
 		});
 		return kept;
+	}
+
+	private static boolean dotFolderBelow(Path root, Path path) {
+		return path.startsWith(root) && hasDotFolder(root.relativize(path));
 	}
 
 	private static boolean hasDotFolder(Path path) {
