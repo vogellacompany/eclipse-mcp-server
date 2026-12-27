@@ -30,6 +30,9 @@ public final class Workbenches {
 	/** The refusal of a tool that needs the IDE's workbench when only an E4 one is running. */
 	static final String NEEDS_IDE = "This tool needs the Eclipse IDE workbench (org.eclipse.ui), and this application runs a pure E4 workbench. The widget, screenshot, keyboard, menu, dialog and part tools work there; the ones built on editors, views, perspectives and the command list do not.";
 
+	/** The refusal of a tool that needs a workbench while the application still shows a dialog before starting it. */
+	static final String NOT_STARTED = "This tool needs the workbench, which the application has not started yet: it shows a dialog first. The widget, screenshot, keyboard and dialog tools work there.";
+
 	private Workbenches() {
 	}
 
@@ -38,40 +41,48 @@ public final class Workbenches {
 		return PlatformUI.isWorkbenchRunning();
 	}
 
-	/** Whether any workbench with a Display is running. */
+	/** Whether there is a Display to work with: a workbench's, or that of a dialog shown before the workbench starts. */
 	public static boolean running() {
 		return display() != null;
 	}
 
-	private static volatile Display e4Display;
+	private static volatile Display knownDisplay;
 
-	/** The workbench's Display, or null when none is running. */
+	/** The Display behind {@link #running()}, or null. */
 	public static Display display() {
 		if (ide()) {
 			return PlatformUI.getWorkbench().getDisplay();
 		}
-		Display known = e4Display;
+		Display known = knownDisplay;
 		if (known != null && !known.isDisposed()) {
 			return known;
 		}
 		for (Shell shell : e4WindowShells()) {
 			if (!shell.isDisposed()) {
-				e4Display = shell.getDisplay();
-				return e4Display;
+				knownDisplay = shell.getDisplay();
+				return knownDisplay;
 			}
+		}
+		if (e4Application() == null) {
+			// remembered, so that the tools do not lose it between two dialogs
+			knownDisplay = EarlyDisplay.find();
+			return knownDisplay;
 		}
 		return null;
 	}
 
-	/** Why nothing ran: no workbench at all, or only one that is not the IDE's. */
+	/** Why nothing ran: no workbench at all, one that has not started, or only one that is not the IDE's. */
 	public static String noIde() {
-		return running() ? NEEDS_IDE : UiThread.NO_WORKBENCH;
+		if (!running()) {
+			return UiThread.NO_WORKBENCH;
+		}
+		return e4Application() == null ? NOT_STARTED : NEEDS_IDE;
 	}
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */
 	public static String describe(Throwable e) {
 		if (e instanceof IllegalStateException && fromPlatformUi(e) && !ide() && running()) {
-			return NEEDS_IDE;
+			return noIde();
 		}
 		return isRefusal(e) ? e.getMessage() : "The request failed: " + e;
 	}
