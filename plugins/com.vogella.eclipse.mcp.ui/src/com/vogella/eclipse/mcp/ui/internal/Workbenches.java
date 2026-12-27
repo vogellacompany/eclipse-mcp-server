@@ -44,7 +44,8 @@ public final class Workbenches {
 		try {
 			return PlatformUI.isWorkbenchRunning();
 		} catch (NoClassDefFoundError e) {
-			withoutWorkbenchBundle = true;
+			// another missing class may only fail this once
+			withoutWorkbenchBundle = missesClassFrom("org/eclipse/ui/", e);
 			return false;
 		}
 	}
@@ -84,10 +85,10 @@ public final class Workbenches {
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */
 	public static String describe(Throwable e) {
-		if (!ide() && (e instanceof IllegalStateException && fromPlatformUi(e) || missesWorkbenchBundle(e))) {
+		if (!ide() && (e instanceof IllegalStateException && fromPlatformUi(e) || missesClassFrom("org/eclipse/ui/", e))) {
 			return noIde();
 		}
-		if (missesWorkbenchBundle(e)) {
+		if (missesClassFrom("org/eclipse/ui/texteditor/", e)) {
 			return NEEDS_TEXT_EDITOR;
 		}
 		return isRefusal(e) ? e.getMessage() : "The request failed: " + e;
@@ -100,9 +101,9 @@ public final class Workbenches {
 				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp.");
 	}
 
-	/** Whether a tool ran without the org.eclipse.ui bundle its class came from. */
-	private static boolean missesWorkbenchBundle(Throwable e) {
-		return e instanceof NoClassDefFoundError && e.getMessage() != null && e.getMessage().startsWith("org/eclipse/ui/");
+	/** Whether a tool failed because a class below this package path is missing. */
+	private static boolean missesClassFrom(String path, Throwable e) {
+		return e instanceof NoClassDefFoundError && e.getMessage() != null && e.getMessage().startsWith(path);
 	}
 
 	/** Whether PlatformUI threw it, since a tool's own IllegalStateException carries its own explanation. */

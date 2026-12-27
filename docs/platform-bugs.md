@@ -182,6 +182,13 @@ Found 2026-11-18 while making `eclipse_press_key` type `H`, `!` and the like on 
 `CocoaKeys.needsShift` repeats the layout lookup by name and `KeyboardTools.PressKey` posts Shift around such a character itself, reporting `shiftAdded`; when the layout cannot be read it only shifts upper case letters and says `keyboardLayoutUnread`.
 Nothing filed upstream yet.
 
+### E4: a bundle that brings `org.eclipse.ui.workbench` takes the key bindings of an E4 application
+
+Found 2026-12-27 when a pure E4 application lost its own shortcuts, such as Ctrl+Q, after the ui bundle was added to it.
+`BindingToModelProcessor.removeBindings` (`org.eclipse.ui.workbench`, `BindingToModelProcessor.java:133` at `e4d4451610`) runs when the application model is assembled, whether or not the 3.x workbench is used, and removes every key binding that no `org.eclipse.ui.bindings` extension declares, except those tagged `type:user`.
+The ui bundle therefore requires `org.eclipse.ui` and `org.eclipse.ui.workbench.texteditor` optionally, so an E4 application can leave them out.
+Not filed.
+
 ## API gaps rather than defects
 
 ### JDT: quick fixes are headless only through internal API
