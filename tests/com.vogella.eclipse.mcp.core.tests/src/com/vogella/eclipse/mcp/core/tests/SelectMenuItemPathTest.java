@@ -24,6 +24,12 @@ class SelectMenuItemPathTest {
 	}
 
 	@Test
+	void aLabelEndingInABackslashStaysApartFromTheNext() {
+		String path = SelectMenuItemTool.escaped("C:\\") + "/" + SelectMenuItemTool.escaped("a\\/b");
+		assertArrayEquals(new String[] { "C:\\", "a\\/b" }, SelectMenuItemTool.segments(path));
+	}
+
+	@Test
 	void anyOtherBackslashStaysAsItIs() {
 		assertArrayEquals(new String[] { "a\\b", "c" }, SelectMenuItemTool.segments("a\\b/c"));
 	}

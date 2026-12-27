@@ -189,21 +189,41 @@ public final class SelectMenuItemTool implements IMcpTool {
 		}
 	}
 
-	/** The labels in a path, where \/ stands for a slash inside a label. */
+	/** The labels in a path, where a backslash escapes a slash or a backslash inside a label. */
 	public static String[] segments(String path) {
 		if (path.isBlank()) {
 			return new String[0];
 		}
-		String[] segments = path.split("(?<!\\\\)/");
-		for (int i = 0; i < segments.length; i++) {
-			segments[i] = segments[i].replace("\\/", "/");
+		List<String> segments = new ArrayList<>();
+		StringBuilder label = new StringBuilder();
+		for (int i = 0; i < path.length(); i++) {
+			char c = path.charAt(i);
+			if (c == '\\' && i + 1 < path.length() && (path.charAt(i + 1) == '/' || path.charAt(i + 1) == '\\')) {
+				label.append(path.charAt(++i));
+			} else if (c == '/') {
+				segments.add(label.toString());
+				label.setLength(0);
+			} else {
+				label.append(c);
+			}
 		}
-		return segments;
+		if (!label.isEmpty()) {
+			// a slash at the end names no further entry
+			segments.add(label.toString());
+		}
+		return segments.toArray(String[]::new);
 	}
 
 	/** A label the way a path has to spell it. */
 	public static String escaped(String label) {
-		return label.replace("/", "\\/");
+		return label.replace("\\", "\\\\").replace("/", "\\/");
+	}
+
+	/** Adds how a path spells the label where that differs from the label itself. */
+	static void putPathSpelling(JsonObject entry, String label) {
+		if (!escaped(label).equals(label)) {
+			entry.put("inPath", escaped(label));
+		}
 	}
 
 	private static final String APPLICATION = "Application";
@@ -326,9 +346,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 		boolean check = (item.getStyle() & (SWT.CHECK | SWT.RADIO)) != 0;
 		String label = ContextMenuTool.label(item);
 		JsonObject entry = new JsonObject().put("label", label);
-		if (label.indexOf('/') >= 0) {
-			entry.put("inPath", escaped(label));
-		}
+		putPathSpelling(entry, label);
 		return entry.put("enabled", Boolean.valueOf(item.isEnabled()))
 				.put("command", ContextMenuTool.commandOf(item))
 				.put("checked", check ? Boolean.valueOf(item.getSelection()) : null)

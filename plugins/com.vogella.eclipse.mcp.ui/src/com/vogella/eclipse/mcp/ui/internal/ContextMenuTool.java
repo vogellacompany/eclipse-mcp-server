@@ -265,6 +265,9 @@ public final class ContextMenuTool implements IMcpTool {
 					.put("command", commandOf(item))
 					.put("selected", check ? Boolean.valueOf(item.getSelection()) : null)
 					.put("hasSubmenu", Boolean.valueOf(item.getMenu() != null));
+			if (!separator) {
+				SelectMenuItemTool.putPathSpelling(entry, label(item));
+			}
 			if (item.getMenu() != null && depth + 1 < maxDepth) {
 				show(item.getMenu(), shown);
 				JsonArray children = new JsonArray();
