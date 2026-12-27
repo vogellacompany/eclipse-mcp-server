@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Status;
+import org.gradle.tooling.BuildException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -117,6 +120,20 @@ class GradleToolsTest {
 		Map<String, Object> described = TestFixture.parse(run.describe(10).toString());
 		assertEquals("failed", described.get("state"));
 		assertTrue(String.valueOf(described.get("output")).contains("no such task"), "got " + described);
+	}
+
+	@Test
+	void aFailedBuildFailsTheSynchronizationThoughBuildshipOnlyWarns() throws Exception {
+		assumeTrue(buildshipResolved());
+		IStatus failed = (IStatus) Class.forName("org.eclipse.buildship.core.internal.operation.ToolingApiStatus")
+				.getMethod("from", String.class, Throwable.class)
+				.invoke(null, "Synchronize", new BuildException("Duplicate root element p", null));
+
+		assertEquals(IStatus.WARNING, failed.getSeverity(), "got " + failed);
+		assertFalse(GradleRuns.succeeded(failed));
+		assertTrue(GradleRuns.succeeded(Status.OK_STATUS));
+		assertTrue(GradleRuns.succeeded(Status.warning("a remark of a project configurator")));
+		assertFalse(GradleRuns.succeeded(Status.error("a project could not be configured")));
 	}
 
 	@Test

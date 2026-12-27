@@ -190,6 +190,15 @@ public final class GradleRuns {
 		return run;
 	}
 
+	/**
+	 * Whether a synchronization with this status went through. Buildship reports a failed build or connection as a
+	 * warning, the severity it also uses for a remark on a synchronization that worked, so its status type decides.
+	 */
+	public static boolean succeeded(IStatus status) {
+		return status.isOK() || status.getSeverity() < IStatus.ERROR
+				&& !"ToolingApiStatus".equals(status.getClass().getSimpleName());
+	}
+
 	/** The message of {@code e} and of its causes, since Gradle puts the reason a build failed at the bottom. */
 	static String describe(Throwable e) {
 		StringBuilder text = new StringBuilder();
