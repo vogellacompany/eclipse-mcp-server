@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -286,6 +287,28 @@ public final class ImportProjectTool implements IMcpTool {
 				: null;
 	}
 
+	/** The directories that cannot be imported because their name is taken, each with the location that has it. */
+	public static Map<File, String> namesTaken(Collection<File> directories) {
+		// the order smart import creates them in, in which the first of two equal names wins
+		List<File> ordered = new ArrayList<>(directories);
+		ordered.sort(Comparator.comparingInt((File each) -> each.getAbsolutePath().length()).thenComparing(each -> each));
+		Map<String, File> first = new HashMap<>();
+		Map<File, String> taken = new HashMap<>();
+		for (File directory : ordered) {
+			IPath existing = nameTakenBy(directory);
+			if (existing != null) {
+				taken.put(directory, existing.toOSString());
+				continue;
+			}
+			String name = descriptionName(directory);
+			File other = name == null ? null : first.putIfAbsent(name, directory);
+			if (other != null) {
+				taken.put(directory, other.getAbsolutePath());
+			}
+		}
+		return taken;
+	}
+
 	/** The natures the directory's .project names that no installed plug-in provides. */
 	public static List<String> missingNatures(File directory) {
 		IProjectDescription description = description(directory);
@@ -337,7 +360,7 @@ public final class ImportProjectTool implements IMcpTool {
 		JsonArray projects = new JsonArray();
 		Map<File, List<String>> missingByDirectory = new HashMap<>();
 		proposals.keySet().forEach(found -> missingByDirectory.put(found, missingNatures(found)));
-		boolean anyTaken = false;
+		Map<File, String> taken = namesTaken(proposals.keySet());
 		Set<String> allMissing = new TreeSet<>();
 		missingByDirectory.values().forEach(allMissing::addAll);
 		List<File> directories = new ArrayList<>(proposals.keySet());
@@ -355,10 +378,8 @@ public final class ImportProjectTool implements IMcpTool {
 			if (!missing.isEmpty()) {
 				entry.put("missingNatures", JsonArray.of(missing));
 			}
-			IPath takenBy = nameTakenBy(candidate);
-			if (takenBy != null) {
-				entry.put("nameTakenBy", takenBy.toOSString());
-				anyTaken = true;
+			if (taken.containsKey(candidate)) {
+				entry.put("nameTakenBy", taken.get(candidate));
 			}
 			projects.add(entry);
 		}
@@ -373,9 +394,9 @@ public final class ImportProjectTool implements IMcpTool {
 		if (!allMissing.isEmpty()) {
 			answer.put("missingNaturesNote", missingNaturesNote(allMissing));
 		}
-		if (anyTaken) {
+		if (!taken.isEmpty()) {
 			answer.put("nameTakenNote",
-					"The workspace already has another project of that name, at the location under nameTakenBy, so the import of this one fails. Rename one of them in its .project, or remove the other from the workspace.");
+					"Projects with nameTakenBy cannot be imported, because the project at that location, in the workspace or in this import, has the same name. Rename one of them in its .project, or remove the other from the workspace.");
 		}
 		if (job != null) {
 			answer.put("errors", errors(job));

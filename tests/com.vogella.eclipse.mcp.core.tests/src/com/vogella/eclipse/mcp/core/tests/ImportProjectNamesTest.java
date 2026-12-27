@@ -9,6 +9,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.core.resources.IProject;
@@ -94,6 +95,19 @@ class ImportProjectNamesTest {
 		job.run(new NullProgressMonitor());
 		String reason = ImportProjectTool.reason(job.getErrors().values().iterator().next());
 		assertTrue(reason.contains("already exists in workspace"), reason);
+	}
+
+	@Test
+	void theSecondOfTwoEqualNamesInOneImportIsReported() throws Exception {
+		Path first = Files.createDirectory(directory.resolve("one"));
+		Path second = Files.createDirectory(directory.resolve("second"));
+		for (Path each : List.of(first, second)) {
+			Files.writeString(each.resolve(".project"),
+					"<projectDescription><name>mcp-import-twice</name></projectDescription>");
+		}
+
+		assertEquals(Map.of(second.toFile(), first.toFile().getAbsolutePath()),
+				ImportProjectTool.namesTaken(List.of(second.toFile(), first.toFile())));
 	}
 
 	@Test
