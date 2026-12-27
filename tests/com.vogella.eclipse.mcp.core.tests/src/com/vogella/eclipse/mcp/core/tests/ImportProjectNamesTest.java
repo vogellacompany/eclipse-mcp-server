@@ -16,6 +16,8 @@ import org.eclipse.core.resources.IProjectDescription;
 import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IPath;
+import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.ui.internal.wizards.datatransfer.SmartImportJob;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,6 +27,7 @@ import com.vogella.eclipse.mcp.ide.internal.ImportProjectTool;
 /**
  * Every entry of an eclipse_import_project answer is named, so a caller can find a project by name.
  */
+@SuppressWarnings("restriction")
 class ImportProjectNamesTest {
 
 	@TempDir
@@ -74,6 +77,23 @@ class ImportProjectNamesTest {
 	void aDirectoryWithoutDotProjectHasNoNameUntilItIsImported() {
 		assertNull(ImportProjectTool.nameOf(directory.toFile(), null));
 		assertEquals(List.of(), ImportProjectTool.missingNatures(directory.toFile()));
+	}
+
+	@Test
+	void aNameTakenByAnotherProjectIsReportedWithItsLocation() throws Exception {
+		project = ResourcesPlugin.getWorkspace().getRoot().getProject("mcp-import-taken");
+		project.create(null);
+		Files.writeString(directory.resolve(".project"),
+				"<projectDescription><name>mcp-import-taken</name></projectDescription>");
+
+		assertEquals(project.getLocation(), ImportProjectTool.nameTakenBy(directory.toFile()));
+		assertNull(ImportProjectTool.nameTakenBy(project.getLocation().toFile()), "its own location is no clash");
+
+		SmartImportJob job = new SmartImportJob(directory.toFile(), Set.of(), false, true);
+		job.setDirectoriesToImport(Set.of(directory.toFile()));
+		job.run(new NullProgressMonitor());
+		String reason = ImportProjectTool.reason(job.getErrors().values().iterator().next());
+		assertTrue(reason.contains("already exists in workspace"), reason);
 	}
 
 	@Test

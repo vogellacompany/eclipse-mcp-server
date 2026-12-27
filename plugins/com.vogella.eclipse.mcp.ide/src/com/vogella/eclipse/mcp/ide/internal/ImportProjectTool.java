@@ -274,6 +274,18 @@ public final class ImportProjectTool implements IMcpTool {
 		return null;
 	}
 
+	/** Where the workspace project is that already has the name in the directory's .project, or null when it is free. */
+	public static IPath nameTakenBy(File directory) {
+		String name = descriptionName(directory);
+		if (name == null) {
+			return null;
+		}
+		IProject existing = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
+		return existing.exists() && existing.getLocation() != null && projectAt(List.of(existing), directory) == null
+				? existing.getLocation()
+				: null;
+	}
+
 	/** The natures the directory's .project names that no installed plug-in provides. */
 	public static List<String> missingNatures(File directory) {
 		IProjectDescription description = description(directory);
@@ -325,6 +337,7 @@ public final class ImportProjectTool implements IMcpTool {
 		JsonArray projects = new JsonArray();
 		Map<File, List<String>> missingByDirectory = new HashMap<>();
 		proposals.keySet().forEach(found -> missingByDirectory.put(found, missingNatures(found)));
+		boolean anyTaken = false;
 		Set<String> allMissing = new TreeSet<>();
 		missingByDirectory.values().forEach(allMissing::addAll);
 		List<File> directories = new ArrayList<>(proposals.keySet());
@@ -342,6 +355,11 @@ public final class ImportProjectTool implements IMcpTool {
 			if (!missing.isEmpty()) {
 				entry.put("missingNatures", JsonArray.of(missing));
 			}
+			IPath takenBy = nameTakenBy(candidate);
+			if (takenBy != null) {
+				entry.put("nameTakenBy", takenBy.toOSString());
+				anyTaken = true;
+			}
 			projects.add(entry);
 		}
 
@@ -354,6 +372,10 @@ public final class ImportProjectTool implements IMcpTool {
 				.put("projects", projects);
 		if (!allMissing.isEmpty()) {
 			answer.put("missingNaturesNote", missingNaturesNote(allMissing));
+		}
+		if (anyTaken) {
+			answer.put("nameTakenNote",
+					"The workspace already has another project of that name, at the location under nameTakenBy, so the import of this one fails. Rename one of them in its .project, or remove the other from the workspace.");
 		}
 		if (job != null) {
 			answer.put("errors", errors(job));
@@ -369,13 +391,22 @@ public final class ImportProjectTool implements IMcpTool {
 		return names;
 	}
 
+	/** The messages of an exception and its causes, since smart import puts the reason into the cause. */
+	public static String reason(Throwable error) {
+		List<String> messages = new ArrayList<>();
+		for (Throwable each = error; each != null; each = each.getCause()) {
+			if (each.getMessage() != null) {
+				messages.add(each.getMessage());
+			}
+		}
+		return messages.isEmpty() ? error.getClass().getSimpleName() : String.join("\n", messages);
+	}
+
 	private static JsonArray errors(SmartImportJob job) {
 		JsonArray errors = new JsonArray();
 		for (Map.Entry<IPath, Exception> entry : job.getErrors().entrySet()) {
 			errors.add(new JsonObject().put("path", entry.getKey().toOSString())
-					.put("error", entry.getValue().getMessage() == null
-							? entry.getValue().getClass().getSimpleName()
-							: entry.getValue().getMessage()));
+					.put("error", reason(entry.getValue())));
 		}
 		return errors;
 	}
