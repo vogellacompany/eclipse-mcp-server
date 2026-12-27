@@ -63,12 +63,9 @@ public final class Workbenches {
 				return knownDisplay;
 			}
 		}
-		if (e4Application() == null) {
-			// remembered, so that the tools do not lose it between two dialogs
-			knownDisplay = EarlyDisplay.find();
-			return knownDisplay;
-		}
-		return null;
+		// remembered, so that the tools do not lose it between two dialogs
+		knownDisplay = EarlyDisplay.find();
+		return knownDisplay;
 	}
 
 	/** Why nothing ran: no workbench at all, one that has not started, or only one that is not the IDE's. */
@@ -76,7 +73,8 @@ public final class Workbenches {
 		if (!running()) {
 			return UiThread.NO_WORKBENCH;
 		}
-		return e4Application() == null ? NOT_STARTED : NEEDS_IDE;
+		// E4 registers its workbench before it asks about a workspace in use, so only a window means it has started
+		return e4WindowShells().isEmpty() ? NOT_STARTED : NEEDS_IDE;
 	}
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */

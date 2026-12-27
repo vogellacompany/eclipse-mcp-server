@@ -34,6 +34,8 @@ class EarlyDisplayTest {
 			Shell login = new Shell(display);
 			login.open();
 			assertSame(display, EarlyDisplay.find());
+			display.setData("org.eclipse.ui.workbench.splashShell", login);
+			assertNull(EarlyDisplay.find(), "a splash screen is no dialog");
 		} finally {
 			display.dispose();
 		}
