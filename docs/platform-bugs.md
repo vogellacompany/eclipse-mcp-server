@@ -17,13 +17,6 @@ A plain EPP install ships `com.google.javascript` 0.0.20160315, which exports no
 `com.vogella.eclipse.mcp.jspecify` is a fragment of `com.google.javascript` that imports the package, which makes the host drop its own copy; it is installed by the opt-in `com.vogella.eclipse.mcp.jsdt.feature`, because an unresolved fragment fails PDE's launch validation; its `p2.inf` makes the host requirement optional and not greedy, and the target platform names the host only so that Tycho can resolve the fragment.
 Not filed upstream yet; reactor-core and the MCP SDK importing `org.jspecify.annotations` optionally would let the feature drop jspecify and this fragment.
 
-### JGit 7.8.1: a fetch into an explicit `FETCH_HEAD` destination skips the objects once `FETCH_HEAD` exists
-
-With the refspec `refs/pull/7/head:FETCH_HEAD`, a second fetch after the remote ref moved advertises the new commit but downloads nothing and leaves `FETCH_HEAD` at the old one, so a following `RefUpdate` answers `REJECTED_MISSING_OBJECT`.
-7.2.0, 7.8.0 and a 7.9.0 nightly from 2026-10-04 fetch it; 7.8.1.202611041320-r does not, and a refspec without a destination works on all of them.
-`FetchPullRequestTool` fetches `refs/pull/N/head` without a destination, which writes `FETCH_HEAD` anyway, so nothing needs to change back once JGit is fixed.
-Not filed upstream yet.
-
 ### SWT GTK: `GC.copyArea` on a display GC returns a stale root read at GDK scale 2
 
 At `GDK_SCALE=2` the first `copyArea(Image, x, y)` of a display GC for an area is returned again for every later read of that area, while a read of a different area is current and `gdk_pixbuf_get_from_window` on the same area is current too.
@@ -126,18 +119,6 @@ The failure is silent in both cases, which makes it the worst shape of bug for a
 screenshot tool. `ScreenshotTools` detects it by rejecting a uniform capture and
 falls back to `Control.print`.
 
-### p2: `ColocatedRepositoryTracker` refreshes the artifact manager too
-
-`ColocatedRepositoryTracker.java:96-97` refreshes both the metadata and the
-artifact repository manager. An update check never reads artifact metadata, so
-a check through that path costs twice what it needs to.
-
-Not filed. **This entry led this project astray and the conclusion below has
-been corrected.** Refreshing metadata alone was adopted here on the strength of
-it, and that is wrong for a composite whose release replaces the child rather
-than adding one: see the next entry. The waste is real for a plain update check
-and the saving is not worth having for an install.
-
 ### p2: a composite artifact repository is not refreshed with its metadata
 
 **Observed, twice, self updating this server against its own update site.**
@@ -154,18 +135,15 @@ which the publish had deleted, so no repository could supply the bundles. The
 message names neither the cache nor the site, and the resolution succeeding
 first makes it read as a broken publish.
 
-Fixed here in `Provisioning.describe`, which refreshes the artifact manager through `refreshArtifacts` after the metadata one. This
-is the concrete case behind the entry above: skipping the artifact side is only
-a saving for a check that never installs.
+Worked around in `Provisioning.describe`, which refreshes the artifact manager through `refreshArtifacts` after the metadata one.
+Not filed.
 
-### p2: suspected stale child metadata after a composite refresh
+### SWT GTK 3: a posted click leaves an open menu or combo list open
 
-Reported by the p2 session, **still unverified**, and distinct from the entry
-above, which was the artifact side rather than the metadata side: a parent
-composite may keep child instances loaded during its own construction and serve
-the previous generation of child metadata.
-
-Not seen here once both managers are refreshed.
+A click posted with `Display.post` outside an open menu or `Combo` list does not close it, while a real click does.
+The posted button events carry no timestamp (`GDK_CURRENT_TIME`), so `GtkMenuShell` takes the release for part of the click that opened the popup.
+`XTestInput` sends real button events on X11 and is not affected.
+A fix, https://github.com/eclipse-platform/eclipse.platform.swt/pull/3942, was closed without a merge.
 
 ### SWT Cocoa: `Shell.forceActive` no longer activates the application
 
@@ -233,24 +211,6 @@ missing, as JDT LS does in its `PreferenceManager`. The new-file templates are
 not installed, so a fix that creates a `package-info.java` writes it without a
 file comment. The user's own code templates apply only once JDT UI has started
 and installed its store. Not filed upstream.
-
-### JDT: correction proposals leave their edits unsaved
-
-`CUCorrectionProposalCore.createTextChange` sets `TextFileChange.LEAVE_DIRTY`,
-because a proposal is meant to edit an open editor. Performed headlessly the
-edit goes to a buffer nobody holds and is lost when the buffer is released.
-`QuickFixSupport.saveFiles` switches every `TextFileChange` (`CompilationUnitChange` is one) to `KEEP_SAVE_STATE`
-before `eclipse_apply_quick_fix` performs it. As designed for an editor, not filed.
-
-### JDT: `SearchMatch.getResource()` attributes a binary match to the wrong project
-
-For a match inside a jar it returns the project that owns the classpath entry, so
-the path is a bare project name with no file component. Arguably as designed, but
-it means a naive caller reports references found in `org.eclipse.jdt.ui.jar` as
-source references in whichever project depends on that jar.
-
-Handled in `JavaModelSupport.describeLocation`, which reports an explicit
-`origin` and puts the jar in `library`.
 
 ### JDT: manipulation layer needs a preference node id set by hand
 
