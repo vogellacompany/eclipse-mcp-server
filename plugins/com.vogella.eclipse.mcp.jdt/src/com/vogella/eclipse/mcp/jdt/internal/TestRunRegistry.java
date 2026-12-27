@@ -54,6 +54,8 @@ public final class TestRunRegistry {
 
 	private static final String NAME_PREFIX = "MCP tests ";
 
+	private static final String ENDED_EARLY = "The test process ended without reporting the end of the run, so tests may be missing. It crashed, called System.exit or was terminated.";
+
 	private final AtomicLong ids = new AtomicLong();
 
 	private final Map<String, Run> runs = new LinkedHashMap<>() {
@@ -91,6 +93,8 @@ public final class TestRunRegistry {
 		private volatile String message;
 		private volatile String launchedAs;
 		private volatile ILaunch launch;
+		private volatile boolean terminating;
+		private volatile boolean neverReported;
 
 		Run(String id, String launchName, String scope) {
 			this.id = id;
@@ -198,12 +202,36 @@ public final class TestRunRegistry {
 			@Override
 			public void sessionFinished(ITestRunSession session) {
 				Run run = match(session);
-				if (run != null) {
+				if (run == null) {
+					return;
+				}
+				if (session.getProgressState() == ITestElement.ProgressState.STOPPED) {
+					stopped(run);
+				} else {
 					run.finish("done", null);
 				}
 			}
 		});
 		listening = true;
+	}
+
+	/** Ends a run whose test process went away before it reported the end of the run. */
+	private static void stopped(Run run) {
+		if (run.terminating) {
+			// whoever terminates the run also names its final state
+			return;
+		}
+		boolean anyResult;
+		synchronized (run.cases) {
+			anyResult = !run.cases.isEmpty();
+		}
+		if (anyResult) {
+			run.finish("incomplete", ENDED_EARLY);
+		} else {
+			run.neverReported = true;
+			run.finish("failed",
+					"The test process ended before it reported any test, so nothing is known about the tests. Run them again; if it repeats, the process does not start properly.");
+		}
 	}
 
 	/** Matches by launch configuration name, which is unique per run. */
@@ -367,8 +395,7 @@ public final class TestRunRegistry {
 				}
 				// the end event normally arrives with the end of the process
 				if (launch != null && launch.isTerminated() && ++endedChecks > 3) {
-					run.finish("incomplete",
-							"The test process ended without reporting the end of the run, so tests may be missing. It crashed, called System.exit or was terminated.");
+					run.finish("incomplete", ENDED_EARLY);
 					return;
 				}
 				if (deadline.passed() && !anyResult) {
@@ -403,6 +430,7 @@ public final class TestRunRegistry {
 		if (launch == null) {
 			return false;
 		}
+		run.terminating = true;
 		try {
 			if (launch.canTerminate()) {
 				launch.terminate();
@@ -497,6 +525,8 @@ public final class TestRunRegistry {
 		if ("done".equals(run.state) && cases.isEmpty()) {
 			counted.put("stateInconsistent",
 					"State is done but no test was reported, which cannot both be true. Treat this as a run that did not happen.");
+		}
+		if (cases.isEmpty() && ("done".equals(run.state) || run.neverReported)) {
 			// the launched platform knows why a workbench that failed to start reported no tests
 			JsonArray launchErrors = launchedPlatformErrors(run);
 			if (!launchErrors.isEmpty()) {

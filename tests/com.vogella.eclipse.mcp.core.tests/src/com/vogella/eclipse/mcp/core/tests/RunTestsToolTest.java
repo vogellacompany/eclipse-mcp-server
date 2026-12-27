@@ -398,6 +398,70 @@ class RunTestsToolTest {
 	}
 
 	@Test
+	void aTestProcessThatEndsBeforeAnyTestIsAFailedRun() throws Exception {
+		withTests();
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.SampleTest", "pluginTest", "false",
+						"vmArguments", "-version", "timeoutSeconds", Integer.valueOf(120)));
+
+		assertEquals("failed", result.get("state"), result.toString());
+		assertEquals(Integer.valueOf(0), result.get("total"), result.toString());
+		assertTrue(String.valueOf(result.get("message")).contains("before it reported any test"), result.toString());
+	}
+
+	@Test
+	void aTestProcessThatEndsHalfwayIsAnIncompleteRun() throws Exception {
+		IJavaProject project = withTests();
+		TestFixture.addType(project, "sample", "HaltingTest", """
+				package sample;
+				import org.junit.jupiter.api.AfterAll;
+				import org.junit.jupiter.api.Test;
+				public class HaltingTest {
+					@Test
+					public void passes() {
+					}
+					@AfterAll
+					public static void halt() {
+						Runtime.getRuntime().halt(0);
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("project", PROJECT, "testClass",
+				"sample.HaltingTest", "timeoutSeconds", Integer.valueOf(120)));
+
+		assertEquals("incomplete", result.get("state"), result.toString());
+		assertEquals(Integer.valueOf(1), result.get("passed"), result.toString());
+	}
+
+	@Test
+	void anAbandonedRunStaysAbandonedWhenItsProcessEnds() throws Exception {
+		IJavaProject project = withTests();
+		TestFixture.addType(project, "sample", "SleepingTest", """
+				package sample;
+				import org.junit.jupiter.api.Test;
+				public class SleepingTest {
+					@Test
+					public void sleeps() throws Exception {
+						Thread.sleep(60_000);
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> started = TestFixture.callAndParse(TOOL, Map.of("project", PROJECT, "testClass",
+				"sample.SleepingTest", "timeoutSeconds", Integer.valueOf(3)));
+		assertEquals("running", started.get("state"), started.toString());
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_get_test_results",
+				Map.of("runId", (String) started.get("runId"), "abandon", Boolean.TRUE));
+
+		assertEquals("abandoned", result.get("state"), result.toString());
+	}
+
+	@Test
 	void runsASingleMethod() throws Exception {
 		withTests();
 
