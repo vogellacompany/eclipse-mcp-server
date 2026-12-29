@@ -13,6 +13,7 @@ import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.Shell;
@@ -107,6 +108,8 @@ public final class DropDownMenu {
 			if (creator == null && action.getAction() instanceof IMenuCreator own) {
 				// such as Open Console, which shows its menu from its run method
 				creator = own;
+			} else if (creator != null) {
+				markCreatorUsed(action);
 			}
 			return creator == null ? null : creator.getMenu(item.getParent());
 		}
@@ -120,6 +123,17 @@ public final class DropDownMenu {
 		return null;
 	}
 
+	/** JFace disposes a creator with its item only once the item itself has asked it for a menu. */
+	private static void markCreatorUsed(ActionContributionItem action) {
+		try {
+			var called = ActionContributionItem.class.getDeclaredField("menuCreatorCalled");
+			called.setAccessible(true);
+			called.setBoolean(action, true);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			// the menu then lives as long as its window
+		}
+	}
+
 	/** Renders the view menu as the stack renderer does. */
 	private static Menu viewMenu(MPart part) {
 		MMenu model = part.getMenus().stream().filter(menu -> menu.getTags().contains(VIEW_MENU)).findFirst().orElse(null);
@@ -128,11 +142,14 @@ public final class DropDownMenu {
 		}
 		Shell shell = control.getShell();
 		IPresentationEngine engine = part.getContext().get(IPresentationEngine.class);
+		boolean rendered = model.getWidget() != null;
 		if (engine == null || !(engine.createGui(model, shell, part.getContext()) instanceof Menu menu)) {
 			return null;
 		}
 		if (!(menu.getData() instanceof MenuManager)) {
 			disposeAfterHide(menu);
+		} else if (!rendered) {
+			control.addDisposeListener(event -> menu.dispose());
 		}
 		return menu;
 	}
@@ -151,7 +168,8 @@ public final class DropDownMenu {
 						+ (e.getCause() == null ? e : e.getCause()));
 			}
 		}
-		return null;
+		throw new IllegalStateException(
+				"The tool item has a menu, but its contribution in this Eclipse version offers no way to build it without opening it.");
 	}
 
 	/** Fills a menu from the menu contributions to the item's id, as the item does. */
@@ -169,6 +187,8 @@ public final class DropDownMenu {
 			// only a radio-like drop-down that remembers another item sets it
 		}
 		String id = override == null ? item.getId() : override;
+		// the chosen entry can dispose the tool item before the menu hides
+		Display display = toolItem.getDisplay();
 		MenuManager manager = new MenuManager();
 		Menu menu = manager.createContextMenu(toolItem.getParent());
 		manager.addMenuListener(new IMenuListener2() {
@@ -179,7 +199,7 @@ public final class DropDownMenu {
 
 			@Override
 			public void menuAboutToHide(IMenuManager hidden) {
-				toolItem.getDisplay().asyncExec(() -> {
+				display.asyncExec(() -> {
 					menus.releaseContributions(manager);
 					manager.dispose();
 				});

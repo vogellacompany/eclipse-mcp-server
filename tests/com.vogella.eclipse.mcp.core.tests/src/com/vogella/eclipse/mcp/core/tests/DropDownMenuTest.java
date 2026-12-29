@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.core.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import org.eclipse.jface.action.Action;
@@ -66,7 +67,22 @@ class DropDownMenuTest {
 
 	@Test
 	void anItemWithAListenerOfItsOwnHasNoMenuToAnswer() {
-		assertNull(DropDownMenu.of(new ToolItem(new ToolBar(shell, SWT.FLAT), SWT.DROP_DOWN)));
+		ToolItem item = new ToolItem(new ToolBar(shell, SWT.FLAT), SWT.DROP_DOWN);
+		item.addListener(SWT.Selection, event -> new Menu(item.getParent()).setVisible(true));
+
+		assertNull(DropDownMenu.of(item));
+	}
+
+	@Test
+	void theCreatorIsDisposedWithItsItem() {
+		ToolBarManager manager = new ToolBarManager(SWT.FLAT);
+		manager.add(new DropDownAction());
+		ToolBar bar = manager.createControl(shell);
+		Menu menu = DropDownMenu.of(bar.getItem(0));
+
+		bar.dispose();
+
+		assertTrue(menu.isDisposed());
 	}
 
 	@Test

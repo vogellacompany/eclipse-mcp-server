@@ -53,7 +53,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "path":{"type":"string","description":"Labels separated by /, without mnemonics. Empty with dryRun lists the top level."},
-				    "part":{"type":"string","description":"Use this part's context menu; id@editor input path or title if ambiguous."},
+				    "part":{"type":"string","description":"Use this part's context menu, or with toolItem the tool items of its stack; id@editor input path or title if ambiguous."},
 				    "contextMenu":{"type":"boolean","default":false,"description":"Use the active part's context menu."},
 				    "widget":{"type":"string","description":"With part: context menu of this widget path. With toolItem: a candidate's path."},
 				    "toolItem":{"type":"string","description":"Use the drop-down of the tool item with this text or tool tip, in part's stack or the window; 'View Menu' with part is the view's menu."},
@@ -70,8 +70,11 @@ public final class SelectMenuItemTool implements IMcpTool {
 		String partId = args.getString("part");
 		String widget = args.getString("widget");
 		String toolItem = args.getString("toolItem");
-		if (toolItem != null && (toolItem.isBlank() || args.getBoolean("contextMenu", false))) {
-			return McpToolResult.error("'toolItem' is the text or tool tip of a tool item and does not combine with 'contextMenu'.");
+		if (toolItem != null && toolItem.isBlank()) {
+			return McpToolResult.error("'toolItem' is blank; give the text or tool tip of the tool item.");
+		}
+		if (toolItem != null && args.getBoolean("contextMenu", false)) {
+			return McpToolResult.error("'toolItem' does not combine with 'contextMenu'.");
 		}
 		boolean context = toolItem == null && (partId != null || widget != null || args.getBoolean("contextMenu", false));
 		boolean dryRun = args.getBoolean("dryRun", false);
