@@ -71,6 +71,26 @@ public final class PartAddress {
 		return matching.isEmpty() ? null : matching.get(0);
 	}
 
+	/** The candidate the argument names; the id can hold the separator itself, so every split of the argument is tried. */
+	public static <T> Candidate<T> choose(List<Candidate<T>> candidates, String argument) {
+		if (argument.indexOf(SEPARATOR) >= 0) {
+			// an address handed out by address() means the part it was made for, wherever its id or title holds the separator
+			List<Candidate<T>> addressed = candidates.stream()
+					.filter(candidate -> address(candidate, candidates).equals(argument)).toList();
+			if (!addressed.isEmpty()) {
+				return choose(addressed, new Query(null, null));
+			}
+		}
+		Candidate<T> chosen = choose(candidates, new Query(argument, null));
+		if (chosen == null) {
+			chosen = choose(candidates, parse(argument));
+		}
+		for (int at = argument.indexOf(SEPARATOR); chosen == null && at >= 0; at = argument.indexOf(SEPARATOR, at + 1)) {
+			chosen = choose(candidates, new Query(argument.substring(0, at), argument.substring(at + 1)));
+		}
+		return chosen;
+	}
+
 	/** The argument that selects this candidate, or its plain id when the id is unique; parts equal in id, path and title cannot be told apart. */
 	public static String address(Candidate<?> candidate, List<? extends Candidate<?>> all) {
 		long sameId = all.stream().filter(other -> other.id().equals(candidate.id())).count();
@@ -108,13 +128,12 @@ public final class PartAddress {
 	 * @throws IllegalStateException when a qualified argument matches nothing
 	 */
 	public static IWorkbenchPartReference find(IWorkbenchPage page, String argument) {
-		Query query = parse(argument);
 		List<Candidate<IWorkbenchPartReference>> candidates = candidates(page);
-		Candidate<IWorkbenchPartReference> chosen = choose(candidates, query);
+		Candidate<IWorkbenchPartReference> chosen = choose(candidates, argument);
 		if (chosen != null) {
 			return chosen.ref();
 		}
-		if (query.qualifier() != null) {
+		if (parse(argument).qualifier() != null) {
 			throw new IllegalStateException(refusal(argument, candidates));
 		}
 		return null;

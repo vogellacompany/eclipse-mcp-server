@@ -216,15 +216,12 @@ public final class SelectMenuItemTool implements IMcpTool {
 
 	private static Menu contextMenu(String partId, String widget, JsonObject result) {
 		if (!Workbenches.ide()) {
-			Control control = partId == null ? null : Workbenches.e4Part(partId);
-			if (control == null) {
+			PartAddress.Candidate<Control> part = Workbenches.e4PartOrActive(partId);
+			if (part == null) {
 				return null;
 			}
-			result.put("part", partId);
-			if (widget != null) {
-				result.put("widgetIgnored", "A part without the 3.x workbench answers its first menu, whatever the widget.");
-			}
-			return firstMenu(control);
+			result.put("part", part.id());
+			return ContextMenuTool.e4Menu(part.ref(), widget);
 		}
 		IWorkbenchPart part = SelectionTools.partFor(partId);
 		if (part == null) {
@@ -233,23 +230,6 @@ public final class SelectMenuItemTool implements IMcpTool {
 		result.put("part", part.getSite().getId());
 		Control control = ContextMenuTool.controlFor(part, widget);
 		return control == null ? null : ContextMenuTool.detect(control);
-	}
-
-	/** An E4 part registers its context menu on a control inside it, often the viewer's, not on the part itself. */
-	private static Menu firstMenu(Control control) {
-		Menu menu = ContextMenuTool.detect(control);
-		if (menu != null) {
-			return menu;
-		}
-		if (control instanceof org.eclipse.swt.widgets.Composite composite) {
-			for (Control child : composite.getChildren()) {
-				menu = firstMenu(child);
-				if (menu != null) {
-					return menu;
-				}
-			}
-		}
-		return null;
 	}
 
 	private static String prefixed(String under, String path) {
