@@ -53,6 +53,28 @@ class PartAddressTest {
 	}
 
 	@Test
+	void anIdMayHoldTheSeparator() {
+		Candidate<String> labelled = new Candidate<>("mail", "user@host", "user@host", null, false, true);
+		Candidate<String> qualified = editor("a.e4xmi", "/p/a.e4xmi", false, true);
+		List<Candidate<String>> all = List.of(labelled, qualified);
+		assertEquals("mail", PartAddress.choose(all, PartAddress.address(labelled, all)).ref());
+		assertEquals("a.e4xmi", PartAddress.choose(all, E4 + "@/p/a.e4xmi").ref());
+		Candidate<String> other = new Candidate<>("other", "user@host", "Other", null, false, true);
+		List<Candidate<String>> ambiguous = List.of(labelled, other);
+		assertEquals("other", PartAddress.choose(ambiguous, PartAddress.address(other, ambiguous)).ref());
+	}
+
+	@Test
+	void anAddressSelectsThePartItWasMadeFor() {
+		Candidate<String> first = new Candidate<>("first", "a", "b@c", null, true, true);
+		Candidate<String> second = new Candidate<>("second", "a@b", "c", null, false, true);
+		Candidate<String> third = new Candidate<>("third", "a@b", "d", null, false, true);
+		List<Candidate<String>> all = List.of(first, second, third);
+		assertEquals("second", PartAddress.choose(all, PartAddress.address(second, all)).ref());
+		assertEquals("third", PartAddress.choose(all, PartAddress.address(third, all)).ref());
+	}
+
+	@Test
 	void addressesOnlyAmbiguousIdsAndRefusalListsThem() {
 		Candidate<String> one = editor("a.e4xmi", "/p/a.e4xmi", false, true);
 		Candidate<String> two = editor("b.e4xmi", "/p/b.e4xmi", false, false);
