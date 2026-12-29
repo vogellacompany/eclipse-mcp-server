@@ -34,7 +34,7 @@ public final class ContextMenuTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Reports what a part's context menu shows for the current selection: label, enablement and command per entry. Changes nothing and shows nothing on screen. The only way to inspect a context menu, which screenshots and widget trees cannot see.";
+		return "Reports what a part's context menu shows for the current selection: label, enablement and command per entry. Changes nothing and shows nothing on screen, so the menu need not be open; eclipse_get_open_menus reads one that is.";
 	}
 
 	@Override
