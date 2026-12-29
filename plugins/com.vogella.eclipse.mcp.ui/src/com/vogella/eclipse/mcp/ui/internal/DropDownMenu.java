@@ -6,6 +6,7 @@ import org.eclipse.e4.ui.model.application.ui.basic.MPart;
 import org.eclipse.e4.ui.model.application.ui.menu.MMenu;
 import org.eclipse.e4.ui.model.application.ui.menu.MToolItem;
 import org.eclipse.e4.ui.workbench.IPresentationEngine;
+import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.action.IMenuCreator;
 import org.eclipse.jface.action.IMenuListener2;
@@ -64,6 +65,7 @@ public final class DropDownMenu {
 				return null;
 			}
 			result.put("part", partId);
+			activate(part);
 			root = ScreenshotTools.Capture.stackOf(part);
 			if (scope == null && "View Menu".equalsIgnoreCase(text.strip()) && root.getData(VIEW_MENU) instanceof ToolBar bar) {
 				// by its role, since the tool tip is translated and a part can set its own
@@ -80,6 +82,19 @@ public final class DropDownMenu {
 		}
 		found.describe(result);
 		return null;
+	}
+
+	/** Activates the part as a click on its tool item does, since entries can depend on the active part. */
+	private static void activate(Control control) {
+		for (Control current = control; current != null; current = current.getParent()) {
+			if (current.getData("modelElement") instanceof MPart part) {
+				EPartService parts = part.getContext() == null ? null : part.getContext().get(EPartService.class);
+				if (parts != null && parts.getActivePart() != part) {
+					parts.activate(part, true);
+				}
+				return;
+			}
+		}
 	}
 
 	private static Menu of(ToolItem item, JsonObject result) {
