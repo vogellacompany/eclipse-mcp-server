@@ -19,8 +19,9 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 /**
  * Every call into libXtst, which is how a mouse button reaches a GTK3 widget.
  * <p>
- * GTK3 drops the button events {@code Display.post} queues on GDK, while XTest goes through
- * the X server like a real click. The pointer is still moved through SWT, which scales points to pixels.
+ * Before eclipse.platform.swt#3887 a click posted with {@code Display.post} arrives at display position 0,0, and later
+ * ones still do not close an open menu, while XTest goes through the X server like a real click. The pointer is still
+ * moved through SWT, which scales points to pixels.
  */
 final class XTestInput {
 

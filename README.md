@@ -221,6 +221,7 @@ Needs Buildship; without it the tools say so.
 | `eclipse_get_selection`, ✎ `eclipse_set_selection` | Read and set the selection |
 | ✎ `eclipse_type_text`, `eclipse_press_key`, `eclipse_set_widget_text`, `eclipse_press_widget`, `eclipse_set_sash`, `eclipse_click`, `eclipse_expand_row`, `eclipse_select_tab`, `eclipse_combo_list` | Drive editors and widgets |
 | `eclipse_get_context_menu` | Context menu contents |
+| `eclipse_get_open_menus` | Entries and bounds of the menus open right now, where SWT draws them itself |
 | `eclipse_read_clipboard` | Read the text on the system clipboard |
 | `eclipse_list_ui_targets`, `eclipse_get_widget_tree`, `eclipse_inspect_widget`, `eclipse_get_focus` | Shells, parts and widgets, with bounds, computed sizes, CSS styling and keyboard focus |
 | ✎ `eclipse_dismiss_dialog` | Answer an open dialog |

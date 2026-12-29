@@ -127,11 +127,12 @@ public final class UiThread {
 	 * really an exception it could have named.
 	 */
 	private static CompletableFuture<JsonObject> submit(Supplier<JsonObject> work) {
-		if (!Workbenches.running()) {
+		Display display = Workbenches.display();
+		if (display == null) {
 			return null;
 		}
 		CompletableFuture<JsonObject> pending = new CompletableFuture<>();
-		Workbenches.display().asyncExec(() -> completeFrom(pending, work));
+		display.asyncExec(() -> completeFrom(pending, work));
 		return pending;
 	}
 

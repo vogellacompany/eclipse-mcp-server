@@ -1,10 +1,13 @@
 package com.vogella.eclipse.mcp.ide.internal;
 
 import java.io.File;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
@@ -19,6 +23,7 @@ import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.IWorkspaceDescription;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.jobs.IJobChangeEvent;
@@ -54,9 +59,8 @@ import com.vogella.eclipse.mcp.ui.internal.Workbenches;
  * It raises a modal question when it decides the root project is not worth
  * keeping, and that branch is reachable only when no directories to import were
  * set, so this always sets them, from the proposals it just read. It switches
- * auto-build off for the duration and switches it back on at the end of its try
- * block, with no finally, so any exception leaves the workspace with auto-build
- * off for good; this restores what it found. And it creates a project for every
+ * auto-build off for the duration, and before eclipse.platform.ui#4256 any
+ * exception leaves it off for good; this restores what it found. And it creates a project for every
  * directory it is handed whatever {@code configureProjects} says, which writes a
  * {@code .project} file, so {@code configure false} filters the proposals down
  * to what is already a project rather than passing on everything a configurator
@@ -95,8 +99,8 @@ public final class ImportProjectTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		if (!PlatformUI.isWorkbenchRunning()) {
-			// SmartImportJob reaches the working set manager through PlatformUI on every
-			// project it creates, without checking whether any working set was asked for
+			// before eclipse.platform.ui#4316 SmartImportJob needs PlatformUI for every project
+			// it creates, whether or not any working set was asked for
 			return McpToolResult.error(Workbenches.noIde());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
@@ -126,7 +130,7 @@ public final class ImportProjectTool implements IMcpTool {
 			GeneratedPoms poms = GeneratedPoms.before(directory.toPath());
 			boolean imported = false;
 			try {
-				Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
+				Map<File, List<ProjectConfigurator>> proposals = proposals(job, directory, jobMonitor);
 				if (!configure) {
 					proposals = onlyExistingProjects(proposals);
 				}
@@ -212,6 +216,48 @@ public final class ImportProjectTool implements IMcpTool {
 	}
 
 	/**
+	 * What the job finds below {@code directory}, also when that directory is itself below one starting with a dot,
+	 * such as a worktree in {@code .claude/worktrees}, where the job drops every proposal.
+	 */
+	public static Map<File, List<ProjectConfigurator>> proposals(SmartImportJob job, File directory,
+			IProgressMonitor monitor) {
+		Path given = directory.getAbsoluteFile().toPath();
+		Path root = FileLocations.realPath(given);
+		// a configurator may answer paths with links resolved, so either one counts
+		if (!hasDotFolder(given) && !hasDotFolder(root)) {
+			return job.getImportProposals(monitor);
+		}
+		try {
+			Method setter = SmartImportJob.class.getDeclaredMethod("setSkipDotFolders", boolean.class);
+			setter.setAccessible(true);
+			setter.invoke(job, Boolean.FALSE);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			ILog.get().warn("Smart import cannot be told to look into folders starting with a dot, so it can miss projects below '%s'"
+					.formatted(directory), e);
+			return job.getImportProposals(monitor);
+		}
+		Map<File, List<ProjectConfigurator>> kept = new LinkedHashMap<>(job.getImportProposals(monitor));
+		kept.keySet().removeIf(found -> {
+			Path path = found.getAbsoluteFile().toPath();
+			return dotFolderBelow(given, path) || dotFolderBelow(root, FileLocations.realPath(path));
+		});
+		return kept;
+	}
+
+	private static boolean dotFolderBelow(Path root, Path path) {
+		return path.startsWith(root) && hasDotFolder(root.relativize(path));
+	}
+
+	private static boolean hasDotFolder(Path path) {
+		for (Path name : path) {
+			if (name.toString().startsWith(".")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Keeps only directories that are already Eclipse projects.
 	 * <p>
 	 * SmartImportJob creates a project for every directory it is given whatever
@@ -235,10 +281,8 @@ public final class ImportProjectTool implements IMcpTool {
 	/**
 	 * Puts auto-build back the way it was found.
 	 * <p>
-	 * SmartImportJob switches it off at the start of its run and back on at the
-	 * end of the same try block. The catch below that returns an error status
-	 * without restoring it, and there is no finally, so a failed import silently
-	 * leaves the workspace with auto-build off. Setting it to what it already is
+	 * Before eclipse.platform.ui#4256 a failed SmartImportJob silently leaves the
+	 * workspace with auto-build off. Setting it to what it already is
 	 * costs nothing, so this does not try to work out whether that happened.
 	 */
 	private static void restoreAutoBuilding(IWorkspace workspace, boolean wasAutoBuilding) {
@@ -272,14 +316,94 @@ public final class ImportProjectTool implements IMcpTool {
 		return null;
 	}
 
+	/** Where the workspace project is that already has the name in the directory's .project, or null when it is free. */
+	public static IPath nameTakenBy(File directory) {
+		String name = descriptionName(directory);
+		if (name == null) {
+			return null;
+		}
+		IProject existing = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
+		if (!existing.exists() || projectAt(List.of(existing), directory) != null) {
+			return null;
+		}
+		// a project on another file system has no local location
+		return existing.getLocation() != null ? existing.getLocation() : existing.getFullPath();
+	}
+
+	/** The directories that cannot be imported because their name is taken, each with the location that has it. */
+	public static Map<File, String> namesTaken(Collection<File> directories) {
+		// the order smart import creates them in, in which the first of two equal names wins
+		List<File> ordered = new ArrayList<>(directories);
+		ordered.sort(Comparator.comparingInt((File each) -> each.getAbsolutePath().length()).thenComparing(each -> each));
+		Map<String, File> first = new HashMap<>();
+		Map<File, String> taken = new HashMap<>();
+		for (File directory : ordered) {
+			IPath existing = nameTakenBy(directory);
+			if (existing != null) {
+				taken.put(directory, existing.toOSString());
+				continue;
+			}
+			String name = descriptionName(directory);
+			if (name == null) {
+				// smart import names it after the folder and evades a name already taken
+				if (!exists(directory.getName())) {
+					first.putIfAbsent(directory.getName(), directory);
+				}
+				continue;
+			}
+			if (exists(name)) {
+				// already imported from here
+				continue;
+			}
+			File other = first.putIfAbsent(name, directory);
+			if (other != null) {
+				taken.put(directory, other.getAbsolutePath());
+			}
+		}
+		return taken;
+	}
+
+	private static boolean exists(String projectName) {
+		return ResourcesPlugin.getWorkspace().getRoot().getProject(projectName).exists();
+	}
+
+	/** The natures the directory's .project names that no installed plug-in provides. */
+	public static List<String> missingNatures(File directory) {
+		IProjectDescription description = description(directory);
+		if (description == null) {
+			return List.of();
+		}
+		IWorkspace workspace = ResourcesPlugin.getWorkspace();
+		return Stream.of(description.getNatureIds()).filter(nature -> workspace.getNatureDescriptor(nature) == null)
+				.toList();
+	}
+
+	/** What missing natures mean for the projects, with the feature to install where it is known. */
+	public static String missingNaturesNote(Set<String> natures) {
+		StringBuilder note = new StringBuilder(
+				"No installed plug-in provides these natures, so their builders and classpath containers do not work and the projects can show errors that are not in the code.");
+		if (natures.contains("org.eclipse.buildship.core.gradleprojectnature")) {
+			note.append(" Gradle projects need org.eclipse.buildship.feature.group.");
+		}
+		if (natures.contains("org.eclipse.m2e.core.maven2Nature")) {
+			note.append(" Maven projects need org.eclipse.m2e.feature.feature.group.");
+		}
+		return note.toString();
+	}
+
 	/** The name in the directory's .project, or null when it has none yet. */
 	private static String descriptionName(File directory) {
+		IProjectDescription description = description(directory);
+		return description == null ? null : description.getName();
+	}
+
+	private static IProjectDescription description(File directory) {
 		File file = new File(directory, IProjectDescription.DESCRIPTION_FILE_NAME);
 		if (!file.isFile()) {
 			return null;
 		}
 		try {
-			return ResourcesPlugin.getWorkspace().loadProjectDescription(IPath.fromFile(file)).getName();
+			return ResourcesPlugin.getWorkspace().loadProjectDescription(IPath.fromFile(file));
 		} catch (CoreException e) {
 			return null;
 		}
@@ -292,6 +416,11 @@ public final class ImportProjectTool implements IMcpTool {
 		configured.keySet().forEach(project -> importedNames.add(project.getName()));
 
 		JsonArray projects = new JsonArray();
+		Map<File, List<String>> missingByDirectory = new HashMap<>();
+		proposals.keySet().forEach(found -> missingByDirectory.put(found, missingNatures(found)));
+		Map<File, String> taken = namesTaken(proposals.keySet());
+		Set<String> allMissing = new TreeSet<>();
+		missingByDirectory.values().forEach(allMissing::addAll);
 		List<File> directories = new ArrayList<>(proposals.keySet());
 		directories.sort((left, right) -> left.getAbsolutePath().compareTo(right.getAbsolutePath()));
 		for (File candidate : directories) {
@@ -299,10 +428,18 @@ public final class ImportProjectTool implements IMcpTool {
 				break;
 			}
 			IProject imported = projectAt(configured.keySet(), candidate);
-			projects.add(new JsonObject().put("name", nameOf(candidate, imported))
+			JsonObject entry = new JsonObject().put("name", nameOf(candidate, imported))
 					.put("location", candidate.getAbsolutePath())
 					.put("imported", Boolean.valueOf(imported != null))
-					.put("configurators", names(proposals.get(candidate))));
+					.put("configurators", names(proposals.get(candidate)));
+			List<String> missing = missingByDirectory.get(candidate);
+			if (!missing.isEmpty()) {
+				entry.put("missingNatures", JsonArray.of(missing));
+			}
+			if (taken.containsKey(candidate)) {
+				entry.put("nameTakenBy", taken.get(candidate));
+			}
+			projects.add(entry);
 		}
 
 		JsonObject answer = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
@@ -312,6 +449,13 @@ public final class ImportProjectTool implements IMcpTool {
 				.put("listed", Integer.valueOf(projects.size()))
 				.put("truncated", Boolean.valueOf(projects.size() < proposals.size()))
 				.put("projects", projects);
+		if (!allMissing.isEmpty()) {
+			answer.put("missingNaturesNote", missingNaturesNote(allMissing));
+		}
+		if (!taken.isEmpty()) {
+			answer.put("nameTakenNote",
+					"Projects with nameTakenBy cannot be imported, because the project at that location, in the workspace or in this import, has the same name. Rename one of them in its .project, or remove the other from the workspace.");
+		}
 		if (job != null) {
 			answer.put("errors", errors(job));
 		}
@@ -326,13 +470,20 @@ public final class ImportProjectTool implements IMcpTool {
 		return names;
 	}
 
+	/** The messages of an exception and its causes, since smart import puts the reason into the cause. */
+	public static String reason(Throwable error) {
+		List<String> messages = new ArrayList<>();
+		for (Throwable each = error; each != null; each = each.getCause()) {
+			messages.add(each.getMessage() != null ? each.getMessage() : each.getClass().getSimpleName());
+		}
+		return String.join("\n", messages);
+	}
+
 	private static JsonArray errors(SmartImportJob job) {
 		JsonArray errors = new JsonArray();
 		for (Map.Entry<IPath, Exception> entry : job.getErrors().entrySet()) {
 			errors.add(new JsonObject().put("path", entry.getKey().toOSString())
-					.put("error", entry.getValue().getMessage() == null
-							? entry.getValue().getClass().getSimpleName()
-							: entry.getValue().getMessage()));
+					.put("error", reason(entry.getValue())));
 		}
 		return errors;
 	}

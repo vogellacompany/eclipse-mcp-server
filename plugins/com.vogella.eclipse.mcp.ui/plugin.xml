@@ -29,6 +29,7 @@
       <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$GetSelection" toolSet="ui" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.SelectionTools$SetSelection" toolSet="ui" effect="write" idempotent="true"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ContextMenuTool" toolSet="ui" effect="read"/>
+      <tool class="com.vogella.eclipse.mcp.ui.internal.OpenMenusTool" toolSet="ui" effect="read"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.SelectMenuItemTool" toolSet="ui" effect="destructive"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.RestartTool" toolSet="ui,pde,p2" effect="destructive"/>
       <tool class="com.vogella.eclipse.mcp.ui.internal.ExitTool" effect="destructive"/>
