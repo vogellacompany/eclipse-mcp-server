@@ -2,6 +2,8 @@ package com.vogella.eclipse.mcp.ui.internal;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +13,7 @@ import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.part.MultiPageEditorPart;
 
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -128,16 +131,25 @@ public final class Reconcilers {
 			if (part == null) {
 				continue;
 			}
-			switch (verdict(part)) {
-			case NONE -> {
-				// not a text editor
+			List<Object> editors;
+			try {
+				editors = withPages(part);
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				unreadable++;
+				continue;
 			}
-			case IDLE -> checked++;
-			case BUSY -> {
-				checked++;
-				busy++;
-			}
-			case UNREADABLE -> unreadable++;
+			for (Object editor : editors) {
+				switch (verdict(editor)) {
+				case NONE -> {
+					// not a text editor
+				}
+				case IDLE -> checked++;
+				case BUSY -> {
+					checked++;
+					busy++;
+				}
+				case UNREADABLE -> unreadable++;
+				}
 			}
 		}
 		return new State(checked, busy, unreadable, skipped, elapsedMillis(started));
@@ -145,6 +157,30 @@ public final class Reconcilers {
 
 	private static long elapsedMillis(long startedNanos) {
 		return (System.nanoTime() - startedNanos) / 1_000_000L;
+	}
+
+	/**
+	 * The editor and the editors on the pages of a multi-page one, the hidden pages
+	 * included, since a form page writes into the source page behind it.
+	 */
+	public static List<Object> withPages(Object editor) throws ReflectiveOperationException {
+		List<Object> editors = new ArrayList<>();
+		editors.add(editor);
+		if (editor instanceof MultiPageEditorPart) {
+			// both are protected API
+			Method count = MultiPageEditorPart.class.getDeclaredMethod("getPageCount");
+			Method page = MultiPageEditorPart.class.getDeclaredMethod("getEditor", int.class);
+			count.setAccessible(true);
+			page.setAccessible(true);
+			int pages = ((Integer) count.invoke(editor)).intValue();
+			for (int i = 0; i < pages; i++) {
+				Object nested = page.invoke(editor, Integer.valueOf(i));
+				if (nested != null) {
+					editors.addAll(withPages(nested));
+				}
+			}
+		}
+		return editors;
 	}
 
 	/** What one editor's reconciler is doing, {@code UNREADABLE} when an internal this reads has moved. */
