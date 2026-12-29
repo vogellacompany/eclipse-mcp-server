@@ -157,7 +157,7 @@ Nothing filed upstream yet.
 Found 2026-12-27 when a pure E4 application lost its own shortcuts, such as Ctrl+Q, after the ui bundle was added to it.
 `BindingToModelProcessor.removeBindings` (`org.eclipse.ui.workbench`, `BindingToModelProcessor.java:133` at `e4d4451610`) runs when the application model is assembled, whether or not the 3.x workbench is used, and removes every key binding that no `org.eclipse.ui.bindings` extension declares, except those tagged `type:user`.
 The ui bundle therefore requires `org.eclipse.ui` and `org.eclipse.ui.workbench.texteditor` optionally, so an E4 application can leave them out.
-Not filed.
+Fix open as [eclipse.platform.ui #4709](https://github.com/eclipse-platform/eclipse.platform.ui/pull/4709), which keeps the bindings the application model itself contributes.
 
 ## API gaps rather than defects
 
