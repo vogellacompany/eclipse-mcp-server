@@ -52,7 +52,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 				{
 				  "type": "object",
 				  "properties": {
-				    "path":{"type":"string","description":"Labels separated by /, without mnemonics; a / inside a label is written \\\\/. Empty with dryRun lists the top level."},
+				    "path":{"type":"string","description":"Labels separated by /, without mnemonics; a / or \\\\ inside a label is escaped with \\\\, as inPath shows. Empty with dryRun lists the top level."},
 				    "part":{"type":"string","description":"Use this part's context menu; id@editor input path or title if ambiguous."},
 				    "contextMenu":{"type":"boolean","default":false,"description":"Use the active part's context menu."},
 				    "widget":{"type":"string","description":"With part: context menu of this widget path."},
@@ -207,9 +207,10 @@ public final class SelectMenuItemTool implements IMcpTool {
 				label.append(c);
 			}
 		}
-		if (!label.isEmpty()) {
-			// a slash at the end names no further entry
-			segments.add(label.toString());
+		segments.add(label.toString());
+		// a slash at the end names no further entry
+		while (!segments.isEmpty() && segments.getLast().isEmpty()) {
+			segments.removeLast();
 		}
 		return segments.toArray(String[]::new);
 	}

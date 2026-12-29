@@ -16,6 +16,12 @@ class SelectMenuItemPathTest {
 	}
 
 	@Test
+	void slashesAtTheEndNameNoFurtherEntry() {
+		assertArrayEquals(new String[] { "File", "New" }, SelectMenuItemTool.segments("File/New//"));
+		assertArrayEquals(new String[0], SelectMenuItemTool.segments("/"));
+	}
+
+	@Test
 	void anEscapedSlashBelongsToTheLabel() {
 		String label = "Expand/Collapse (CTRL + Mouse)";
 		assertEquals("Expand\\/Collapse (CTRL + Mouse)", SelectMenuItemTool.escaped(label));
