@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -188,6 +189,18 @@ public final class GradleRuns {
 		job.setPriority(Job.LONG);
 		job.schedule();
 		return run;
+	}
+
+	/**
+	 * Whether a synchronization with this status went through. Buildship reports a failed build or connection as a
+	 * warning, the severity it also uses for a remark on a synchronization that worked, so its status type decides.
+	 */
+	public static boolean succeeded(IStatus status) {
+		if (status.isOK()) {
+			return true;
+		}
+		return status.getSeverity() < IStatus.ERROR && !"ToolingApiStatus".equals(status.getClass().getSimpleName())
+				&& Stream.of(status.getChildren()).allMatch(GradleRuns::succeeded);
 	}
 
 	/** The message of {@code e} and of its causes, since Gradle puts the reason a build failed at the bottom. */
