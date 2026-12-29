@@ -216,7 +216,7 @@ public final class CommandTools {
 				return ToolErrors.missingArgument("command");
 			}
 			boolean allowExit = args.getBoolean("allowExit", false);
-			boolean ide = PlatformUI.isWorkbenchRunning();
+			boolean ide = Workbenches.ide();
 			String refusal = refusalFor(wanted, allowExit, ide);
 			if (refusal != null) {
 				return McpToolResult.error(refusal);

@@ -24,6 +24,7 @@ import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchPartReference;
+import org.eclipse.ui.IWorkbenchPartSite;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
@@ -283,7 +284,7 @@ public final class MovePartTool implements IMcpTool {
 		IWorkbenchPart addressedPart = addressed == null ? null : addressed.getPart(true);
 		if (addressedPart != null) {
 			// no fall back to the id lookup, which finds the first of several parts sharing it
-			return modelOf(addressedPart);
+			return modelOf(addressedPart.getSite());
 		}
 		MPart byId = partService.findPart(id);
 		if (byId != null) {
@@ -294,12 +295,12 @@ public final class MovePartTool implements IMcpTool {
 		}
 		IEditorPart active = page.getActiveEditor();
 		if (active != null && matches(active.getSite().getId(), active.getTitle(), id)) {
-			return modelOf(active);
+			return modelOf(active.getSite());
 		}
 		for (IEditorReference reference : page.getEditorReferences()) {
 			if (matches(reference.getId(), reference.getTitle(), id)) {
 				IEditorPart opened = reference.getEditor(true);
-				MPart model = opened == null ? null : modelOf(opened);
+				MPart model = opened == null ? null : modelOf(opened.getSite());
 				if (model != null) {
 					return model;
 				}
@@ -312,8 +313,8 @@ public final class MovePartTool implements IMcpTool {
 		return requested.equals(editorId) || (title != null && title.contains(requested));
 	}
 
-	private static MPart modelOf(IWorkbenchPart part) {
-		return part.getSite().getService(MPart.class);
+	private static MPart modelOf(IWorkbenchPartSite site) {
+		return site.getService(MPart.class);
 	}
 
 	/** Whether the element sits inside the shared editor area. */

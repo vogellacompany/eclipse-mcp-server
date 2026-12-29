@@ -7,11 +7,11 @@ import java.util.Set;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.Adapters;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPartReference;
-import org.eclipse.ui.PartInitException;
 
 /**
  * Resolves the {@code part} argument of the UI tools to one open part.
@@ -141,14 +141,16 @@ public final class PartAddress {
 
 	/** The workspace path of an editor's input, or null for a view or an input that is no workspace file. */
 	public static String inputPath(IWorkbenchPartReference reference) {
-		if (!(reference instanceof IEditorReference editor)) {
-			return null;
-		}
+		return reference instanceof IEditorReference editor ? inputPath(editor) : null;
+	}
+
+	/** The same for an editor. */
+	static String inputPath(IEditorReference editor) {
 		try {
 			IEditorInput input = editor.getEditorInput();
 			IFile file = input == null ? null : Adapters.adapt(input, IFile.class);
 			return file == null ? null : file.getFullPath().toString();
-		} catch (PartInitException e) {
+		} catch (CoreException e) {
 			return null;
 		}
 	}

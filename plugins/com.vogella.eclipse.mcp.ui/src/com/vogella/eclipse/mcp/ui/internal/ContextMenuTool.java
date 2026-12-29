@@ -347,11 +347,16 @@ public final class ContextMenuTool implements IMcpTool {
 	 * rather than by importing the internal one.
 	 */
 	static String commandOf(MenuItem item) {
-		Object data = item.getData();
+		return commandOf(item.getData());
+	}
+
+	/** The same for the contribution itself. */
+	public static String commandOf(Object data) {
 		if (data == null) {
 			return null;
 		}
-		if (data instanceof org.eclipse.ui.menus.CommandContributionItem contribution
+		// the 3.x type is only asked for where its workbench runs, since an E4 application can lack the bundle
+		if (Workbenches.ide() && data instanceof org.eclipse.ui.menus.CommandContributionItem contribution
 				&& contribution.getCommand() != null) {
 			return contribution.getCommand().getId();
 		}

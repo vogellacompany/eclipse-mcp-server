@@ -33,13 +33,28 @@ public final class Workbenches {
 	/** The refusal of a tool that needs a workbench while the application still shows a dialog before starting it. */
 	static final String NOT_STARTED = "This tool needs the workbench, which the application has not started yet: it shows a dialog first. The widget, screenshot, keyboard and dialog tools work there.";
 
+	/** The refusal in an application with the 3.x workbench but without the text editor bundle. */
+	private static final String NEEDS_TEXT_EDITOR = "This tool needs the text editor bundle org.eclipse.ui.workbench.texteditor, which this application does not have.";
+
 	private Workbenches() {
 	}
 
 	/** Whether the IDE's 3.x workbench is running. */
 	static boolean ide() {
-		return PlatformUI.isWorkbenchRunning();
+		if (withoutWorkbenchBundle) {
+			return false;
+		}
+		try {
+			return PlatformUI.isWorkbenchRunning();
+		} catch (NoClassDefFoundError e) {
+			// another missing class may only fail this once
+			withoutWorkbenchBundle = missesClassFrom("org/eclipse/ui/", e);
+			return false;
+		}
 	}
+
+	/** Set once org.eclipse.ui proved to be missing, which a pure E4 application can do without. */
+	private static volatile boolean withoutWorkbenchBundle;
 
 	/** Whether there is a Display to work with: a workbench's, or that of a dialog shown before the workbench starts. */
 	public static boolean running() {
@@ -79,8 +94,11 @@ public final class Workbenches {
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */
 	public static String describe(Throwable e) {
-		if (e instanceof IllegalStateException && fromPlatformUi(e) && !ide() && running()) {
+		if (!ide() && (e instanceof IllegalStateException && fromPlatformUi(e) || missesClassFrom("org/eclipse/ui/", e))) {
 			return noIde();
+		}
+		if (missesClassFrom("org/eclipse/ui/texteditor/", e)) {
+			return NEEDS_TEXT_EDITOR;
 		}
 		return isRefusal(e) ? e.getMessage() : "The request failed: " + e;
 	}
@@ -92,10 +110,15 @@ public final class Workbenches {
 				&& stack.length > 0 && stack[0].getClassName().startsWith("com.vogella.eclipse.mcp.");
 	}
 
+	/** Whether a tool failed because a class below this package path is missing. */
+	private static boolean missesClassFrom(String path, Throwable e) {
+		return e instanceof NoClassDefFoundError && e.getMessage() != null && e.getMessage().startsWith(path);
+	}
+
 	/** Whether PlatformUI threw it, since a tool's own IllegalStateException carries its own explanation. */
 	private static boolean fromPlatformUi(Throwable e) {
 		for (StackTraceElement frame : e.getStackTrace()) {
-			if (PlatformUI.class.getName().equals(frame.getClassName())) {
+			if ("org.eclipse.ui.PlatformUI".equals(frame.getClassName())) {
 				return true;
 			}
 		}

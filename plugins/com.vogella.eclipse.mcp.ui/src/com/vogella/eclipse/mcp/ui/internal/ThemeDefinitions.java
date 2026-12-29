@@ -95,7 +95,7 @@ final class ThemeDefinitions {
 	}
 
 	private static ITheme activeTheme() {
-		if (!PlatformUI.isWorkbenchRunning()) {
+		if (!Workbenches.ide()) {
 			return null;
 		}
 		return PlatformUI.getWorkbench().getThemeManager().getCurrentTheme();

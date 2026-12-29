@@ -19,7 +19,7 @@ final class BrowserOpener implements TracePages.Opener {
 
 	@Override
 	public String open(String url) {
-		if (!PlatformUI.isWorkbenchRunning()) {
+		if (!Workbenches.ide()) {
 			return Workbenches.noIde();
 		}
 		// asyncExec, never syncExec: the call arrives on a request thread and opening
