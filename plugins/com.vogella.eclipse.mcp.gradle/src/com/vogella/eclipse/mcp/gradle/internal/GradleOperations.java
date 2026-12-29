@@ -35,7 +35,11 @@ final class GradleOperations {
 	static boolean synchronize(IProject project, GradleRuns.Run run, IProgressMonitor monitor) {
 		IStatus status = build(project).synchronize(monitor).getStatus();
 		report(status, run, 0);
-		return status.getSeverity() < IStatus.ERROR;
+		if (String.join("\n", run.tail(Integer.MAX_VALUE)).contains("Duplicate root element")) {
+			run.append(
+					"Hint: another project in the workspace has the name of this build's root project, for example a second checkout of the same build. Remove one of them from the workspace, or set another rootProject.name in settings.gradle.");
+		}
+		return GradleRuns.succeeded(status);
 	}
 
 	private static void report(IStatus status, GradleRuns.Run run, int depth) {

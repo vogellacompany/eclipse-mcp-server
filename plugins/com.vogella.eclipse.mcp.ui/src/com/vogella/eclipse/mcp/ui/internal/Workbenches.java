@@ -30,6 +30,9 @@ public final class Workbenches {
 	/** The refusal of a tool that needs the IDE's workbench when only an E4 one is running. */
 	static final String NEEDS_IDE = "This tool needs the Eclipse IDE workbench (org.eclipse.ui), and this application runs a pure E4 workbench. The widget, screenshot, keyboard, menu, dialog and part tools work there; the ones built on editors, views, perspectives and the command list do not.";
 
+	/** The refusal of a tool that needs a workbench while the application still shows a dialog before starting it. */
+	static final String NOT_STARTED = "This tool needs the workbench, which the application has not started yet: it shows a dialog first. The widget, screenshot, keyboard and dialog tools work there.";
+
 	/** The refusal in an application with the 3.x workbench but without the text editor bundle. */
 	private static final String NEEDS_TEXT_EDITOR = "This tool needs the text editor bundle org.eclipse.ui.workbench.texteditor, which this application does not have.";
 
@@ -53,34 +56,40 @@ public final class Workbenches {
 	/** Set once org.eclipse.ui proved to be missing, which a pure E4 application can do without. */
 	private static volatile boolean withoutWorkbenchBundle;
 
-	/** Whether any workbench with a Display is running. */
+	/** Whether there is a Display to work with: a workbench's, or that of a dialog shown before the workbench starts. */
 	public static boolean running() {
 		return display() != null;
 	}
 
-	private static volatile Display e4Display;
+	private static volatile Display knownDisplay;
 
-	/** The workbench's Display, or null when none is running. */
+	/** The Display behind {@link #running()}, or null. */
 	public static Display display() {
 		if (ide()) {
 			return PlatformUI.getWorkbench().getDisplay();
 		}
-		Display known = e4Display;
+		Display known = knownDisplay;
 		if (known != null && !known.isDisposed()) {
 			return known;
 		}
 		for (Shell shell : e4WindowShells()) {
 			if (!shell.isDisposed()) {
-				e4Display = shell.getDisplay();
-				return e4Display;
+				knownDisplay = shell.getDisplay();
+				return knownDisplay;
 			}
 		}
-		return null;
+		// remembered, so that the tools do not lose it between two dialogs
+		knownDisplay = EarlyDisplay.find();
+		return knownDisplay;
 	}
 
-	/** Why nothing ran: no workbench at all, or only one that is not the IDE's. */
+	/** Why nothing ran: no workbench at all, one that has not started, or only one that is not the IDE's. */
 	public static String noIde() {
-		return running() ? NEEDS_IDE : UiThread.NO_WORKBENCH;
+		if (!running()) {
+			return UiThread.NO_WORKBENCH;
+		}
+		// E4 registers its workbench before it asks about a workspace in use, so only a window means it has started
+		return e4WindowShells().isEmpty() ? NOT_STARTED : NEEDS_IDE;
 	}
 
 	/** The failure message for an exception, naming the missing IDE workbench rather than printing its exception. */
@@ -184,15 +193,23 @@ public final class Workbenches {
 		return parts;
 	}
 
-	/** The control of the E4 part with this element id, or null. */
+	/** The control of the rendered E4 part the argument names, or null, also for a blank argument. */
 	static Control e4Part(String argument) {
+		var chosen = argument == null || argument.isBlank() ? null : e4PartOrActive(argument);
+		return chosen == null ? null : chosen.ref();
+	}
+
+	/** The rendered E4 part the argument names, the active one for null or blank; null if there is none, and refused when a qualified argument matches nothing. */
+	static PartAddress.Candidate<Control> e4PartOrActive(String argument) {
 		var candidates = e4Candidates();
-		var query = PartAddress.parse(argument);
-		var chosen = PartAddress.choose(candidates, query);
-		if (chosen == null && query.qualifier() != null) {
+		if (argument == null || argument.isBlank()) {
+			return candidates.stream().filter(PartAddress.Candidate::active).findFirst().orElse(null);
+		}
+		var chosen = PartAddress.choose(candidates, argument);
+		if (chosen == null && PartAddress.parse(argument).qualifier() != null) {
 			throw new IllegalStateException(PartAddress.refusal(argument, candidates));
 		}
-		return chosen == null ? null : chosen.ref();
+		return chosen;
 	}
 
 	/** The rendered E4 parts as address candidates; E4 parts have no editor input, so no path. */
@@ -201,11 +218,18 @@ public final class Workbenches {
 		MPart active = activeE4Part();
 		for (MPart part : e4Parts()) {
 			if (part.getWidget() instanceof Control control && !control.isDisposed()) {
-				candidates.add(new PartAddress.Candidate<>(control, part.getElementId(), part.getLocalizedLabel(), null,
+				// a part created in code can lack an element id, and is then addressed by its label
+				String label = part.getLocalizedLabel();
+				String id = hasText(part.getElementId()) ? part.getElementId() : hasText(label) ? label : "unnamed part";
+				candidates.add(new PartAddress.Candidate<>(control, id, label, null,
 						part == active, control.isVisible()));
 			}
 		}
 		return candidates;
+	}
+
+	private static boolean hasText(String text) {
+		return text != null && !text.isBlank();
 	}
 
 	private static MPart activeE4Part() {

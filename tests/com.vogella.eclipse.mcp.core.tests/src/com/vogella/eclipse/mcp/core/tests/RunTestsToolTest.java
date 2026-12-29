@@ -58,18 +58,9 @@ class RunTestsToolTest {
 		return withTests(5);
 	}
 
-	/** A project with the given JUnit on its build path and one passing, one failing test. */
+	/** A project on the given JUnit, 5 or later, with one passing and one failing test. */
 	private IJavaProject withTests(int junitVersion) throws Exception {
-		IJavaProject project = fixture.createJavaProject(PROJECT);
-		IClasspathEntry[] existing = project.getRawClasspath();
-		IClasspathEntry[] withJUnit = new IClasspathEntry[existing.length + 1];
-		System.arraycopy(existing, 0, withJUnit, 0, existing.length);
-		// the literal container path, because JUnitCore is access restricted here: this
-		// bundle does not require org.eclipse.jdt.junit.core, only the tool under test does
-		withJUnit[existing.length] = JavaCore
-				.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/" + junitVersion));
-		project.setRawClasspath(withJUnit, null);
-
+		IJavaProject project = withJUnit(junitVersion);
 		TestFixture.addType(project, "sample", "SampleTest", """
 				package sample;
 				import org.junit.jupiter.api.Test;
@@ -86,6 +77,19 @@ class RunTestsToolTest {
 				}
 				""");
 		TestFixture.build(project.getProject());
+		return project;
+	}
+
+	private IJavaProject withJUnit(int junitVersion) throws Exception {
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		IClasspathEntry[] existing = project.getRawClasspath();
+		IClasspathEntry[] withJUnit = new IClasspathEntry[existing.length + 1];
+		System.arraycopy(existing, 0, withJUnit, 0, existing.length);
+		// the literal container path, because JUnitCore is access restricted here: this
+		// bundle does not require org.eclipse.jdt.junit.core, only the tool under test does
+		withJUnit[existing.length] = JavaCore
+				.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/" + junitVersion));
+		project.setRawClasspath(withJUnit, null);
 		return project;
 	}
 
@@ -395,6 +399,92 @@ class RunTestsToolTest {
 				Map.of("runId", (String) result.get("runId"), "includePassed", Boolean.TRUE));
 		assertEquals(result.get("runId"), polled.get("runId"));
 		assertEquals(2, cases((List<?>) polled.get("tests")).size(), "includePassed should report both");
+	}
+
+	@Test
+	void aTestProcessThatEndsBeforeAnyTestIsAFailedRun() throws Exception {
+		withTests();
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.SampleTest", "pluginTest", "false",
+						"vmArguments", "-version", "timeoutSeconds", Integer.valueOf(120)));
+
+		assertEquals("failed", result.get("state"), result.toString());
+		assertEquals(Integer.valueOf(0), result.get("total"), result.toString());
+		assertTrue(String.valueOf(result.get("message")).contains("before it reported any test"), result.toString());
+	}
+
+	@Test
+	void aJUnit4ProcessThatEndsBeforeAnyTestIsAFailedRunToo() throws Exception {
+		IJavaProject project = withJUnit(4);
+		TestFixture.addType(project, "sample", "OldTest", """
+				package sample;
+				import org.junit.Test;
+				public class OldTest {
+					@Test
+					public void passes() {
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL,
+				Map.of("project", PROJECT, "testClass", "sample.OldTest", "pluginTest", "false",
+						"vmArguments", "-version", "timeoutSeconds", Integer.valueOf(120)));
+
+		assertEquals("failed", result.get("state"), result.toString());
+		assertTrue(String.valueOf(result.get("message")).contains("before it reported any test"), result.toString());
+	}
+
+	@Test
+	void aTestProcessThatEndsHalfwayIsAnIncompleteRun() throws Exception {
+		IJavaProject project = withTests();
+		TestFixture.addType(project, "sample", "HaltingTest", """
+				package sample;
+				import org.junit.jupiter.api.AfterAll;
+				import org.junit.jupiter.api.Test;
+				public class HaltingTest {
+					@Test
+					public void passes() {
+					}
+					@AfterAll
+					public static void halt() {
+						Runtime.getRuntime().halt(0);
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("project", PROJECT, "testClass",
+				"sample.HaltingTest", "timeoutSeconds", Integer.valueOf(120)));
+
+		assertEquals("incomplete", result.get("state"), result.toString());
+		assertEquals(Integer.valueOf(1), result.get("passed"), result.toString());
+	}
+
+	@Test
+	void anAbandonedRunStaysAbandonedWhenItsProcessEnds() throws Exception {
+		IJavaProject project = withTests();
+		TestFixture.addType(project, "sample", "SleepingTest", """
+				package sample;
+				import org.junit.jupiter.api.Test;
+				public class SleepingTest {
+					@Test
+					public void sleeps() throws Exception {
+						Thread.sleep(60_000);
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> started = TestFixture.callAndParse(TOOL, Map.of("project", PROJECT, "testClass",
+				"sample.SleepingTest", "timeoutSeconds", Integer.valueOf(3)));
+		assertEquals("running", started.get("state"), started.toString());
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_get_test_results",
+				Map.of("runId", (String) started.get("runId"), "abandon", Boolean.TRUE));
+
+		assertEquals("abandoned", result.get("state"), result.toString());
 	}
 
 	@Test

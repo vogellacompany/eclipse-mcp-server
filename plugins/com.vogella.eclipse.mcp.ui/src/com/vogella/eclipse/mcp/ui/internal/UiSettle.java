@@ -130,7 +130,7 @@ final class UiSettle {
 			}
 			// never let the probes take more of the UI thread than the pauses leave
 			// free: a slow probe stretches the pause rather than the freeze
-			sleep(Math.max(pauseMillis, probe));
+			sleep(Math.max(pauseMillis, probe), deadline);
 		}
 		return answer(false, rounds, consecutive, started, slowestFence, slowestProbe, jobs, reconcilers,
 				"The budget ran out with %d of the %d consecutive quiet rounds needed. Something kept the UI thread or the job manager busy; jobs below is what it looked like at the end, and a dialog under modalDialogs may be what a job waits on."
@@ -188,7 +188,7 @@ final class UiSettle {
 		}
 		CompletableFuture<Fenced> ran = new CompletableFuture<>();
 		long posted = Deadline.now();
-		display.asyncExec(() -> {
+		Runnable probe = () -> {
 			long waited = Deadline.millisSince(posted);
 			Reconcilers.State state;
 			try {
@@ -201,18 +201,23 @@ final class UiSettle {
 			DialogWatch.Seen opened = null;
 			JsonArray dialogs = null;
 			try {
-				if (baseline.shells == null) {
-					// a late fence may run inside the nested loop of a dialog the busy work opened, which must not become the baseline
-					boolean prompt = waited <= FENCE_BUDGET_MILLIS;
-					baseline.shells = prompt ? Set.of(display.getShells()) : Set.of();
-					baseline.nativeDialogs = prompt ? NativeDialogs.handles(display) : Set.of();
-				}
 				opened = DialogWatch.newDialog(display, baseline.shells, baseline.nativeDialogs);
 				dialogs = modalDialogs(display);
 			} catch (RuntimeException | LinkageError e) {
 				// a shell disposed mid-probe costs the dialog check, never the fence
 			}
 			ran.complete(new Fenced(waited, state, opened, dialogs));
+		};
+		display.asyncExec(() -> {
+			try {
+				takeBaseline(display, baseline, Deadline.millisSince(posted));
+			} catch (RuntimeException | LinkageError e) {
+				// costs the dialog check, never the fence
+			}
+			// keys and clicks still queued there are work the UI has yet to do
+			if (!HeadlessInput.afterPostedInput(display, probe)) {
+				probe.run();
+			}
 		});
 		try {
 			return ran.get(budgetMillis, TimeUnit.MILLISECONDS);
@@ -222,6 +227,16 @@ final class UiSettle {
 		} catch (Exception e) {
 			return new Fenced(-1, null, null, null);
 		}
+	}
+
+	private static void takeBaseline(Display display, Baseline baseline, long waited) {
+		if (baseline.shells != null) {
+			return;
+		}
+		// a late fence may run inside the nested loop of a dialog the busy work opened, which must not become the baseline
+		boolean prompt = waited <= FENCE_BUDGET_MILLIS;
+		baseline.nativeDialogs = prompt ? NativeDialogs.handles(display) : Set.of();
+		baseline.shells = prompt ? Set.of(display.getShells()) : Set.of();
 	}
 
 	/** The titles of every open modal dialog, which can hold a job that started before the wait. */
@@ -259,12 +274,14 @@ final class UiSettle {
 		return new JsonObject().put("busy", Boolean.valueOf(busy)).put("nonSystemJobs", running);
 	}
 
-	private static void sleep(long millis) {
+	private static void sleep(long requested, Deadline deadline) {
+		long millis = Math.min(requested, deadline.leftMillis());
 		long start = Deadline.now();
 		// the headless display clock only moves while the display pauses; the rest of the round still waits in real
 		// time, since jobs do and a display clock running ahead of them would put minutes of nothing into a recording
 		if (HeadlessInput.applies()) {
-			HeadlessInput.pauseFromWorker(millis);
+			long left = deadline.leftMillis();
+			HeadlessInput.pauseFromWorker(Math.min(millis, HeadlessInput.longestPauseMillis(left)), left);
 		}
 		try {
 			Thread.sleep(Math.max(0, millis - Deadline.millisSince(start)));
