@@ -285,6 +285,7 @@ public final class KeyboardTools {
 			AtomicBoolean dialogAnswered = new AtomicBoolean();
 			DialogWatch watch = new DialogWatch();
 			AtomicReference<String> fellBackFrom = new AtomicReference<>();
+			AtomicReference<CompletableFuture<Void>> delivered = new AtomicReference<>();
 			UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS, () -> {
 				if (monitor != null && monitor.isCanceled()) {
 					cancelledOnUi.set(true);
@@ -315,6 +316,10 @@ public final class KeyboardTools {
 						Object accepted = posted.remove("posted");
 						posted.put("posted", accepted);
 						if (delivery == SyntheticInput.Delivery.OS || Boolean.TRUE.equals(accepted)) {
+							CompletableFuture<Void> arrived = new CompletableFuture<>();
+							if (HeadlessInput.afterPostedInput(display, () -> arrived.complete(null))) {
+								delivered.set(arrived);
+							}
 							return posted;
 						}
 						osFailure = "Display.post returned false.";
@@ -357,6 +362,10 @@ public final class KeyboardTools {
 			});
 			if (cancelledOnUi.get()) {
 				return McpToolResult.error(CANCELLED);
+			}
+			if (delivered.get() != null && outcome.value() != null && !UiThread.onUiThread() && !HeadlessInput.arrived(delivered.get())) {
+				outcome.value().put("delivered", Boolean.FALSE)
+						.put("deliveryNote", "The keys are queued but were not all dispatched in time; they still arrive once the UI is free.");
 			}
 			return outcome.error() == null ? McpToolResult.of(outcome.value().toString()) : outcome.errorResult();
 		}

@@ -257,7 +257,7 @@ public final class WaitForTool implements IMcpTool {
 		}
 		CompletableFuture<List<WaitCondition.Result>> pending = new CompletableFuture<>();
 		try {
-			display.asyncExec(() -> {
+			Runnable evaluation = () -> {
 				if (pending.isDone()) {
 					return;
 				}
@@ -271,6 +271,12 @@ public final class WaitForTool implements IMcpTool {
 					pending.complete(onUi);
 				} catch (Throwable e) {
 					pending.completeExceptionally(e);
+				}
+			};
+			display.asyncExec(() -> {
+				// keys and clicks still queued there would otherwise land after the answer
+				if (!HeadlessInput.afterPostedInput(display, evaluation)) {
+					evaluation.run();
 				}
 			});
 			long until = Math.max(deadline, System.nanoTime() + PROBE_GRACE_NANOS);
