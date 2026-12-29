@@ -122,7 +122,7 @@ Either way the future keeps running and a late result goes to the Error Log; its
 A tool that needs one of them goes into the ide bundle, which reaches `UiThread`, `Workbenches` and the other helpers through the `x-friends` export of `com.vogella.eclipse.mcp.ui.internal`.
 
 **Workbench access goes through `Workbenches`, not `PlatformUI`.**
-`PlatformUI` only knows the 3.x workbench; `Workbenches` falls back to the E4 workbench.
+`PlatformUI` only knows the 3.x workbench; `Workbenches` falls back to the E4 workbench, and before either has started to the Display of a visible dialog, such as a login in `@PostContextCreate`.
 A tool that needs editors, views, perspectives or commands refuses with `Workbenches.noIde()`.
 
 **Optional dependencies live in one class each.**
