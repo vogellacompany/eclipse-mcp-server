@@ -2,7 +2,9 @@ package com.vogella.eclipse.mcp.ui.internal;
 
 import java.lang.reflect.Method;
 
+import org.eclipse.e4.ui.model.application.ui.advanced.MPlaceholder;
 import org.eclipse.e4.ui.model.application.ui.basic.MPart;
+import org.eclipse.e4.ui.model.application.ui.basic.MPartStack;
 import org.eclipse.e4.ui.model.application.ui.menu.MMenu;
 import org.eclipse.e4.ui.model.application.ui.menu.MToolItem;
 import org.eclipse.e4.ui.workbench.IPresentationEngine;
@@ -36,6 +38,9 @@ public final class DropDownMenu {
 
 	/** The tag of a view menu in the model, which is also the key of its ToolBar in the part stack. */
 	private static final String VIEW_MENU = "ViewMenu";
+
+	/** On a part's control, the view menu that is disposed with it. */
+	private static final String OWNED_MENU = "com.vogella.eclipse.mcp.viewMenu";
 
 	private DropDownMenu() {
 	}
@@ -78,16 +83,26 @@ public final class DropDownMenu {
 		}
 		WidgetLocator.Located found = WidgetLocator.locate(root, scope, text, WidgetLocator.Target.TOOL_ITEM);
 		if (found.widget() instanceof ToolItem item) {
+			activate(item.getParent());
+			if (item.isDisposed()) {
+				result.put("reason", "Activating the part of the tool item '%s' replaced its tool bar; try again.".formatted(text));
+				return null;
+			}
 			return of(item, result);
 		}
 		found.describe(result);
 		return null;
 	}
 
-	/** Activates the part as a click on its tool item does, since entries can depend on the active part. */
+	/** Activates the part around the control as a click on its tool item does, since entries can depend on the active part. */
 	private static void activate(Control control) {
 		for (Control current = control; current != null; current = current.getParent()) {
-			if (current.getData("modelElement") instanceof MPart part) {
+			Object model = current.getData("modelElement");
+			if (model instanceof MPartStack stack) {
+				// the tool items of a view sit in its stack, beside the part
+				model = stack.getSelectedElement() instanceof MPlaceholder shared ? shared.getRef() : stack.getSelectedElement();
+			}
+			if (model instanceof MPart part) {
 				EPartService parts = part.getContext() == null ? null : part.getContext().get(EPartService.class);
 				if (parts != null && parts.getActivePart() != part) {
 					parts.activate(part, true);
@@ -157,13 +172,13 @@ public final class DropDownMenu {
 		}
 		Shell shell = control.getShell();
 		IPresentationEngine engine = part.getContext().get(IPresentationEngine.class);
-		boolean rendered = model.getWidget() != null;
 		if (engine == null || !(engine.createGui(model, shell, part.getContext()) instanceof Menu menu)) {
 			return null;
 		}
 		if (!(menu.getData() instanceof MenuManager)) {
 			disposeAfterHide(menu);
-		} else if (!rendered) {
+		} else if (control.getData(OWNED_MENU) != menu) {
+			control.setData(OWNED_MENU, menu);
 			control.addDisposeListener(event -> menu.dispose());
 		}
 		return menu;

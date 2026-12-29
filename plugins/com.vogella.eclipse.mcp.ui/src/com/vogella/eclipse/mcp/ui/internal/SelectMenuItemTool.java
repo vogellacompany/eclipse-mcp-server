@@ -56,7 +56,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 				    "part":{"type":"string","description":"Use this part's context menu, or with toolItem the tool items of its stack; id@editor input path or title if ambiguous."},
 				    "contextMenu":{"type":"boolean","default":false,"description":"Use the active part's context menu."},
 				    "widget":{"type":"string","description":"With part: context menu of this widget path. With toolItem: a candidate's path."},
-				    "toolItem":{"type":"string","description":"Use the drop-down of the tool item with this text or tool tip, in part's stack or the window; 'View Menu' with part is the view's menu. Activates part, as clicking the item does."},
+				    "toolItem":{"type":"string","description":"Use the drop-down of the tool item with this text or tool tip, in part's stack or the window; 'View Menu' with part is the view's menu. Activates the item's part, as a click does."},
 				    "dryRun":{"type":"boolean","default":false,"description":"Report the entry or list a submenu, selecting nothing."}
 				  },
 				  "additionalProperties": false
