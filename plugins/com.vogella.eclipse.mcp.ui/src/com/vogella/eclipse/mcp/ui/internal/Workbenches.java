@@ -170,15 +170,23 @@ public final class Workbenches {
 		return parts;
 	}
 
-	/** The control of the E4 part with this element id, or null. */
+	/** The control of the rendered E4 part the argument names, or null, also for a blank argument. */
 	static Control e4Part(String argument) {
+		var chosen = argument == null || argument.isBlank() ? null : e4PartOrActive(argument);
+		return chosen == null ? null : chosen.ref();
+	}
+
+	/** The rendered E4 part the argument names, the active one for null or blank; null if there is none, and refused when a qualified argument matches nothing. */
+	static PartAddress.Candidate<Control> e4PartOrActive(String argument) {
 		var candidates = e4Candidates();
-		var query = PartAddress.parse(argument);
-		var chosen = PartAddress.choose(candidates, query);
-		if (chosen == null && query.qualifier() != null) {
+		if (argument == null || argument.isBlank()) {
+			return candidates.stream().filter(PartAddress.Candidate::active).findFirst().orElse(null);
+		}
+		var chosen = PartAddress.choose(candidates, argument);
+		if (chosen == null && PartAddress.parse(argument).qualifier() != null) {
 			throw new IllegalStateException(PartAddress.refusal(argument, candidates));
 		}
-		return chosen == null ? null : chosen.ref();
+		return chosen;
 	}
 
 	/** The rendered E4 parts as address candidates; E4 parts have no editor input, so no path. */
@@ -187,11 +195,18 @@ public final class Workbenches {
 		MPart active = activeE4Part();
 		for (MPart part : e4Parts()) {
 			if (part.getWidget() instanceof Control control && !control.isDisposed()) {
-				candidates.add(new PartAddress.Candidate<>(control, part.getElementId(), part.getLocalizedLabel(), null,
+				// a part created in code can lack an element id, and is then addressed by its label
+				String label = part.getLocalizedLabel();
+				String id = hasText(part.getElementId()) ? part.getElementId() : hasText(label) ? label : "unnamed part";
+				candidates.add(new PartAddress.Candidate<>(control, id, label, null,
 						part == active, control.isVisible()));
 			}
 		}
 		return candidates;
+	}
+
+	private static boolean hasText(String text) {
+		return text != null && !text.isBlank();
 	}
 
 	private static MPart activeE4Part() {
