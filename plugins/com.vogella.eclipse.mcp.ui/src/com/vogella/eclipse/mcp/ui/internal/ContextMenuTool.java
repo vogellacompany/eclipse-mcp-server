@@ -130,14 +130,19 @@ public final class ContextMenuTool implements IMcpTool {
 
 	/** The control whose menu is meant: the widget asked for, else the focus control, else the part's viewer. */
 	static Control controlFor(IWorkbenchPart part, String widget) {
-		return controlIn(ScreenshotTools.Capture.controlOf(part), widget, viewerControl(part));
+		Control root = ScreenshotTools.Capture.controlOf(part);
+		Control asked = askedFor(root, widget);
+		Control withMenu = asked == null ? null : nearestMenu(asked, root);
+		if (withMenu != null) {
+			return withMenu;
+		}
+		return widget != null ? asked : viewerControl(part);
 	}
 
 	/** The menu of an E4 part: that of the widget or focus control, else the first one a control in it builds. */
 	static Menu e4Menu(Control root, String widget) {
-		Control control = controlIn(root, widget, null);
 		Menu menu = null;
-		for (Control current = control; menu == null && current != null; current = current == root ? null : current.getParent()) {
+		for (Control current = askedFor(root, widget); menu == null && current != null; current = current == root ? null : current.getParent()) {
 			// a menu detect nobody answers goes on to the parent
 			menu = detect(current);
 		}
@@ -161,25 +166,18 @@ public final class ContextMenuTool implements IMcpTool {
 		return null;
 	}
 
-	/** The control below the one a part renders into, with {@code fallback} where neither widget nor focus decides. */
-	private static Control controlIn(Control root, String widget, Control fallback) {
+	/** The control the widget path names, else the focus control where it is inside the part, else {@code null}. */
+	private static Control askedFor(Control root, String widget) {
 		if (widget != null) {
 			Widget target = root == null ? null : WidgetTools.resolve(root, widget);
 			Control control = target instanceof Control own ? own : target == null ? null : WidgetTools.parentOf(target);
 			if (control == null) {
 				throw new IllegalArgumentException("The widget path '%s' does not resolve under this part.".formatted(widget));
 			}
-			Control withMenu = nearestMenu(control, root);
-			return withMenu != null ? withMenu : control;
+			return control;
 		}
 		Control focus = root == null ? null : root.getDisplay().getFocusControl();
-		if (focus != null && WidgetTools.Click.isInside(focus, root)) {
-			Control withMenu = nearestMenu(focus, root);
-			if (withMenu != null) {
-				return withMenu;
-			}
-		}
-		return fallback;
+		return focus != null && WidgetTools.Click.isInside(focus, root) ? focus : null;
 	}
 
 	/** This control or the closest ancestor up to {@code root} that has a menu, or {@code null}. */
