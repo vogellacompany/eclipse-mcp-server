@@ -9,21 +9,6 @@ rather than because we are.
 
 ## Open
 
-### Orbit `com.google.javascript` exports `org.jspecify.annotations` without importing it
-
-Orbit wraps the Closure Compiler with `-noimport:=true`, so versions from 0.0.20250407 on carry their own copy of the jspecify classes and list `org.jspecify.annotations` in the `Export-Package` header of their `META-INF/MANIFEST.MF` without a matching `Import-Package`, and no other bundle can replace it.
-`org.eclipse.wst.jsdt.core` requires both that bundle and Guava, and Guava imports `org.jspecify.annotations` `[1.0,2)` optionally, so once the feature installs `org.jspecify.jspecify` 1.0.1 (which the MCP SDK and reactor-core need) Guava wires to it and JSDT is exposed to two copies: a uses constraint violation that leaves JSDT and JBoss Tools unresolved (#150).
-A plain EPP install ships `com.google.javascript` 0.0.20160315, which exports no jspecify, so only JSDT combined with an Orbit repository from 2025 on is affected.
-`com.vogella.eclipse.mcp.jspecify` is a fragment of `com.google.javascript` that imports the package, which makes the host drop its own copy; it is installed by the opt-in `com.vogella.eclipse.mcp.jsdt.feature`, because an unresolved fragment fails PDE's launch validation; its `p2.inf` makes the host requirement optional and not greedy, and the target platform names the host only so that Tycho can resolve the fragment.
-Not filed upstream yet; reactor-core and the MCP SDK importing `org.jspecify.annotations` optionally would let the feature drop jspecify and this fragment.
-
-### JGit 7.8.1: a fetch into an explicit `FETCH_HEAD` destination skips the objects once `FETCH_HEAD` exists
-
-With the refspec `refs/pull/7/head:FETCH_HEAD`, a second fetch after the remote ref moved advertises the new commit but downloads nothing and leaves `FETCH_HEAD` at the old one, so a following `RefUpdate` answers `REJECTED_MISSING_OBJECT`.
-7.2.0, 7.8.0 and a 7.9.0 nightly from 2026-10-04 fetch it; 7.8.1.202611041320-r does not, and a refspec without a destination works on all of them.
-`FetchPullRequestTool` fetches `refs/pull/N/head` without a destination, which writes `FETCH_HEAD` anyway, so nothing needs to change back once JGit is fixed.
-Not filed upstream yet.
-
 ### SWT GTK: `GC.copyArea` on a display GC returns a stale root read at GDK scale 2
 
 At `GDK_SCALE=2` the first `copyArea(Image, x, y)` of a display GC for an area is returned again for every later read of that area, while a read of a different area is current and `gdk_pixbuf_get_from_window` on the same area is current too.
@@ -67,7 +52,7 @@ Reached from `IProject.getReferencedProjects()` through
 Observed after a p2 update plus bulk project close and open in a 755 project
 workspace.
 
-Not filed upstream as of 2026-08-21; no matching issue in `eclipse-pde/eclipse.pde`.
+Filed as https://github.com/eclipse-pde/eclipse.pde/issues/2427, which was closed without a fix.
 Worked around in `GetProjectDependenciesTool` by catching and skipping, which
 protects our call only.
 `DynamicPluginProjectReferences` is registered unconditionally in `plugin.xml`,
@@ -101,8 +86,8 @@ makes it a trap.
 On GTK the GDK scale factor separates the pixels on screen from the points SWT measures widgets in, and nothing about a capture says which it got: an image of the right size at zoom 100 is what a 200% display produced while three quarters of its pixels were thrown away.
 A screen read fills an `Image` whose surface carries the device scale it was created with; the plain width and height constructor makes a 1:1 surface, so the copy is downsampled on the way in, while an image built from `ImageData` is scaled up to the device zoom by SWT and takes the real pixels.
 A widget print goes through `gtk_widget_draw`, which paints in logical coordinates, so a 1:1 canvas of device size leaves the picture at 1x in a corner; painting into a surface that carries the device scale makes GTK rasterise at device resolution, glyphs included.
-A scale transform on a 1:1 canvas does not replace that surface: `GC.fillGradientRectangle` (`bundles/org.eclipse.swt/Eclipse SWT/gtk/org/eclipse/swt/graphics/GC.java`) sets the target surface's device scale to the device zoom and never restores it, so everything painted after the first gradient, which the Light theme's tabs draw, lands at twice the scale.
-`DeviceScale.paint` still keeps the transform for a zoom other than the screen's, since no surface of this display carries that scale, and the gradient write breaks such a capture either way.
+A scale transform on a 1:1 canvas does not replace that surface: `GC.fillGradientRectangle` (`bundles/org.eclipse.swt/Eclipse SWT/gtk/org/eclipse/swt/graphics/GC.java`) sets the target surface's device scale to the device zoom and, before SWT commit 50449b7607 of 2026-09-15, never restored it, so everything painted after the first gradient, which the Light theme's tabs draw, landed at twice the scale.
+`DeviceScale.paint` still keeps the transform for a zoom other than the screen's, since no surface of this display carries that scale, and on an SWT without that commit a gradient breaks such a capture either way.
 At zoom 100, and off GTK, it uses the `ImageGcDrawer` image of the `Control.print` entry above; the scaled surface is only for a zoom equal to the screen's.
 SWT scales its own drawing on Windows and macOS, where `Image` sizes are in points, so `DeviceScale` leaves those platforms alone and derives the reported zoom from the pixels that came back.
 Not filed.
@@ -126,18 +111,6 @@ The failure is silent in both cases, which makes it the worst shape of bug for a
 screenshot tool. `ScreenshotTools` detects it by rejecting a uniform capture and
 falls back to `Control.print`.
 
-### p2: `ColocatedRepositoryTracker` refreshes the artifact manager too
-
-`ColocatedRepositoryTracker.java:96-97` refreshes both the metadata and the
-artifact repository manager. An update check never reads artifact metadata, so
-a check through that path costs twice what it needs to.
-
-Not filed. **This entry led this project astray and the conclusion below has
-been corrected.** Refreshing metadata alone was adopted here on the strength of
-it, and that is wrong for a composite whose release replaces the child rather
-than adding one: see the next entry. The waste is real for a plain update check
-and the saving is not worth having for an install.
-
 ### p2: a composite artifact repository is not refreshed with its metadata
 
 **Observed, twice, self updating this server against its own update site.**
@@ -154,18 +127,15 @@ which the publish had deleted, so no repository could supply the bundles. The
 message names neither the cache nor the site, and the resolution succeeding
 first makes it read as a broken publish.
 
-Fixed here in `Provisioning.describe`, which refreshes the artifact manager through `refreshArtifacts` after the metadata one. This
-is the concrete case behind the entry above: skipping the artifact side is only
-a saving for a check that never installs.
+Worked around in `Provisioning.describe`, which refreshes the artifact manager through `refreshArtifacts` after the metadata one.
+Not filed.
 
-### p2: suspected stale child metadata after a composite refresh
+### SWT GTK 3: a posted click leaves an open menu or combo list open
 
-Reported by the p2 session, **still unverified**, and distinct from the entry
-above, which was the artifact side rather than the metadata side: a parent
-composite may keep child instances loaded during its own construction and serve
-the previous generation of child metadata.
-
-Not seen here once both managers are refreshed.
+A click posted with `Display.post` outside an open menu or `Combo` list does not close it, while a real click does.
+The posted button events carry no timestamp (`GDK_CURRENT_TIME`), so `GtkMenuShell` takes the release for part of the click that opened the popup.
+`XTestInput` sends real button events on X11 and is not affected.
+A fix, https://github.com/eclipse-platform/eclipse.platform.swt/pull/3942, was closed without a merge.
 
 ### SWT Cocoa: `Shell.forceActive` no longer activates the application
 
@@ -233,24 +203,6 @@ missing, as JDT LS does in its `PreferenceManager`. The new-file templates are
 not installed, so a fix that creates a `package-info.java` writes it without a
 file comment. The user's own code templates apply only once JDT UI has started
 and installed its store. Not filed upstream.
-
-### JDT: correction proposals leave their edits unsaved
-
-`CUCorrectionProposalCore.createTextChange` sets `TextFileChange.LEAVE_DIRTY`,
-because a proposal is meant to edit an open editor. Performed headlessly the
-edit goes to a buffer nobody holds and is lost when the buffer is released.
-`QuickFixSupport.saveFiles` switches every `TextFileChange` (`CompilationUnitChange` is one) to `KEEP_SAVE_STATE`
-before `eclipse_apply_quick_fix` performs it. As designed for an editor, not filed.
-
-### JDT: `SearchMatch.getResource()` attributes a binary match to the wrong project
-
-For a match inside a jar it returns the project that owns the classpath entry, so
-the path is a bare project name with no file component. Arguably as designed, but
-it means a naive caller reports references found in `org.eclipse.jdt.ui.jar` as
-source references in whichever project depends on that jar.
-
-Handled in `JavaModelSupport.describeLocation`, which reports an explicit
-`origin` and puts the jar in `library`.
 
 ### JDT: manipulation layer needs a preference node id set by hand
 
@@ -355,34 +307,6 @@ leaves the current theme alone. It does not throw and corrupts nothing, but the
 warning goes where an MCP caller cannot read it, which is why
 `eclipse_set_theme` refuses unregistered ids itself instead of forwarding them.
 
-## `LineNumberRulerColumn` paints from a range the widget has already moved past
-
-Observed 2026-08-29 on 4.41 (`org.eclipse.jface.text.source_3.31.100.v20260814-0956`, stock): three `IllegalArgumentException: Index out of bounds` logged as "Unhandled event loop exception", thrown out of `LineNumberRulerColumn.doubleBufferPaint`.
-
-`doubleBufferPaint` captures the `ILineRange visibleLines` at line 695 and then hands it to an `ImageGcDrawer` at 709-714.
-SWT invokes that drawer lazily rather than at construction: the stack shows the callback firing from inside `Image.getImageData` during `GC.drawImage` (`GC.java:810` to `916`, `Image.java:1148`, `1267`, `1286`), one frame below `doubleBufferPaint:705`.
-By then the widget can have scrolled or shrunk, `JFaceTextUtil.modelLineToWidgetLine` yields a widget line the `StyledText` no longer has, and `doPaint:868` `getOffsetAtLine` raises `SWT.ERROR_INVALID_RANGE`.
-
-Here it surfaced during shutdown, inside the nested event loop of `SaveableHelper.waitForBackgroundSaveJobs`, which widens the window between the capture and the callback.
-Four independent stack frames match the shipped source exactly (616, 705, 712, 868), and no `org.eclipse.jface.text` has ever been substituted in this installation, so it is not a local artifact.
-
-Nothing filed upstream yet; the session working in the platform text editors has the analysis.
-
-## `SmartImportJob` leaves auto-build switched off when an import fails
-
-Observed 2026-08-31 on 4.42 while replacing `eclipse_import_project` with the platform's own smart import (`org.eclipse.ui.ide`, `org.eclipse.ui.internal.wizards.datatransfer.SmartImportJob`).
-
-`run(IProgressMonitor)` reads `workspace.isAutoBuilding()`, switches auto-build off, and switches it back on near the end of the same `try` block.
-The `catch (Exception ex)` below that returns an error status without restoring it, and there is no `finally` anywhere in the file.
-So any exception in between, a `CoreException` out of project creation or anything a third party `ProjectConfigurator` throws, returns a failed import and leaves the workspace with auto-build off, silently and for good.
-`ImportProjectTool` restores what it found from a listener on the job's `done` rather than trusting the job.
-
-The same class also calls `PlatformUI.getWorkbench().getWorkingSetManager().addToWorkingSets(res, this.workingSets)` unconditionally in `toExistingOrNewProject`, on every project it creates, without checking whether any working set was asked for.
-Adding to zero working sets is a no-op, but the call still forces `PlatformUI.getWorkbench()`, so the class cannot run without a workbench even when no working set is involved.
-That is why this tool lives in the ide bundle and refuses headlessly instead of being testable in the core test run.
-
-Not filed upstream yet; a task description for both was handed to a session working in `eclipse.platform.ui`.
-
 ## `Control.print` on GTK 3 leaves the printed widget unpainted on screen
 
 Observed 2026-09-03 on GTK 3.24 under Xvfb, reported by a session recording a demo headless: after a widget capture (`eclipse_screenshot` printing through `Control.print`, which a screencast does once per frame) had printed a PDE feature editor once, a root capture of that editor was 3 KB of section backgrounds where the capture a second earlier was 26 KB of tables, headings and buttons, and it stayed that way after the printing stopped until a tab switch forced a repaint.
@@ -400,22 +324,13 @@ The extension registry cache written at shutdown evidently held objects from the
 `eclipse_restart` therefore adds `-clean` by default after a hot install or a substitution, and reports it; the startup costs a few seconds more and the registry and resolver caches are rebuilt.
 Nothing filed upstream yet.
 
-## `Display.post` of a mouse button does nothing on GTK 3
-
-Observed 2026-09-15 on GTK 3.24 under Xvfb with `GDK_BACKEND=x11`, SWT `3.135.100.v20260911-2129`: `eclipse_click` moved the pointer onto a `CTabItem` through `Display.post(MouseMove)`, read it back at the right place over the right `CTabFolder`, and posted `MouseDown` and `MouseUp`, both returning true; neither a left click nor a right click changed anything on screen.
-An XTest button event from outside the IDE at the same point selected the tab.
-
-`Display.post` (`org.eclipse.swt.widgets.Display`, GTK, `case SWT.MouseDown`) builds a `GdkEventButton` with `send_event = 1` for the window under the pointer and hands it to `gdk_event_put`, and GTK does not deliver it to the widget; `MouseMove` works because it warps through `setCursorLocation` instead.
-`XTestInput` sends the button through libXtst with the FFM API and keeps `Display.post` for the move and for other window systems.
-Nothing filed upstream yet.
-
 ## `Display.getActiveShell` on GTK reports a refused `forceActive` as granted
 
 Observed 2026-09-30 on GNOME Wayland with SWT `3.135.100.v20260924-0820`: after `Shell.forceActive` on a window the user had not clicked, `getActiveShell` returned the shell, while `gtk_window_is_active` stayed false and the compositor kept focus elsewhere for as long as it was polled.
 Under Xvfb the same program got focus and both agreed.
 `Shell.bringToTop` (GTK) ends with `display.activeShell = this; display.activePending = true;` after `gdk_window_focus`, before any focus-in event, so the active shell reads back the request rather than the result.
 `NativeForeground.isForeground` therefore trusts the active shell only once `activePending` is false, and otherwise asks `gtk_window_is_active` for each shell, both reached by name.
-Nothing filed upstream yet.
+Filed as https://github.com/eclipse-platform/eclipse.platform.swt/issues/3834.
 
 ## Reading a pomless Tycho repository through m2e leaves `pom.tycho` files behind
 
