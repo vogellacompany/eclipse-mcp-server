@@ -44,7 +44,7 @@ public final class ContextMenuTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "part":       {"type":"string","description":"Defaults to the active part; id@editor input path or title if several."},
-				    "path":       {"type":"string","description":"Only this submenu, by label, nested with /, e.g. 'Team/Advanced'."},
+				    "path":       {"type":"string","description":"Only this submenu, by label, nested with /, e.g. 'Team/Advanced'; a / or \\\\ inside a label is escaped with \\\\, as inPath shows."},
 				    "widget":     {"type":"string","description":"Widget path in the part; defaults to the focus control, then the viewer."},
 				    "maxDepth":   {"type":"integer","default":2,"minimum":1,"maximum":6,"description":"Submenu levels to open."},
 				    "maxResults": {"type":"integer","default":300,"minimum":1,"maximum":2000}
@@ -232,7 +232,7 @@ public final class ContextMenuTool implements IMcpTool {
 
 	private static Menu submenu(Menu menu, String path, List<Menu> shown) {
 		Menu current = menu;
-		for (String segment : path.split("/")) {
+		for (String segment : SelectMenuItemTool.segments(path)) {
 			String wanted = segment.strip();
 			Menu next = null;
 			for (MenuItem item : current.getItems()) {
@@ -265,6 +265,9 @@ public final class ContextMenuTool implements IMcpTool {
 					.put("command", commandOf(item))
 					.put("selected", check ? Boolean.valueOf(item.getSelection()) : null)
 					.put("hasSubmenu", Boolean.valueOf(item.getMenu() != null));
+			if (!separator) {
+				SelectMenuItemTool.putPathSpelling(entry, label(item));
+			}
 			if (item.getMenu() != null && depth + 1 < maxDepth) {
 				show(item.getMenu(), shown);
 				JsonArray children = new JsonArray();
@@ -280,7 +283,8 @@ public final class ContextMenuTool implements IMcpTool {
 		JsonArray labels = new JsonArray();
 		for (MenuItem item : menu.getItems()) {
 			if ((item.getStyle() & SWT.SEPARATOR) == 0) {
-				labels.add(label(item));
+				// spelled the way 'path' needs it
+				labels.add(SelectMenuItemTool.escaped(label(item)));
 			}
 		}
 		return labels;
