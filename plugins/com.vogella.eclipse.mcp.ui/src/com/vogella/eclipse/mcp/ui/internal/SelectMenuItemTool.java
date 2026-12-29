@@ -23,7 +23,7 @@ import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
- * Selects an entry of the menu bar or of a part's context menu by its labels.
+ * Selects an entry of the menu bar, a part's context menu or a tool item's drop-down by its labels.
  * <p>
  * A native menu is not an SWT control, so the pointer cannot be checked against
  * it and {@code eclipse_click} refuses there, and on Windows it runs a modal
@@ -43,7 +43,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Selects a main menu or context menu entry by its labels through SWT events, e.g. 'File/New/Project...'; on macOS 'Application/Quit' reaches the application menu. CHANGES WHAT THE IDE DOES: whatever the entry does. It runs after the call returns, so verify the effect. An unresolved path answers the labels available there.";
+		return "Selects an entry of the main menu, a context menu or a tool item's drop-down, such as a view menu, by its labels through SWT events, e.g. 'File/New/Project...'; on macOS 'Application/Quit' reaches the application menu. CHANGES WHAT THE IDE DOES: whatever the entry does. It runs after the call returns, so verify the effect. An unresolved path answers the labels available there.";
 	}
 
 	@Override
@@ -53,9 +53,10 @@ public final class SelectMenuItemTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				    "path":{"type":"string","description":"Labels separated by /, without mnemonics; a / or \\\\ inside a label is escaped with \\\\, as inPath shows. Empty with dryRun lists the top level."},
-				    "part":{"type":"string","description":"Use this part's context menu; id@editor input path or title if ambiguous."},
+				    "part":{"type":"string","description":"Use this part's context menu, or with toolItem the tool items of its stack; id@editor input path or title if ambiguous."},
 				    "contextMenu":{"type":"boolean","default":false,"description":"Use the active part's context menu."},
-				    "widget":{"type":"string","description":"With part: context menu of this widget path."},
+				    "widget":{"type":"string","description":"With part: context menu of this widget path. With toolItem: a candidate's path."},
+				    "toolItem":{"type":"string","description":"Use the drop-down of the tool item with this text or tool tip, in part's stack or the window; 'View Menu' with part is the view's menu. Activates the item's part, as a click does."},
 				    "dryRun":{"type":"boolean","default":false,"description":"Report the entry or list a submenu, selecting nothing."}
 				  },
 				  "additionalProperties": false
@@ -68,32 +69,41 @@ public final class SelectMenuItemTool implements IMcpTool {
 		String path = args.getString("path", "");
 		String partId = args.getString("part");
 		String widget = args.getString("widget");
-		boolean context = partId != null || widget != null || args.getBoolean("contextMenu", false);
+		String toolItem = args.getString("toolItem");
+		if (toolItem != null && args.getBoolean("contextMenu", false)) {
+			return McpToolResult.error("'toolItem' does not combine with 'contextMenu'.");
+		}
+		boolean context = toolItem == null && (partId != null || widget != null || args.getBoolean("contextMenu", false));
 		boolean dryRun = args.getBoolean("dryRun", false);
 		if (path.isBlank() && !dryRun) {
 			return McpToolResult.error("Give the 'path' of the entry to select, e.g. 'File/New/Project...', or pass dryRun true to list the top level.");
 		}
-		return UiThread.call(UI_TIMEOUT_SECONDS, () -> select(path, partId, widget, context, dryRun));
+		return UiThread.call(UI_TIMEOUT_SECONDS, () -> select(path, partId, widget, toolItem, context, dryRun));
 	}
 
-	private static JsonObject select(String path, String partId, String widget, boolean context, boolean dryRun) {
+	private static JsonObject select(String path, String partId, String widget, String toolItem, boolean context,
+			boolean dryRun) {
 		List<Menu> shown = new ArrayList<>();
 		JsonObject result = new JsonObject().put("path", path)
-				.put("menu", context ? "context" : "menuBar");
+				.put("menu", toolItem != null ? "toolItem" : context ? "context" : "menuBar");
 		MenuItem chosen = null;
 		try {
-			Menu current = context ? contextMenu(partId, widget, result) : menuBar();
+			Menu current = toolItem != null ? DropDownMenu.locate(partId, toolItem, widget, result)
+					: context ? contextMenu(partId, widget, result) : menuBar();
+			if (current == null && toolItem != null) {
+				return result.put("selected", Boolean.FALSE);
+			}
 			if (current == null) {
 				return result.put("selected", Boolean.FALSE)
 						.put("reason", context
 								? "The part answered no context menu, or there is no such part. eclipse_list_ui_targets lists the open parts."
 								: "No workbench window has a menu bar.");
 			}
-			if (context) {
+			if (context || toolItem != null) {
 				ContextMenuTool.show(current, shown);
 			}
 			String[] segments = segments(path);
-			Menu appMenu = context ? null : appMenu();
+			Menu appMenu = context || toolItem != null ? null : appMenu();
 			String under = "the top level";
 			if (appMenu != null && segments.length > 0 && isAppMenu(segments[0].strip())) {
 				// macOS keeps About, Preferences and Quit there, and e4 hides the model's own items for them
