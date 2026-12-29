@@ -139,6 +139,10 @@ public final class Reconcilers {
 				continue;
 			}
 			for (Object editor : editors) {
+				if (elapsedMillis(started) > BUDGET_MILLIS) {
+					skipped++;
+					continue;
+				}
 				switch (verdict(editor)) {
 				case NONE -> {
 					// not a text editor
@@ -159,6 +163,24 @@ public final class Reconcilers {
 		return (System.nanoTime() - startedNanos) / 1_000_000L;
 	}
 
+	/** The protected API of a multi-page editor. */
+	private record PageAccess(Method count, Method editor) {
+	}
+
+	private static volatile PageAccess pageAccess;
+
+	private static PageAccess pageAccess() throws ReflectiveOperationException {
+		PageAccess access = pageAccess;
+		if (access == null) {
+			access = new PageAccess(MultiPageEditorPart.class.getDeclaredMethod("getPageCount"),
+					MultiPageEditorPart.class.getDeclaredMethod("getEditor", int.class));
+			access.count().setAccessible(true);
+			access.editor().setAccessible(true);
+			pageAccess = access;
+		}
+		return access;
+	}
+
 	/**
 	 * The editor and the editors on the pages of a multi-page one, the hidden pages
 	 * included, since a form page writes into the source page behind it.
@@ -167,14 +189,10 @@ public final class Reconcilers {
 		List<Object> editors = new ArrayList<>();
 		editors.add(editor);
 		if (editor instanceof MultiPageEditorPart) {
-			// both are protected API
-			Method count = MultiPageEditorPart.class.getDeclaredMethod("getPageCount");
-			Method page = MultiPageEditorPart.class.getDeclaredMethod("getEditor", int.class);
-			count.setAccessible(true);
-			page.setAccessible(true);
-			int pages = ((Integer) count.invoke(editor)).intValue();
+			PageAccess access = pageAccess();
+			int pages = ((Integer) access.count().invoke(editor)).intValue();
 			for (int i = 0; i < pages; i++) {
-				Object nested = page.invoke(editor, Integer.valueOf(i));
+				Object nested = access.editor().invoke(editor, Integer.valueOf(i));
 				if (nested != null) {
 					editors.addAll(withPages(nested));
 				}
