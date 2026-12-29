@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.ide.internal;
 
 import java.io.File;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -19,6 +20,7 @@ import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.IWorkspaceDescription;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.jobs.IJobChangeEvent;
@@ -126,7 +128,7 @@ public final class ImportProjectTool implements IMcpTool {
 			GeneratedPoms poms = GeneratedPoms.before(directory.toPath());
 			boolean imported = false;
 			try {
-				Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(jobMonitor);
+				Map<File, List<ProjectConfigurator>> proposals = proposals(job, directory, jobMonitor);
 				if (!configure) {
 					proposals = onlyExistingProjects(proposals);
 				}
@@ -209,6 +211,48 @@ public final class ImportProjectTool implements IMcpTool {
 	@SuppressWarnings("unchecked")
 	private static Map<File, List<ProjectConfigurator>>[] newProposalHolder() {
 		return new Map[1];
+	}
+
+	/**
+	 * What the job finds below {@code directory}, also when that directory is itself below one starting with a dot,
+	 * such as a worktree in {@code .claude/worktrees}, where the job drops every proposal.
+	 */
+	public static Map<File, List<ProjectConfigurator>> proposals(SmartImportJob job, File directory,
+			IProgressMonitor monitor) {
+		Path given = directory.getAbsoluteFile().toPath();
+		Path root = FileLocations.realPath(given);
+		// a configurator may answer paths with links resolved, so either one counts
+		if (!hasDotFolder(given) && !hasDotFolder(root)) {
+			return job.getImportProposals(monitor);
+		}
+		try {
+			Method setter = SmartImportJob.class.getDeclaredMethod("setSkipDotFolders", boolean.class);
+			setter.setAccessible(true);
+			setter.invoke(job, Boolean.FALSE);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			ILog.get().warn("Smart import cannot be told to look into folders starting with a dot, so it can miss projects below '%s'"
+					.formatted(directory), e);
+			return job.getImportProposals(monitor);
+		}
+		Map<File, List<ProjectConfigurator>> kept = new LinkedHashMap<>(job.getImportProposals(monitor));
+		kept.keySet().removeIf(found -> {
+			Path path = found.getAbsoluteFile().toPath();
+			return dotFolderBelow(given, path) || dotFolderBelow(root, FileLocations.realPath(path));
+		});
+		return kept;
+	}
+
+	private static boolean dotFolderBelow(Path root, Path path) {
+		return path.startsWith(root) && hasDotFolder(root.relativize(path));
+	}
+
+	private static boolean hasDotFolder(Path path) {
+		for (Path name : path) {
+			if (name.toString().startsWith(".")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

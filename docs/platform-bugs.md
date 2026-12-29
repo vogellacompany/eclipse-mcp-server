@@ -445,3 +445,10 @@ It happened in every run in which the job was still sleeping at the refresh, whi
 `AutoBuildJob.shouldBuild` then returns false because of `avoidBuild` and clears `buildNeeded` with it, so the change is lost until the next one.
 `WorkspaceSync` therefore lets a scheduled auto-build run before it refreshes, and `eclipse_build` wakes it at the end of a build.
 Nothing filed upstream yet.
+
+## `SmartImportJob` finds nothing below a folder starting with a dot
+
+Observed 2026-12-27: importing from `<repository>/.claude/worktrees/<name>`, which holds a `.project`, answered that no project was recognised.
+`SmartImportJob.getImportProposals` drops every proposal for which `isInsideDotFolder` is true, and that method walks all parents up to the file system root rather than up to the directory being imported.
+`ImportProjectTool.proposals` turns the filter off through the package-private `setSkipDotFolders` for such a location and drops what it finds in the dot folders below it, which are still scanned.
+Nothing filed upstream yet.
