@@ -54,6 +54,8 @@ public final class TestRunRegistry {
 
 	private static final String NAME_PREFIX = "MCP tests ";
 
+	private static final String ENDED_EARLY = "The test process ended without reporting the end of the run, so tests may be missing. It crashed, called System.exit or was terminated.";
+
 	private final AtomicLong ids = new AtomicLong();
 
 	private final Map<String, Run> runs = new LinkedHashMap<>() {
@@ -91,6 +93,8 @@ public final class TestRunRegistry {
 		private volatile String message;
 		private volatile String launchedAs;
 		private volatile ILaunch launch;
+		private volatile boolean terminating;
+		private volatile boolean neverReported;
 
 		Run(String id, String launchName, String scope) {
 			this.id = id;
@@ -146,16 +150,17 @@ public final class TestRunRegistry {
 			return finished.await(seconds, TimeUnit.SECONDS);
 		}
 
-		/** Moves to a terminal state, once, so a later sessionFinished cannot overwrite "abandoned" with "done". */
-		synchronized void finish(String terminalState, String reason) {
+		/** Moves to a terminal state, once, so a later sessionFinished cannot overwrite "abandoned" with "done"; false if it already had one. */
+		synchronized boolean finish(String terminalState, String reason) {
 			if (!running) {
-				return;
+				return false;
 			}
 			state = terminalState;
 			message = reason;
 			clock.stop();
 			running = false;
 			finished.countDown();
+			return true;
 		}
 	}
 
@@ -198,12 +203,36 @@ public final class TestRunRegistry {
 			@Override
 			public void sessionFinished(ITestRunSession session) {
 				Run run = match(session);
-				if (run != null) {
+				if (run == null) {
+					return;
+				}
+				if (session.getProgressState() == ITestElement.ProgressState.STOPPED) {
+					stopped(run);
+				} else {
 					run.finish("done", null);
 				}
 			}
 		});
 		listening = true;
+	}
+
+	/** Ends a run whose test process went away before it reported the end of the run. */
+	private static void stopped(Run run) {
+		if (run.terminating) {
+			// whoever terminates the run also names its final state
+			return;
+		}
+		boolean anyResult;
+		synchronized (run.cases) {
+			anyResult = !run.cases.isEmpty();
+		}
+		if (anyResult) {
+			run.finish("incomplete", ENDED_EARLY);
+		} else {
+			run.neverReported = true;
+			run.finish("failed",
+					"The test process ended before it reported any test, so nothing is known about the tests. Unless it was terminated on purpose, run them again; if it repeats, the process does not start properly.");
+		}
 	}
 
 	/** Matches by launch configuration name, which is unique per run. */
@@ -360,6 +389,11 @@ public final class TestRunRegistry {
 				synchronized (run.cases) {
 					anyResult = !run.cases.isEmpty();
 				}
+				if (launch != null && launch.isTerminated() && !anyResult && launch.getProcesses().length > 0) {
+					// a process ran and died, and JDT announces that for some JUnit versions only
+					stopped(run);
+					return;
+				}
 				if (launch != null && launch.isTerminated() && !anyResult) {
 					run.finish("cancelled",
 							"The launch ended without producing any test event. It was most likely cancelled, at the 'Errors in Workspace' prompt or otherwise.");
@@ -367,8 +401,7 @@ public final class TestRunRegistry {
 				}
 				// the end event normally arrives with the end of the process
 				if (launch != null && launch.isTerminated() && ++endedChecks > 3) {
-					run.finish("incomplete",
-							"The test process ended without reporting the end of the run, so tests may be missing. It crashed, called System.exit or was terminated.");
+					run.finish("incomplete", ENDED_EARLY);
 					return;
 				}
 				if (deadline.passed() && !anyResult) {
@@ -386,15 +419,15 @@ public final class TestRunRegistry {
 		watchdog.start();
 	}
 
-	/** Abandons a run and kills what it launched. */
+	/** Abandons a run and kills what it launched; false if the run had already finished by itself. */
 	public static boolean abandon(Run run) {
 		if (!run.running) {
 			return false;
 		}
+		run.terminating = true;
 		boolean killed = terminate(run);
-		run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated."
+		return run.finish("abandoned", killed ? "Abandoned on request; its launch was terminated."
 				: "Abandoned on request, but its launch could NOT be terminated and may still be running.");
-		return true;
 	}
 
 	/** Terminates the launch and its processes. Reports whether anything is still alive. */
@@ -403,6 +436,7 @@ public final class TestRunRegistry {
 		if (launch == null) {
 			return false;
 		}
+		run.terminating = true;
 		try {
 			if (launch.canTerminate()) {
 				launch.terminate();
@@ -497,6 +531,8 @@ public final class TestRunRegistry {
 		if ("done".equals(run.state) && cases.isEmpty()) {
 			counted.put("stateInconsistent",
 					"State is done but no test was reported, which cannot both be true. Treat this as a run that did not happen.");
+		}
+		if (cases.isEmpty() && ("done".equals(run.state) || "failed".equals(run.state) && run.neverReported)) {
 			// the launched platform knows why a workbench that failed to start reported no tests
 			JsonArray launchErrors = launchedPlatformErrors(run);
 			if (!launchErrors.isEmpty()) {
