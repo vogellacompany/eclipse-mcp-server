@@ -126,7 +126,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 					if (item.getMenu() == null) {
 						return result.put("selected", Boolean.FALSE)
 								.put("reason", "'%s' is an entry, not a submenu, so the path cannot go past it."
-										.formatted(ContextMenuTool.label(item)));
+										.formatted(escaped(ContextMenuTool.label(item))));
 					}
 					current = item.getMenu();
 					ContextMenuTool.show(current, shown);
@@ -140,7 +140,7 @@ public final class SelectMenuItemTool implements IMcpTool {
 						return result.put("selected", Boolean.FALSE).put("dryRun", Boolean.TRUE);
 					}
 					return result.put("selected", Boolean.FALSE)
-							.put("reason", "'%s' is a submenu; add the entry under it to the path.".formatted(ContextMenuTool.label(item)));
+							.put("reason", "'%s' is a submenu; add the entry under it to the path.".formatted(escaped(ContextMenuTool.label(item))));
 				}
 				chosen = item;
 			}
