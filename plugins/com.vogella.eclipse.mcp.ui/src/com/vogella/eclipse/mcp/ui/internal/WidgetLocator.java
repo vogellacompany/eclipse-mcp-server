@@ -32,12 +32,17 @@ public final class WidgetLocator {
 
 	/** What the calling tool can act on. */
 	public enum Target {
-		PRESSABLE("button, tool item, column header or row"), TAB("tab item"), TREE_ROW("tree row");
+		PRESSABLE("button, tool item, column header or row"), TOOL_ITEM("tool item"), TAB("tab item"), TREE_ROW("tree row");
 
 		private final String description;
 
 		Target(String description) {
 			this.description = description;
+		}
+
+		/** Whether tree rows are wanted, which are expanded on the way. */
+		private boolean rows() {
+			return this == PRESSABLE || this == TREE_ROW;
 		}
 	}
 
@@ -95,7 +100,7 @@ public final class WidgetLocator {
 		WidgetLocator locator = new WidgetLocator(target, find);
 		String base = scope == null || "/".equals(scope.strip()) ? "" : scope.strip();
 		if (start instanceof TreeItem row) {
-			if (target != Target.TAB && !locator.labels.isEmpty() && row.getParent().isVisible()
+			if (target.rows() && !locator.labels.isEmpty() && row.getParent().isVisible()
 					&& locator.expand(row, base)) {
 				locator.rows(row.getItems(), base, 0, true);
 			}
@@ -123,8 +128,9 @@ public final class WidgetLocator {
 					.put("text", name(hit.widget())));
 		}
 		String reason = candidates.isEmpty()
-				? "No visible %s matches '%s'. A tree row is named by its label path from the top level; rows a viewer loads in the background may only be there on a second call."
-						.formatted(target.description, find)
+				? "No visible %s matches '%s'.%s".formatted(target.description, find, target.rows()
+						? " A tree row is named by its label path from the top level; rows a viewer loads in the background may only be there on a second call."
+						: "")
 				: "'%s' is ambiguous; pass one candidate's path, or a path to search below.".formatted(find);
 		return new Located(null, null, reason, expanded, listed, candidates.size());
 	}
@@ -135,7 +141,7 @@ public final class WidgetLocator {
 		}
 		offer(widget, path);
 		if (widget instanceof Tree tree) {
-			if (target != Target.TAB && !labels.isEmpty()) {
+			if (target.rows() && !labels.isEmpty()) {
 				rows(tree.getItems(), path, 0, true);
 			}
 		} else if (widget instanceof Table table && target == Target.PRESSABLE) {
@@ -172,6 +178,7 @@ public final class WidgetLocator {
 		boolean wanted = switch (target) {
 		case PRESSABLE -> widget instanceof Button || widget instanceof ToolItem || widget instanceof TableColumn
 				|| widget instanceof TreeColumn;
+		case TOOL_ITEM -> widget instanceof ToolItem;
 		case TAB -> widget instanceof CTabItem || widget instanceof TabItem;
 		case TREE_ROW -> false;
 		};

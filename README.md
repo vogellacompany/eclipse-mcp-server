@@ -228,7 +228,7 @@ Needs Buildship; without it the tools say so.
 | ✎ `eclipse_reset_dialog_settings` | Forget the answers wizards and dialogs remembered |
 | `eclipse_list_commands`, ✎ `eclipse_run_workbench_command` | List and run workbench commands |
 | ✎ `eclipse_run_launch_shortcut` | Invoke a Run As or Debug As shortcut on workspace resources (dry run by default), optionally recreating a product's configuration, reporting the configurations it created and the launches it started |
-| ✎ `eclipse_select_menu_item` | Pick a main menu or context menu entry by its labels, without a native menu appearing |
+| ✎ `eclipse_select_menu_item` | Pick an entry of the main menu, a context menu or a tool item's drop-down (a view menu) by its labels, without a native menu appearing |
 | ✎ `eclipse_show_view`, `eclipse_hide_view`, `eclipse_move_part`, `eclipse_set_part_state` | Arrange views |
 | `eclipse_list_perspectives`, ✎ `eclipse_switch_perspective`, `eclipse_reset_perspective` | Perspectives |
 | ✎ `eclipse_manage_window`, `eclipse_set_shell_bounds`, `eclipse_set_ide_visibility`, `eclipse_set_model_visibility` | Windows, their bounds, and what of the IDE is visible |
