@@ -200,8 +200,10 @@ public final class WorkspaceSync {
 		return waitForBuild(monitor);
 	}
 
-	/** Waits for the running builds to finish. Returns {@code false} when cancelled. */
+	/** Waits for the running and scheduled builds to finish. Returns {@code false} when cancelled. */
 	public static boolean waitForBuild(IProgressMonitor monitor) {
+		// the platform delays an auto-build by up to a second, which the join would sit out
+		wakeAutoBuild();
 		for (Object family : new Object[] { ResourcesPlugin.FAMILY_AUTO_BUILD, ResourcesPlugin.FAMILY_MANUAL_BUILD }) {
 			try {
 				Job.getJobManager().join(family, monitor);
