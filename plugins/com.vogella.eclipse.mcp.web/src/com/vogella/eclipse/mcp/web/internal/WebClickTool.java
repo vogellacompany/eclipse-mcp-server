@@ -106,9 +106,10 @@ public final class WebClickTool implements IMcpTool {
 					answer.put("missed", Boolean.TRUE).put("missedNote",
 							"The press arrived at " + pressed.get("other") + " instead of the element.");
 				} else if (left && Boolean.TRUE.equals(pressed.get("mousedown")) && !Boolean.TRUE.equals(pressed.get("click"))) {
-					answer.put("missed", Boolean.TRUE).put("missedNote",
-							"The element took the press but no click followed on it, because the page moved or replaced it before the release"
-									+ (pressed.get("other") == null ? "." : ", which arrived at " + pressed.get("other") + "."));
+					answer.put("clickCompleted", Boolean.FALSE).put("clickNote",
+							"The element took the press but no click followed on it"
+									+ (pressed.get("other") == null ? "" : ", since the release arrived at " + pressed.get("other"))
+									+ ". That is normal for one that acts on the press, such as a button that opens a menu; otherwise the page moved or replaced it.");
 				}
 				if (target.matches() > 1) {
 					answer.put("matches", Integer.valueOf(target.matches()));

@@ -156,6 +156,22 @@ class WebToolsTest {
 			<script>const out = t => document.getElementById('out').textContent = t;</script>
 			</body></html>""";
 
+	/** A frame of another site, and a field that behaves like xterm.js: it drops text while a key is down for it. */
+	private static final String FRAMES = """
+			<!doctype html><html><head><title>Frames</title></head><body>
+			<input id="term" aria-label="Terminal"><input id="other" aria-label="Other"><p id="got"></p>
+			<div id="frame"></div>
+			<script>
+			  const term = document.getElementById('term'); let down = false;
+			  term.addEventListener('keydown', e => { down = true; if (e.key === 'F2') document.getElementById('other').focus(); });
+			  term.addEventListener('keyup', () => down = false);
+			  term.addEventListener('input', e => { if (!down) document.getElementById('got').textContent = 'got ' + e.data; });
+			  const frame = document.createElement('iframe');
+			  frame.src = 'http://localhost:' + location.port + '/second';
+			  document.getElementById('frame').append(frame);
+			</script>
+			</body></html>""";
+
 	private static final CountDownLatch RELEASE_SLOW = new CountDownLatch(1);
 
 	private static final CountDownLatch RELEASE_HELD = new CountDownLatch(1);
@@ -172,6 +188,7 @@ class WebToolsTest {
 		case "/fade" -> FADE;
 		case "/panes" -> PANES;
 		case "/shifting" -> SHIFTING;
+		case "/frames" -> FRAMES;
 		default -> FORM;
 		}));
 		// a server that holds its answer, as one stopped at a breakpoint does
@@ -464,7 +481,33 @@ class WebToolsTest {
 		assertEquals(null, caught.get("missed"), caught.toString());
 		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Caught")).get("met"));
 		Map<String, Object> swapped = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#swap"));
-		assertEquals(Boolean.TRUE, swapped.get("missed"), swapped.toString());
+		assertEquals(null, swapped.get("missed"), "it did take the press: " + swapped);
+		assertEquals(Boolean.FALSE, swapped.get("clickCompleted"), swapped.toString());
+	}
+
+	@Test
+	void aFrameOfAnotherSiteDoesNotKeepThePageFromSettling() throws Exception {
+		assertEquals(Boolean.TRUE, open("/frames").get("settled"));
+	}
+
+	@Test
+	void textArrivesAfterAShortcutThatMovedTheFocusAway() throws Exception {
+		open("/frames");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#term"));
+		TestFixture.callAndParse("eclipse_web_press", Map.of("keys", "F2"));
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#term"));
+		TestFixture.callAndParse("eclipse_web_press", Map.of("text", "echo"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "got echo")).get("met"));
+	}
+
+	@Test
+	void selectAllReplacesTheContentOnEveryPlatform() throws Exception {
+		open("/frames");
+		TestFixture.callAndParse("eclipse_web_type", Map.of("selector", "#other", "text", "first"));
+		TestFixture.callAndParse("eclipse_web_press", Map.of("keys", "Mod+A", "text", "second"));
+		Map<String, Object> typed = TestFixture.callAndParse("eclipse_web_type",
+				Map.of("selector", "#other", "text", "!", "clear", Boolean.FALSE));
+		assertEquals("second!", typed.get("value"), typed.toString());
 	}
 
 	@Test

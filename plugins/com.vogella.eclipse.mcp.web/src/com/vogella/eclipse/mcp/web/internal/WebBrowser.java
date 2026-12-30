@@ -65,8 +65,8 @@ final class WebBrowser {
 	private double scale = 1;
 
 	private final Object state = new Object();
-	/** A request in flight: the loader id of the document that made it, its url and when it started. */
-	private record Request(String loader, String url, long started) {
+	/** A request in flight: the frame and the loader id of the document that made it, its url and when it started. */
+	private record Request(String frame, String loader, String url, long started) {
 	}
 
 	/** Requests in flight, by request id. */
@@ -499,7 +499,8 @@ final class WebBrowser {
 			if (!STREAMING_TYPES.contains(params.get("type"))) {
 				String url = params.get("request") instanceof Map<?, ?> request ? String.valueOf(request.get("url")) : "";
 				inflight.put(String.valueOf(params.get("requestId")),
-						new Request(String.valueOf(params.get("loaderId")), url, System.nanoTime()));
+						new Request(String.valueOf(params.get("frameId")), String.valueOf(params.get("loaderId")), url,
+								System.nanoTime()));
 			}
 		}
 		case "Network.responseReceived" -> {
@@ -517,6 +518,9 @@ final class WebBrowser {
 				inflight.values().removeIf(other -> !other.loader().equals(loader));
 			}
 		}
+		// a frame of another site moves to a process of its own, and this connection never hears of its requests again
+		case "Page.frameDetached" -> inflight.values()
+				.removeIf(request -> request.frame().equals(String.valueOf(params.get("frameId"))));
 		case "Network.loadingFinished", "Network.loadingFailed" ->
 			inflight.remove(String.valueOf(params.get("requestId")));
 		case "Page.javascriptDialogOpening" -> answerDialog(params);

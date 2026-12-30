@@ -86,7 +86,7 @@ public final class WebTypeTool implements IMcpTool {
 				} else {
 					if (text.isEmpty()) {
 						if (clear && Boolean.TRUE.equals(focus.get("hadValue"))) {
-							UserInput.press(browser, "Backspace", 8, null);
+							UserInput.press(browser, UserInput.chord("Backspace", false));
 						}
 					} else {
 						UserInput.insertText(browser, text);
@@ -100,7 +100,7 @@ public final class WebTypeTool implements IMcpTool {
 				// destructive that Enter could do what nobody asked for
 				boolean submitted = args.getBoolean("submit", false) && !Boolean.TRUE.equals(focus.get("select"));
 				if (submitted) {
-					UserInput.press(browser, "Enter", 13, "\r");
+					UserInput.press(browser, UserInput.chord("Enter", false));
 				}
 				JsonObject answer = WebPage.settleAndDescribe(browser, args, 10, before);
 				answer.put("typedInto", target.tag());
