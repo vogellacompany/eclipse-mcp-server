@@ -470,4 +470,37 @@ class FindReferencesToolTest {
 				""");
 		TestFixture.build(javaProject.getProject());
 	}
+
+	@Test
+	void everyClassOfALibraryWithoutSourceIsAMatchOfItsOwn() throws Exception {
+		IJavaProject built = fixture.createJavaProject("mcp-references-library");
+		TestFixture.addType(built, "lib", "Outer", "package lib; public class Outer { public static class Inner { } }");
+		for (String name : java.util.List.of("One", "Two")) {
+			TestFixture.addType(built, "lib", name,
+					"package lib; public class %s { public Outer.Inner inner() { return new Outer.Inner(); } }".formatted(name));
+		}
+		TestFixture.build(built.getProject());
+		var classes = org.eclipse.core.resources.ResourcesPlugin.getWorkspace().getRoot().getFolder(built.getOutputLocation());
+
+		IJavaProject user = fixture.createJavaProject(PROJECT);
+		var jar = user.getProject().getFile("lib.jar");
+		var bytes = new java.io.ByteArrayOutputStream();
+		try (var zip = new java.util.zip.ZipOutputStream(bytes)) {
+			for (String name : java.util.List.of("Outer", "Outer$Inner", "One", "Two")) {
+				zip.putNextEntry(new java.util.zip.ZipEntry("lib/" + name + ".class"));
+				zip.write(classes.getFile(org.eclipse.core.runtime.IPath.fromPortableString("lib/" + name + ".class")).readAllBytes());
+				zip.closeEntry();
+			}
+		}
+		jar.create(bytes.toByteArray(), org.eclipse.core.resources.IResource.FORCE, null);
+		var classpath = new java.util.ArrayList<>(java.util.List.of(user.getRawClasspath()));
+		classpath.add(org.eclipse.jdt.core.JavaCore.newLibraryEntry(jar.getFullPath(), null, null));
+		user.setRawClasspath(classpath.toArray(org.eclipse.jdt.core.IClasspathEntry[]::new), null);
+		TestFixture.addType(user, "example", "Use", "package example; class Use { lib.Outer.Inner inner; }");
+		TestFixture.build(user.getProject());
+
+		String found = TestFixture.call("eclipse_find_references",
+				Map.of("typeName", "lib.Outer.Inner", "project", PROJECT)).text();
+		assertTrue(found.contains("lib.One") && found.contains("lib.Two") && found.contains("example.Use"), found);
+	}
 }
