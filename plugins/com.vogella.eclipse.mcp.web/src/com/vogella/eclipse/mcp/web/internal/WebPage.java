@@ -31,7 +31,11 @@ final class WebPage {
 	/** The schema members for addressing one element, shared by every tool that acts on one. */
 	static final String TARGET_PROPERTIES = """
 			"ref":      {"type":"string","description":"Element ref from the last snapshot, preferred."},
-			"selector": {"type":"string","description":"CSS selector instead of ref; first match."}""";
+			"selector": {"type":"string","description":"CSS selector instead of ref; first match. With role, the part of the page to search."},
+			"role":     {"type":"string","description":"Role as the snapshot prints it, e.g. button, instead of ref. Several matches are refused."},
+			"name":     {"type":"string","description":"Whole name as the snapshot prints it, with role."}""";
+
+	private static final String NO_TARGET = "Pass ref, from eclipse_web_snapshot, a CSS selector, or role and name as the snapshot prints them.";
 
 	private static final ReentrantLock CALLS = new ReentrantLock();
 
@@ -55,16 +59,18 @@ final class WebPage {
 	}
 
 	/**
-	 * Locates the element named by {@code ref} or {@code selector} and scrolls it into view. Refuses an element that is
+	 * Locates the element named by {@code ref}, {@code selector} or {@code role} and scrolls it into view. Refuses an element that is
 	 * covered by another one, which a click would hit instead, unless {@code force} is set.
 	 */
 	static Target locate(WebBrowser browser, ToolArguments args, boolean force) throws IOException {
 		String ref = args.getString("ref");
 		String selector = args.getString("selector");
-		if (ref == null && selector == null) {
-			return failed("Pass ref, from eclipse_web_snapshot, or a CSS selector.");
+		String role = args.getString("role");
+		String name = args.getString("name");
+		if (ref == null && (selector == null && role == null || name != null && role == null)) {
+			return failed(name != null ? "Pass role together with name, as eclipse_web_snapshot prints them." : NO_TARGET);
 		}
-		Map<String, Object> found = parse(browser.evaluate(PageScripts.locate(ref, ref == null ? selector : null)));
+		Map<String, Object> found = parse(browser.evaluate(PageScripts.locate(ref, selector, role, name)));
 		if (found.get("error") instanceof String error) {
 			return failed(error);
 		}
@@ -183,6 +189,10 @@ final class WebPage {
 				note = "The browser connection closed while waiting, so the page is gone; open a page again.";
 			} else {
 				answer.put("pendingRequests", Integer.valueOf(browser.pendingRequests()));
+				List<String> urls = browser.pendingUrls(3);
+				if (!urls.isEmpty()) {
+					answer.put("pendingUrls", JsonArray.of(urls));
+				}
 				note = "The page was still loading or had requests in flight when the wait ended. A page that polls never settles; take a snapshot to see where it is.";
 			}
 			answer.put("settleNote", note);

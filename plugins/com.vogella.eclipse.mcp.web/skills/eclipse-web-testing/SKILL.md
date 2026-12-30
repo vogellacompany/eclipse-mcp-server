@@ -37,6 +37,7 @@ A missing label, an unnamed button or an unexpected state in the outline is a fi
 - `eclipse_web_click` clicks a button, link or checkbox.
 
 Address elements by `ref` from the latest snapshot, and take a new snapshot when the page changed or a ref is refused.
+For steps that are run again later, pass `role` and `name` as the snapshot prints them instead.
 When a click is refused because something covers the element, deal with what covers it, such as a cookie banner or a modal, as a user would.
 Do not pass `force` to get past it, since a real user could not.
 A confirm dialog is dismissed unless `acceptDialogs` is true, so a test can check both answers.
@@ -45,7 +46,7 @@ A confirm dialog is dismissed unless `acceptDialogs` is true, so a test can chec
 
 Compare the answer of the action and a new snapshot with the expected result before going on.
 Check what appeared and what should have gone, the address, the values of the fields, error messages and the dialogs reported under `dialogs`.
-When the result is not there yet, take another snapshot before calling it a failure, since a page can still update after it settled.
+When the result is not there yet, wait for it with `eclipse_web_wait_for` before calling it a failure, since a page can still update after it settled; `gone` true waits for something to disappear, such as a progress message.
 
 Use `eclipse_web_screenshot` to judge what the outline cannot show: layout, overlap, cut off text, images and colours.
 Pass `fullPage` true for the whole page, or a `ref` or `selector` for one element.

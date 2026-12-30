@@ -22,7 +22,7 @@ public final class WebClickTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "CLICKS an element of the open web page, by ref or CSS selector, then waits to settle. A covered element is refused. Alerts and 'Leave site?' prompts are accepted (unsaved input is discarded); confirms and prompts are dismissed unless acceptDialogs.";
+		return "CLICKS an element of the open web page, by ref, CSS selector or role and name, then waits to settle. A covered element is refused. Alerts and 'Leave site?' prompts are accepted (unsaved input is discarded); confirms and prompts are dismissed unless acceptDialogs.";
 	}
 
 	@Override
@@ -72,6 +72,7 @@ public final class WebClickTool implements IMcpTool {
 			String before = String.valueOf(browser.evaluate("location.href"));
 			browser.acceptConfirmations(args.getBoolean("acceptDialogs", false));
 			try {
+				browser.beginAction();
 				UserInput.click(browser, target.x(), target.y(), args.getBoolean("doubleClick", false) ? 2 : 1);
 				JsonObject answer = WebPage.settleAndDescribe(browser, args, 10, before);
 				answer.put("clicked", target.tag());

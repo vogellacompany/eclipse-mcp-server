@@ -245,7 +245,8 @@ Needs Buildship; without it the tools say so.
 | ✎ `eclipse_web_attach` | Drive a page that is already open in an app started with `--remote-debugging-port`, such as a VS Code window, without loading anything into it |
 | ✎ `eclipse_web_click`, `eclipse_web_type` | Click, type into a field or pick an option, then wait until the page settled |
 | ✎ `eclipse_web_press` | Press keys and shortcuts at the focus, such as `Mod+Shift+P` for VS Code's command palette |
-| `eclipse_web_screenshot` | PNG of the viewport, the whole page or one element |
+| `eclipse_web_wait_for` | Wait until an element or text is shown, or gone |
+| ✎ `eclipse_web_screenshot` | PNG of the viewport, the whole page or one element, attached or written to a file |
 | ✎ `eclipse_web_close` | Close the page and the browser the IDE started |
 
 The web tools talk to the browser over the Chrome DevTools Protocol with the JDK's own HTTP client, so they add no library and download nothing.

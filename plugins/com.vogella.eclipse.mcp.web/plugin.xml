@@ -6,10 +6,11 @@
       <tool class="com.vogella.eclipse.mcp.web.internal.WebOpenTool" toolSet="web" effect="destructive" openWorld="true"/>
       <tool class="com.vogella.eclipse.mcp.web.internal.WebAttachTool" toolSet="web" effect="write" idempotent="true" openWorld="true"/>
       <tool class="com.vogella.eclipse.mcp.web.internal.WebSnapshotTool" toolSet="web" effect="read" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebWaitForTool" toolSet="web" effect="read" openWorld="true"/>
       <tool class="com.vogella.eclipse.mcp.web.internal.WebClickTool" toolSet="web" effect="destructive" openWorld="true"/>
       <tool class="com.vogella.eclipse.mcp.web.internal.WebTypeTool" toolSet="web" effect="destructive" openWorld="true"/>
       <tool class="com.vogella.eclipse.mcp.web.internal.WebPressTool" toolSet="web" effect="destructive" openWorld="true"/>
-      <tool class="com.vogella.eclipse.mcp.web.internal.WebScreenshotTool" toolSet="web" effect="read" openWorld="true"/>
+      <tool class="com.vogella.eclipse.mcp.web.internal.WebScreenshotTool" toolSet="web" effect="destructive" openWorld="true"/>
       <tool class="com.vogella.eclipse.mcp.web.internal.WebCloseTool" toolSet="web" effect="write" idempotent="true"/>
    </extension>
 

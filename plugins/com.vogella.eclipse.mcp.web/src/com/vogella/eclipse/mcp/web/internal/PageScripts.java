@@ -18,14 +18,8 @@ final class PageScripts {
 	private PageScripts() {
 	}
 
-	private static final String SNAPSHOT = """
-			(rootSelector, maxNodes, firstRef) => {
-			  const refs = window.__mcpRefs || (window.__mcpRefs = new Map());
-			  window.__mcpNext = Math.max(window.__mcpNext || 0, firstRef - 1);
-			  for (const [ref, el] of refs) if (!el.isConnected) refs.delete(ref);
-			  const ids = window.__mcpIds || (window.__mcpIds = new WeakMap());
-			  const lines = [];
-			  let total = 0;
+	/** What a role, a name and a hidden element are, shared so that an element is found by exactly what the snapshot prints. */
+	private static final String ELEMENTS = """
 			  const clean = s => (s || '').replace(/\\s+/g, ' ').trim();
 			  const cut = s => s.length > 120 ? s.slice(0, 117) + '...' : s;
 			  const quote = s => JSON.stringify(cut(s));
@@ -86,6 +80,66 @@ final class PageScripts {
 			    }
 			    return clean(el.getAttribute('placeholder')) || clean(el.getAttribute('title'));
 			  };
+			""";
+
+	/**
+	 * Finds elements the way every tool addresses them: a ref, a CSS selector, or the role and name the snapshot prints,
+	 * of visible elements only and with open shadow roots searched too, where a selector then names the part to search.
+	 */
+	private static final String FIND = ELEMENTS + """
+			  const findAll = (selector, role, name) => {
+			    let all = null;
+			    if (selector) {
+			      try { all = [...document.querySelectorAll(selector)]; }
+			      catch (e) { return {error: JSON.stringify(selector) + ' is not a valid CSS selector.', invalid: true}; }
+			      if (!role) return {all, error: all.length ? null : 'No element matches ' + selector};
+			      if (!all.length) return {all, error: 'No element matches ' + selector};
+			    }
+			    const wanted = role.toLowerCase(), wantedName = name ? clean(name) : null;
+			    const found = new Set(), names = new Set();
+			    const collect = root => {
+			      for (const el of root.querySelectorAll('*')) {
+			        if ((roleOf(el) || '').toLowerCase() === wanted && !hidden(el) && !el.closest('[aria-hidden="true"]')) {
+			          const own = wantedName === null ? '' : nameOf(el, roleOf(el));
+			          if (wantedName === null || own === wantedName || cut(own) === wantedName) found.add(el);
+			          else if (own) names.add(cut(own));
+			        }
+			        if (el.shadowRoot) collect(el.shadowRoot);
+			      }
+			    };
+			    for (const root of all || [document]) {
+			      if (root.shadowRoot) collect(root.shadowRoot);
+			      collect(root);
+			    }
+			    const what = role + (wantedName === null ? '' : ' ' + JSON.stringify(wantedName));
+			    const listed = [...names].slice(0, 10);
+			    return {all: [...found], what, error: found.size ? null : 'No visible ' + what + (selector ? ' in ' + selector : '')
+			        + (listed.length ? '. Others with that role: ' + JSON.stringify(listed) + (names.size > 10 ? ' and ' + (names.size - 10) + ' more' : '') : '')};
+			  };
+			  const find = (ref, selector, role, name) => {
+			    if (ref) {
+			      const el = window.__mcpRefs && window.__mcpRefs.get(ref);
+			      if (!el) return {error: 'No element ' + ref + ' in the last eclipse_web_snapshot of this page: it is gone, hidden, or the page navigated since. Take a new snapshot.'};
+			      if (!el.isConnected) return {error: 'Element ' + ref + ' was removed from the page since the snapshot; take a new snapshot.'};
+			      return {el, matches: 1};
+			    }
+			    const {all, what, error} = findAll(selector, role, name);
+			    if (error) return {error};
+			    if (role && all.length > 1) return {error: all.length + ' visible elements are a ' + what
+			        + (selector ? ' in ' + selector : '') + '. Pass the ref of the one you mean, or a selector for the part of the page it is in.'};
+			    return {el: all[0], matches: all.length};
+			  };
+			""";
+
+	private static final String SNAPSHOT = """
+			(rootSelector, maxNodes, firstRef) => {
+			  const refs = window.__mcpRefs || (window.__mcpRefs = new Map());
+			  window.__mcpNext = Math.max(window.__mcpNext || 0, firstRef - 1);
+			  for (const [ref, el] of refs) if (!el.isConnected) refs.delete(ref);
+			  const ids = window.__mcpIds || (window.__mcpIds = new WeakMap());
+			  const lines = [];
+			  let total = 0;
+			""" + ELEMENTS + """
 			  const describe = (el, role, depth) => {
 			    let ref = ids.get(el);
 			    if (!ref) {
@@ -184,20 +238,10 @@ final class PageScripts {
 	 * it there, so a click lands on what the snapshot showed or is refused.
 	 */
 	private static final String LOCATE = """
-			(ref, selector) => {
-			  let el, matches = 1;
-			  if (ref) {
-			    el = window.__mcpRefs && window.__mcpRefs.get(ref);
-			    if (!el) return JSON.stringify({error: 'No element ' + ref + ' in the last eclipse_web_snapshot of this page: it is gone, hidden, or the page navigated since. Take a new snapshot.'});
-			    if (!el.isConnected) return JSON.stringify({error: 'Element ' + ref + ' was removed from the page since the snapshot; take a new snapshot.'});
-			  } else {
-			    let all;
-			    try { all = document.querySelectorAll(selector); }
-			    catch (e) { return JSON.stringify({error: JSON.stringify(selector) + ' is not a valid CSS selector.'}); }
-			    if (!all.length) return JSON.stringify({error: 'No element matches ' + selector});
-			    el = all[0];
-			    matches = all.length;
-			  }
+			(ref, selector, role, name) => {
+			""" + FIND + """
+			  const {el, matches, error} = find(ref, selector, role, name);
+			  if (error) return JSON.stringify({error});
 			  el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
 			  const box = el.getBoundingClientRect();
 			  const x = box.left + box.width / 2, y = box.top + box.height / 2;
@@ -243,24 +287,46 @@ final class PageScripts {
 	 * several elements that are not all in view. Answers the box in document coordinates, or the reason there is none.
 	 */
 	private static final String BOUNDS = """
-			(ref, selector) => {
-			  let el, matches = 1;
-			  if (ref) {
-			    el = window.__mcpRefs && window.__mcpRefs.get(ref);
-			    if (!el) return JSON.stringify({error: 'No element ' + ref + ' in the last eclipse_web_snapshot of this page: it is gone, hidden, or the page navigated since. Take a new snapshot.'});
-			    if (!el.isConnected) return JSON.stringify({error: 'Element ' + ref + ' was removed from the page since the snapshot; take a new snapshot.'});
-			  } else {
-			    let all;
-			    try { all = document.querySelectorAll(selector); }
-			    catch (e) { return JSON.stringify({error: JSON.stringify(selector) + ' is not a valid CSS selector.'}); }
-			    if (!all.length) return JSON.stringify({error: 'No element matches ' + selector});
-			    el = all[0];
-			    matches = all.length;
-			  }
+			(ref, selector, role, name) => {
+			""" + FIND + """
+			  const {el, matches, error} = find(ref, selector, role, name);
+			  if (error) return JSON.stringify({error});
 			  const box = el.getBoundingClientRect();
 			  if (box.width === 0 && box.height === 0) return JSON.stringify({error: 'The ' + el.tagName.toLowerCase() + ' has no size on the page.'});
 			  return JSON.stringify({left: box.left + window.scrollX, top: box.top + window.scrollY, width: box.width,
 			      height: box.height, tag: el.tagName.toLowerCase(), matches});
+			}""";
+
+	/**
+	 * Counts the visible elements that are addressed and show the text, or, without an element, whether the page shows
+	 * the text; for a wait that asks again and again, so an element that is not there is an answer and not an error.
+	 */
+	private static final String OBSERVE = """
+			(selector, role, name, text) => {
+			""" + FIND + """
+			  const wanted = text ? clean(text) : null;
+			  if (!selector && !role) {
+			    const texts = document.body ? [document.body.innerText] : [];
+			    const collect = root => {
+			      for (const el of root.querySelectorAll('*')) {
+			        if (!el.shadowRoot) continue;
+			        for (const child of el.shadowRoot.children) if (child.tagName !== 'STYLE') texts.push(child.innerText);
+			        collect(el.shadowRoot);
+			      }
+			    };
+			    collect(document);
+			    return JSON.stringify({matches: texts.some(t => clean(t).includes(wanted)) ? 1 : 0});
+			  }
+			  const {all, error, invalid} = findAll(selector, role, name);
+			  if (invalid) return JSON.stringify({error});
+			  // a selector may name what the snapshot leaves out, such as an icon hidden from screen readers
+			  const shown = role ? all : all.filter(el => typeof el.checkVisibility === 'function'
+			      ? el.checkVisibility({visibilityProperty: true, checkVisibilityCSS: true}) : !hidden(el));
+			  const shows = el => clean([textOf(el), el.type === 'password' ? '' : el.value, el.getAttribute('aria-label')]
+			      .filter(v => typeof v === 'string').join(' '));
+			  const fitting = wanted ? shown.filter(el => shows(el).includes(wanted)) : shown;
+			  return JSON.stringify({matches: fitting.length, seen: error || (!shown.length ? 'Only hidden elements match ' + selector
+			      : fitting.length ? null : shown.length + ' without the text; the first shows ' + JSON.stringify(cut(shows(shown[0]))))});
 			}""";
 
 	/**
@@ -398,12 +464,16 @@ final class PageScripts {
 		return call(SNAPSHOT, Json.write(rootSelector), String.valueOf(maxNodes), String.valueOf(firstRef));
 	}
 
-	static String locate(String ref, String selector) {
-		return call(LOCATE, Json.write(ref), Json.write(selector));
+	static String locate(String ref, String selector, String role, String name) {
+		return call(LOCATE, Json.write(ref), Json.write(selector), Json.write(role), Json.write(name));
 	}
 
 	static String bounds(String ref, String selector) {
-		return call(BOUNDS, Json.write(ref), Json.write(selector));
+		return call(BOUNDS, Json.write(ref), Json.write(selector), "null", "null");
+	}
+
+	static String observe(String selector, String role, String name, String text) {
+		return call(OBSERVE, Json.write(selector), Json.write(role), Json.write(name), Json.write(text));
 	}
 
 	static String call(String function, String... arguments) {

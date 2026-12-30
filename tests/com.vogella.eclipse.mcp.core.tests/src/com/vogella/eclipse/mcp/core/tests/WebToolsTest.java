@@ -68,6 +68,11 @@ class WebToolsTest {
 			<button type="button" onclick="this.remove()">Remove me</button>
 			<input id="age" type="number" value="41"> <input id="locked" value="fixed" readonly> <input id="off" disabled>
 			<a href="/second">Next page</a>
+			<button type="button" id="hold" onclick="fetch('/hold')">Hold</button>
+			<button type="button" id="load" onclick="setTimeout(() => { document.getElementById('busy').hidden = true; document.getElementById('ready').hidden = false; }, 1500)">Load</button>
+			<div id="busy">Working</div> <div id="ready" hidden>Loaded 3 items</div>
+			<section id="left"><button type="button" onclick="document.getElementById('out').textContent = 'Left'">Stage</button></section>
+			<section id="right"><button type="button" onclick="document.getElementById('out').textContent = 'Right'">Stage</button></section>
 			<div id="overlay-host"></div>
 			<shadow-greeter></shadow-greeter>
 			<ul><li><shadow-tag><b>slotted</b></shadow-tag></li></ul>
@@ -113,6 +118,8 @@ class WebToolsTest {
 
 	private static final CountDownLatch RELEASE_SLOW = new CountDownLatch(1);
 
+	private static final CountDownLatch RELEASE_HELD = new CountDownLatch(1);
+
 	private static HttpServer server;
 	private static String base;
 
@@ -134,6 +141,15 @@ class WebToolsTest {
 			}
 			respond(exchange, SECOND);
 		});
+		// a request that stays open for good, as an application such as VS Code keeps some
+		server.createContext("/hold", exchange -> {
+			try {
+				RELEASE_HELD.await(60, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			respond(exchange, SECOND);
+		});
 		server.setExecutor(Executors.newCachedThreadPool());
 		server.start();
 		base = "http://127.0.0.1:" + server.getAddress().getPort();
@@ -142,6 +158,7 @@ class WebToolsTest {
 	@AfterAll
 	static void stop() throws Exception {
 		RELEASE_SLOW.countDown();
+		RELEASE_HELD.countDown();
 		TestFixture.call("eclipse_web_close", Map.of());
 		server.stop(0);
 	}
@@ -368,6 +385,85 @@ class WebToolsTest {
 	}
 
 	@Test
+	void writesACaptureToTheFileAskedFor() throws Exception {
+		open("/");
+		Path directory = Files.createTempDirectory("mcp-web-shot-");
+		Path file = directory.resolve("greet.png");
+		try {
+			McpToolResult result = TestFixture.call("eclipse_web_screenshot", Map.of("selector", "#greet", "outputPath", file.toString()));
+			assertFalse(result.isError(), result.text());
+			assertEquals(file.toString(), TestFixture.parse(result.text()).get("path"));
+			assertTrue(result.images().isEmpty(), "the file replaces the attached image");
+			assertTrue(ImageIO.read(file.toFile()).getWidth() > 10);
+			TestFixture.assertRefused(TestFixture.call("eclipse_web_screenshot", Map.of("outputPath", "greet.png")), "absolute");
+			TestFixture.assertRefused(TestFixture.call("eclipse_web_screenshot",
+					Map.of("outputPath", directory.resolve("missing/greet.png").toString())), "Could not write");
+		} finally {
+			Files.deleteIfExists(file);
+			Files.deleteIfExists(directory);
+		}
+	}
+
+	@Test
+	void namesWhatAnUnsettledPageWaitsFor() throws Exception {
+		open("/");
+		Map<String, Object> click = TestFixture.callAndParse("eclipse_web_click",
+				Map.of("selector", "#hold", "timeoutSeconds", Integer.valueOf(1)));
+		assertEquals(Boolean.FALSE, click.get("settled"), click.toString());
+		assertEquals(List.of(base + "/hold"), click.get("pendingUrls"));
+	}
+
+	@Test
+	void addressesAnElementByRoleAndName() throws Exception {
+		open("/");
+		assertEquals("button", TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "Greet")).get("clicked"));
+		assertTrue(snapshot().contains("Hello old"), snapshot());
+		TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "Shadow greet"));
+		assertTrue(snapshot().contains("From the shadow"), snapshot());
+		assertEquals("Ada", TestFixture.callAndParse("eclipse_web_type",
+				Map.of("role", "textbox", "name", "Name", "text", "Ada")).get("value"));
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Stage")),
+				"2 visible elements");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "Stage", "selector", "#right"));
+		assertTrue(snapshot().contains("text: \"Right\"") || snapshot().contains("\"Right\""), snapshot());
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Gree")), "\"Greet\"");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Invisible")), "No visible");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("name", "Greet")), "role together with name");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of()), "role and name");
+		assertFalse(TestFixture.call("eclipse_web_screenshot", Map.of("role", "button", "name", "Greet")).isError());
+	}
+
+	@Test
+	void waitsUntilThePageShowsOrLosesSomething() throws Exception {
+		open("/");
+		Map<String, Object> notYet = waitFor(Map.of("selector", "#ready", "timeoutSeconds", Integer.valueOf(0)));
+		assertEquals(Boolean.FALSE, notYet.get("met"));
+		assertTrue(String.valueOf(notYet.get("seen")).contains("hidden"), notYet.toString());
+
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#load", "timeoutSeconds", Integer.valueOf(0)));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Loaded 3 items")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", "#ready", "text", "3 items")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Working", "gone", Boolean.TRUE)).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", "#busy", "gone", Boolean.TRUE)).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Shadow greet")).get("met"), "text in a shadow root");
+
+		Map<String, Object> other = waitFor(Map.of("selector", "#ready", "text", "4 items", "timeoutSeconds", Integer.valueOf(1)));
+		assertEquals(Boolean.FALSE, other.get("met"));
+		assertTrue(String.valueOf(other.get("seen")).contains("Loaded 3 items"), other.toString());
+		assertEquals(Boolean.FALSE, waitFor(Map.of("role", "button", "name", "Greet", "gone", Boolean.TRUE, "timeoutSeconds", Integer.valueOf(0))).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "button", "name", "Stage")).get("met"), "several matches are fine for a wait");
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_wait_for", Map.of("selector", "a[")), "not a valid CSS selector");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_wait_for", Map.of("gone", Boolean.TRUE)), "Pass selector");
+	}
+
+	private static Map<String, Object> waitFor(Map<String, Object> condition) throws Exception {
+		return TestFixture.callAndParse("eclipse_web_wait_for", condition);
+	}
+
+	@Test
 	void waitsForAPanelToFadeInBeforeAnswering() throws Exception {
 		open("/fade");
 		Map<String, Object> click = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#show"));
@@ -502,13 +598,19 @@ class WebToolsTest {
 			TestFixture.assertRefused(TestFixture.call("eclipse_web_attach", Map.of("connectUrl", endpoint, "target", "no such page")),
 					"\"title\":\"Greeter\"");
 			TestFixture.call("eclipse_web_click", Map.of("selector", "#name"));
-			// the keys first, select all and delete, then the text, then Enter submits the form
+			// the keys first, which delete the old value, then the text, then Enter submits the form
 			Map<String, Object> pressed = TestFixture.callAndParse("eclipse_web_press",
-					Map.of("keys", "Control+A Backspace", "text", "Grace", "submit", Boolean.TRUE));
-			assertEquals(Integer.valueOf(3), Integer.valueOf(((Number) pressed.get("pressed")).intValue()), pressed.toString());
+					Map.of("keys", "Backspace Backspace Backspace", "text", "Grace", "submit", Boolean.TRUE));
+			assertEquals(Integer.valueOf(4), Integer.valueOf(((Number) pressed.get("pressed")).intValue()), pressed.toString());
 			assertEquals("input#name", pressed.get("focused"));
 			assertTrue(snapshot().contains("Submitted Grace"), snapshot());
 			TestFixture.assertRefused(TestFixture.call("eclipse_web_press", Map.of("keys", "Hyper+X")), "modifier");
+			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#hold")).get("settled"),
+					"a request that stays open holds an attached page only briefly");
+			long clickStarted = System.nanoTime();
+			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#greet")).get("settled"));
+			long clickMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - clickStarted);
+			assertTrue(clickMillis < 1_900, "A request made before the click held it for " + clickMillis + " ms");
 			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_close", Map.of()).get("closed"));
 			String pages = new String(java.net.URI.create(endpoint + "/json/list").toURL().openStream().readAllBytes(),
 					StandardCharsets.UTF_8);

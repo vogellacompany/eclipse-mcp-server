@@ -23,7 +23,7 @@ public final class WebTypeTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "TYPES into an input, textarea or contenteditable of the open web page, or picks a select option by label or value; address by ref or selector. No per-key events are sent, so check the answered value. Alerts and 'Leave site?' prompts are accepted; confirms and prompts are dismissed unless acceptDialogs.";
+		return "TYPES into an input, textarea or contenteditable of the open web page, or picks a select option by label or value; address by ref, selector or role and name. No per-key events are sent, so check the answered value. Alerts and 'Leave site?' prompts are accepted; confirms and prompts are dismissed unless acceptDialogs.";
 	}
 
 	@Override
@@ -74,6 +74,7 @@ public final class WebTypeTool implements IMcpTool {
 			}
 			browser.acceptConfirmations(args.getBoolean("acceptDialogs", false));
 			try {
+				browser.beginAction();
 				JsonObject typed = new JsonObject();
 				if (Boolean.TRUE.equals(focus.get("select"))) {
 					Map<String, Object> chosen = WebPage
