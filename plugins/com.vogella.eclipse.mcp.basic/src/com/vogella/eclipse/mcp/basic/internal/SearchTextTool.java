@@ -153,7 +153,7 @@ public final class SearchTextTool implements IMcpTool {
 				.put("total", Integer.valueOf(collector.distinct.size()))
 				.put("files", Integer.valueOf(collector.locations.size()))
 				.put("duplicatePathsCollapsed", Integer.valueOf(collector.collapsed))
-				.put("excludedByPath", Integer.valueOf(collector.excludedMatches))
+				.put("filesExcluded", Integer.valueOf(collector.excludedFiles))
 				.put("truncated", Boolean.valueOf(collector.distinct.size() > maxResults))
 				.put("matches", collector.matches(maxResults));
 		if (notRefreshed != null) {
@@ -186,7 +186,7 @@ public final class SearchTextTool implements IMcpTool {
 
 		private int collapsed;
 
-		private int excludedMatches;
+		private int excludedFiles;
 
 		private IFile currentFile;
 
@@ -201,6 +201,10 @@ public final class SearchTextTool implements IMcpTool {
 		public boolean acceptFile(IFile file) {
 			currentFile = null;
 			lineStarts = null;
+			if (excluded != null && excluded.matcher(file.getFullPath().toString()).matches()) {
+				excludedFiles++;
+				return false;
+			}
 			return true;
 		}
 
@@ -220,10 +224,6 @@ public final class SearchTextTool implements IMcpTool {
 		public boolean acceptPatternMatch(TextSearchMatchAccess match) {
 			IFile file = match.getFile();
 			String path = file.getFullPath().toString();
-			if (excluded != null && excluded.matcher(path).matches()) {
-				excludedMatches++;
-				return true;
-			}
 			int offset = match.getMatchOffset();
 			// 754 of 755 projects in a platform workspace are nested inside another
 			// one, so a single file on disk is reachable through several workspace

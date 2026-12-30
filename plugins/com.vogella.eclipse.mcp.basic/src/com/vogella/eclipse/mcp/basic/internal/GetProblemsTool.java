@@ -2,6 +2,7 @@ package com.vogella.eclipse.mcp.basic.internal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -168,14 +169,27 @@ public final class GetProblemsTool implements IMcpTool {
 		}
 		JsonArray resolved = new JsonArray();
 		int resolvedTotal = 0;
+		int moved = 0;
 		if (baseline != null) {
 			Set<String> now = new LinkedHashSet<>();
 			problems.forEach(problem -> now.add(key(problem)));
-			for (String gone : baseline.problems()) {
+			Set<String> was = baseline.problems();
+			problems.removeIf(problem -> was.contains(key(problem)));
+			// an edit above a problem only moves its line, which makes it neither new nor resolved
+			Map<String, Integer> appeared = new HashMap<>();
+			problems.forEach(problem -> appeared.merge(withoutLine(key(problem)), Integer.valueOf(1), Integer::sum));
+			Map<String, Integer> kept = new HashMap<>();
+			for (String gone : was) {
 				// the diff has to be taken over the scope the caller asked about, not
 				// over the whole workspace the marker recorded
 				if (!inScope(gone, projectName, pathPrefix, severity, messageFilter, types, excludeTypes)
 						|| now.contains(gone)) {
+					continue;
+				}
+				String what = withoutLine(gone);
+				if (kept.getOrDefault(what, Integer.valueOf(0)) < appeared.getOrDefault(what, Integer.valueOf(0))) {
+					kept.merge(what, Integer.valueOf(1), Integer::sum);
+					moved++;
 					continue;
 				}
 				resolvedTotal++;
@@ -183,8 +197,12 @@ public final class GetProblemsTool implements IMcpTool {
 					resolved.add(shorten(gone));
 				}
 			}
-			Set<String> was = baseline.problems();
-			problems.removeIf(problem -> was.contains(key(problem)));
+			problems.removeIf(problem -> {
+				String what = withoutLine(key(problem));
+				int left = kept.getOrDefault(what, Integer.valueOf(0));
+				kept.put(what, left - 1);
+				return left > 0;
+			});
 		}
 		problems.sort(Comparator.comparingInt(Problem::severity).reversed().thenComparing(Problem::path)
 				.thenComparingInt(Problem::line));
@@ -247,6 +265,7 @@ public final class GetProblemsTool implements IMcpTool {
 			result.put("resolvedCount", Integer.valueOf(resolvedTotal))
 					.put("resolvedTruncated", Boolean.valueOf(resolvedTotal > resolved.size()))
 					.put("resolved", resolved)
+					.put("movedCount", Integer.valueOf(moved))
 					.put("note",
 							(groupBy == null ? "'problems'" : "'groups'") + " are the ones that appeared since the marker and 'resolved' the ones that went away. Everything unchanged is omitted, which is the point.");
 		}
@@ -326,6 +345,11 @@ public final class GetProblemsTool implements IMcpTool {
 				Integer.valueOf(problem.severity()), problem.type(), problem.message());
 	}
 
+	private static String withoutLine(String key) {
+		String[] parts = key.split(":", 5);
+		return parts[0] + ":" + parts[2] + ":" + parts[3] + ":" + parts[4];
+	}
+
 	/**
 	 * Whether a baseline entry is inside the scope this call is asking about.
 	 * <p>
@@ -341,7 +365,7 @@ public final class GetProblemsTool implements IMcpTool {
 			return false;
 		}
 		String path = parts[0];
-		if (projectName != null && !path.startsWith("/" + projectName + "/")) {
+		if (projectName != null && !(path + "/").startsWith("/" + projectName + "/")) {
 			return false;
 		}
 		if (pathPrefix != null && !path.startsWith(pathPrefix)) {

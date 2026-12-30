@@ -244,10 +244,11 @@ public final class PlatformLogFile {
 	}
 
 	private static boolean isNumber(String text) {
-		if (text.isEmpty()) {
+		int digits = text.startsWith("-") ? 1 : 0;
+		if (text.length() == digits) {
 			return false;
 		}
-		for (int i = 0; i < text.length(); i++) {
+		for (int i = digits; i < text.length(); i++) {
 			if (!Character.isDigit(text.charAt(i))) {
 				return false;
 			}

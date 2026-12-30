@@ -8,6 +8,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -26,6 +27,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.FileLocations;
 import com.vogella.eclipse.mcp.core.Stopwatch;
 
@@ -45,6 +47,9 @@ public final class CommandRegistry {
 
 	/** Output lines kept per command. A build log is long and the useful part is at the end. */
 	private static final int KEPT_LINES = 2000;
+
+	/** How long the output has to be quiet after the command ended to count as complete. */
+	private static final Duration DRAIN = Duration.ofSeconds(1);
 
 	private static final CommandRegistry INSTANCE = new CommandRegistry();
 
@@ -76,6 +81,7 @@ public final class CommandRegistry {
 		private volatile String state = "running";
 		private volatile int exitCode = -1;
 		private volatile int droppedLines;
+		private volatile long appended;
 		private volatile String environmentSource = "";
 
 		Execution(String id, List<String> command, String directory) {
@@ -127,6 +133,7 @@ public final class CommandRegistry {
 		}
 
 		synchronized void append(String line) {
+			appended++;
 			lines.addLast(line);
 			if (lines.size() > KEPT_LINES) {
 				lines.removeFirst();
@@ -209,15 +216,24 @@ public final class CommandRegistry {
 					// cancel arrived before there was a process to end
 					execution.cancel();
 				}
-				try (InputStream stream = process.getInputStream()) {
-					readLines(stream, outputCharset(), execution::append);
-				} catch (IOException e) {
-					// destroying the process closes its stream under the reader
-					if (!execution.cancelRequested) {
-						throw e;
+				Thread reader = Thread.ofVirtual().start(() -> {
+					try (InputStream stream = process.getInputStream()) {
+						readLines(stream, outputCharset(), execution::append);
+					} catch (IOException e) {
+						// destroying the process closes its stream under the reader
+						if (!execution.cancelRequested) {
+							execution.append("Could not read the rest of the output: " + e.getMessage());
+						}
 					}
-				}
+				});
 				int code = process.waitFor();
+				// a process the command left in the background keeps the stream open, so its end is not waited for
+				Deadline drained = Deadline.inMillis(30_000);
+				long seen;
+				do {
+					seen = execution.appended;
+				} while (!reader.join(DRAIN) && seen != execution.appended && !drained.passed()
+						&& !execution.cancelRequested);
 				execution.finish(execution.cancelRequested ? "cancelled" : code == 0 ? "done" : "failed", code);
 			} catch (IOException | RuntimeException e) {
 				execution.append("Could not run the command: " + e.getMessage());

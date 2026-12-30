@@ -10,8 +10,11 @@ import java.util.concurrent.TimeoutException;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.IJobChangeEvent;
 import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.core.runtime.jobs.JobChangeAdapter;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
@@ -26,7 +29,22 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 public final class ListGradleTasksTool implements IMcpTool {
 
 	/** Model requests still in flight, so a call that outlasts the wait finds its answer on the next one. */
-	private static final Map<String, CompletableFuture<List<GradleTaskInfo>>> PENDING = new ConcurrentHashMap<>();
+	private static final Map<String, Loading> PENDING = new ConcurrentHashMap<>();
+
+	/** How long an answer nobody came back for is still handed out. */
+	private static final long KEPT_NANOS = TimeUnit.MINUTES.toNanos(5);
+
+	private static final class Loading extends CompletableFuture<List<GradleTaskInfo>> {
+		private volatile long ended;
+
+		Loading() {
+			whenComplete((tasks, error) -> ended = System.nanoTime());
+		}
+
+		boolean isStale() {
+			return isDone() && System.nanoTime() - ended > KEPT_NANOS;
+		}
+	}
 
 	@Override
 	public String getName() {
@@ -65,8 +83,8 @@ public final class ListGradleTasksTool implements IMcpTool {
 			return McpToolResult.error(found.error());
 		}
 		IProject project = found.project();
-		CompletableFuture<List<GradleTaskInfo>> request = PENDING.computeIfAbsent(project.getName(),
-				name -> load(project));
+		Loading request = PENDING.compute(project.getName(),
+				(name, known) -> known == null || known.isStale() ? load(project) : known);
 		List<GradleTaskInfo> tasks;
 		try {
 			tasks = request.get(Math.max(1, CallBudget.boundedWaitSeconds(CallBudget.maxWaitSeconds())), TimeUnit.SECONDS);
@@ -86,8 +104,8 @@ public final class ListGradleTasksTool implements IMcpTool {
 		return McpToolResult.of(describe(project, tasks, args).toString());
 	}
 
-	private static CompletableFuture<List<GradleTaskInfo>> load(IProject project) {
-		CompletableFuture<List<GradleTaskInfo>> future = new CompletableFuture<>();
+	private static Loading load(IProject project) {
+		Loading future = new Loading();
 		Job job = Job.create("Listing Gradle tasks of " + project.getName(), (IProgressMonitor jobMonitor) -> {
 			try {
 				future.complete(GradleOperations.listTasks(project, jobMonitor));
@@ -95,6 +113,13 @@ public final class ListGradleTasksTool implements IMcpTool {
 				future.completeExceptionally(e);
 			}
 			return Status.OK_STATUS;
+		});
+		job.addJobChangeListener(new JobChangeAdapter() {
+			@Override
+			public void done(IJobChangeEvent event) {
+				// a job cancelled before it ran never got to answer
+				future.completeExceptionally(new OperationCanceledException("The request was cancelled."));
+			}
 		});
 		job.setPriority(Job.LONG);
 		job.schedule();

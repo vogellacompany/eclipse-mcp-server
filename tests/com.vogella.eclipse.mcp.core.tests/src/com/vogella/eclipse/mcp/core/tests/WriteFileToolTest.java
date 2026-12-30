@@ -106,4 +106,23 @@ class WriteFileToolTest {
 		TestFixture.callAndParse(TOOL, Map.of("path", "/" + PROJECT + "/notes.txt", "content", content));
 		return project.getFile("notes.txt");
 	}
+
+	@Test
+	void charactersTheEncodingLacksAreRefusedRatherThanReplaced() throws Exception {
+		IProject project = fixture.createProject(PROJECT);
+		String path = "/" + PROJECT + "/latin.txt";
+		TestFixture.callAndParse(TOOL, Map.of("path", path, "content", "plain\n", "charset", "ISO-8859-1"));
+
+		McpToolResult written = TestFixture.call(TOOL, Map.of("path", path, "content", "→\n", "overwrite", Boolean.TRUE));
+		assertTrue(written.isError() && written.text().contains("cannot hold"), written.text());
+		McpToolResult edited = TestFixture.call("eclipse_edit_file",
+				Map.of("path", path, "oldText", "plain", "newText", "→"));
+		assertTrue(edited.isError() && edited.text().contains("cannot hold"), edited.text());
+		assertEquals("plain\n", TestFixture.read(project.getFile("latin.txt")));
+
+		TestFixture.callAndParse(TOOL,
+				Map.of("path", path, "content", "→\n", "overwrite", Boolean.TRUE, "charset", "UTF-8"));
+		assertEquals("UTF-8", project.getFile("latin.txt").getCharset());
+		assertEquals("→\n", TestFixture.read(project.getFile("latin.txt")));
+	}
 }

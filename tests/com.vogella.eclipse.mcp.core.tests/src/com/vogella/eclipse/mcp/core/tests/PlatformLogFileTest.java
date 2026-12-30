@@ -137,4 +137,13 @@ class PlatformLogFileTest {
 		Files.write(file, content.getBytes(StandardCharsets.UTF_8));
 		return PlatformLogFile.read(file);
 	}
+
+	@Test
+	void aNegativeStatusCodeDoesNotCostTheSeverityAndTime() throws Exception {
+		PlatformLogFile.Entry entry = read("!ENTRY org.example 4 -1 2026-12-30 10:11:12.123\n!MESSAGE Broken\n").get(0);
+
+		assertEquals(4, entry.severity());
+		assertEquals(-1, entry.code());
+		assertEquals(2026, entry.time().getYear());
+	}
 }

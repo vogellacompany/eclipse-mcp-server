@@ -1,5 +1,8 @@
 package com.vogella.eclipse.mcp.basic.internal;
 
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +24,16 @@ final class FileSupport {
 	private FileSupport() {
 	}
 
-	/** Refreshes the file, or its nearest existing ancestor when it is not in the resource tree yet. */
-	static void refresh(IFile file, IProgressMonitor monitor) throws CoreException {
+	/**
+	 * Refreshes the file, or its nearest existing ancestor when it is not in the resource tree yet, and answers why it
+	 * could not within the call's time, or {@code null}.
+	 */
+	static String refresh(IFile file, IProgressMonitor monitor) throws CoreException {
 		IResource target = file;
 		while (target != null && !target.exists()) {
 			target = target.getParent();
 		}
-		WorkspaceSync.refresh(target, monitor);
+		return WorkspaceSync.refreshWithinBudget(target, monitor);
 	}
 
 	/** The folders between the project and the file that do not exist yet, outermost first. */
@@ -48,6 +54,19 @@ final class FileSupport {
 			}
 		}
 		return false;
+	}
+
+	/** The text in the charset, or an error where a plain conversion would write question marks for what it lacks. */
+	static byte[] encode(String text, Charset charset) throws CharacterCodingException {
+		ByteBuffer encoded = charset.newEncoder().encode(CharBuffer.wrap(text));
+		byte[] bytes = new byte[encoded.remaining()];
+		encoded.get(bytes);
+		return bytes;
+	}
+
+	static String notEncodable(String path, Charset charset) {
+		return "The text has characters that %s, the encoding of '%s', cannot hold, so nothing was written. Write them as escapes, or write the file with charset UTF-8."
+				.formatted(charset.name(), path);
 	}
 
 	/** The charset Eclipse has for the file, falling back to UTF-8 when it is unknown. */

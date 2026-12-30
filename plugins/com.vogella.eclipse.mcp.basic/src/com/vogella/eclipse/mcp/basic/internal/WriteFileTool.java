@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.basic.internal;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.UnsupportedCharsetException;
@@ -108,7 +109,16 @@ public final class WriteFileTool implements IMcpTool {
 		} catch (IllegalCharsetNameException | UnsupportedCharsetException e) {
 			return McpToolResult.error("Unknown charset '%s'.".formatted(requested));
 		}
-		byte[] bytes = text.getBytes(charset);
+		if (exists && append && requested != null && !charset.equals(Charset.forName(charset(file, true)))) {
+			return McpToolResult.error("'%s' is %s, so appending to it in %s would mix two encodings. Leave out charset."
+					.formatted(file.getFullPath(), charset(file, true), charset.name()));
+		}
+		byte[] bytes;
+		try {
+			bytes = FileSupport.encode(text, charset);
+		} catch (CharacterCodingException e) {
+			return McpToolResult.error(FileSupport.notEncodable(path, charset));
+		}
 
 		List<IFolder> missing = FileSupport.missingParents(file);
 		if (!missing.isEmpty() && !createParents) {
@@ -140,7 +150,7 @@ public final class WriteFileTool implements IMcpTool {
 					return McpToolResult.error("'%s' is read only.".formatted(file.getFullPath()));
 				}
 				Charset own = requested != null ? charset : Charset.forName(charset(file, true));
-				byte[] encoded = text.getBytes(own);
+				byte[] encoded = FileSupport.encode(text, own);
 				result.put("created", false).put("appended", append).put("appearedMeanwhile", true)
 						.put("charset", own.name()).put("bytes", encoded.length);
 				if (append) {
@@ -161,7 +171,13 @@ public final class WriteFileTool implements IMcpTool {
 				file.appendContents(new ByteArrayInputStream(bytes), IResource.KEEP_HISTORY, monitor);
 			} else {
 				file.setContents(bytes, IResource.KEEP_HISTORY, monitor);
+				if (requested != null && !charset.name().equals(file.getCharset())) {
+					file.setCharset(charset.name(), monitor);
+				}
 			}
+		} catch (CharacterCodingException e) {
+			return McpToolResult.error("'%s' appeared meanwhile with an encoding that cannot hold the text, so nothing was written."
+					.formatted(file.getFullPath()));
 		} catch (CoreException e) {
 			return McpToolResult.error("Could not write '%s': %s".formatted(file.getFullPath(), e.getMessage()));
 		}

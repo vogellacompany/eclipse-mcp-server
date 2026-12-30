@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IWorkspace;
@@ -525,5 +526,23 @@ class GetProblemsToolTest {
 		IWorkspaceDescription description = ResourcesPlugin.getWorkspace().getDescription();
 		description.setAutoBuilding(value);
 		ResourcesPlugin.getWorkspace().setDescription(description);
+	}
+
+	@Test
+	void aProblemThatOnlyMovedIsNeitherNewNorResolved() throws Exception {
+		var file = fixture.createProject(PROJECT).getFile("moved.txt");
+		file.create("a\n".getBytes(java.nio.charset.StandardCharsets.UTF_8), IResource.FORCE, null);
+		var marker = file.createMarker(IMarker.PROBLEM,
+				Map.of(IMarker.MESSAGE, "same problem", IMarker.LINE_NUMBER,
+						Integer.valueOf(3), IMarker.SEVERITY, Integer.valueOf(2)));
+		Object taken = TestFixture.callAndParse("eclipse_mark_problems", Map.of()).get("marker");
+		marker.setAttribute(IMarker.LINE_NUMBER, 7);
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_get_problems",
+				Map.of("project", PROJECT, "marker", taken));
+
+		assertEquals(Integer.valueOf(0), result.get("total"), "got " + result);
+		assertEquals(Integer.valueOf(0), result.get("resolvedCount"), "got " + result);
+		assertEquals(Integer.valueOf(1), result.get("movedCount"), "got " + result);
 	}
 }
