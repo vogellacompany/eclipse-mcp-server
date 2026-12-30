@@ -16,6 +16,11 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class WebClickTool implements IMcpTool {
 
+	/** How long the page gets to react to the pointer before it is checked that the element is still under it. */
+	private static final long AIM_MILLIS = 50;
+
+	private static final int AIM_ATTEMPTS = 10;
+
 	@Override
 	public String getName() {
 		return "eclipse_web_click";
@@ -84,10 +89,27 @@ public final class WebClickTool implements IMcpTool {
 			browser.acceptConfirmations(args.getBoolean("acceptDialogs", false));
 			try {
 				browser.beginAction();
-				UserInput.click(browser, target.x(), target.y(), button,
-						hover ? 0 : args.getBoolean("doubleClick", false) ? 2 : 1);
+				Aim aim = aim(browser, target);
+				if (aim.problem() != null && !args.getBoolean("force", false)) {
+					return WebPage.refused("The " + target.tag() + " " + aim.problem() + " once the pointer was over it, so "
+							+ (hover ? "it is not hovered." : "nothing was pressed."));
+				}
+				Map<String, Object> pressed = Map.of();
+				if (!hover) {
+					browser.evaluate(PageScripts.WATCH_PRESS);
+					UserInput.click(browser, aim.x(), aim.y(), button, args.getBoolean("doubleClick", false) ? 2 : 1);
+					pressed = pressSeen(browser);
+				}
 				JsonObject answer = WebPage.settleAndDescribe(browser, args, 10, before);
 				answer.put(hover ? "hovered" : "clicked", target.tag());
+				if (Boolean.FALSE.equals(pressed.get("mousedown"))) {
+					answer.put("missed", Boolean.TRUE).put("missedNote",
+							"The press arrived at " + pressed.get("other") + " instead of the element.");
+				} else if (left && Boolean.TRUE.equals(pressed.get("mousedown")) && !Boolean.TRUE.equals(pressed.get("click"))) {
+					answer.put("missed", Boolean.TRUE).put("missedNote",
+							"The element took the press but no click followed on it, because the page moved or replaced it before the release"
+									+ (pressed.get("other") == null ? "." : ", which arrived at " + pressed.get("other") + "."));
+				}
 				if (target.matches() > 1) {
 					answer.put("matches", Integer.valueOf(target.matches()));
 				}
@@ -97,6 +119,47 @@ public final class WebClickTool implements IMcpTool {
 			}
 		} catch (IOException e) {
 			return WebPage.failure(e);
+		}
+	}
+
+	/** Where to press, and why it would miss the element, or {@code null}. */
+	private record Aim(double x, double y, String problem) {
+	}
+
+	/** Moves the pointer over the element and follows it until it stays, since a page can move it on hover or scroll. */
+	private static Aim aim(WebBrowser browser, WebPage.Target target) throws IOException {
+		double x = target.x();
+		double y = target.y();
+		for (int attempt = 0; attempt < AIM_ATTEMPTS; attempt++) {
+			UserInput.move(browser, x, y);
+			try {
+				Thread.sleep(AIM_MILLIS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new IOException("Interrupted before the element was pressed", e);
+			}
+			Map<String, Object> now = WebPage.parse(browser.evaluate(PageScripts.AIM));
+			if (Boolean.TRUE.equals(now.get("gone"))) {
+				return new Aim(x, y, "was removed from the page");
+			}
+			double nowX = WebPage.number(now.get("x"));
+			double nowY = WebPage.number(now.get("y"));
+			if (Math.abs(nowX - x) < 1 && Math.abs(nowY - y) < 1) {
+				return new Aim(x, y, Boolean.TRUE.equals(now.get("outside")) ? "was outside the visible part of the page"
+						: now.get("coveredBy") instanceof String cover ? "was covered by " + cover : null);
+			}
+			x = nowX;
+			y = nowY;
+		}
+		return new Aim(x, y, "kept moving");
+	}
+
+	/** Which events arrived at the element; empty when the click took the page away. */
+	private static Map<String, Object> pressSeen(WebBrowser browser) {
+		try {
+			return WebPage.parse(browser.evaluate(PageScripts.PRESS_SEEN));
+		} catch (IOException e) {
+			return Map.of();
 		}
 	}
 }

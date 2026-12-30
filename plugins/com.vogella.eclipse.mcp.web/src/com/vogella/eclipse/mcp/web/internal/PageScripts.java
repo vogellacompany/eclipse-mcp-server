@@ -250,40 +250,115 @@ final class PageScripts {
 			      nextRef: window.__mcpNext + 1});
 			}""";
 
+	/** Where the centre of an element is now, and what a press there would hit instead of it. */
+	private static final String HIT = """
+			  const describe = e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
+			      (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).join('.') : '') : null;
+			  const hit = el => {
+			    const box = el.getBoundingClientRect();
+			    const x = box.left + box.width / 2, y = box.top + box.height / 2;
+			    // inside a shadow root the document only reports the host, which would read as covering its own content
+			    const root = el.getRootNode();
+			    const top = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
+			    // an ancestor there covers it too: the target is not hit there (pointer-events: none, clipped), so the
+			    // ancestor's handlers would run instead; only the target, its content and its labels take the click
+			    let cover = top && top !== el && !el.contains(top) &&
+			        !(el.labels && Array.from(el.labels).some(l => l.contains(top))) ? top : null;
+			    if (!cover && root !== document) {
+			      // the shadow root hit-tests only its own tree; an overlay of the document above it shows in the
+			      // document's hit test as something other than the host the target lives in
+			      let host = el;
+			      while (host.getRootNode() !== document && host.getRootNode().host) host = host.getRootNode().host;
+			      const outer = document.elementFromPoint(x, y);
+			      if (outer && outer !== host && !host.contains(outer)) cover = outer;
+			    }
+			    let outside = x < 0 || y < 0 || x >= innerWidth || y >= innerHeight;
+			    // not covered but cut off, by a container it lies outside of
+			    for (let e = el; cover && !outside && (e = e.assignedSlot || e.parentElement || e.getRootNode().host); ) {
+			      if (e === document.body || e === document.documentElement) break;
+			      const edge = e.getBoundingClientRect(), style = getComputedStyle(e);
+			      outside = style.overflowX !== 'visible' && (x < edge.left || x > edge.right)
+			          || style.overflowY !== 'visible' && (y < edge.top || y > edge.bottom);
+			    }
+			    return {x, y, box, cover: describe(cover), outside};
+			  };
+			""";
+
+	/** Where the located element is once the pointer is over it, since a page can move or cover it on hover. */
+	static final String AIM = """
+			(() => {
+			""" + HIT + """
+			  const el = window.__mcpTarget;
+			  if (!el || !el.isConnected) return JSON.stringify({gone: true});
+			  const {x, y, cover, outside} = hit(el);
+			  return JSON.stringify({x, y, coveredBy: cover, outside});
+			})()""";
+
+	/** Notes which elements the next press and click arrive at, before any listener of the page can change it. */
+	static final String WATCH_PRESS = """
+			(() => {
+			""" + HIT + """
+			  const el = window.__mcpTarget, seen = {};
+			  const mine = e => e.composedPath().includes(el) || !!(el.labels && Array.from(el.labels).some(l => e.composedPath().includes(l)));
+			  const note = e => { if (!(e.type in seen)) { seen[e.type] = mine(e); if (!seen[e.type]) seen.other = describe(e.composedPath()[0]); } };
+			  for (const type of ['mousedown', 'mouseup', 'click']) window.addEventListener(type, note, true);
+			  window.__mcpPress = () => {
+			    for (const type of ['mousedown', 'mouseup', 'click']) window.removeEventListener(type, note, true);
+			    window.__mcpPress = null;
+			    return JSON.stringify(seen);
+			  };
+			})()""";
+
+	/** What {@link #WATCH_PRESS} noted, or an empty object when the page changed since. */
+	static final String PRESS_SEEN = "window.__mcpPress ? window.__mcpPress() : '{}'";
+
 	/**
 	 * Finds the element a tool addresses, scrolls it into view and answers where its centre is and what is on top of
 	 * it there, so a click lands on what the snapshot showed or is refused.
 	 */
 	private static final String LOCATE = """
-			(ref, selector, role, name) => {
-			""" + FIND + """
+			(ref, selector, role, name, attached) => {
+			""" + FIND + HIT + """
+			  const reveal = (el, centre) => {
+			    // only what a person can scroll: scrollIntoView also moves containers with overflow hidden, which an
+			    // application such as VS Code either never puts back or resets at once, away from the point just found
+			    const shift = (start, end, from, to) => {
+			      const inside = start >= from && end <= to;
+			      const middle = (start + end) / 2;
+			      if (!centre && (inside || end - start > to - from && middle > from && middle < to)) return 0;
+			      return middle - (from + to) / 2;
+			    };
+			    const page = document.scrollingElement || document.documentElement;
+			    for (let e = el; e; ) {
+			      e = e.assignedSlot || e.parentElement || (e.getRootNode().host ?? null);
+			      if (!e || e === page || e === document.body) break;
+			      const style = getComputedStyle(e);
+			      const scrolls = v => v === 'auto' || v === 'scroll';
+			      const down = scrolls(style.overflowY) && e.scrollHeight > e.clientHeight;
+			      const across = scrolls(style.overflowX) && e.scrollWidth > e.clientWidth;
+			      if (!down && !across) continue;
+			      const outer = e.getBoundingClientRect(), box = el.getBoundingClientRect();
+			      const top = outer.top + e.clientTop, left = outer.left + e.clientLeft;
+			      e.scrollBy({top: down ? shift(box.top, box.bottom, top, top + e.clientHeight) : 0,
+			          left: across ? shift(box.left, box.right, left, left + e.clientWidth) : 0, behavior: 'instant'});
+			    }
+			    const clipped = [document.documentElement, document.body].some(e => e && ['hidden', 'clip'].includes(getComputedStyle(e).overflowY));
+			    if (clipped) return;
+			    const box = el.getBoundingClientRect();
+			    window.scrollBy({top: shift(box.top, box.bottom, 0, innerHeight), left: shift(box.left, box.right, 0, innerWidth), behavior: 'instant'});
+			  };
 			  const {el, matches, error} = find(ref, selector, role, name);
 			  if (error) return JSON.stringify({error});
-			  el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
-			  const box = el.getBoundingClientRect();
-			  const x = box.left + box.width / 2, y = box.top + box.height / 2;
-			  // inside a shadow root the document only reports the host, which would read as covering its own content
-			  const root = el.getRootNode();
-			  const top = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
-			  const describe = e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
-			      (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).join('.') : '') : null;
-			  // an ancestor there covers it too: the target is not hit there (pointer-events: none, clipped), so the
-			  // ancestor's handlers would run instead; only the target, its content and its labels take the click
-			  let covered = top && top !== el && !el.contains(top) &&
-			      !(el.labels && Array.from(el.labels).some(l => l.contains(top)));
-			  let cover = top;
-			  if (!covered && root !== document) {
-			    // the shadow root hit-tests only its own tree; an overlay of the document above it shows in the
-			    // document's hit test as something other than the host the target lives in
-			    let host = el;
-			    while (host.getRootNode() !== document && host.getRootNode().host) host = host.getRootNode().host;
-			    const outer = document.elementFromPoint(x, y);
-			    if (outer && outer !== host && !host.contains(outer)) { covered = true; cover = outer; }
-			  }
+			  const show = centre => { reveal(el, centre); return hit(el); };
+			  let at = show(false);
+			  // what is in view can still lie under a sticky header, which the middle of its scroller avoids
+			  if (at.cover || at.outside) at = show(true);
+			  if (at.outside && !attached) { el.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'}); at = hit(el); }
+			  const {x, y, box, cover, outside} = at;
 			  window.__mcpTarget = el;
 			  return JSON.stringify({x, y, width: box.width, height: box.height, scrollX: window.scrollX,
 			      scrollY: window.scrollY, tag: el.tagName.toLowerCase(),
-			      disabled: !!el.disabled || (el.matches && el.matches(':disabled')), coveredBy: covered ? describe(cover) : null,
+			      disabled: !!el.disabled || (el.matches && el.matches(':disabled')), coveredBy: cover, outside,
 			      inert: !!(el.closest && el.closest('[inert]')),
 			      // also a label for one, the usual styled upload button, since a click on it opens the chooser too
 			      fileInput: (el.tagName === 'INPUT' && el.type === 'file') || (() => {
@@ -414,7 +489,8 @@ final class PageScripts {
 			    if (el.disabled || el.matches(':disabled')) return JSON.stringify({error: 'The select is disabled, so a user cannot pick an option in it.'});
 			    return JSON.stringify({select: true});
 			  }
-			  el.focus();
+			  // located, so in view already; focus() would scroll containers a person cannot
+			  el.focus({preventScroll: true});
 			  const NOT_TEXT = ['button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file', 'range', 'color', 'hidden'];
 			  if (el.tagName === 'INPUT' && NOT_TEXT.includes(el.type))
 			    return JSON.stringify({error: 'The element is an input of type ' + el.type + ', which does not take typed text; use eclipse_web_click for it.'});
@@ -470,7 +546,7 @@ final class PageScripts {
 			  }
 			  if (!option) return JSON.stringify({error: 'No option ' + JSON.stringify(wanted) + '; the options are ' +
 			      JSON.stringify(Array.from(el.options).map(o => o.label.trim()))});
-			  el.focus();
+			  el.focus({preventScroll: true});
 			  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, option.value);
 			  el.dispatchEvent(new Event('input', {bubbles: true}));
 			  el.dispatchEvent(new Event('change', {bubbles: true}));
@@ -481,8 +557,9 @@ final class PageScripts {
 		return call(SNAPSHOT, Json.write(rootSelector), String.valueOf(maxNodes), String.valueOf(firstRef));
 	}
 
-	static String locate(String ref, String selector, String role, String name) {
-		return call(LOCATE, Json.write(ref), Json.write(selector), Json.write(role), Json.write(name));
+	/** On an {@code attached} page, what only a hidden overflow clips stays where it is. */
+	static String locate(String ref, String selector, String role, String name, boolean attached) {
+		return call(LOCATE, Json.write(ref), Json.write(selector), Json.write(role), Json.write(name), String.valueOf(attached));
 	}
 
 	static String bounds(String ref, String selector) {

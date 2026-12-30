@@ -70,7 +70,7 @@ final class WebPage {
 		if (ref == null && (selector == null && role == null || name != null && role == null)) {
 			return failed(name != null ? "Pass role together with name, as eclipse_web_snapshot prints them." : NO_TARGET);
 		}
-		Map<String, Object> found = parse(browser.evaluate(PageScripts.locate(ref, selector, role, name)));
+		Map<String, Object> found = parse(browser.evaluate(PageScripts.locate(ref, selector, role, name, browser.isAttached())));
 		if (found.get("error") instanceof String error) {
 			return failed(error);
 		}
@@ -82,6 +82,9 @@ final class WebPage {
 		}
 		if (!force && Boolean.TRUE.equals(found.get("inert"))) {
 			return failed("The " + tag + " is inside an inert part of the page, which takes no clicks or typing, usually because a modal dialog is open. Deal with the dialog first.");
+		}
+		if (!force && Boolean.TRUE.equals(found.get("outside"))) {
+			return failed("The " + tag + " is outside the visible part of the page, and no scroll bar brings it into view. Scroll or resize what holds it as a user would, for example with keys through eclipse_web_press.");
 		}
 		if (!force && found.get("coveredBy") instanceof String covered) {
 			return failed("The " + tag + " is covered by " + covered

@@ -16,9 +16,13 @@ final class UserInput {
 	private UserInput() {
 	}
 
-	/** Moves to the point and presses and releases the button, left or right, {@code clicks} times; 0 only hovers. */
+	/** Moves the pointer to the point. */
+	static void move(WebBrowser browser, double x, double y) throws IOException {
+		browser.send("Input.dispatchMouseEvent", event("mouseMoved", x, y, null, 0));
+	}
+
+	/** Presses and releases the button, left or right, {@code clicks} times at the point the pointer is at. */
 	static void click(WebBrowser browser, double x, double y, String button, int clicks) throws IOException {
-		browser.send("Input.dispatchMouseEvent", event("mouseMoved", x, y, button, 0));
 		for (int count = 1; count <= clicks; count++) {
 			browser.send("Input.dispatchMouseEvent", event("mousePressed", x, y, button, count));
 			browser.send("Input.dispatchMouseEvent", event("mouseReleased", x, y, button, count));

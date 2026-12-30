@@ -141,6 +141,21 @@ class WebToolsTest {
 			document.querySelector('.row').oncontextmenu = e => { e.preventDefault(); out('Menu, button ' + e.button); };
 			</script></body></html>""";
 
+	/** Containers that clip and undo scrolling, as an editor does, a real scroller, and buttons that move or are replaced. */
+	private static final String SHIFTING = """
+			<!doctype html><html><head><title>Shifting</title></head><body style="margin:0">
+			<div id="clip" style="position:relative;overflow:hidden;width:400px;height:200px">
+			  <div style="width:800px;height:600px"></div>
+			  <button id="float" style="position:absolute;left:330px;top:170px" onclick="out('Floated. Clip at ' + this.parentNode.scrollLeft + ',' + this.parentNode.scrollTop)">Float</button>
+			  <button id="below" style="position:absolute;left:10px;top:500px" onclick="out('Below')">Below</button>
+			</div>
+			<div id="list" style="overflow:auto;width:300px;height:100px"><div style="height:900px"></div><button id="deep" onclick="out('Deep')">Deep</button></div>
+			<button id="shy" style="position:absolute;left:10px;top:400px" onmouseenter="this.style.left = '200px'" onclick="out('Caught')">Shy</button>
+			<button id="swap" style="position:absolute;left:10px;top:440px" onmousedown="this.replaceWith(this.cloneNode(true))">Swap</button>
+			<p id="out" style="position:absolute;top:480px">nothing yet</p>
+			<script>const out = t => document.getElementById('out').textContent = t;</script>
+			</body></html>""";
+
 	private static final CountDownLatch RELEASE_SLOW = new CountDownLatch(1);
 
 	private static final CountDownLatch RELEASE_HELD = new CountDownLatch(1);
@@ -156,6 +171,7 @@ class WebToolsTest {
 		case "/sticky" -> STICKY;
 		case "/fade" -> FADE;
 		case "/panes" -> PANES;
+		case "/shifting" -> SHIFTING;
 		default -> FORM;
 		}));
 		// a server that holds its answer, as one stopped at a breakpoint does
@@ -426,6 +442,29 @@ class WebToolsTest {
 		assertEquals("a", TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".context-view #pull")).get("clicked"));
 		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "menuitem", "gone", Boolean.TRUE)).get("met"));
 		assertTrue(snapshot().contains("Pulled"), snapshot());
+	}
+
+	@Test
+	void scrollsOnlyWhatAPersonCanScroll() throws Exception {
+		open("/shifting");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#float"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Floated")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Clip at 0,0")).get("met"), "a container that only clips was scrolled");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#deep"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Deep")).get("met"));
+		// out of reach for a person, but a page that scrolls by script hides it the same way
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#below"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", "#out", "text", "Below")).get("met"));
+	}
+
+	@Test
+	void followsAnElementThatMovesAndReportsAMissedClick() throws Exception {
+		open("/shifting");
+		Map<String, Object> caught = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#shy"));
+		assertEquals(null, caught.get("missed"), caught.toString());
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Caught")).get("met"));
+		Map<String, Object> swapped = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#swap"));
+		assertEquals(Boolean.TRUE, swapped.get("missed"), swapped.toString());
 	}
 
 	@Test
