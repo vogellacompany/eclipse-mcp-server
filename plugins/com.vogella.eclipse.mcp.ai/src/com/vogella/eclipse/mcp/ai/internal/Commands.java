@@ -2,6 +2,7 @@ package com.vogella.eclipse.mcp.ai.internal;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,8 +39,14 @@ public final class Commands {
 		String path = System.getenv("PATH");
 		if (path != null) {
 			for (String entry : path.split(File.pathSeparator)) {
-				if (!entry.isEmpty()) {
-					candidates.add(Path.of(entry, name));
+				if (entry.isEmpty()) {
+					continue;
+				}
+				try {
+					// Windows allows quotes around an entry, which a path must not contain
+					candidates.add(Path.of(entry.replace("\"", ""), name));
+				} catch (InvalidPathException e) {
+					// one broken entry must not hide claude in the usual places
 				}
 			}
 		}

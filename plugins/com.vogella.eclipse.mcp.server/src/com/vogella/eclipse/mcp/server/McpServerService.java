@@ -607,7 +607,8 @@ public final class McpServerService {
 	}
 
 	private Server createJetty(int port, String token) {
-		QueuedThreadPool threadPool = new QueuedThreadPool(16, 2);
+		// a call holds its Jetty thread until the tool answers, and the server has to stay reachable for the rest
+		QueuedThreadPool threadPool = new QueuedThreadPool(Math.max(16, toolExecutor.limit() + 8), 2);
 		threadPool.setName("mcp-jetty");
 		threadPool.setDaemon(true);
 		Server server = new Server(threadPool);

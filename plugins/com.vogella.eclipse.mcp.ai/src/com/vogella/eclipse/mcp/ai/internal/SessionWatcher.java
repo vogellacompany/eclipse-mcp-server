@@ -32,6 +32,7 @@ public final class SessionWatcher {
 	private Thread thread;
 	private WatchService watchService;
 	private List<ClaudeSession> last;
+	private boolean unwatchable;
 
 	public SessionWatcher(SessionDirectory directory, Consumer<List<ClaudeSession>> listener) {
 		this.directory = directory;
@@ -100,9 +101,14 @@ public final class SessionWatcher {
 			synchronized (this) {
 				watchService = service;
 			}
+			unwatchable = false;
 			return service;
 		} catch (IOException e) {
-			ILog.of(SessionWatcher.class).warn("Cannot watch " + directory.directory() + ", rescanning instead", e);
+			// tried again after every rescan, so only the first failure is logged
+			if (!unwatchable) {
+				ILog.of(SessionWatcher.class).warn("Cannot watch " + directory.directory() + ", rescanning instead", e);
+			}
+			unwatchable = true;
 			return null;
 		}
 	}
