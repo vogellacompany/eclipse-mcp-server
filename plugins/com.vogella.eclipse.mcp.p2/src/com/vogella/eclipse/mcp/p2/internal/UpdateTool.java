@@ -67,7 +67,7 @@ public final class UpdateTool implements IMcpTool {
 		}
 		// refresh first for the same reason as the check tool: without it the update
 		// resolves against cached metadata and finds nothing to apply
-		List<String> unitIds = Provisioning.stringList(arguments, "units");
+		List<String> unitIds = args.getStrings("units");
 		var units = Provisioning.installedUnits(agent, unitIds);
 		if (!unitIds.isEmpty() && units.isEmpty()) {
 			return McpToolResult.error("None of %s is installed, so there is nothing to update.".formatted(unitIds));

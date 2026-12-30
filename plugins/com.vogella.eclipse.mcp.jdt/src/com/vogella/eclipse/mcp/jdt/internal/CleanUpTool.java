@@ -112,10 +112,7 @@ public final class CleanUpTool implements IMcpTool {
 		// headless, the jdt.ui preference node is missing and JDT dies on the lookup
 		OrganizeImportsTool.ensureCodeStylePreferences();
 		ToolArguments args = ToolArguments.of(arguments);
-		List<String> requested = new ArrayList<>();
-		if (arguments.get("cleanUps") instanceof List<?> list) {
-			list.forEach(value -> requested.add(String.valueOf(value).trim()));
-		}
+		List<String> requested = args.getStrings("cleanUps");
 		if (requested.isEmpty()) {
 			return McpToolResult
 					.error("Name at least one clean-up in 'cleanUps'. Offered: " + String.join(", ", CLEAN_UPS.keySet()));

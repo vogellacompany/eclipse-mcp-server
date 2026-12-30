@@ -2,7 +2,6 @@ package com.vogella.eclipse.mcp.ui.internal;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.core.runtime.CoreException;
@@ -207,36 +206,9 @@ public final class ViewTools {
 		return page.getPerspective() == null ? null : page.getPerspective().getLabel();
 	}
 
-	/**
-	 * Narrows from exact id, to exact label, to substring, and stops at the first
-	 * step that finds anything. Without the ordering, an exact id that is also a
-	 * substring of three other ids comes back ambiguous.
-	 */
 	static List<IViewDescriptor> match(String wanted) {
-		IViewDescriptor[] all = PlatformUI.getWorkbench().getViewRegistry().getViews();
-		for (IViewDescriptor descriptor : all) {
-			if (descriptor.getId().equals(wanted)) {
-				return List.of(descriptor);
-			}
-		}
-		List<IViewDescriptor> byLabel = new ArrayList<>();
-		for (IViewDescriptor descriptor : all) {
-			if (wanted.equalsIgnoreCase(descriptor.getLabel())) {
-				byLabel.add(descriptor);
-			}
-		}
-		if (!byLabel.isEmpty()) {
-			return byLabel;
-		}
-		String needle = wanted.toLowerCase(Locale.ROOT);
-		List<IViewDescriptor> partial = new ArrayList<>();
-		for (IViewDescriptor descriptor : all) {
-			if (descriptor.getLabel().toLowerCase(Locale.ROOT).contains(needle)
-					|| descriptor.getId().toLowerCase(Locale.ROOT).contains(needle)) {
-				partial.add(descriptor);
-			}
-		}
-		return partial;
+		return NameMatch.find(List.of(PlatformUI.getWorkbench().getViewRegistry().getViews()), wanted,
+				IViewDescriptor::getId, IViewDescriptor::getLabel);
 	}
 
 	static JsonArray describe(List<IViewDescriptor> descriptors) {

@@ -8,6 +8,8 @@ import java.util.Set;
 
 import org.eclipse.core.resources.IProject;
 
+import com.vogella.eclipse.mcp.core.ToolArguments;
+
 /**
  * Helpers shared by the tools that select projects by name.
  */
@@ -18,15 +20,18 @@ final class ProjectSelection {
 
 	/** The trimmed, non-blank entries of the {@code projects} argument, in order and without duplicates. */
 	static Set<String> names(Map<String, Object> arguments) {
+		return new LinkedHashSet<>(ToolArguments.of(arguments).getStrings("projects"));
+	}
+
+	/** The {@code project} argument and the {@code projects}, without duplicates. */
+	static List<String> named(Map<String, Object> arguments) {
 		Set<String> names = new LinkedHashSet<>();
-		if (arguments != null && arguments.get("projects") instanceof List<?> list) {
-			for (Object entry : list) {
-				if (entry != null && !String.valueOf(entry).isBlank()) {
-					names.add(String.valueOf(entry).trim());
-				}
-			}
+		String single = ToolArguments.of(arguments).getString("project");
+		if (single != null) {
+			names.add(single);
 		}
-		return names;
+		names.addAll(names(arguments));
+		return List.copyOf(names);
 	}
 
 	/** Open projects that reference this one and are not in {@code leaving}. */

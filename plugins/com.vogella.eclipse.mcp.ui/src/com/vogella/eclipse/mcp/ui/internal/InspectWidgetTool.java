@@ -1,6 +1,5 @@
 package com.vogella.eclipse.mcp.ui.internal;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -55,13 +54,8 @@ public final class InspectWidgetTool implements IMcpTool {
 		String shellTitle = Shells.spec(args);
 		String path = args.getString("path");
 		String pseudo = args.getString("pseudo");
-		List<String> properties = new ArrayList<>();
-		if (arguments != null && arguments.get("properties") instanceof List<?> list) {
-			list.forEach(value -> properties.add(String.valueOf(value)));
-		}
-		if (properties.isEmpty()) {
-			properties.addAll(DEFAULT_PROPERTIES);
-		}
+		List<String> given = args.getStrings("properties");
+		List<String> properties = given.isEmpty() ? DEFAULT_PROPERTIES : given;
 		return UiThread.call(15, () -> inspect(partId, shellTitle, path, properties, pseudo,
 				args.getBoolean("includeToolbar", false)));
 	}

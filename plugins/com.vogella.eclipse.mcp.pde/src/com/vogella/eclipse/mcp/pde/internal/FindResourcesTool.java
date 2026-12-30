@@ -83,7 +83,7 @@ public final class FindResourcesTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		List<String> globs = new ArrayList<>(strings(arguments, "namePatterns"));
+		List<String> globs = new ArrayList<>(args.getStrings("namePatterns"));
 		if (args.getString("namePattern") != null) {
 			globs.add(0, args.getString("namePattern"));
 		}
@@ -93,7 +93,7 @@ public final class FindResourcesTool implements IMcpTool {
 					.error("Give 'namePattern', for instance '*question*', or 'namePatterns' with several of them.");
 		}
 
-		Search search = new Search(globs, strings(arguments, "extensions"), args.getString("bundleFilter"),
+		Search search = new Search(globs, args.getStrings("extensions"), args.getString("bundleFilter"),
 				args.getBoolean("includeDerived", false), args.getBoolean("dedupe", false),
 				args.getBoolean("compact", false), args.getBoolean("countOnly", false),
 				args.getInt("maxResults", 100, 1, 1000));
@@ -427,19 +427,5 @@ public final class FindResourcesTool implements IMcpTool {
 				return null;
 			}
 		}
-	}
-
-	private static List<String> strings(Map<String, Object> arguments, String key) {
-		Object raw = arguments == null ? null : arguments.get(key);
-		if (!(raw instanceof List<?> list)) {
-			return List.of();
-		}
-		List<String> values = new ArrayList<>();
-		for (Object value : list) {
-			if (value != null) {
-				values.add(String.valueOf(value).strip());
-			}
-		}
-		return values;
 	}
 }

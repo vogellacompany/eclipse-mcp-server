@@ -57,7 +57,7 @@ public final class CheckForUpdatesTool implements IMcpTool {
 		ToolArguments args = ToolArguments.of(arguments);
 		boolean refresh = args.getBoolean("refresh", true);
 		int maxResults = args.getInt("maxResults", DEFAULT_MAX_RESULTS, 1, 2000);
-		List<String> unitIds = Provisioning.stringList(arguments, "units");
+		List<String> unitIds = args.getStrings("units");
 		var units = Provisioning.installedUnits(agent, unitIds);
 		if (!unitIds.isEmpty() && units.isEmpty()) {
 			return McpToolResult.error("None of %s is installed, so there is nothing to check.".formatted(unitIds));

@@ -24,10 +24,7 @@ import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchEngine;
-import org.eclipse.jdt.core.search.SearchMatch;
-import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
-import org.eclipse.jdt.core.search.SearchRequestor;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.Deadline;
@@ -203,15 +200,10 @@ final class Unreferenced {
 		}
 		boolean[] hit = new boolean[1];
 		try {
-			new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
-					scope, new SearchRequestor() {
-						@Override
-						public void acceptSearchMatch(SearchMatch match) {
-							// an import counts too, since deleting what it names breaks it
-							hit[0] |= !match.isInsideDocComment() && match.getElement() instanceof IJavaElement from
-									&& copies.stream().noneMatch(copy -> isInside(from, copy));
-						}
-					}, stopAtDeadline(hit));
+			// an import counts too, since deleting what it names breaks it
+			JavaSearch.run(pattern, scope, match -> hit[0] |= !match.isInsideDocComment()
+					&& match.getElement() instanceof IJavaElement from
+					&& copies.stream().noneMatch(copy -> isInside(from, copy)), stopAtDeadline(hit));
 		} catch (OperationCanceledException e) {
 			// one reference settles it, so the search is cancelled at the first
 			if (!hit[0]) {

@@ -28,9 +28,7 @@ import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchEngine;
 import org.eclipse.jdt.core.search.SearchMatch;
-import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
-import org.eclipse.jdt.core.search.SearchRequestor;
 
 import com.vogella.eclipse.mcp.core.Globs;
 import com.vogella.eclipse.mcp.core.IMcpTool;
@@ -173,8 +171,8 @@ public final class FindReferencesTool implements IMcpTool {
 		Set<String> reads = null;
 		Set<String> writes = null;
 		if (ALL.equals(accessKind) && !fields.isEmpty()) {
-			reads = locationsOf(search(pattern(fields, IJavaSearchConstants.READ_ACCESSES), scope, monitor, resolved));
-			writes = locationsOf(search(pattern(fields, IJavaSearchConstants.WRITE_ACCESSES), scope, monitor, resolved));
+			reads = locationsOf(search(JavaSearch.pattern(fields, IJavaSearchConstants.READ_ACCESSES), scope, monitor, resolved));
+			writes = locationsOf(search(JavaSearch.pattern(fields, IJavaSearchConstants.WRITE_ACCESSES), scope, monitor, resolved));
 		}
 
 		LineIndex lines = new LineIndex();
@@ -320,7 +318,7 @@ public final class FindReferencesTool implements IMcpTool {
 			SearchPattern pattern = type.isBinary()
 					? SearchPattern.createPattern(type.getFullyQualifiedName(), IJavaSearchConstants.TYPE,
 							IJavaSearchConstants.REFERENCES, SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE)
-					: pattern(types, IJavaSearchConstants.REFERENCES);
+					: JavaSearch.pattern(types, IJavaSearchConstants.REFERENCES);
 			if (pattern == null) {
 				return null;
 			}
@@ -331,7 +329,7 @@ public final class FindReferencesTool implements IMcpTool {
 			// one search per overload, so every match knows which overload it belongs to
 			boolean any = false;
 			for (Overload overload : searched) {
-				SearchPattern pattern = pattern(overload.members(), limitTo(accessKind));
+				SearchPattern pattern = JavaSearch.pattern(overload.members(), limitTo(accessKind));
 				if (pattern == null) {
 					continue;
 				}
@@ -674,34 +672,12 @@ public final class FindReferencesTool implements IMcpTool {
 
 	private List<SearchMatch> search(SearchPattern pattern, IJavaSearchScope scope, IProgressMonitor monitor,
 			String resolved) throws McpToolException {
-		if (pattern == null) {
-			return List.of();
-		}
 		List<SearchMatch> matches = new ArrayList<>();
-		SearchRequestor requestor = new SearchRequestor() {
-			@Override
-			public void acceptSearchMatch(SearchMatch match) {
-				matches.add(match);
-			}
-		};
 		try {
-			new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
-					scope, requestor, monitor);
+			JavaSearch.run(pattern, scope, matches::add, monitor);
 		} catch (CoreException e) {
 			throw new McpToolException("The JDT search for references to %s failed".formatted(resolved), e);
 		}
 		return matches;
-	}
-
-	private static SearchPattern pattern(List<? extends IMember> members, int limitTo) {
-		SearchPattern combined = null;
-		for (IMember member : members) {
-			SearchPattern pattern = SearchPattern.createPattern(member, limitTo);
-			if (pattern == null) {
-				continue;
-			}
-			combined = combined == null ? pattern : SearchPattern.createOrPattern(combined, pattern);
-		}
-		return combined;
 	}
 }

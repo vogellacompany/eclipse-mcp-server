@@ -1,6 +1,8 @@
 package com.vogella.eclipse.mcp.core;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Type-safe access to the loosely typed argument map an MCP client sends.
@@ -41,6 +43,15 @@ public final class ToolArguments {
 	public String getString(String name, String fallback) {
 		String value = getString(name);
 		return value == null ? fallback : value;
+	}
+
+	/** Returns the trimmed entries of a list, blank ones left out; empty when absent or no list. */
+	public List<String> getStrings(String name) {
+		if (!(arguments.get(name) instanceof List<?> list)) {
+			return List.of();
+		}
+		return list.stream().filter(Objects::nonNull).map(entry -> String.valueOf(entry).trim())
+				.filter(entry -> !entry.isEmpty()).toList();
 	}
 
 	public boolean getBoolean(String name, boolean fallback) {

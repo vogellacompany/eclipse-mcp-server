@@ -1,6 +1,5 @@
 package com.vogella.eclipse.mcp.basic.internal;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,7 +64,7 @@ public final class BuildTool implements IMcpTool {
 		if (!KINDS.contains(kind)) {
 			return McpToolResult.error("Unknown kind '%s', expected one of incremental, full, clean.".formatted(kind));
 		}
-		List<String> projects = projectNames(arguments, args);
+		List<String> projects = ProjectSelection.named(arguments);
 		for (String name : projects) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
 			if (!project.isAccessible()) {
@@ -94,22 +93,5 @@ public final class BuildTool implements IMcpTool {
 			json.put("waitNote", clamped);
 		}
 		return McpToolResult.of(json.toString());
-	}
-
-	private static List<String> projectNames(Map<String, Object> arguments, ToolArguments args) {
-		List<String> names = new ArrayList<>();
-		String single = args.getString("project");
-		if (single != null) {
-			names.add(single);
-		}
-		if (arguments != null && arguments.get("projects") instanceof List<?> list) {
-			for (Object entry : list) {
-				String name = String.valueOf(entry).trim();
-				if (!name.isEmpty() && !names.contains(name)) {
-					names.add(name);
-				}
-			}
-		}
-		return names;
 	}
 }

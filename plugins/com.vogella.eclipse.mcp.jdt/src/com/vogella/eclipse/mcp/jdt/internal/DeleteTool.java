@@ -20,10 +20,6 @@ import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchEngine;
-import org.eclipse.jdt.core.search.SearchMatch;
-import org.eclipse.jdt.core.search.SearchParticipant;
-import org.eclipse.jdt.core.search.SearchPattern;
-import org.eclipse.jdt.core.search.SearchRequestor;
 import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.ltk.core.refactoring.PerformChangeOperation;
 import org.eclipse.ltk.core.refactoring.Refactoring;
@@ -78,10 +74,7 @@ public final class DeleteTool implements IMcpTool {
 			return McpToolResult.error(e.getMessage());
 		}
 		ToolArguments args = ToolArguments.of(arguments);
-		List<String> typeNames = new ArrayList<>();
-		if (arguments.get("typeNames") instanceof List<?> list) {
-			list.forEach(value -> typeNames.add(String.valueOf(value).trim()));
-		}
+		List<String> typeNames = args.getStrings("typeNames");
 		String typeName = args.getString("typeName");
 		if (typeName == null && typeNames.isEmpty()) {
 			return McpToolResult.error("Give 'typeName', or 'typeNames' to delete several.");
@@ -381,23 +374,15 @@ public final class DeleteTool implements IMcpTool {
 	 */
 	private static int countReferences(IMember type, boolean wholeFileGoesAway, IProgressMonitor monitor)
 			throws McpToolException {
-		SearchPattern pattern = SearchPattern.createPattern(type, IJavaSearchConstants.REFERENCES);
-		if (pattern == null) {
-			return 0;
-		}
 		IJavaSearchScope scope = SearchEngine.createWorkspaceScope();
 		IResource own = type.getResource();
 		int[] count = { 0 };
 		try {
-			new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
-					scope, new SearchRequestor() {
-						@Override
-						public void acceptSearchMatch(SearchMatch match) {
-							if (!wholeFileGoesAway || own == null || !own.equals(match.getResource())) {
-								count[0]++;
-							}
-						}
-					}, monitor);
+			JavaSearch.run(JavaSearch.pattern(List.of(type), IJavaSearchConstants.REFERENCES), scope, match -> {
+				if (!wholeFileGoesAway || own == null || !own.equals(match.getResource())) {
+					count[0]++;
+				}
+			}, monitor);
 		} catch (CoreException e) {
 			throw new McpToolException("Could not search for references to " + type.getElementName(), e);
 		}

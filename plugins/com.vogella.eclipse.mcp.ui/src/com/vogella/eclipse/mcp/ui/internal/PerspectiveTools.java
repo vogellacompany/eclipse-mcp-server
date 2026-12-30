@@ -226,34 +226,8 @@ public final class PerspectiveTools {
 		return new JsonObject().put("id", descriptor.getId()).put("label", descriptor.getLabel());
 	}
 
-	/**
-	 * Exact id, then exact label, then substring, stopping at the first step that
-	 * matches anything, for the same reason {@link ViewTools#match} does it.
-	 */
 	static List<IPerspectiveDescriptor> match(String wanted) {
-		IPerspectiveDescriptor[] all = PlatformUI.getWorkbench().getPerspectiveRegistry().getPerspectives();
-		for (IPerspectiveDescriptor descriptor : all) {
-			if (descriptor.getId().equals(wanted)) {
-				return List.of(descriptor);
-			}
-		}
-		List<IPerspectiveDescriptor> byLabel = new ArrayList<>();
-		for (IPerspectiveDescriptor descriptor : all) {
-			if (wanted.equalsIgnoreCase(descriptor.getLabel())) {
-				byLabel.add(descriptor);
-			}
-		}
-		if (!byLabel.isEmpty()) {
-			return byLabel;
-		}
-		String needle = wanted.toLowerCase(Locale.ROOT);
-		List<IPerspectiveDescriptor> partial = new ArrayList<>();
-		for (IPerspectiveDescriptor descriptor : all) {
-			if (descriptor.getLabel().toLowerCase(Locale.ROOT).contains(needle)
-					|| descriptor.getId().toLowerCase(Locale.ROOT).contains(needle)) {
-				partial.add(descriptor);
-			}
-		}
-		return partial;
+		return NameMatch.find(List.of(PlatformUI.getWorkbench().getPerspectiveRegistry().getPerspectives()), wanted,
+				IPerspectiveDescriptor::getId, IPerspectiveDescriptor::getLabel);
 	}
 }

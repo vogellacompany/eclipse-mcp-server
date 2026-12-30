@@ -1,14 +1,11 @@
 package com.vogella.eclipse.mcp.ui.internal;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.core.commands.Command;
 import org.eclipse.core.commands.CommandManager;
 import org.eclipse.core.commands.ParameterizedCommand;
-import org.eclipse.core.commands.common.NotDefinedException;
 import org.eclipse.e4.core.commands.EHandlerService;
 import org.eclipse.e4.core.contexts.EclipseContextFactory;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -112,26 +109,7 @@ final class E4Commands {
 		return windowContext == null ? application.getActiveLeaf() : windowContext.getActiveLeaf();
 	}
 
-	/** By id, then by name, then by a part of either, as the IDE's lookup does. */
 	private static List<Command> match(CommandManager manager, String wanted) {
-		if (manager.getDefinedCommandIds().contains(wanted)) {
-			return List.of(manager.getCommand(wanted));
-		}
-		String label = wanted.strip().toLowerCase(Locale.ROOT);
-		List<Command> exact = new ArrayList<>();
-		List<Command> partial = new ArrayList<>();
-		for (Command command : manager.getDefinedCommands()) {
-			try {
-				String name = command.getName().toLowerCase(Locale.ROOT);
-				if (name.equals(label)) {
-					exact.add(command);
-				} else if (name.contains(label) || command.getId().toLowerCase(Locale.ROOT).contains(label)) {
-					partial.add(command);
-				}
-			} catch (NotDefinedException _) {
-				// undefined meanwhile, so not a match
-			}
-		}
-		return exact.isEmpty() ? partial : exact;
+		return NameMatch.find(List.of(manager.getDefinedCommands()), wanted.strip(), Command::getId, CommandTools::nameOf);
 	}
 }

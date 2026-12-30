@@ -26,9 +26,6 @@ import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchEngine;
 import org.eclipse.jdt.core.search.SearchMatch;
-import org.eclipse.jdt.core.search.SearchParticipant;
-import org.eclipse.jdt.core.search.SearchPattern;
-import org.eclipse.jdt.core.search.SearchRequestor;
 import org.eclipse.jdt.internal.corext.util.MethodOverrideTester;
 
 import com.vogella.eclipse.mcp.core.McpToolException;
@@ -210,26 +207,12 @@ final class ChangedElements {
 	/** Adds the references as they are found, so a cancelled search leaves those it had. */
 	static void references(List<? extends IMember> targets, IJavaSearchScope scope, List<SearchMatch> matches,
 			IProgressMonitor monitor) throws McpToolException {
-		SearchPattern combined = null;
-		for (IMember target : targets) {
-			SearchPattern pattern = SearchPattern.createPattern(target, IJavaSearchConstants.REFERENCES);
-			if (pattern != null) {
-				combined = combined == null ? pattern : SearchPattern.createOrPattern(combined, pattern);
-			}
-		}
-		if (combined == null) {
-			return;
-		}
 		try {
-			new SearchEngine().search(combined, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
-					scope, new SearchRequestor() {
-						@Override
-						public void acceptSearchMatch(SearchMatch match) {
-							if (match.getElement() instanceof IMember member && !member.isBinary()) {
-								matches.add(match);
-							}
-						}
-					}, monitor);
+			JavaSearch.run(JavaSearch.pattern(targets, IJavaSearchConstants.REFERENCES), scope, match -> {
+				if (match.getElement() instanceof IMember member && !member.isBinary()) {
+					matches.add(match);
+				}
+			}, monitor);
 		} catch (org.eclipse.core.runtime.CoreException e) {
 			throw new McpToolException("The JDT reference search failed", e);
 		}

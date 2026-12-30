@@ -222,10 +222,7 @@ public final class CommandTools {
 				return McpToolResult.error(refusal);
 			}
 			boolean dryRun = args.getBoolean("dryRun", false);
-			List<String> selection = new ArrayList<>();
-			if (arguments.get("selection") instanceof List<?> given) {
-				given.forEach(value -> selection.add(String.valueOf(value)));
-			}
+			List<String> selection = args.getStrings("selection");
 			if (!selection.isEmpty() && !dryRun) {
 				return McpToolResult.error(
 						"'selection' only applies to a dryRun: it answers what the enablement would be, and executing a command against a selection the IDE does not have would run it on the wrong thing.");
@@ -551,35 +548,8 @@ public final class CommandTools {
 		}
 	}
 
-	/**
-	 * Exact id, then exact name, then substring over id and name, stopping at the
-	 * first step that finds anything, the way {@link ViewTools#match} orders it.
-	 */
 	static List<Command> match(ICommandService service, String wanted) {
-		Command[] all = service.getDefinedCommands();
-		for (Command command : all) {
-			if (command.getId().equals(wanted)) {
-				return List.of(command);
-			}
-		}
-		List<Command> byName = new ArrayList<>();
-		for (Command command : all) {
-			String name = nameOf(command);
-			if (name != null && wanted.equalsIgnoreCase(name)) {
-				byName.add(command);
-			}
-		}
-		if (!byName.isEmpty()) {
-			return byName;
-		}
-		String needle = wanted.toLowerCase(Locale.ROOT);
-		List<Command> partial = new ArrayList<>();
-		for (Command command : all) {
-			if (contains(command.getId(), needle) || contains(nameOf(command), needle)) {
-				partial.add(command);
-			}
-		}
-		return partial;
+		return NameMatch.find(List.of(service.getDefinedCommands()), wanted, Command::getId, CommandTools::nameOf);
 	}
 
 	static String nameOf(Command command) {

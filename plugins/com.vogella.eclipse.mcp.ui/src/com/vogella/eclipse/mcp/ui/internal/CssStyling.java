@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -511,35 +510,8 @@ final class CssStyling {
 		}
 	}
 
-	/**
-	 * Narrows from exact id, to exact label, to substring over both, and stops at
-	 * the first step that finds anything. The same ordering {@code ViewTools.match}
-	 * uses for views.
-	 */
 	static List<ThemeRef> matchingThemes(List<ThemeRef> all, String wanted) {
-		for (ThemeRef theme : all) {
-			if (theme.id().equals(wanted)) {
-				return List.of(theme);
-			}
-		}
-		List<ThemeRef> byLabel = new ArrayList<>();
-		for (ThemeRef theme : all) {
-			if (wanted.equalsIgnoreCase(theme.label())) {
-				byLabel.add(theme);
-			}
-		}
-		if (!byLabel.isEmpty()) {
-			return byLabel;
-		}
-		String needle = wanted.toLowerCase(Locale.ROOT);
-		List<ThemeRef> partial = new ArrayList<>();
-		for (ThemeRef theme : all) {
-			if (theme.label() != null && theme.label().toLowerCase(Locale.ROOT).contains(needle)
-					|| theme.id().toLowerCase(Locale.ROOT).contains(needle)) {
-				partial.add(theme);
-			}
-		}
-		return partial;
+		return NameMatch.find(all, wanted, ThemeRef::id, ThemeRef::label);
 	}
 
 	/** Every registered theme with which one is active, capped at {@code maxResults}. */
