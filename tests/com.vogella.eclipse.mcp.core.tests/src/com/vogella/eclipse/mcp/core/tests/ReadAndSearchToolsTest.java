@@ -164,7 +164,7 @@ class ReadAndSearchToolsTest {
 		Map<String, Object> filtered = TestFixture.callAndParse("eclipse_search_text", Map.of("pattern",
 				"a.b.Matcher", "projects", List.of(PROJECT), "excludePathPattern", "*/target/*"));
 		assertEquals(Integer.valueOf(1), filtered.get("total"), "got " + filtered);
-		assertEquals(Integer.valueOf(1), filtered.get("excludedByPath"));
+		assertEquals(Integer.valueOf(1), filtered.get("filesExcluded"));
 	}
 
 	@Test

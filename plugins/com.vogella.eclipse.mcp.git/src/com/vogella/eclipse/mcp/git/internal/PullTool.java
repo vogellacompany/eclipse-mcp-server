@@ -426,15 +426,16 @@ public final class PullTool implements IMcpTool {
 
 		private static String defaultBranch(Repository repository, String remote, Map<String, Ref> advertised,
 				FetchResult fetched) throws IOException, GitAPIException {
-			String prefix = Constants.R_REMOTES + remote + "/";
-			Ref head = repository.exactRef(prefix + Constants.HEAD);
-			if (head != null && head.isSymbolic() && head.getTarget().getName().startsWith(prefix)) {
-				return head.getTarget().getName().substring(prefix.length());
-			}
 			Ref there = advertised != null ? advertised.get(Constants.HEAD)
 					: fetched == null ? null : fetched.getAdvertisedRef(Constants.HEAD);
 			if (there != null && there.isSymbolic() && there.getTarget().getName().startsWith(Constants.R_HEADS)) {
 				return there.getTarget().getName().substring(Constants.R_HEADS.length());
+			}
+			// only a fallback: git writes it when it clones and does not follow a renamed default branch
+			String prefix = Constants.R_REMOTES + remote + "/";
+			Ref head = repository.exactRef(prefix + Constants.HEAD);
+			if (head != null && head.isSymbolic() && head.getTarget().getName().startsWith(prefix)) {
+				return head.getTarget().getName().substring(prefix.length());
 			}
 			for (String name : List.of("main", Constants.MASTER)) {
 				if (advertised != null ? advertised.containsKey(Constants.R_HEADS + name)

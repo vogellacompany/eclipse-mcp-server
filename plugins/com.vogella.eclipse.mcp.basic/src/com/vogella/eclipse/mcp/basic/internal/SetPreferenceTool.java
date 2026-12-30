@@ -83,7 +83,7 @@ public final class SetPreferenceTool implements IMcpTool {
 					? "The scope 'project' needs a 'project' argument."
 					: "Cannot write the scope '%s' for project '%s'.".formatted(scope, projectName));
 		}
-		String value = args.getString("value");
+		String value = args.getText("value");
 
 		IEclipsePreferences node = context.getNode(qualifier);
 		String previous = node.get(key, null);
@@ -142,6 +142,7 @@ public final class SetPreferenceTool implements IMcpTool {
 		if (value == null) {
 			return McpToolResult.error("Auto-build cannot be removed, only set to true or false.");
 		}
+		value = value.strip();
 		if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
 			return McpToolResult.error("Auto-build takes 'true' or 'false', not '%s'.".formatted(value));
 		}

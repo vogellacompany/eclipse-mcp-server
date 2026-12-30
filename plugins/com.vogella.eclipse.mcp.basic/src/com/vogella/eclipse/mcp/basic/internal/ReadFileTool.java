@@ -62,9 +62,10 @@ public final class ReadFileTool implements IMcpTool {
 		IPath workspacePath = IPath.fromPortableString(path);
 		IFile file = workspacePath.segmentCount() < 2 ? null
 				: ResourcesPlugin.getWorkspace().getRoot().getFile(workspacePath);
+		String refreshNote = null;
 		if (file != null && args.getBoolean("refresh", true)) {
 			try {
-				FileSupport.refresh(file, monitor);
+				refreshNote = FileSupport.refresh(file, monitor);
 			} catch (CoreException e) {
 				// still readable, and stale content beats no content
 			}
@@ -84,9 +85,12 @@ public final class ReadFileTool implements IMcpTool {
 		}
 		JsonObject result = new JsonObject().put("path", file.getFullPath().toString())
 				.put("bytes", Integer.valueOf(Math.min(bytes.length, maxBytes)));
+		if (refreshNote != null) {
+			result.put("refreshNote", refreshNote);
+		}
 		if (bytes.length > maxBytes) {
 			return McpToolResult.of(result.put("read", Boolean.FALSE)
-					.put("reason", "The file is larger than maxBytes (%d). Raise it, or read a line range."
+					.put("reason", "The file is larger than maxBytes (%d). Raise it, and use offset and limit to get only a part back."
 							.formatted(Integer.valueOf(maxBytes)))
 					.toString());
 		}

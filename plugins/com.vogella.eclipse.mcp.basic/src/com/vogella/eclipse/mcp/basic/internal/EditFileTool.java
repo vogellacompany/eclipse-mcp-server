@@ -3,6 +3,8 @@ package com.vogella.eclipse.mcp.basic.internal;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.util.Map;
 
@@ -106,7 +108,11 @@ public final class EditFileTool implements IMcpTool {
 		// closed at once: an open stream keeps the file locked on Windows
 		try (InputStream in = file.getContents(true)) {
 			charset = Charset.forName(file.getCharset());
-			content = new String(in.readAllBytes(), charset);
+			content = charset.newDecoder().decode(ByteBuffer.wrap(in.readAllBytes())).toString();
+		} catch (CharacterCodingException e) {
+			return McpToolResult.error(
+					"'%s' has bytes that are not valid in the encoding Eclipse has for it, so an edit would damage them. Nothing was changed; set the file's encoding first."
+							.formatted(path));
 		} catch (CoreException | IOException | RuntimeException e) {
 			return McpToolResult.error("Could not read '%s': %s".formatted(path, e));
 		}
@@ -138,6 +144,12 @@ public final class EditFileTool implements IMcpTool {
 
 		String edited = replaceAll ? content.replace(wanted, replacement)
 				: replaceFirst(content, wanted, replacement);
+		byte[] bytes;
+		try {
+			bytes = FileSupport.encode(edited, charset);
+		} catch (CharacterCodingException e) {
+			return McpToolResult.error(FileSupport.notEncodable(path, charset));
+		}
 		int line = lineOf(content, content.indexOf(wanted));
 		result.put("replacements", Integer.valueOf(replaceAll ? matches : 1))
 				.put("changedLines", changedLines(content, wanted))
@@ -151,7 +163,7 @@ public final class EditFileTool implements IMcpTool {
 					.toString());
 		}
 		try {
-			file.setContents(new ByteArrayInputStream(edited.getBytes(charset)), IResource.KEEP_HISTORY, monitor);
+			file.setContents(new ByteArrayInputStream(bytes), IResource.KEEP_HISTORY, monitor);
 		} catch (CoreException e) {
 			return McpToolResult.error("Could not write '%s': %s".formatted(path, e.getMessage()));
 		}

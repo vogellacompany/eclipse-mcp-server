@@ -129,4 +129,17 @@ class RunCommandToolTest {
 		assertTrue(result.isError(), "got " + result.text());
 		assertTrue(result.text().contains("directory"), "got " + result.text());
 	}
+
+	@Test
+	void aProcessLeftInTheBackgroundDoesNotKeepTheCommandRunning() throws Exception {
+		org.junit.jupiter.api.Assumptions.assumeFalse(WINDOWS);
+		Path directory = Files.createTempDirectory("mcp-command-background");
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_run_command",
+				Map.of("args", List.of("/bin/sh", "-c", "sleep 25 & echo started"), "directory", directory.toString(),
+						"wait", Boolean.TRUE, "timeoutSeconds", Integer.valueOf(15)));
+
+		assertEquals("done", result.get("state"), "got " + result);
+		assertTrue(String.valueOf(result.get("output")).contains("started"), "got " + result);
+	}
 }
