@@ -189,4 +189,20 @@ class EditManifestToolTest {
 		}
 		return all.toString();
 	}
+
+	@Test
+	void aManifestThatCannotBeWrittenIsNotReportedAsApplied() throws Exception {
+		IProject project = createPlugin(PROJECT, "Export-Package: example.api\n");
+		var attributes = new org.eclipse.core.resources.ResourceAttributes();
+		attributes.setReadOnly(true);
+		project.getFile("META-INF/MANIFEST.MF").setResourceAttributes(attributes);
+		try {
+			assertTrue(TestFixture.call(TOOL, Map.of("project", PROJECT, "dryRun", Boolean.FALSE, "addExportPackage",
+					List.of(Map.of("package", "example.added")))).isError());
+			assertFalse(manifest(project).contains("example.added"));
+		} finally {
+			attributes.setReadOnly(false);
+			project.getFile("META-INF/MANIFEST.MF").setResourceAttributes(attributes);
+		}
+	}
 }

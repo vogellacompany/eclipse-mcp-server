@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
@@ -32,6 +34,8 @@ import org.eclipse.jdt.core.search.SearchRequestor;
 import org.eclipse.jdt.internal.corext.util.MethodOverrideTester;
 
 import com.vogella.eclipse.mcp.core.McpToolException;
+import com.vogella.eclipse.mcp.core.json.JsonArray;
+import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
  * The Java elements a change touches, from changed files with optional line ranges and from symbols, and the
@@ -49,9 +53,12 @@ final class ChangedElements {
 	private ChangedElements() {
 	}
 
-	/** The members the files and symbols name, keyed by handle so each appears once. */
-	static List<IMember> resolve(List<String> files, List<String> symbols, String projectName, IProgressMonitor monitor)
-			throws ToolInputException, McpToolException {
+	/**
+	 * The members the files and symbols name, keyed by handle so each appears once. Files that do not exist, as a deleted
+	 * one in a diff, go to {@code missing}, unless nothing else was named.
+	 */
+	static List<IMember> resolve(List<String> files, List<String> symbols, String projectName, JsonArray missing,
+			IProgressMonitor monitor) throws ToolInputException, McpToolException {
 		Map<String, IMember> members = new LinkedHashMap<>();
 		for (String file : files) {
 			int colon = file.lastIndexOf(':');
@@ -60,7 +67,17 @@ final class ChangedElements {
 			if (!path.endsWith(".java")) {
 				continue;
 			}
-			ICompilationUnit unit = JavaModelSupport.compilationUnit(path, monitor);
+			ICompilationUnit unit;
+			try {
+				unit = JavaModelSupport.compilationUnit(path, monitor);
+			} catch (ToolInputException e) {
+				if (files.size() + symbols.size() == 1
+						|| ResourcesPlugin.getWorkspace().getRoot().findMember(IPath.fromPortableString(path)) != null) {
+					throw e;
+				}
+				missing.add(path);
+				continue;
+			}
 			List<int[]> lines = ranged ? lines(file.substring(colon + 1)) : List.of();
 			try {
 				for (IMember member : membersOf(unit, lines)) {
@@ -240,5 +257,13 @@ final class ChangedElements {
 		IJavaElement element = (IJavaElement) match.getElement();
 		IJavaElement method = element.getAncestor(IJavaElement.METHOD);
 		return method instanceof IMember member ? member : (IMember) element;
+	}
+
+	/** Names the files that could not be looked at, since what used them is not part of the answer. */
+	static void reportMissing(JsonObject result, JsonArray missing) {
+		if (!missing.isEmpty()) {
+			result.put("filesNotFound", missing).put("filesNotFoundNote",
+					"These files are not in the workspace, as after a deletion, so what used them is not covered; eclipse_get_problems shows references that broke.");
+		}
 	}
 }

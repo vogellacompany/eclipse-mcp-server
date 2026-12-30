@@ -140,13 +140,13 @@ public final class ListDeclarationsTool implements IMcpTool {
 			Unreferenced unreferenced = args.getBoolean("unreferenced", false)
 					? new Unreferenced(args.getInt("offset", 0, 0, Integer.MAX_VALUE), maxResults, kinds.size() > 1, monitor)
 					: null;
-			if (!typeNames.isEmpty()) {
-				return McpToolResult.of(refreshed.report(reportNamed(typeNames, projects, index, kinds, visibility, status,
-						deprecated, unreferenced, maxResults, includeReflection, monitor)).toString());
-			}
 			List<IPackageFragmentRoot> roots = sourceRoots(projects, includeTest);
 			if (includeReflection) {
 				index.indexReflection(containers(roots), MAX_REFLECTION_FILES, monitor);
+			}
+			if (!typeNames.isEmpty()) {
+				return McpToolResult.of(refreshed.report(reportNamed(typeNames, projects, index, kinds, visibility, status,
+						deprecated, unreferenced, maxResults, includeReflection, monitor)).toString());
 			}
 			return McpToolResult.of(refreshed.report(report(roots, index, kinds, visibility, status, deprecated, unreferenced, maxResults,
 					includeReflection, monitor)).toString());

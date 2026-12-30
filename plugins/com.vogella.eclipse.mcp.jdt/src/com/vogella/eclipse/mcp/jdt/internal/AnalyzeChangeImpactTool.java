@@ -16,6 +16,7 @@ import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchMatch;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -60,9 +61,10 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
 		List<IMember> changed;
 		IJavaSearchScope scope;
+		JsonArray missing = new JsonArray();
 		try {
 			changed = ChangedElements.resolve(FindAffectedTestsTool.strings(arguments.get("files")),
-					FindAffectedTestsTool.strings(arguments.get("symbols")), projectName, monitor);
+					FindAffectedTestsTool.strings(arguments.get("symbols")), projectName, missing, monitor);
 			scope = ChangedElements.scope(projectName);
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
@@ -71,7 +73,7 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 		Set<String> affectedProjects = new TreeSet<>();
 		try {
 			for (IMember member : changed) {
-				if (monitor.isCanceled()) {
+				if (monitor.isCanceled() || CallBudget.leftMillis() <= 0) {
 					break;
 				}
 				elements.add(analyze(member, scope, maxResults, affectedProjects, monitor));
@@ -87,6 +89,12 @@ public final class AnalyzeChangeImpactTool implements IMcpTool {
 						.of(Stream.of(project.getReferencingProjects()).map(IProject::getName).toList())));
 		JsonObject result = new JsonObject().put("elements", elements).put("affectedProjects", projects)
 				.put("dependentProjects", dependents);
+		ChangedElements.reportMissing(result, missing);
+		if (elements.size() < changed.size()) {
+			result.put("notAnalyzed", JsonArray.of(changed.subList(elements.size(), changed.size()).stream()
+					.map(JavaModelSupport::describe).toList()))
+					.put("notAnalyzedNote", "The call's time ran out; pass these as symbols in another call.");
+		}
 		return McpToolResult.of(refreshed.report(result).toString());
 	}
 

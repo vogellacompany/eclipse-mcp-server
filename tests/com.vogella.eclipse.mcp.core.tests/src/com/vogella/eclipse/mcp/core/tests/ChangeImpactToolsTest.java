@@ -157,4 +157,13 @@ class ChangeImpactToolsTest {
 
 		assertTrue(result.isError(), result.text());
 	}
+
+	@Test
+	void aDeletedFileInTheChangeIsNamedInsteadOfFailingTheCall() throws Exception {
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_find_affected_tests",
+				Map.of("files", List.of("/" + PROJECT + "/src/example/Gone.java", "/" + PROJECT + "/src/example/Service.java")));
+
+		assertEquals(List.of("/" + PROJECT + "/src/example/Gone.java"), result.get("filesNotFound"), String.valueOf(result));
+		assertEquals(List.of("example.ServiceTest"), result.get("testClasses"), String.valueOf(result));
+	}
 }

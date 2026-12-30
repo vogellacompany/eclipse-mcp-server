@@ -366,12 +366,16 @@ public final class DeleteTool implements IMcpTool {
 			return McpToolResult.of(result.put("deleted", Boolean.FALSE)
 					.put("note", "Nothing was changed. Pass dryRun false to delete it.").toString());
 		}
+		boolean saved;
 		try {
+			ICompilationUnit unit = member.getCompilationUnit();
+			boolean unsaved = JavaModelSupport.hasUnsavedEdits(unit);
 			member.delete(force, progress);
+			saved = JavaModelSupport.save(unit, unsaved, progress);
 		} catch (JavaModelException e) {
 			throw new McpToolException("Could not delete " + name, e);
 		}
-		return McpToolResult.of(result.put("deleted", Boolean.TRUE).toString());
+		return McpToolResult.of(JavaModelSupport.reportSaved(result.put("deleted", Boolean.TRUE), saved).toString());
 	}
 
 	/**

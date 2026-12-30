@@ -95,6 +95,7 @@ public final class TestRunRegistry {
 		private volatile ILaunch launch;
 		private volatile boolean terminating;
 		private volatile boolean neverReported;
+		private volatile boolean connected;
 
 		Run(String id, String launchName, String scope) {
 			this.id = id;
@@ -180,6 +181,7 @@ public final class TestRunRegistry {
 				Run run = match(session);
 				if (run != null) {
 					run.state = "running";
+					run.connected = true;
 				}
 			}
 
@@ -373,6 +375,11 @@ public final class TestRunRegistry {
 	 */
 	static void watch(Run run, ILaunch launch, int staleAfterSeconds) {
 		run.launch = launch;
+		if (!run.running) {
+			// abandoned while the launch was still coming up
+			terminate(run);
+			return;
+		}
 		Thread watchdog = new Thread(() -> {
 			Deadline deadline = Deadline.inSeconds(staleAfterSeconds);
 			int endedChecks = 0;
@@ -404,7 +411,8 @@ public final class TestRunRegistry {
 					run.finish("incomplete", ENDED_EARLY);
 					return;
 				}
-				if (deadline.passed() && !anyResult) {
+				// once the test process answered, a first test may take as long as any other
+				if (deadline.passed() && !anyResult && !run.connected) {
 					// kill it: an abandoned plug-in launch is a second Eclipse holding memory and a port
 					boolean killed = terminate(run);
 					run.finish("abandoned",

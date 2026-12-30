@@ -322,6 +322,37 @@ final class JavaModelSupport {
 		return compilationUnit(path);
 	}
 
+	/** Whether an editor has changes to the file that were not saved, which a tool must not save along with its own. */
+	static boolean hasUnsavedEdits(ICompilationUnit unit) throws JavaModelException {
+		return unit.isWorkingCopy() && unit.hasUnsavedChanges();
+	}
+
+	/**
+	 * Writes the change of a tool to the file. While the file is open in an editor, {@code ICompilationUnit.save} does
+	 * nothing, so the working copy is committed instead, unless the user had unsaved edits of their own.
+	 *
+	 * @return whether the file has the change
+	 */
+	static boolean save(ICompilationUnit unit, boolean hadUnsavedEdits, IProgressMonitor monitor)
+			throws JavaModelException {
+		if (!unit.isWorkingCopy()) {
+			unit.save(monitor, true);
+			return true;
+		}
+		if (hadUnsavedEdits) {
+			return false;
+		}
+		unit.commitWorkingCopy(true, monitor);
+		return true;
+	}
+
+	/** Says that the change waits in the editor when it was not saved. */
+	static JsonObject reportSaved(JsonObject result, boolean saved) {
+		return saved ? result
+				: result.put("saved", Boolean.FALSE).put("savedNote",
+						"The file is open in an editor with unsaved edits of the user, so the change was made there and not saved.");
+	}
+
 	/**
 	 * Resolves a workspace path such as {@code /app/src/com/example/Main.java} to a Java
 	 * source file on a project's build path.

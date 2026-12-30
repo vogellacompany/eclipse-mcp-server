@@ -71,8 +71,18 @@ public final class WorkspaceSync {
 		}
 	}
 
+	/** A file or folder created outside the IDE is not in the workspace yet, so the folder that would hold it is read. */
+	private static IResource known(IResource resource) {
+		IResource known = resource;
+		while (known != null && (known.getType() & (IResource.FILE | IResource.FOLDER)) != 0 && !known.exists()) {
+			known = known.getParent();
+		}
+		return known;
+	}
+
 	/** Reads changes made outside the IDE into the workspace. */
-	public static void refresh(IResource resource, IProgressMonitor monitor) throws CoreException {
+	public static void refresh(IResource changed, IProgressMonitor monitor) throws CoreException {
+		IResource resource = known(changed);
 		if (resource != null && resource.exists()) {
 			passScheduledAutoBuild(monitor);
 			resource.refreshLocal(IResource.DEPTH_INFINITE, monitor);
@@ -84,7 +94,8 @@ public final class WorkspaceSync {
 	 * {@code null} when it refreshed. A job holding the workspace lock while it waits for a person, such as
 	 * Organize Imports asking which import to add, would otherwise block the call until the dialog closes.
 	 */
-	public static String refreshWithinBudget(IResource resource, IProgressMonitor monitor) throws CoreException {
+	public static String refreshWithinBudget(IResource changed, IProgressMonitor monitor) throws CoreException {
+		IResource resource = known(changed);
 		if (resource == null || !resource.exists()) {
 			return null;
 		}

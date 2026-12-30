@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -16,6 +17,7 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.osgi.service.resolver.BundleDescription;
 import org.eclipse.osgi.service.resolver.ImportPackageSpecification;
 import org.eclipse.pde.core.plugin.IPluginModelBase;
@@ -33,6 +35,7 @@ import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.ToolErrors;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -106,6 +109,7 @@ public final class EditManifestTool implements IMcpTool {
 
 	private McpToolResult edit(IBundleProjectService service, IProject project, Map<String, Object> arguments,
 			boolean dryRun, boolean force, IProgressMonitor monitor) throws CoreException {
+		WorkspaceSync.refresh(project.getFile("META-INF/MANIFEST.MF"), monitor);
 		IBundleProjectDescription description = service.getDescription(project);
 		if (description.getSymbolicName() == null) {
 			return McpToolResult.error("'%s' is not a plug-in project; it has no bundle manifest."
@@ -230,8 +234,26 @@ public final class EditManifestTool implements IMcpTool {
 		description.setPackageExports(exports.toArray(IPackageExportDescription[]::new));
 		description.setRequiredBundles(requires.toArray(IRequiredBundleDescription[]::new));
 		description.setPackageImports(imports.isEmpty() ? null : imports.toArray(IPackageImportDescription[]::new));
+		byte[] before = manifestBytes(project);
 		description.apply(monitor);
+		// PDE logs a failed save, such as on a read-only file, and returns normally
+		boolean differs = !exportsJson(exports).toString().equals(exportsJson(exportsBefore).toString())
+				|| !requiresJson(requires).toString().equals(requiresJson(requiresBefore).toString())
+				|| !importsJson(imports).toString().equals(importsJson(importsBefore).toString());
+		if (differs && Arrays.equals(before, manifestBytes(project))) {
+			return McpToolResult.error(
+					"Eclipse did not write the manifest of '%s'. The file may be read only; the Error Log says why."
+							.formatted(project.getName()));
+		}
 		return McpToolResult.of(result.put("applied", Boolean.TRUE).toString());
+	}
+
+	private static byte[] manifestBytes(IProject project) throws CoreException {
+		try (InputStream in = project.getFile("META-INF/MANIFEST.MF").getContents(true)) {
+			return in.readAllBytes();
+		} catch (IOException e) {
+			throw new CoreException(Status.error("Could not read the manifest of " + project.getName(), e));
+		}
 	}
 
 	/** Attributes and directives PDE's project model can carry, per header. */

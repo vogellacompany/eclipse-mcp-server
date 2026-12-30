@@ -58,7 +58,7 @@ public final class FormatTool implements IMcpTool {
 		ICompilationUnit unit;
 		String source;
 		try {
-			unit = JavaModelSupport.compilationUnit(path);
+			unit = JavaModelSupport.compilationUnit(path, monitor);
 			WorkspaceSync.refresh(unit.getResource(), monitor);
 			source = unit.getSource();
 		} catch (ToolInputException e) {
@@ -82,12 +82,15 @@ public final class FormatTool implements IMcpTool {
 		if (!edit.hasChildren()) {
 			return McpToolResult.of(new JsonObject().put("path", path).put("changed", false).toString());
 		}
+		boolean saved;
 		try {
+			boolean unsaved = JavaModelSupport.hasUnsavedEdits(unit);
 			unit.applyTextEdit(edit, monitor);
-			unit.save(monitor, true);
+			saved = JavaModelSupport.save(unit, unsaved, monitor);
 		} catch (JavaModelException | MalformedTreeException e) {
 			throw new McpToolException("Could not format " + path, e);
 		}
-		return McpToolResult.of(new JsonObject().put("path", path).put("changed", true).toString());
+		return McpToolResult.of(
+				JavaModelSupport.reportSaved(new JsonObject().put("path", path).put("changed", true), saved).toString());
 	}
 }

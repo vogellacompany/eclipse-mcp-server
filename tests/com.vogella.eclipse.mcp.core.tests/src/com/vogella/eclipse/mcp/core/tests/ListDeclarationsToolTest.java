@@ -608,4 +608,23 @@ class ListDeclarationsToolTest {
 		}
 		return values;
 	}
+
+	@Test
+	void aComponentWithTheNamespacePrefixOfTheSpecificationIsEvidence() throws Exception {
+		var project = fixture.createJavaProject("mcp-scr-prefix-test");
+		TestFixture.addType(project, "example", "Component", "package example; public class Component { void started() {} }");
+		var folder = project.getProject().getFolder("OSGI-INF");
+		folder.create(true, true, null);
+		folder.getFile("component.xml").create("""
+				<?xml version="1.0" encoding="UTF-8"?>
+				<scr:component xmlns:scr="http://www.osgi.org/xmlns/scr/v1.3.0" activate="started" name="example">
+				   <implementation class="example.Component"/>
+				</scr:component>
+				""".getBytes(java.nio.charset.StandardCharsets.UTF_8), org.eclipse.core.resources.IResource.FORCE, null);
+
+		Map<String, Object> result = TestFixture.callAndParse("eclipse_list_declarations",
+				Map.of("typeNames", java.util.List.of("example.Component"), "project", "mcp-scr-prefix-test"));
+
+		assertTrue(String.valueOf(result).contains("OSGI-INF/component.xml"), "got " + result);
+	}
 }
