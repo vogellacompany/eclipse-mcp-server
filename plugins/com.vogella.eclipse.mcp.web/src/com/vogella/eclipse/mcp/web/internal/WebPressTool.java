@@ -112,8 +112,19 @@ public final class WebPressTool implements IMcpTool {
 				boolean typing = text != null && !text.isEmpty();
 				Object focusBefore = typing && !chords.isEmpty() ? browser.evaluate(FOCUSED) : null;
 				browser.beginAction();
+				int pressed = 0;
 				for (UserInput.Chord chord : chords) {
-					UserInput.press(browser, chord);
+					pressed++;
+					try {
+						UserInput.press(browser, chord);
+					} catch (IOException e) {
+						if (browser.isAlive()) {
+							throw e;
+						}
+						// the key did its work and took the page with it
+						return McpToolResult.of(new JsonObject().put("pageGone", e.getMessage())
+								.put("pressed", Integer.valueOf(pressed)).toString());
+					}
 				}
 				if (typing) {
 					if (!chords.isEmpty()) {

@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -156,6 +157,24 @@ class WebToolsTest {
 			<script>const out = t => document.getElementById('out').textContent = t;</script>
 			</body></html>""";
 
+	/** Buttons that are drawn anew under the pointer, once and always, and a key that closes the page. */
+	private static final String REDRAWN = """
+			<!doctype html><html><head><title>Redrawn</title></head><body>
+			<div id="once"><button>Trust</button></div><div id="always"><button>Never</button></div><p id="got"></p>
+			<script>
+			  function redraw(id, times) {
+			    const button = document.querySelector('#' + id + ' button');
+			    button.addEventListener('click', () => document.getElementById('got').textContent = 'took ' + id);
+			    if (times > 0) button.addEventListener('mouseover', () => {
+			      const fresh = button.cloneNode(true);
+			      setTimeout(() => { button.replaceWith(fresh); redraw(id, times - 1); }, 0);
+			    });
+			  }
+			  redraw('once', 1); redraw('always', 100000);
+			  addEventListener('keydown', e => { if (e.key === 'F4') { const r = new XMLHttpRequest(); r.open('GET', '/close', false); r.send(); } });
+			</script>
+			</body></html>""";
+
 	/** A frame of another site, and a field that behaves like xterm.js: it drops text while a key is down for it. */
 	private static final String FRAMES = """
 			<!doctype html><html><head><title>Frames</title></head><body>
@@ -171,6 +190,9 @@ class WebToolsTest {
 			  document.getElementById('frame').append(frame);
 			</script>
 			</body></html>""";
+
+	/** The DevTools endpoint the page served at {@code /close} is closed through. */
+	private static volatile String endpoint;
 
 	private static final CountDownLatch RELEASE_SLOW = new CountDownLatch(1);
 
@@ -189,6 +211,7 @@ class WebToolsTest {
 		case "/panes" -> PANES;
 		case "/shifting" -> SHIFTING;
 		case "/frames" -> FRAMES;
+		case "/redrawn" -> REDRAWN;
 		default -> FORM;
 		}));
 		// a server that holds its answer, as one stopped at a breakpoint does
@@ -202,6 +225,20 @@ class WebToolsTest {
 		});
 		// a request that stays open for good, as an application such as VS Code keeps some
 		server.createContext("/hold", exchange -> {
+			try {
+				RELEASE_HELD.await(60, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			respond(exchange, SECOND);
+		});
+		// closes the page that asks, which waits for the answer meanwhile, as an application that ends its own window
+		server.createContext("/close", exchange -> {
+			String pages = new String(URI.create(endpoint + "/json/list").toURL().openStream().readAllBytes(), StandardCharsets.UTF_8);
+			var id = Pattern.compile("\"id\": \"([^\"]+)\"").matcher(pages);
+			while (id.find()) {
+				URI.create(endpoint + "/json/close/" + id.group(1)).toURL().openStream().close();
+			}
 			try {
 				RELEASE_HELD.await(60, TimeUnit.SECONDS);
 			} catch (InterruptedException e) {
@@ -483,6 +520,28 @@ class WebToolsTest {
 		Map<String, Object> swapped = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#swap"));
 		assertEquals(null, swapped.get("missed"), "it did take the press: " + swapped);
 		assertEquals(Boolean.FALSE, swapped.get("clickCompleted"), swapped.toString());
+	}
+
+	@Test
+	void anElementDrawnAnewUnderThePointerIsLookedUpAgain() throws Exception {
+		open("/redrawn");
+		Map<String, Object> clicked = TestFixture.callAndParse("eclipse_web_click",
+				Map.of("role", "button", "name", "Trust"));
+		assertEquals(Integer.valueOf(1), clicked.get("redrawn"), clicked.toString());
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "took once")).get("met"));
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("selector", "#always button")),
+				"nothing was pressed");
+	}
+
+	@Test
+	void aKeyThatClosesThePageIsAnsweredAtOnce() throws Exception {
+		endpoint = String.valueOf(((Map<?, ?>) open("/redrawn").get("browser")).get("endpoint"));
+		long start = System.nanoTime();
+		Map<String, Object> pressed = TestFixture.callAndParse("eclipse_web_press", Map.of("keys", "F4"));
+		assertTrue(pressed.get("pageGone") instanceof String, pressed.toString());
+		assertEquals(Integer.valueOf(1), pressed.get("pressed"), pressed.toString());
+		assertTrue(System.nanoTime() - start < 10_000_000_000L, "took too long: " + pressed);
 	}
 
 	@Test

@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
@@ -613,7 +617,31 @@ final class WebBrowser {
 
 	/** Sends a command, waiting at most what is left of the tool call, so a wedged page still gets an answer in time. */
 	Map<String, Object> send(String method, JsonObject params) throws IOException {
-		return page.send(method, params, Math.max(1, Math.min(COMMAND_MILLIS, CallBudget.leftMillis())));
+		long timeout = Math.max(1, Math.min(COMMAND_MILLIS, CallBudget.leftMillis()));
+		// an application can close its window and keep the connection open, and would then never answer
+		ScheduledFuture<?> check = CLOSED_PAGES.scheduleWithFixedDelay(this::endIfClosed, 1, 1, TimeUnit.SECONDS);
+		try {
+			return page.send(method, params, timeout);
+		} finally {
+			check.cancel(false);
+		}
+	}
+
+	private static final ScheduledExecutorService CLOSED_PAGES = Executors.newSingleThreadScheduledExecutor(task -> {
+		Thread thread = new Thread(task, "mcp-web-closed-pages");
+		thread.setDaemon(true);
+		return thread;
+	});
+
+	private void endIfClosed() {
+		try {
+			if (page.isOpen() && Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets && targets
+					.stream().noneMatch(target -> target instanceof Map<?, ?> map && targetId.equals(map.get("id")))) {
+				page.failPending("The page was closed.");
+			}
+		} catch (IOException | IllegalArgumentException e) {
+			// a browser too busy to list its pages may still answer the command
+		}
 	}
 
 	/** What {@link #navigate} answers while the server has not yet sent the response the navigation waits for. */

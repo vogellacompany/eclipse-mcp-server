@@ -6,6 +6,8 @@ import java.util.Map;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -18,6 +20,8 @@ public final class WebClickTool implements IMcpTool {
 
 	/** How long the page gets to react to the pointer before it is checked that the element is still under it. */
 	private static final long AIM_MILLIS = 50;
+	/** How long an element the page keeps drawing anew is followed. */
+	private static final long REDRAW_MILLIS = 3000;
 
 	private static final int AIM_ATTEMPTS = 10;
 
@@ -69,39 +73,60 @@ public final class WebClickTool implements IMcpTool {
 			return McpToolResult.error(WebPage.NO_PAGE);
 		}
 		try {
-			WebPage.Target target = WebPage.locate(browser, args, args.getBoolean("force", false));
-			if (target.error() != null) {
-				return WebPage.refused(target.error());
-			}
-			if (left && target.disabled()) {
-				return WebPage.refused("The " + target.tag()
-						+ " is disabled, so the browser would not deliver a click to it; the page usually enables it once a form is complete.");
-			}
-			if (left && target.fileInput()) {
-				return WebPage.refused(
-						"The element is a file input or a label for one. A click opens the system's file chooser, which these tools cannot see or answer, so it is refused; choosing files for an upload is not supported.");
-			}
-			if (left && target.newTab() != null && !args.getBoolean("force", false)) {
-				return WebPage.refused("The link opens " + target.newTab()
-						+ " in a new tab, which these tools do not follow, and it would push this page into the background. Call eclipse_web_open with that url to go there, or pass force to click anyway.");
+			boolean force = args.getBoolean("force", false);
+			WebPage.Target target = WebPage.locate(browser, args, force);
+			String refusal = refusal(target, left, force);
+			if (refusal != null) {
+				return WebPage.refused(refusal);
 			}
 			String before = String.valueOf(browser.evaluate("location.href"));
 			browser.acceptConfirmations(args.getBoolean("acceptDialogs", false));
 			try {
 				browser.beginAction();
 				Aim aim = aim(browser, target);
-				if (aim.problem() != null && !args.getBoolean("force", false)) {
+				int redrawn = 0;
+				Deadline deadline = Deadline.inMillis(Math.min(REDRAW_MILLIS, CallBudget.leftMillis() / 2));
+				// nothing was pressed yet, so an element the page drew anew is looked up again; a ref names the old one
+				while (aim.gone() && args.getString("ref") == null && !deadline.passed()) {
+					target = WebPage.locate(browser, args, force);
+					if (target.error() != null) {
+						pause();
+						continue;
+					}
+					redrawn++;
+					refusal = refusal(target, left, force);
+					if (refusal != null) {
+						return WebPage.refused(refusal);
+					}
+					aim = aim(browser, target);
+				}
+				if (target.error() != null) {
+					return WebPage.refused("The element was removed from the page once the pointer was over it and did not come back, so nothing was pressed. "
+							+ target.error());
+				}
+				if (aim.gone() || aim.problem() != null && !force) {
 					return WebPage.refused("The " + target.tag() + " " + aim.problem() + " once the pointer was over it, so "
 							+ (hover ? "it is not hovered." : "nothing was pressed."));
 				}
 				Map<String, Object> pressed = Map.of();
 				if (!hover) {
 					browser.evaluate(PageScripts.WATCH_PRESS);
-					UserInput.click(browser, aim.x(), aim.y(), button, args.getBoolean("doubleClick", false) ? 2 : 1);
+					try {
+						UserInput.click(browser, aim.x(), aim.y(), button, args.getBoolean("doubleClick", false) ? 2 : 1);
+					} catch (IOException e) {
+						if (browser.isAlive()) {
+							throw e;
+						}
+						// the click did its work and took the page with it
+						return McpToolResult.of(new JsonObject().put("clicked", target.tag()).put("pageGone", e.getMessage()).toString());
+					}
 					pressed = pressSeen(browser);
 				}
 				JsonObject answer = WebPage.settleAndDescribe(browser, args, 10, before);
 				answer.put(hover ? "hovered" : "clicked", target.tag());
+				if (redrawn > 0) {
+					answer.put("redrawn", Integer.valueOf(redrawn));
+				}
 				if (Boolean.FALSE.equals(pressed.get("mousedown"))) {
 					answer.put("missed", Boolean.TRUE).put("missedNote",
 							"The press arrived at " + pressed.get("other") + " instead of the element.");
@@ -123,8 +148,36 @@ public final class WebClickTool implements IMcpTool {
 		}
 	}
 
+	/** Why the element cannot be clicked, or {@code null}. */
+	private static String refusal(WebPage.Target target, boolean left, boolean force) {
+		if (target.error() != null) {
+			return target.error();
+		}
+		if (left && target.disabled()) {
+			return "The " + target.tag()
+					+ " is disabled, so the browser would not deliver a click to it; the page usually enables it once a form is complete.";
+		}
+		if (left && target.fileInput()) {
+			return "The element is a file input or a label for one. A click opens the system's file chooser, which these tools cannot see or answer, so it is refused; choosing files for an upload is not supported.";
+		}
+		if (left && target.newTab() != null && !force) {
+			return "The link opens " + target.newTab()
+					+ " in a new tab, which these tools do not follow, and it would push this page into the background. Call eclipse_web_open with that url to go there, or pass force to click anyway.";
+		}
+		return null;
+	}
+
 	/** Where to press, and why it would miss the element, or {@code null}. */
-	private record Aim(double x, double y, String problem) {
+	private record Aim(double x, double y, String problem, boolean gone) {
+	}
+
+	private static void pause() throws IOException {
+		try {
+			Thread.sleep(AIM_MILLIS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IOException("Interrupted before the element was pressed", e);
+		}
 	}
 
 	/** Moves the pointer over the element and follows it until it stays, since a page can move it on hover or scroll. */
@@ -133,26 +186,21 @@ public final class WebClickTool implements IMcpTool {
 		double y = target.y();
 		for (int attempt = 0; attempt < AIM_ATTEMPTS; attempt++) {
 			UserInput.move(browser, x, y);
-			try {
-				Thread.sleep(AIM_MILLIS);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				throw new IOException("Interrupted before the element was pressed", e);
-			}
+			pause();
 			Map<String, Object> now = WebPage.parse(browser.evaluate(PageScripts.AIM));
 			if (Boolean.TRUE.equals(now.get("gone"))) {
-				return new Aim(x, y, "was removed from the page");
+				return new Aim(x, y, "was removed from the page", true);
 			}
 			double nowX = WebPage.number(now.get("x"));
 			double nowY = WebPage.number(now.get("y"));
 			if (Math.abs(nowX - x) < 1 && Math.abs(nowY - y) < 1) {
 				return new Aim(x, y, Boolean.TRUE.equals(now.get("outside")) ? "was outside the visible part of the page"
-						: now.get("coveredBy") instanceof String cover ? "was covered by " + cover : null);
+						: now.get("coveredBy") instanceof String cover ? "was covered by " + cover : null, false);
 			}
 			x = nowX;
 			y = nowY;
 		}
-		return new Aim(x, y, "kept moving");
+		return new Aim(x, y, "kept moving", false);
 	}
 
 	/** Which events arrived at the element; empty when the click took the page away. */
