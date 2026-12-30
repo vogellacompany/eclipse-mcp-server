@@ -24,9 +24,26 @@ final class PageScripts {
 			  const cut = s => s.length > 120 ? s.slice(0, 117) + '...' : s;
 			  const quote = s => JSON.stringify(cut(s));
 			  const NAME_FROM_CONTENT = new Set(['button', 'link', 'heading', 'tab', 'menuitem', 'option', 'cell',
-			      'columnheader', 'rowheader', 'checkbox', 'radio', 'switch', 'treeitem', 'listitem', 'label', 'summary']);
+			      'columnheader', 'rowheader', 'checkbox', 'radio', 'switch', 'treeitem', 'listitem', 'label', 'summary',
+			      'menuitemcheckbox', 'menuitemradio']);
 			  const LEAF = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch',
-			      'slider', 'spinbutton', 'option', 'img', 'heading', 'menuitem', 'tab']);
+			      'slider', 'spinbutton', 'option', 'img', 'heading', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tab']);
+			  // what a person can act on inside a button or tab that holds more than its label, as a pane header does
+			  const CONTROLS = ['input', 'button', 'select', 'textarea', 'a[href]', ...['button', 'link', 'menu', 'menuitem',
+			      'menuitemcheckbox', 'menuitemradio', 'toolbar', 'tab', 'checkbox', 'radio', 'switch', 'textbox', 'combobox',
+			      'listbox', 'tree', 'dialog'].map(r => '[role="' + r + '"]')].join(',');
+			  const holdsControls = root => !!root.querySelector(CONTROLS)
+			      || [...root.querySelectorAll('*')].some(e => e.shadowRoot && holdsControls(e.shadowRoot));
+			  // the matches in the document, then those in its open shadow roots, each tree matched on its own as CSS does
+			  const queryAll = selector => {
+			    const all = [];
+			    const collect = root => {
+			      all.push(...root.querySelectorAll(selector));
+			      for (const el of root.querySelectorAll('*')) if (el.shadowRoot) collect(el.shadowRoot);
+			    };
+			    collect(document);
+			    return all;
+			  };
 			  const TAGS = {A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', OPTION: 'option',
 			      IMG: 'img', NAV: 'navigation', MAIN: 'main', HEADER: 'banner', FOOTER: 'contentinfo', ASIDE: 'complementary',
 			      FORM: 'form', TABLE: 'table', TR: 'row', TH: 'columnheader', TD: 'cell', UL: 'list', OL: 'list',
@@ -63,7 +80,7 @@ final class PageScripts {
 			    if (label && clean(label)) return clean(label);
 			    const by = el.getAttribute('aria-labelledby');
 			    if (by) {
-			      const text = by.split(/\\s+/).map(id => document.getElementById(id)).filter(Boolean)
+			      const text = by.split(/\\s+/).map(id => el.getRootNode().getElementById?.(id)).filter(Boolean)
 			          .map(textOf).join(' ');
 			      if (clean(text)) return clean(text);
 			    }
@@ -90,7 +107,7 @@ final class PageScripts {
 			  const findAll = (selector, role, name) => {
 			    let all = null;
 			    if (selector) {
-			      try { all = [...document.querySelectorAll(selector)]; }
+			      try { all = queryAll(selector); }
 			      catch (e) { return {error: JSON.stringify(selector) + ' is not a valid CSS selector.', invalid: true}; }
 			      if (!role) return {all, error: all.length ? null : 'No element matches ' + selector};
 			      if (!all.length) return {all, error: 'No element matches ' + selector};
@@ -202,7 +219,7 @@ final class PageScripts {
 			      flush();
 			      emitElement(child, role, depth);
 			      if (role === 'combobox' && child.tagName === 'SELECT') continue;
-			      if (!LEAF.has(role) || child.querySelector('input,button,select,textarea,a[href]')) {
+			      if (!LEAF.has(role) || holdsControls(child)) {
 			        if (NAME_FROM_CONTENT.has(role)) walkElements(child, depth + 1);
 			        else walk(child, depth + 1);
 			      }
@@ -219,13 +236,13 @@ final class PageScripts {
 			      const role = roleOf(child);
 			      if (role && role !== 'presentation' && role !== 'none' && role !== 'label') {
 			        emitElement(child, role, depth);
-			        if (!LEAF.has(role)) walkElements(child, depth + 1);
+			        if (!LEAF.has(role) || holdsControls(child)) walkElements(child, depth + 1);
 			      } else {
 			        walkElements(child, depth);
 			      }
 			    }
 			  };
-			  const root = rootSelector ? document.querySelector(rootSelector) : document.body;
+			  const root = rootSelector ? queryAll(rootSelector)[0] : document.body;
 			  if (!root) throw new Error('No element matches ' + rootSelector);
 			  if (root !== document.body && hidden(root)) throw new Error(rootSelector + ' is hidden, so a user sees nothing of it.');
 			  walk(root, 0);
@@ -305,24 +322,24 @@ final class PageScripts {
 			(selector, role, name, text) => {
 			""" + FIND + """
 			  const wanted = text ? clean(text) : null;
+			  // a selector may name what the snapshot leaves out, such as an icon hidden from screen readers
+			  const rendered = el => typeof el.checkVisibility === 'function'
+			      ? el.checkVisibility({visibilityProperty: true, checkVisibilityCSS: true}) : !hidden(el);
+			  // innerText leaves out shadow roots, and answers the source text of what is not rendered
+			  const allText = el => {
+			    const texts = [textOf(el)];
+			    const add = root => { for (const child of root.children) if (rendered(child)) texts.push(allText(child)); };
+			    if (el.shadowRoot) add(el.shadowRoot);
+			    for (const inner of el.querySelectorAll('*')) if (inner.shadowRoot) add(inner.shadowRoot);
+			    return texts.join(' ');
+			  };
 			  if (!selector && !role) {
-			    const texts = document.body ? [document.body.innerText] : [];
-			    const collect = root => {
-			      for (const el of root.querySelectorAll('*')) {
-			        if (!el.shadowRoot) continue;
-			        for (const child of el.shadowRoot.children) if (child.tagName !== 'STYLE') texts.push(child.innerText);
-			        collect(el.shadowRoot);
-			      }
-			    };
-			    collect(document);
-			    return JSON.stringify({matches: texts.some(t => clean(t).includes(wanted)) ? 1 : 0});
+			    return JSON.stringify({matches: document.body && clean(allText(document.body)).includes(wanted) ? 1 : 0});
 			  }
 			  const {all, error, invalid} = findAll(selector, role, name);
 			  if (invalid) return JSON.stringify({error});
-			  // a selector may name what the snapshot leaves out, such as an icon hidden from screen readers
-			  const shown = role ? all : all.filter(el => typeof el.checkVisibility === 'function'
-			      ? el.checkVisibility({visibilityProperty: true, checkVisibilityCSS: true}) : !hidden(el));
-			  const shows = el => clean([textOf(el), el.type === 'password' ? '' : el.value, el.getAttribute('aria-label')]
+			  const shown = role ? all : all.filter(rendered);
+			  const shows = el => clean([allText(el), el.type === 'password' ? '' : el.value, el.getAttribute('aria-label')]
 			      .filter(v => typeof v === 'string').join(' '));
 			  const fitting = wanted ? shown.filter(el => shows(el).includes(wanted)) : shown;
 			  return JSON.stringify({matches: fitting.length, seen: error || (!shown.length ? 'Only hidden elements match ' + selector

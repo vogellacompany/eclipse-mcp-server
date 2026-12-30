@@ -243,7 +243,7 @@ Needs Buildship; without it the tools say so.
 | ✎ `eclipse_web_open` | Load a URL in a browser the IDE drives, starting an installed Chrome, Chromium or Edge headless on first use, or a tab in one already running with `--remote-debugging-port` |
 | `eclipse_web_snapshot` | The page as an outline of roles, names, states and refs |
 | ✎ `eclipse_web_attach` | Drive a page that is already open in an app started with `--remote-debugging-port`, such as a VS Code window, without loading anything into it |
-| ✎ `eclipse_web_click`, `eclipse_web_type` | Click, type into a field or pick an option, then wait until the page settled |
+| ✎ `eclipse_web_click`, `eclipse_web_type` | Click, right-click or hover, type into a field or pick an option, then wait until the page settled |
 | ✎ `eclipse_web_press` | Press keys and shortcuts at the focus, such as `Mod+Shift+P` for VS Code's command palette |
 | `eclipse_web_wait_for` | Wait until an element or text is shown, or gone |
 | ✎ `eclipse_web_screenshot` | PNG of the viewport, the whole page or one element, attached or written to a file |

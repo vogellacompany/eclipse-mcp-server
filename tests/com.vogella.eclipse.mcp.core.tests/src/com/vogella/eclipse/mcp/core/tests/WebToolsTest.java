@@ -116,6 +116,31 @@ class WebToolsTest {
 			  requestAnimationFrame(step)">Show</button>
 			</body></html>""";
 
+	/** A pane header that is itself a button and holds a tool bar, whose menu renders into a shadow root, as VS Code's do. */
+	private static final String PANES = """
+			<!doctype html><html><head><title>Panes</title><style>.more { display: none } .row:hover .more { display: inline }</style></head><body>
+			<div class="pane-header" role="button" aria-label="Changes Section" tabindex="0" style="width:400px;height:24px">
+			  <h3>Changes</h3>
+			  <ul role="toolbar"><li role="presentation"><div class="dropdown"><a class="label" role="button" aria-label="More Actions...">...</a></div></li></ul>
+			</div>
+			<div class="row" role="treeitem" style="width:300px;margin-top:200px">readme.md <a class="more" role="button" aria-label="Stage">+</a></div>
+			<p id="out">nothing yet</p>
+			<script>
+			const out = t => document.getElementById('out').textContent = t;
+			document.querySelector('.label').onclick = () => {
+			  const host = document.createElement('div');
+			  host.className = 'shadow-root-host';
+			  host.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0';
+			  document.querySelector('.dropdown').append(host);
+			  host.attachShadow({mode: 'open'}).innerHTML = `<style>:host { all: initial }</style>
+			    <div class="context-view" style="position:fixed;top:60px;left:40px;width:200px;background:#eee"><ul role="menu">
+			    <li role="presentation"><a class="item" role="menuitemcheckbox" aria-checked="true"><span>View as Tree</span></a></li>
+			    <li role="presentation"><a class="item" id="pull" role="menuitem"><span>Pull</span></a></li></ul></div><slot></slot>`;
+			  host.shadowRoot.getElementById('pull').onclick = e => { e.stopPropagation(); host.remove(); out('Pulled'); };
+			};
+			document.querySelector('.row').oncontextmenu = e => { e.preventDefault(); out('Menu, button ' + e.button); };
+			</script></body></html>""";
+
 	private static final CountDownLatch RELEASE_SLOW = new CountDownLatch(1);
 
 	private static final CountDownLatch RELEASE_HELD = new CountDownLatch(1);
@@ -130,6 +155,7 @@ class WebToolsTest {
 		case "/second" -> SECOND;
 		case "/sticky" -> STICKY;
 		case "/fade" -> FADE;
+		case "/panes" -> PANES;
 		default -> FORM;
 		}));
 		// a server that holds its answer, as one stopped at a breakpoint does
@@ -382,6 +408,36 @@ class WebToolsTest {
 		// the top row is the blue section, not the red header painted over it
 		assertEquals(0x0000ff, image.getRGB(image.getWidth() / 2, 5) & 0xffffff);
 		assertTrue(snapshot().contains("Site header"), "The header stays hidden after the capture");
+	}
+
+	@Test
+	void reachesAMenuInAShadowRootInsideAButton() throws Exception {
+		open("/panes");
+		assertTrue(snapshot().contains("button \"More Actions...\""), snapshot());
+		TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "More Actions...", "selector", ".pane-header"));
+		String opened = snapshot();
+		assertTrue(opened.contains("menuitemcheckbox \"View as Tree\" [checked]"), opened);
+		assertTrue(opened.contains("menuitem \"Pull\""), opened);
+		assertTrue(String.valueOf(TestFixture.callAndParse("eclipse_web_snapshot", Map.of("selector", ".context-view")).get("snapshot"))
+				.contains("menuitem \"Pull\""));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", ".context-view", "text", "Pull")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", ".pane-header", "text", "Pull")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "menuitem", "name", "Pull")).get("met"));
+		assertEquals("a", TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".context-view #pull")).get("clicked"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "menuitem", "gone", Boolean.TRUE)).get("met"));
+		assertTrue(snapshot().contains("Pulled"), snapshot());
+	}
+
+	@Test
+	void hoversAndRightClicks() throws Exception {
+		open("/panes");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Stage")), "No visible");
+		Map<String, Object> hovered = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".row", "button", "none"));
+		assertEquals("div", hovered.get("hovered"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "button", "name", "Stage")).get("met"));
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".row", "button", "right"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Menu, button 2")).get("met"));
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("selector", ".row", "button", "middle")), "left, right or none");
 	}
 
 	@Test

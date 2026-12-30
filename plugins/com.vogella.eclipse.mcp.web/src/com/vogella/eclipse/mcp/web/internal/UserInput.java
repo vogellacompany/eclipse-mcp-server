@@ -16,20 +16,21 @@ final class UserInput {
 	private UserInput() {
 	}
 
-	/** Moves to the point and presses and releases the left button {@code clicks} times. */
-	static void click(WebBrowser browser, double x, double y, int clicks) throws IOException {
-		browser.send("Input.dispatchMouseEvent", event("mouseMoved", x, y, 0));
+	/** Moves to the point and presses and releases the button, left or right, {@code clicks} times; 0 only hovers. */
+	static void click(WebBrowser browser, double x, double y, String button, int clicks) throws IOException {
+		browser.send("Input.dispatchMouseEvent", event("mouseMoved", x, y, button, 0));
 		for (int count = 1; count <= clicks; count++) {
-			browser.send("Input.dispatchMouseEvent", event("mousePressed", x, y, count));
-			browser.send("Input.dispatchMouseEvent", event("mouseReleased", x, y, count));
+			browser.send("Input.dispatchMouseEvent", event("mousePressed", x, y, button, count));
+			browser.send("Input.dispatchMouseEvent", event("mouseReleased", x, y, button, count));
 		}
 	}
 
-	private static JsonObject event(String type, double x, double y, int clickCount) {
+	private static JsonObject event(String type, double x, double y, String button, int clickCount) {
 		JsonObject event = new JsonObject().put("type", type).put("x", Double.valueOf(x)).put("y", Double.valueOf(y));
 		if (clickCount > 0) {
 			// the button is held while pressed and no longer once released, as a page reading event.buttons expects
-			event.put("button", "left").put("buttons", Integer.valueOf("mousePressed".equals(type) ? 1 : 0))
+			int held = "right".equals(button) ? 2 : 1;
+			event.put("button", button).put("buttons", Integer.valueOf("mousePressed".equals(type) ? held : 0))
 					.put("clickCount", Integer.valueOf(clickCount));
 		}
 		return event;

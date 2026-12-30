@@ -31,7 +31,7 @@ final class WebPage {
 	/** The schema members for addressing one element, shared by every tool that acts on one. */
 	static final String TARGET_PROPERTIES = """
 			"ref":      {"type":"string","description":"Element ref from the last snapshot, preferred."},
-			"selector": {"type":"string","description":"CSS selector instead of ref; first match. With role, the part of the page to search."},
+			"selector": {"type":"string","description":"CSS selector instead of ref; first match, open shadow roots included but not matched across. With role, the part of the page to search."},
 			"role":     {"type":"string","description":"Role as the snapshot prints it, e.g. button, instead of ref. Several matches are refused."},
 			"name":     {"type":"string","description":"Whole name as the snapshot prints it, with role."}""";
 

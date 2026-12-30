@@ -34,7 +34,7 @@ A missing label, an unnamed button or an unexpected state in the outline is a fi
 ## 4. Act as a user
 
 - `eclipse_web_type` fills a field or picks an option, and `submit` true presses Enter.
-- `eclipse_web_click` clicks a button, link or checkbox.
+- `eclipse_web_click` clicks a button, link or checkbox; `button` right opens the page's own context menu, and none only hovers, for what shows on hover.
 
 Address elements by `ref` from the latest snapshot, and take a new snapshot when the page changed or a ref is refused.
 For steps that are run again later, pass `role` and `name` as the snapshot prints them instead.
@@ -64,5 +64,5 @@ List what was not covered.
 
 The browser console and the network requests are not readable, so a script error shows only through its effect on the page.
 The contents of iframes are left out, and a link that opens a new tab is not followed.
-Typing sends no key events per character, and there is no hover, drag and drop or file upload.
+Typing sends no key events per character, and there is no drag and drop or file upload.
 The page is shared by every client of this IDE, so do not run two tests at once.
