@@ -44,6 +44,16 @@
           <version>3.9.0</version>
           <type>jar</type>
         </dependency>
+        <!-- reactor-core brings 1.0.4, whose symbolic name is reactive-streams; 1.0.3 is
+             org.reactivestreams.reactive-streams, the bundle Spring Tools and others install.
+             Both export org.reactivestreams, so having the two breaks resolution of their
+             bundles. The API is the same and reactor-core imports [1.0,2). -->
+        <dependency>
+          <groupId>org.reactivestreams</groupId>
+          <artifactId>reactive-streams</artifactId>
+          <version>1.0.3</version>
+          <type>jar</type>
+        </dependency>
         <!-- the SDK's pom pairs Jackson 3.1 with a json-schema-validator that imports Jackson 3.2 -->
         <dependency>
           <groupId>tools.jackson.core</groupId>
