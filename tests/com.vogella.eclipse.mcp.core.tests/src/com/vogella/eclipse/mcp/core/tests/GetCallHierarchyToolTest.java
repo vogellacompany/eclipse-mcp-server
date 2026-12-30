@@ -243,4 +243,25 @@ class GetCallHierarchyToolTest {
 		TestFixture.build(project.getProject());
 		return project;
 	}
+
+	@Test
+	void aDirectCallerIsListedAlthoughItAlsoCallsAnotherCaller() throws Exception {
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(project, "example", "Target", """
+				package example;
+				public class Target {
+					void target() { }
+					void a() { target(); }
+					void b() { a(); target(); }
+				}
+				""");
+		TestFixture.build(project.getProject());
+
+		Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("typeName", "example.Target", "memberName",
+				"target", "project", PROJECT, "depth", Integer.valueOf(3)));
+
+		assertEquals(List.of("example.Target.a()", "example.Target.b()"),
+				((List<?>) result.get("callers")).stream().map(each -> ((Map<?, ?>) each).get("caller")).toList(),
+				"got " + result);
+	}
 }

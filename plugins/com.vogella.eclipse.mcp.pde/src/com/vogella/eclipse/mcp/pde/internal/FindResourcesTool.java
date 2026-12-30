@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.pde.internal;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -257,6 +259,8 @@ public final class FindResourcesTool implements IMcpTool {
 					File file = resolved == null ? new File(location) : resolved.toFile();
 					if (file.isFile()) {
 						searchJar(file, symbolicName, version, search);
+					} else if (file.isDirectory()) {
+						searchDirectory(file.toPath(), symbolicName, version, search);
 					}
 				}
 			} catch (CoreException | RuntimeException e) {
@@ -264,6 +268,31 @@ public final class FindResourcesTool implements IMcpTool {
 			}
 			return McpToolResult.of("{}");
 		});
+	}
+
+	private static void searchDirectory(Path bundle, String symbolicName, String version, Search search) {
+		try (Stream<Path> files = Files.walk(bundle)) {
+			for (Path found : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
+				if (search.monitor.isCanceled()) {
+					return;
+				}
+				String glob = search.match(found.getFileName().toString());
+				String path = bundle.relativize(found).toString().replace(File.separatorChar, '/');
+				if (glob == null || !search.derived && isBuildOutput("/" + path)) {
+					continue;
+				}
+				JsonObject hit = new JsonObject();
+				if (!search.compact) {
+					hit.put("scope", "target")
+							.put("version", version)
+							.put("bytes", Long.valueOf(Files.size(found)))
+							.put("location", found.toUri().toString());
+				}
+				search.take(glob, symbolicName, path, hit, () -> Files.newInputStream(found));
+			}
+		} catch (IOException | UncheckedIOException e) {
+			// an unreadable bundle is not a reason to abandon the rest of the target
+		}
 	}
 
 	private static void searchJar(File jar, String symbolicName, String version, Search search) {

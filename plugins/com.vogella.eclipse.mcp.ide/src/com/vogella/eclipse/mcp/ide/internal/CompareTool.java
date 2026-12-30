@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.ide.internal;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
@@ -12,7 +13,7 @@ import org.eclipse.compare.CompareConfiguration;
 import org.eclipse.compare.CompareEditorInput;
 import org.eclipse.compare.CompareUI;
 import org.eclipse.compare.ISharedDocumentAdapter;
-import org.eclipse.compare.IStreamContentAccessor;
+import org.eclipse.compare.IEncodedStreamContentAccessor;
 import org.eclipse.compare.ITypedElement;
 import org.eclipse.compare.ResourceNode;
 import org.eclipse.compare.SharedDocumentAdapter;
@@ -132,8 +133,8 @@ public final class CompareTool implements IMcpTool {
 			rightElement = new FileNode(right);
 			rightDescription = right.getFullPath().toString();
 		} else if (content != null) {
-			rightBytes = content.getBytes(StandardCharsets.UTF_8);
-			rightElement = new TextElement(left.getName(), left.getFileExtension(), rightBytes);
+			rightBytes = encoded(content, left);
+			rightElement = new TextElement(left.getName(), left, rightBytes);
 			rightDescription = "supplied content";
 		} else if (historyTimestamp instanceof Number timestamp) {
 			IFileState state = historyState(left, timestamp.longValue(), monitor);
@@ -149,7 +150,7 @@ public final class CompareTool implements IMcpTool {
 						e.getMessage()));
 			}
 			String when = Instant.ofEpochMilli(state.getModificationTime()).toString();
-			rightElement = new TextElement(left.getName() + " " + when, left.getFileExtension(), rightBytes);
+			rightElement = new TextElement(left.getName() + " " + when, left, rightBytes);
 			rightDescription = "local history %s".formatted(when);
 		} else if (historyTimestamp != null) {
 			return McpToolResult.error("'historyTimestamp' has to be a number.");
@@ -165,7 +166,7 @@ public final class CompareTool implements IMcpTool {
 						e.getMessage() == null ? e.toString() : e.getMessage()));
 			}
 			rightBytes = blob.content();
-			rightElement = new TextElement(left.getName() + " " + revision, left.getFileExtension(), rightBytes);
+			rightElement = new TextElement(left.getName() + " " + revision, left, rightBytes);
 			rightDescription = "%s:%s".formatted(revision, blob.path());
 			report.put("repository", blob.repository()).put("commit", blob.commit());
 		}
@@ -235,6 +236,19 @@ public final class CompareTool implements IMcpTool {
 		}
 	}
 
+	private static Charset charset(IFile file) {
+		try {
+			return Charset.forName(file.getCharset());
+		} catch (CoreException | IllegalArgumentException e) {
+			return StandardCharsets.UTF_8;
+		}
+	}
+
+	/** The text as the file would hold it, so that equal text is equal bytes. */
+	private static byte[] encoded(String content, IFile file) {
+		return content.getBytes(charset(file));
+	}
+
 	private static byte[] read(IFile file) throws CoreException, IOException {
 		try (InputStream stream = file.getContents(true)) {
 			byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
@@ -295,16 +309,24 @@ public final class CompareTool implements IMcpTool {
 	}
 
 	/** Content that is not a file: supplied text, or a blob out of a Git revision. */
-	private static final class TextElement implements ITypedElement, IStreamContentAccessor {
+	private static final class TextElement implements ITypedElement, IEncodedStreamContentAccessor {
 
 		private final String name;
 		private final String type;
+		private final String charset;
 		private final byte[] content;
 
-		TextElement(String name, String type, byte[] content) {
+		TextElement(String name, IFile comparedWith, byte[] content) {
 			this.name = name;
-			this.type = type == null ? ITypedElement.TEXT_TYPE : type;
+			String extension = comparedWith.getFileExtension();
+			this.type = extension == null ? ITypedElement.TEXT_TYPE : extension;
+			this.charset = charset(comparedWith).name();
 			this.content = content;
+		}
+
+		@Override
+		public String getCharset() {
+			return charset;
 		}
 
 		@Override

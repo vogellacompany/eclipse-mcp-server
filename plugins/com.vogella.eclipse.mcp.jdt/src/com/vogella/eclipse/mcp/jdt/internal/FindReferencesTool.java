@@ -318,7 +318,7 @@ public final class FindReferencesTool implements IMcpTool {
 		List<Hit> hits = new ArrayList<>();
 		if (memberName == null) {
 			SearchPattern pattern = type.isBinary()
-					? SearchPattern.createPattern(type.getFullyQualifiedName(), IJavaSearchConstants.TYPE,
+					? SearchPattern.createPattern(type.getFullyQualifiedName('.'), IJavaSearchConstants.TYPE,
 							IJavaSearchConstants.REFERENCES, SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE)
 					: pattern(types, IJavaSearchConstants.REFERENCES);
 			if (pattern == null) {
@@ -424,7 +424,7 @@ public final class FindReferencesTool implements IMcpTool {
 	private static List<Hit> deduplicate(List<Hit> hits) {
 		Map<String, Hit> unique = new LinkedHashMap<>();
 		for (Hit hit : hits) {
-			String key = locationOf(hit.match()) + ':' + hit.match().getLength() + ':'
+			String key = locationOf(hit.match()) + ':' + hit.match().getLength() + ':' + binaryMember(hit.match())
 					+ (hit.signature() == null ? "" : hit.signature());
 			Hit kept = unique.putIfAbsent(key, hit);
 			if (kept != null && hit.match().getResource() != null
@@ -433,6 +433,18 @@ public final class FindReferencesTool implements IMcpTool {
 			}
 		}
 		return List.copyOf(unique.values());
+	}
+
+	/** What tells matches in class files apart, which share the resource and often have no offset; empty for source. */
+	private static String binaryMember(SearchMatch match) {
+		if (!isBinary(match)) {
+			return "";
+		}
+		IJavaElement element = (IJavaElement) match.getElement();
+		IJavaElement library = element.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT);
+		String handle = element.getHandleIdentifier();
+		// without the project, which only says through whom the library was found
+		return (library == null ? "" : library.getPath()) + handle.substring(Math.max(0, handle.indexOf('<'))) + ':';
 	}
 
 	/** The overloads whose parameter list matches, by simple or by qualified type name. */

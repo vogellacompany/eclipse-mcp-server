@@ -411,9 +411,15 @@ public final class ImportProjectTool implements IMcpTool {
 
 	private static JsonObject describe(Map<File, List<ProjectConfigurator>> proposals, int maxResults, boolean dryRun,
 			SmartImportJob job) {
-		Map<IProject, List<ProjectConfigurator>> configured = job == null ? Map.of() : job.getConfiguredProjects();
+		Set<IProject> configured = job == null ? Set.of() : Set.copyOf(copy(job.getConfiguredProjects()).keySet());
 		Set<String> importedNames = new TreeSet<>();
-		configured.keySet().forEach(project -> importedNames.add(project.getName()));
+		Map<Path, IProject> importedAt = new HashMap<>();
+		for (IProject project : configured) {
+			importedNames.add(project.getName());
+			if (project.getLocation() != null) {
+				importedAt.put(FileLocations.realPath(project.getLocation().toFile().toPath()), project);
+			}
+		}
 
 		JsonArray projects = new JsonArray();
 		Map<File, List<String>> missingByDirectory = new HashMap<>();
@@ -427,7 +433,7 @@ public final class ImportProjectTool implements IMcpTool {
 			if (projects.size() >= maxResults) {
 				break;
 			}
-			IProject imported = projectAt(configured.keySet(), candidate);
+			IProject imported = importedAt.get(FileLocations.realPath(candidate.toPath()));
 			JsonObject entry = new JsonObject().put("name", nameOf(candidate, imported))
 					.put("location", candidate.getAbsolutePath())
 					.put("imported", Boolean.valueOf(imported != null))
@@ -479,9 +485,16 @@ public final class ImportProjectTool implements IMcpTool {
 		return String.join("\n", messages);
 	}
 
+	/** A copy, since a job that outlasted the wait still writes to its synchronized maps. */
+	private static <K, V> Map<K, V> copy(Map<K, V> map) {
+		synchronized (map) {
+			return new HashMap<>(map);
+		}
+	}
+
 	private static JsonArray errors(SmartImportJob job) {
 		JsonArray errors = new JsonArray();
-		for (Map.Entry<IPath, Exception> entry : job.getErrors().entrySet()) {
+		for (Map.Entry<IPath, Exception> entry : copy(job.getErrors()).entrySet()) {
 			errors.add(new JsonObject().put("path", entry.getKey().toOSString())
 					.put("error", reason(entry.getValue())));
 		}

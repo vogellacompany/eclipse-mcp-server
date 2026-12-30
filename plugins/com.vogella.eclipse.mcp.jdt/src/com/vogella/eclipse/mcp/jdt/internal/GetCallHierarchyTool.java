@@ -2,7 +2,7 @@ package com.vogella.eclipse.mcp.jdt.internal;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -128,7 +128,7 @@ public final class GetCallHierarchyTool implements IMcpTool {
 				.put("direction", direction)
 				.put("depth", depth);
 		if (!"callees".equals(direction)) {
-			result.put("callers", callersOf(methods, scope, depth, new LinkedHashSet<>(), new HashMap<>(), counter, monitor));
+			result.put("callers", callersOf(methods, scope, depth, counter, monitor));
 		}
 		if (!"callers".equals(direction)) {
 			Callees callees = new Callees(args.getBoolean("includeJdk", false), counter, monitor);
@@ -171,41 +171,54 @@ public final class GetCallHierarchyTool implements IMcpTool {
 		}
 	}
 
-	private JsonArray callersOf(List<IMember> targets, IJavaSearchScope scope, int depth, Set<String> seen,
-			Map<String, SourceText> texts,
-			Counter counter, IProgressMonitor monitor) throws McpToolException {
-		JsonArray nodes = new JsonArray();
-		if (depth <= 0) {
-			return nodes;
-		}
-		for (SearchMatch match : search(targets, scope, monitor)) {
-			if (monitor.isCanceled()) {
-				return nodes;
-			}
-			if (!(match.getElement() instanceof IJavaElement element)) {
-				continue;
-			}
-			IMethod enclosing = (IMethod) element.getAncestor(IJavaElement.METHOD);
-			String key = enclosing == null ? JavaModelSupport.describe(element) : enclosing.getHandleIdentifier();
-			if (!seen.add(key)) {
-				// a caller already in the tree; recursing again would loop on mutual recursion
-				continue;
-			}
-			if (!counter.take()) {
-				return nodes;
-			}
-			JsonObject node = new JsonObject()
-					.put("caller", JavaModelSupport.describe(enclosing == null ? element : enclosing));
-			describeLocation(match, element, texts, node);
-			if (enclosing != null && depth > 1) {
-				JsonArray deeper = callersOf(List.of(enclosing), scope, depth - 1, seen, texts, counter, monitor);
-				if (!deeper.isEmpty()) {
-					node.put("callers", deeper);
+	/** A caller whose own callers are still to be found. */
+	private record Pending(List<IMember> targets, JsonObject node) {
+	}
+
+	/**
+	 * The callers, level by level, so that a member listed once appears where it is nearest to the target and a
+	 * direct caller is never missing because it also calls deeper in the tree.
+	 */
+	private JsonArray callersOf(List<IMember> targets, IJavaSearchScope scope, int depth, Counter counter,
+			IProgressMonitor monitor) throws McpToolException {
+		JsonArray direct = new JsonArray();
+		Set<String> seen = new HashSet<>();
+		Map<String, SourceText> texts = new HashMap<>();
+		List<Pending> level = List.of(new Pending(targets, null));
+		for (int current = 0; current < depth && !level.isEmpty(); current++) {
+			List<Pending> next = new ArrayList<>();
+			for (Pending pending : level) {
+				JsonArray nodes = pending.node() == null ? direct : new JsonArray();
+				for (SearchMatch match : search(pending.targets(), scope, monitor)) {
+					if (monitor.isCanceled() || counter.exhausted()) {
+						break;
+					}
+					if (!(match.getElement() instanceof IJavaElement element)) {
+						continue;
+					}
+					IMethod enclosing = (IMethod) element.getAncestor(IJavaElement.METHOD);
+					String key = enclosing == null ? JavaModelSupport.describe(element) : enclosing.getHandleIdentifier();
+					if (!seen.add(key) || !counter.take()) {
+						continue;
+					}
+					JsonObject node = new JsonObject()
+							.put("caller", JavaModelSupport.describe(enclosing == null ? element : enclosing));
+					describeLocation(match, element, texts, node);
+					nodes.add(node);
+					if (enclosing != null) {
+						next.add(new Pending(List.of(enclosing), node));
+					}
+				}
+				if (pending.node() != null && !nodes.isEmpty()) {
+					pending.node().put("callers", nodes);
+				}
+				if (monitor.isCanceled() || counter.exhausted()) {
+					return direct;
 				}
 			}
-			nodes.add(node);
+			level = next;
 		}
-		return nodes;
+		return direct;
 	}
 
 	/** The path, which names the project, and the line; a caller in a library has the library instead. */
