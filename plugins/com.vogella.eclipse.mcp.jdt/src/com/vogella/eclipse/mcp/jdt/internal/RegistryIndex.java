@@ -334,7 +334,7 @@ final class RegistryIndex {
 				continue;
 			}
 			Document document = parse(file);
-			if (document == null || !"component".equals(document.getDocumentElement().getTagName())) {
+			if (document == null || !document.getDocumentElement().getTagName().matches("(\\w+:)?component")) {
 				continue;
 			}
 			String path = file.getFullPath().toString();

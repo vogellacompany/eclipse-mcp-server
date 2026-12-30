@@ -27,6 +27,7 @@ import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.ToolErrors;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -177,6 +178,7 @@ public final class SetBreeTool implements IMcpTool {
 		}
 		IBundleProjectDescription description;
 		try {
+			WorkspaceSync.refresh(project.getFile("META-INF/MANIFEST.MF"), monitor);
 			description = service.getDescription(project);
 		} catch (CoreException e) {
 			throw new McpToolException("Could not read the bundle description of " + project.getName(), e);
@@ -215,6 +217,11 @@ public final class SetBreeTool implements IMcpTool {
 			if (breeDiffers) {
 				description.setExecutionEnvironments(new String[] { environment.getId() });
 				description.apply(monitor);
+				// PDE logs a failed save, such as on a read-only file, and returns normally
+				String[] written = service.getDescription(project).getExecutionEnvironments();
+				if (written == null || written.length == 0 || !environment.getId().equals(written[0])) {
+					return skip(entry, "Eclipse did not write the manifest. The file may be read only; the Error Log says why.");
+				}
 			}
 			// apply() writes the manifest header but leaves .classpath alone
 			if (containerDiffers) {

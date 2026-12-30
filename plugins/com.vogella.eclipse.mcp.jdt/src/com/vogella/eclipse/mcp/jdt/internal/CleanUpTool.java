@@ -13,6 +13,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IPackageFragment;
@@ -34,8 +35,10 @@ import org.eclipse.jdt.ui.cleanup.ICleanUp;
 import org.eclipse.jdt.ui.cleanup.ICleanUpFix;
 import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.ltk.core.refactoring.PerformChangeOperation;
+import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 import org.eclipse.ltk.core.refactoring.TextChange;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
@@ -136,10 +139,10 @@ public final class CleanUpTool implements IMcpTool {
 		try {
 			if (path != null) {
 				IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(IPath.fromPortableString(path));
+				WorkspaceSync.refresh(file, progress);
 				if (!file.exists() || !(JavaCore.create(file) instanceof ICompilationUnit unit)) {
 					return McpToolResult.error("No Java compilation unit at '%s'.".formatted(path));
 				}
-				WorkspaceSync.refresh(file, progress);
 				units.add(unit);
 			} else if (projectName != null) {
 				IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(projectName);
@@ -167,10 +170,15 @@ public final class CleanUpTool implements IMcpTool {
 		int failed = 0;
 		int changedFiles = 0;
 		int totalEdits = 0;
+		int considered = 0;
 		for (ICompilationUnit unit : units) {
 			if (progress.isCanceled()) {
 				return McpToolResult.error("The request was cancelled.");
 			}
+			if (considered > 0 && CallBudget.leftMillis() <= 0) {
+				break;
+			}
+			considered++;
 			int edits = 0;
 			JsonArray applied = new JsonArray();
 			for (String id : requested) {
@@ -204,13 +212,17 @@ public final class CleanUpTool implements IMcpTool {
 
 		JsonObject result = new JsonObject().put("dryRun", Boolean.valueOf(dryRun))
 				.put("cleanUps", JsonArray.of(requested))
-				.put("filesConsidered", Integer.valueOf(units.size()))
+				.put("filesConsidered", Integer.valueOf(considered))
 				.put("filesChanged", Integer.valueOf(changedFiles))
 				.put("edits", Integer.valueOf(totalEdits))
 				.put("truncated", Boolean.valueOf(changedFiles > files.size() || failed > failures.size()))
 				.put("files", files);
 		if (failed > 0) {
 			result.put("failed", Integer.valueOf(failed)).put("failures", failures);
+		}
+		if (considered < units.size()) {
+			result.put("filesNotReached", Integer.valueOf(units.size() - considered)).put("notReachedNote",
+					"The call's time ran out. Applied clean-ups stay applied, so calling again gets further; otherwise pass one 'path' at a time.");
 		}
 		if (dryRun) {
 			result.put("note", "Nothing was changed. Pass dryRun false to apply it.");
@@ -260,7 +272,13 @@ public final class CleanUpTool implements IMcpTool {
 		}
 		if (!dryRun) {
 			change.initializeValidationData(monitor);
-			ResourcesPlugin.getWorkspace().run(new PerformChangeOperation(change), monitor);
+			PerformChangeOperation perform = new PerformChangeOperation(change);
+			ResourcesPlugin.getWorkspace().run(perform, monitor);
+			if (!perform.changeExecuted()) {
+				String why = perform.getValidationStatus() == null ? null
+						: perform.getValidationStatus().getMessageMatchingSeverity(RefactoringStatus.FATAL);
+				throw new CoreException(Status.error(why == null ? "The change was not applied." : why));
+			}
 		}
 		return edits;
 	}

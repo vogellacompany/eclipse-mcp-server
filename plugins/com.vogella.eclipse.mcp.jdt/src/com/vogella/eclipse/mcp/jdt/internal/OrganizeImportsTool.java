@@ -94,7 +94,7 @@ public final class OrganizeImportsTool implements IMcpTool {
 
 		ICompilationUnit unit;
 		try {
-			unit = JavaModelSupport.compilationUnit(path);
+			unit = JavaModelSupport.compilationUnit(path, monitor);
 			WorkspaceSync.refresh(unit.getResource(), monitor);
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
@@ -124,8 +124,11 @@ public final class OrganizeImportsTool implements IMcpTool {
 		};
 
 		OrganizeImportsOperation operation = new OrganizeImportsOperation(unit, null, true, true, true, query);
+		boolean saved;
 		try {
+			boolean unsaved = JavaModelSupport.hasUnsavedEdits(unit);
 			ResourcesPlugin.getWorkspace().run(operation, monitor);
+			saved = JavaModelSupport.save(unit, unsaved, monitor);
 		} catch (OperationCanceledException e) {
 			if (!ambiguous.isEmpty()) {
 				List<String> described = new ArrayList<>();
@@ -149,6 +152,6 @@ public final class OrganizeImportsTool implements IMcpTool {
 		if (operation.getParseError() != null) {
 			result.put("parseError", operation.getParseError().getMessage());
 		}
-		return McpToolResult.of(result.toString());
+		return McpToolResult.of(JavaModelSupport.reportSaved(result, saved).toString());
 	}
 }

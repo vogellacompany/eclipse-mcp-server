@@ -79,6 +79,11 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 		IProject project;
 		if (path != null) {
 			IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(IPath.fromPortableString(path));
+			try {
+				WorkspaceSync.refresh(file, monitor);
+			} catch (CoreException e) {
+				throw new McpToolException("Could not refresh " + path, e);
+			}
 			if (!file.exists()) {
 				return ToolErrors.noFile(path);
 			}
@@ -134,6 +139,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 					.put("unusedImports", imports);
 			if (!dryRun) {
 				try {
+					boolean unsaved = JavaModelSupport.hasUnsavedEdits(entry.getKey());
 					for (String name : entry.getValue()) {
 						IImportDeclaration declaration = entry.getKey().getImport(name);
 						if (declaration.exists()) {
@@ -142,7 +148,7 @@ public final class RemoveUnusedImportsTool implements IMcpTool {
 							removed++;
 						}
 					}
-					entry.getKey().save(monitor, false);
+					JavaModelSupport.reportSaved(file, JavaModelSupport.save(entry.getKey(), unsaved, monitor));
 				} catch (JavaModelException e) {
 					file.put("error", String.valueOf(e.getMessage()));
 				}

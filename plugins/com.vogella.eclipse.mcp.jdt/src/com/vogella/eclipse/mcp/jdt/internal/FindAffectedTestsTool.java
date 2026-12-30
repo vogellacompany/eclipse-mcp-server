@@ -77,9 +77,10 @@ public final class FindAffectedTestsTool implements IMcpTool {
 		JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, projectName, monitor);
 		List<IMember> changed;
 		IJavaSearchScope scope;
+		JsonArray missing = new JsonArray();
 		try {
 			changed = ChangedElements.resolve(strings(arguments.get("files")), strings(arguments.get("symbols")),
-					projectName, monitor);
+					projectName, missing, monitor);
 			scope = ChangedElements.scope(projectName);
 		} catch (ToolInputException e) {
 			return McpToolResult.error(e.getMessage());
@@ -186,6 +187,7 @@ public final class FindAffectedTestsTool implements IMcpTool {
 		if (oneProject) {
 			result.put("project", projects.values().iterator().next());
 		}
+		ChangedElements.reportMissing(result, missing);
 		if (truncated) {
 			result.put("note", "Stopped after maxNodes callers, so tests further out may be missing; raise maxNodes or lower depth.");
 		}
