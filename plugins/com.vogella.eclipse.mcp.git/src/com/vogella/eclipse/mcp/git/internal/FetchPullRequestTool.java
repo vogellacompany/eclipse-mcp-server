@@ -4,18 +4,18 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URISyntaxException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.egit.core.op.BranchOperation;
 import org.eclipse.egit.core.op.CreateLocalBranchOperation;
 import org.eclipse.egit.core.op.FetchOperation;
 import org.eclipse.egit.core.op.MergeOperation;
-import org.eclipse.jgit.api.CheckoutResult;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.MergeCommand.FastForwardMode;
 import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.api.MergeResult.MergeStatus;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
@@ -33,7 +33,6 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
-import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -51,7 +50,7 @@ public final class FetchPullRequestTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Fetches a GitHub pull request (refs/pull/N/head) into a local branch and checks it out, through EGit. CHANGES THE REPOSITORY AND THE WORKING TREE; DRY RUN unless dryRun is false. The branch is named after the pull request's head branch, else pr-N; an existing one is only fast-forwarded and refused if it has own commits. Nothing is merged or pushed.";
+		return "Fetches a GitHub pull request (refs/pull/N/head) into a local branch and checks it out, through EGit. CHANGES THE REPOSITORY AND THE WORKING TREE; DRY RUN unless dryRun is false. The branch is named after the pull request's head branch, else pr-N, as for the main branch of a fork; an existing one is only fast-forwarded and refused if it has own commits. Nothing is merged or pushed.";
 	}
 
 	@Override
@@ -118,6 +117,11 @@ public final class FetchPullRequestTool implements IMcpTool {
 			} else if (api.pullRequest() != null && api.pullRequest().headBranch() != null) {
 				branch = api.pullRequest().headBranch();
 				branchSource = "pullRequest";
+				if (isMainOfAFork(api.pullRequest(), uri)) {
+					// the local branch of that name follows the repository's own, not the fork's
+					branch = "pr-" + number;
+					branchSource = "forkMain";
+				}
 			} else {
 				branch = "pr-" + number;
 				branchSource = "fallback";
@@ -165,6 +169,7 @@ public final class FetchPullRequestTool implements IMcpTool {
 			// No destination: a fetch writes FETCH_HEAD anyway, and JGit 7.8.1, before the fix in 8.0.0, skips the objects of an explicit one.
 			FetchOperation fetch = new FetchOperation(repository, uri, List.of(new RefSpec().setSource(ref)),
 					CallBudget.maxWaitSeconds(), false);
+			fetch.setCredentialsProvider(new StoredCredentials());
 			try {
 				fetch.run(monitor);
 			} catch (InvocationTargetException e) {
@@ -193,7 +198,15 @@ public final class FetchPullRequestTool implements IMcpTool {
 				} else if (commitId.equals(existing.getObjectId())) {
 					branchAction = "unchanged";
 				} else if (onBranch) {
-					branchAction = fastForwardCheckedOut(repository, branch, number, monitor);
+					MergeResult merged = fastForwardCheckedOut(repository, branch, number, monitor);
+					MergeStatus status = merged == null ? null : merged.getMergeStatus();
+					if (status == MergeStatus.CHECKOUT_CONFLICT) {
+						return McpToolResult.error(
+								"The commits were fetched, but uncommitted changes in the working tree are in the way of updating the checked out branch '%s', so nothing was changed. Commit or revert them first: %s."
+										.formatted(branch, merged.getCheckoutConflicts()));
+					}
+					branchAction = status == MergeStatus.FAST_FORWARD ? "fastForwarded"
+							: status == MergeStatus.ALREADY_UP_TO_DATE ? "unchanged" : null;
 				} else {
 					branchAction = fastForward(repository, branchRef, existing, commitId, number);
 				}
@@ -214,22 +227,14 @@ public final class FetchPullRequestTool implements IMcpTool {
 								: "The branch was fetched and not checked out. Switch with eclipse_checkout when needed.")
 						.toString());
 			}
-			BranchOperation switchTo = new BranchOperation(repository, branch);
+			boolean ok;
 			try {
-				switchTo.execute(monitor);
+				ok = GitOperations.describe(GitOperations.checkout(repository, branch, monitor), result);
 			} catch (CoreException e) {
 				return McpToolResult.error("The branch '%s' was %s, but checking it out failed: %s"
 						.formatted(branch, branchAction, e.getMessage()));
 			}
-			CheckoutResult outcome = switchTo.getResult(repository);
-			JsonArray conflicts = new JsonArray();
-			if (outcome != null && outcome.getConflictList() != null) {
-				outcome.getConflictList().forEach(conflicts::add);
-			}
-			boolean ok = outcome == null || outcome.getStatus() == CheckoutResult.Status.OK;
 			return McpToolResult.of(result.put("checkedOut", Boolean.valueOf(ok))
-					.put("checkoutStatus", outcome == null ? null : outcome.getStatus().name())
-					.put("conflicts", conflicts)
 					.put("note", ok
 							? "The affected projects were refreshed as part of the switch, so problem markers describe the pull request once a build has run."
 							: "The branch holds the pull request, but the switch did not complete. The working tree is as it was, and the conflicting paths are listed.")
@@ -241,7 +246,8 @@ public final class FetchPullRequestTool implements IMcpTool {
 			String remoteError = null;
 			String headSha = null;
 			try {
-				Ref advertised = Git.lsRemoteRepository().setRemote(uri.toString())
+				Ref advertised = Git.lsRemoteRepository().setRemote(uri.toPrivateString())
+						.setCredentialsProvider(new StoredCredentials())
 						.setTimeout(CallBudget.maxWaitSeconds()).callAsMap().get(ref);
 				headSha = advertised == null || advertised.getObjectId() == null ? null : advertised.getObjectId().name();
 			} catch (Exception e) {
@@ -288,22 +294,23 @@ public final class FetchPullRequestTool implements IMcpTool {
 			};
 		}
 
-		/** Fast-forwards the checked out branch through EGit, so the working tree follows; {@code null} when refused. */
-		private static String fastForwardCheckedOut(Repository repository, String branch, int number,
+		/** Whether the pull request comes from the base, main or master branch of another repository. */
+		private static boolean isMainOfAFork(GitHubPullRequests.PullRequest pr, URIish remote) {
+			String path = remote.getPath() == null ? "" : remote.getPath().replaceAll("(\\.git)?/*$", "");
+			boolean fork = pr.headRepository() == null
+					|| !("/" + path).toLowerCase(Locale.ROOT).endsWith("/" + pr.headRepository().toLowerCase(Locale.ROOT));
+			return fork && (pr.headBranch().equals(pr.baseBranch()) || pr.headBranch().equals("main")
+					|| pr.headBranch().equals(Constants.MASTER));
+		}
+
+		/** Fast-forwards the checked out branch through EGit, so the working tree follows. */
+		private static MergeResult fastForwardCheckedOut(Repository repository, String branch, int number,
 				IProgressMonitor monitor) throws CoreException {
 			MergeOperation merge = new MergeOperation(repository, Constants.FETCH_HEAD);
 			merge.setFastForwardMode(FastForwardMode.FF_ONLY);
 			merge.setMessage("fetch pull request " + number + " into " + branch);
-			merge.execute(monitor);
-			MergeResult result = merge.getResult();
-			if (result == null) {
-				return null;
-			}
-			return switch (result.getMergeStatus()) {
-			case FAST_FORWARD -> "fastForwarded";
-			case ALREADY_UP_TO_DATE -> "unchanged";
-			default -> null;
-			};
+			GitOperations.execute(merge, monitor);
+			return merge.getResult();
 		}
 
 		private static JsonObject describe(GitHubPullRequests.PullRequest pr) {

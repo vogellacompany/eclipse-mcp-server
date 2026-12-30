@@ -1,11 +1,13 @@
 package com.vogella.eclipse.mcp.git.internal;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -16,10 +18,15 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.Status;
+import org.eclipse.jgit.dircache.DirCacheCheckout;
+import org.eclipse.jgit.dircache.DirCacheCheckout.CheckoutMetadata;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.ObjectLoader;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.TreeWalk.OperationType;
+import org.eclipse.jgit.treewalk.WorkingTreeOptions;
 
 import com.vogella.eclipse.mcp.core.FileLocations;
 import com.vogella.eclipse.mcp.core.IMcpTool;
@@ -151,16 +158,19 @@ public final class RevertFilesTool implements IMcpTool {
 			}
 			entry.put("repository", repository.getWorkTree().getAbsolutePath())
 					.put("repositoryPath", relative);
-			byte[] head = headContent(repository, relative);
-			if (head == null) {
+			Head committed = headContent(repository, relative);
+			if (committed == null) {
 				// deleting it is what a caller asking to revert would least expect, and is
 				// unrecoverable for content that was never committed
 				return entry.put("state", "refused")
 						.put("reason",
 								"HEAD has no such file, so it is untracked or newly added and there is nothing to put back. It was NOT deleted.");
 			}
+			byte[] head = committed.checkedOut();
 			byte[] current = onDisk.isFile() ? Files.readAllBytes(onDisk.toPath()) : null;
-			boolean identical = current != null && java.util.Arrays.equals(current, head);
+			// a file that holds the blob itself is unchanged too, whatever line endings a checkout would write now
+			boolean identical = current != null
+					&& (Arrays.equals(current, head) || Arrays.equals(current, committed.blob()));
 			boolean staged = isStaged(repository, relative);
 			entry.put("existsOnDisk", Boolean.valueOf(onDisk.isFile()))
 					.put("headBytes", Integer.valueOf(head.length))
@@ -211,8 +221,12 @@ public final class RevertFilesTool implements IMcpTool {
 			Files.write(path, head);
 		}
 
-		/** The blob HEAD holds for this path, or {@code null} when it holds none. */
-		private static byte[] headContent(Repository repository, String relative) throws IOException {
+		/** What HEAD holds for a file: the blob, and the content a checkout writes for it. */
+		private record Head(byte[] blob, byte[] checkedOut) {
+		}
+
+		/** The content HEAD holds for this path, or {@code null} when it holds none. */
+		private static Head headContent(Repository repository, String relative) throws IOException {
 			ObjectId head = repository.resolve("HEAD");
 			if (head == null) {
 				return null;
@@ -223,7 +237,13 @@ public final class RevertFilesTool implements IMcpTool {
 					if (found == null) {
 						return null;
 					}
-					return repository.open(found.getObjectId(0)).getBytes();
+					found.setOperationType(OperationType.CHECKOUT_OP);
+					ObjectLoader blob = repository.open(found.getObjectId(0));
+					ByteArrayOutputStream checkedOut = new ByteArrayOutputStream();
+					DirCacheCheckout.getContent(repository, relative,
+							new CheckoutMetadata(found.getEolStreamType(OperationType.CHECKOUT_OP), found.getSmudgeCommand(0)),
+							blob, repository.getConfig().get(WorkingTreeOptions.KEY), checkedOut);
+					return new Head(blob.getBytes(), checkedOut.toByteArray());
 				}
 			}
 		}

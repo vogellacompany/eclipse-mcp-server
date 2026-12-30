@@ -47,8 +47,8 @@ final class EGit {
 	/**
 	 * The repository for a project name or a directory on disk, or {@code null}.
 	 * <p>
-	 * A project name goes through EGit's own mapping, a path is looked up directly, which
-	 * makes a repository outside the workspace reachable.
+	 * A project name goes through EGit's own mapping. A path belongs to the nearest git directory above it, which
+	 * also reaches a repository outside the workspace.
 	 */
 	static Repository lookup(String projectName, String directory) throws IOException {
 		if (projectName != null && !projectName.isBlank()) {
@@ -58,14 +58,17 @@ final class EGit {
 		if (directory == null || directory.isBlank()) {
 			return null;
 		}
-		File file = new File(directory.strip());
-		Repository known = RepositoryCache.INSTANCE.getRepository(new org.eclipse.core.runtime.Path(file.getPath()));
-		if (known != null) {
-			return known;
+		File file = new File(directory.strip()).getAbsoluteFile();
+		// not EGit's cache first: it answers the repository around a nested worktree or submodule it has not seen yet
+		for (File level = file; level != null; level = level.getParentFile()) {
+			File gitDir = gitDir(level);
+			// lookupRepository hands back a bare handle for any directory, so reject non-repositories here
+			if (isRepository(gitDir)) {
+				return RepositoryCache.INSTANCE.lookupRepository(gitDir);
+			}
 		}
-		File gitDir = gitDir(file);
-		// lookupRepository hands back a bare handle for any directory, so reject non-repositories here
-		return isRepository(gitDir) ? RepositoryCache.INSTANCE.lookupRepository(gitDir) : null;
+		// a working tree set by core.worktree has no .git of its own
+		return RepositoryCache.INSTANCE.getRepository(new org.eclipse.core.runtime.Path(file.getPath()));
 	}
 
 	/** Whether this really is a git directory, rather than any directory at all. */
