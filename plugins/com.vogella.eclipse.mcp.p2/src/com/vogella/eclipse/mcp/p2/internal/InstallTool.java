@@ -12,14 +12,12 @@ import org.eclipse.equinox.p2.core.IProvisioningAgent;
 import org.eclipse.equinox.p2.engine.ProvisioningContext;
 import org.eclipse.equinox.p2.metadata.IInstallableUnit;
 import org.eclipse.equinox.p2.operations.InstallOperation;
-import org.eclipse.equinox.p2.operations.ProvisioningJob;
 import org.eclipse.equinox.p2.operations.ProvisioningSession;
 import org.eclipse.equinox.p2.query.IQueryResult;
 import org.eclipse.equinox.p2.query.QueryUtil;
 import org.eclipse.equinox.p2.repository.metadata.IMetadataRepository;
 import org.eclipse.equinox.p2.repository.metadata.IMetadataRepositoryManager;
 
-import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -175,39 +173,16 @@ public final class InstallTool implements IMcpTool {
 			Provisioning.setPlan(dry, plan);
 			return McpToolResult.of(dry.toJson().toString());
 		}
-		boolean trustUnsigned = args.getBoolean("trustUnsigned", true);
-		HeadlessTrust trust = new HeadlessTrust(trustUnsigned);
-		HeadlessTrust.install(agent, trust);
-		ProvisioningJob job = operation.getProvisioningJob(null);
-		if (job == null) {
-			HeadlessTrust.restore(agent, trust);
+		// or the download looks for the content where an older build of the site had it
+		Provisioning.refreshArtifacts(agent, source, monitor);
+		Provisioning.Operation handle = Provisioning.apply(agent, operation, "install",
+				args.getBoolean("trustUnsigned", true), tracked -> {
+					Provisioning.setChanges(tracked, changes);
+					Provisioning.setPlan(tracked, plan);
+				});
+		if (handle == null) {
 			return McpToolResult.error("p2 produced no provisioning job for the resolved install.");
 		}
-		Provisioning.Operation handle = Provisioning.start("install", tracked -> {
-			Provisioning.setChanges(tracked, changes);
-			Provisioning.setPlan(tracked, plan);
-			return job;
-		});
-		Provisioning.onFinished(handle, () -> {
-			Provisioning.setTrust(handle, trust, trustUnsigned);
-			HeadlessTrust.restore(agent, trust);
-		});
-		String waitNote = null;
-		if (args.getBoolean("wait", false)) {
-			int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
-			int bounded = CallBudget.boundedWaitSeconds(requested);
-			boolean finished = false;
-			try {
-				finished = handle.await(bounded);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
-			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status");
-		}
-		JsonObject answer = handle.toJson();
-		if (waitNote != null) {
-			answer.put("waitNote", waitNote);
-		}
-		return McpToolResult.of(answer.toString());
+		return McpToolResult.of(Provisioning.answer(handle, args).toString());
 	}
 }

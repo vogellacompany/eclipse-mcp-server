@@ -2,8 +2,10 @@ package com.vogella.eclipse.mcp.p2.internal;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
@@ -65,7 +67,8 @@ public final class CheckForUpdatesTool implements IMcpTool {
 		// scoped only when units were named: narrowing a broad question silently would
 		// be the same class of mistake as reporting a stale cache as up to date
 		URI[] locations = units.isEmpty() ? null : Provisioning.sourcesFor(agent, units, monitor);
-		JsonArray repositories = Provisioning.describeRepositories(agent, refresh, locations, monitor);
+		Set<String> unread = new LinkedHashSet<>();
+		JsonArray repositories = Provisioning.describeRepositories(agent, refresh, locations, unread, monitor);
 		UpdateOperation operation = units.isEmpty() ? new UpdateOperation(new ProvisioningSession(agent))
 				: new UpdateOperation(new ProvisioningSession(agent), units);
 		operation.setProvisioningContext(Provisioning.scope(agent, locations));
@@ -77,7 +80,7 @@ public final class CheckForUpdatesTool implements IMcpTool {
 		if (locations != null && (possible == null || possible.length == 0)) {
 			// the scope was the repositories holding the installed version, and an
 			// update lives somewhere else by definition
-			operation = Provisioning.widenToAllRepositories(agent, units, monitor);
+			operation = Provisioning.widenToAllRepositories(agent, units, unread, monitor);
 			status = operation.resolveModal(monitor);
 			result.put("resolution", status.isOK() ? "ok" : status.getMessage());
 			widened = true;
@@ -99,6 +102,9 @@ public final class CheckForUpdatesTool implements IMcpTool {
 		if (widened) {
 			result.put("scopeNote",
 					"Scoping to the repositories that can supply the named units found nothing, so every enabled repository was searched instead. That scope is where the INSTALLED version lives, and an update is published somewhere else: with a composite whose child location changes per release, the child the current version came from is the one that will never hold a newer one.");
+		}
+		if (!unread.isEmpty()) {
+			result.put("unreadRepositories", JsonArray.of(unread));
 		}
 		if (capped.total() == 0 && !refresh) {
 			result.put("caveat",

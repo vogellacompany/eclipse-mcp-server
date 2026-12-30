@@ -13,7 +13,6 @@ import org.eclipse.equinox.p2.engine.IProfileRegistry;
 import org.eclipse.equinox.p2.engine.IProvisioningPlan;
 import org.eclipse.equinox.p2.metadata.IInstallableUnit;
 import org.eclipse.equinox.p2.metadata.Version;
-import org.eclipse.equinox.p2.operations.ProvisioningJob;
 import org.eclipse.equinox.p2.operations.ProvisioningSession;
 import org.eclipse.equinox.p2.operations.UninstallOperation;
 import org.eclipse.equinox.p2.query.IQueryable;
@@ -116,21 +115,11 @@ public final class UninstallTool implements IMcpTool {
 		// an uninstall downloads nothing, so trust prompts should never fire here;
 		// HeadlessTrust stays installed for the apply anyway and records a refusal
 		// if p2 asks anything, so a surprise surfaces instead of blocking
-		HeadlessTrust trust = new HeadlessTrust(false);
-		HeadlessTrust.install(agent, trust);
-		ProvisioningJob job = operation.getProvisioningJob(null);
-		if (job == null) {
-			HeadlessTrust.restore(agent, trust);
+		Provisioning.Operation handle = Provisioning.apply(agent, operation, "uninstall", false,
+				tracked -> Provisioning.setChanges(tracked, changes.listed(), changes.total(), changes.truncated()));
+		if (handle == null) {
 			return McpToolResult.error("p2 produced no provisioning job for the resolved uninstall.");
 		}
-		Provisioning.Operation handle = Provisioning.start("uninstall", tracked -> {
-			Provisioning.setChanges(tracked, changes.listed(), changes.total(), changes.truncated());
-			return job;
-		});
-		Provisioning.onFinished(handle, () -> {
-			Provisioning.setTrust(handle, trust, false);
-			HeadlessTrust.restore(agent, trust);
-		});
 		return McpToolResult.of(handle.toJson().toString());
 	}
 

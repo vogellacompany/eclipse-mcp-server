@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.p2.internal;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,12 +12,10 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.equinox.p2.core.IProvisioningAgent;
 import org.eclipse.equinox.p2.metadata.IInstallableUnit;
-import org.eclipse.equinox.p2.operations.ProvisioningJob;
 import org.eclipse.equinox.p2.operations.ProvisioningSession;
 import org.eclipse.equinox.p2.operations.Update;
 import org.eclipse.equinox.p2.operations.UpdateOperation;
 
-import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -73,7 +72,8 @@ public final class UpdateTool implements IMcpTool {
 			return McpToolResult.error("None of %s is installed, so there is nothing to update.".formatted(unitIds));
 		}
 		URI[] locations = units.isEmpty() ? null : Provisioning.sourcesFor(agent, units, monitor);
-		Provisioning.describeRepositories(agent, args.getBoolean("refresh", true), locations, monitor);
+		Set<String> unread = new LinkedHashSet<>();
+		Provisioning.describeRepositories(agent, args.getBoolean("refresh", true), locations, unread, monitor);
 		UpdateOperation operation = units.isEmpty() ? new UpdateOperation(new ProvisioningSession(agent))
 				: new UpdateOperation(new ProvisioningSession(agent), units);
 		operation.setProvisioningContext(Provisioning.scope(agent, locations));
@@ -82,20 +82,20 @@ public final class UpdateTool implements IMcpTool {
 		if (locations != null && (possible == null || possible.length == 0)) {
 			// the scope was the repositories holding the installed version, and an
 			// update lives somewhere else by definition
-			operation = Provisioning.widenToAllRepositories(agent, units, monitor);
+			operation = Provisioning.widenToAllRepositories(agent, units, unread, monitor);
 			resolution = operation.resolveModal(monitor);
 			possible = operation.getPossibleUpdates();
+		}
+		if (resolution.getSeverity() == IStatus.CANCEL) {
+			return McpToolResult.error("The search for updates was cancelled before it ended. Nothing was changed.");
 		}
 		// a resolution that failed finds no updates either, and must not read as up to date
 		if ((possible == null || possible.length == 0) && resolution.getSeverity() == IStatus.ERROR) {
 			return McpToolResult.error(ResolutionStatuses.failure("The update could not be resolved", resolution));
 		}
 		if (possible == null || possible.length == 0) {
-			return McpToolResult.of(Provisioning
-					.record("update", "done",
-							"Nothing to update; everything installed is already current. Every enabled repository was searched, not only the one the installed version came from.",
-							new JsonArray(), 0, false)
-					.toJson().toString());
+			return nothingFound(unread,
+					"No update was found. Every enabled repository was searched, not only the one the installed version came from.");
 		}
 		if (!unitIds.isEmpty()) {
 			// Constructing the operation with the units restricts what is examined but
@@ -103,13 +103,13 @@ public final class UpdateTool implements IMcpTool {
 			// it found, which once updated a whole SDK when one feature was named.
 			List<Update> wanted = newestPerUnit(possible, unitIds);
 			if (wanted.isEmpty()) {
-				return McpToolResult.of(Provisioning.record("update", "done",
-						"No update is available for %s.".formatted(unitIds), new JsonArray(), 0, false).toJson().toString());
+				return nothingFound(unread, "No update is available for %s.".formatted(unitIds));
 			}
 			operation.setSelectedUpdates(wanted.toArray(Update[]::new));
 			resolution = operation.resolveModal(monitor);
-			possible = operation.getSelectedUpdates();
 		}
+		// p2 lists every newer version as possible and applies only the selected ones
+		possible = operation.getSelectedUpdates();
 		if (!resolution.isOK() && resolution.getSeverity() == IStatus.ERROR) {
 			return McpToolResult.error(ResolutionStatuses.failure("The update could not be resolved", resolution));
 		}
@@ -150,39 +150,22 @@ public final class UpdateTool implements IMcpTool {
 			Provisioning.setPlan(dry, plan);
 			return McpToolResult.of(dry.toJson().toString());
 		}
-		// installed after the dry run returns, so a dry run never swaps the IDE's dialogs
-		boolean trustUnsigned = args.getBoolean("trustUnsigned", true);
-		HeadlessTrust trust = new HeadlessTrust(trustUnsigned);
-		HeadlessTrust.install(agent, trust);
-		ProvisioningJob job = operation.getProvisioningJob(null);
-		if (job == null) {
-			HeadlessTrust.restore(agent, trust);
+		Provisioning.Operation handle = Provisioning.apply(agent, operation, "update",
+				args.getBoolean("trustUnsigned", true), tracked -> {
+					Provisioning.setChanges(tracked, changes, capped.total(), capped.truncated());
+					Provisioning.setPlan(tracked, plan);
+				});
+		if (handle == null) {
 			return McpToolResult.error("p2 produced no provisioning job for the resolved update.");
 		}
-		Provisioning.Operation handle = Provisioning.start("update", tracked -> {
-			Provisioning.setChanges(tracked, changes, capped.total(), capped.truncated());
-			Provisioning.setPlan(tracked, plan);
-			return job;
-		});
-		Provisioning.onFinished(handle, () -> {
-			Provisioning.setTrust(handle, trust, trustUnsigned);
-			HeadlessTrust.restore(agent, trust);
-		});
-		String waitNote = null;
-		if (args.getBoolean("wait", false)) {
-			int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
-			int bounded = CallBudget.boundedWaitSeconds(requested);
-			boolean finished = false;
-			try {
-				finished = handle.await(bounded);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
-			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status");
-		}
-		JsonObject answer = handle.toJson();
-		if (waitNote != null) {
-			answer.put("waitNote", waitNote);
+		return McpToolResult.of(Provisioning.answer(handle, args).toString());
+	}
+
+	private static McpToolResult nothingFound(Set<String> unread, String message) {
+		JsonObject answer = Provisioning.record("update", "nothingFound", message, new JsonArray(), 0, false).toJson();
+		if (!unread.isEmpty()) {
+			answer.put("unreadRepositories", JsonArray.of(unread)).put("unreadNote",
+					"These repositories could not be read, so an update may exist there.");
 		}
 		return McpToolResult.of(answer.toString());
 	}
