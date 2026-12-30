@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.ai.internal;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,8 @@ final class TranscriptPane {
 	private final StyledText text;
 	private ClaudeSession session;
 	private Job loading;
+	/** The file and its time and size as last rendered, so a status change alone does not read it again. */
+	private String rendered;
 
 	TranscriptPane(Composite parent) {
 		text = new StyledText(parent, SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL);
@@ -58,15 +61,21 @@ final class TranscriptPane {
 			loading.cancel();
 		}
 		ClaudeSession shown = session;
+		String before = scrollToEnd ? null : rendered;
 		Job job = Job.create(Messages.readingTranscript, (IProgressMonitor monitor) -> {
 			Path file = Transcript.locate(shown);
 			String failure = null;
 			Transcript.Contents contents = null;
+			String state = null;
 			if (file == null) {
 				failure = Messages.transcriptMissing(shown);
 			} else {
 				try {
-					contents = Transcript.read(file, MAX_MESSAGES);
+					state = file + " " + Files.getLastModifiedTime(file) + " " + Files.size(file);
+					if (state.equals(before)) {
+						return Status.OK_STATUS;
+					}
+					contents = Transcript.read(file, MAX_MESSAGES, monitor::isCanceled);
 				} catch (IOException e) {
 					failure = e.getMessage();
 				}
@@ -76,9 +85,11 @@ final class TranscriptPane {
 			}
 			Transcript.Contents read = contents;
 			String error = failure;
+			String now = state;
 			text.getDisplay().asyncExec(() -> {
 				if (!text.isDisposed() && shown == session) {
 					render(read, error, scrollToEnd);
+					rendered = now;
 				}
 			});
 			return Status.OK_STATUS;

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import com.vogella.eclipse.mcp.core.json.Json;
 
@@ -74,11 +75,19 @@ public final class Transcript {
 
 	/** Reads the newest {@code limit} messages; lines that are not JSON, such as one being written, are skipped. */
 	public static Contents read(Path file, int limit) throws IOException {
+		return read(file, limit, () -> false);
+	}
+
+	/** Like {@link #read(Path, int)}, but answers {@code null} once {@code cancelled} says so. */
+	static Contents read(Path file, int limit, BooleanSupplier cancelled) throws IOException {
 		Deque<Message> newest = new ArrayDeque<>();
 		int omitted = 0;
 		try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
 			String line;
 			while ((line = reader.readLine()) != null) {
+				if (cancelled.getAsBoolean()) {
+					return null;
+				}
 				Message message = parseLine(line);
 				if (message == null) {
 					continue;
