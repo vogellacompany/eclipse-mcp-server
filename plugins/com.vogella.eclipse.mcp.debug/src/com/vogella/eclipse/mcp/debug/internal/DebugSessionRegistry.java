@@ -389,13 +389,16 @@ public final class DebugSessionRegistry {
 	}
 
 	/**
-	 * Signals the next suspend event of {@code session}, or of any session when it
-	 * is {@code null}. Registering before acting is what makes the wait race free.
+	 * Signals the next suspend event of {@code session} or its end, or the next suspend of any
+	 * session when it is {@code null}. Registering before acting is what makes the wait race free.
 	 */
 	public synchronized SuspendSignal onNextSuspend(Session session) {
 		listen();
 		SuspendSignal signal = new SuspendSignal();
 		signals.add(new Entry(session, signal));
+		if (session != null && session.terminated()) {
+			signal.fire();
+		}
 		return signal;
 	}
 
@@ -417,7 +420,8 @@ public final class DebugSessionRegistry {
 		try {
 			launchValue.terminate();
 		} catch (CoreException e) {
-			session.failed("Termination failed: " + e.getMessage());
+			// still running, so the session stays live
+			session.failure = "Termination failed: " + e.getMessage();
 			return false;
 		}
 		session.terminated();
@@ -556,6 +560,10 @@ public final class DebugSessionRegistry {
 
 			@Override
 			public void launchChanged(ILaunch launchValue) {
+				if (ours(launchValue)) {
+					// before the Console view gets the process, and with it the output
+					LaunchOutput.capture(launchValue);
+				}
 				markTerminated(launchValue);
 			}
 
@@ -584,6 +592,7 @@ public final class DebugSessionRegistry {
 	public void attachLaunched(Session session, ILaunch launched) {
 		clearPending(session);
 		session.attach(launched);
+		LaunchOutput.capture(launched);
 		// a cancelled launch is returned normally, already removed and with no launch event left to come
 		if (!List.of(DebugPlugin.getDefault().getLaunchManager().getLaunches()).contains(launched)) {
 			session.dropped();
@@ -631,6 +640,13 @@ public final class DebugSessionRegistry {
 			}
 		}
 		session.attach(launchValue);
+		LaunchOutput.capture(launchValue);
+	}
+
+	/** Whether the launch belongs to a session, or to one about to get it. */
+	private synchronized boolean ours(ILaunch launchValue) {
+		ILaunchConfiguration configuration = launchValue.getLaunchConfiguration();
+		return byLaunch(launchValue) != null || configuration != null && pending.containsKey(configuration.getName());
 	}
 
 	/** Whether the configuration carries this server's marker. */
@@ -646,8 +662,8 @@ public final class DebugSessionRegistry {
 
 	private void markTerminated(ILaunch launchValue) {
 		Session session = byLaunch(launchValue);
-		if (session != null) {
-			session.terminated();
+		if (session != null && session.terminated()) {
+			fire(session, true);
 		}
 	}
 
@@ -661,8 +677,9 @@ public final class DebugSessionRegistry {
 		Object source = event.getSource();
 		int kind = event.getKind();
 		if (kind == DebugEvent.TERMINATE) {
-			if (source instanceof IDebugElement element) {
-				getInstance().markTerminated(element.getLaunch());
+			ILaunch ended = launchOf(source);
+			if (ended != null) {
+				getInstance().markTerminated(ended);
 			}
 			return;
 		}
@@ -684,14 +701,15 @@ public final class DebugSessionRegistry {
 		// anything slow here stalls event processing for every other debug target
 		session.suspendedThread = thread;
 		session.suspendBreakpoint = event.getData() instanceof IBreakpoint breakpoint ? breakpoint : null;
-		getInstance().fire(session);
+		getInstance().fire(session, false);
 	}
 
-	private synchronized void fire(Session session) {
+	/** Wakes the waits for the session; its end is no suspend, so it does not wake a wait for any session. */
+	private synchronized void fire(Session session, boolean ended) {
 		Iterator<Entry> iterator = signals.iterator();
 		while (iterator.hasNext()) {
 			Entry entry = iterator.next();
-			if (entry.session() == null || entry.session() == session) {
+			if (entry.session() == null && !ended || entry.session() == session) {
 				entry.signal().fire();
 				iterator.remove();
 			}

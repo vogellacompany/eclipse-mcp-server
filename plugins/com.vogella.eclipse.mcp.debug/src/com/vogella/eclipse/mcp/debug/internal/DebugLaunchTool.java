@@ -75,8 +75,8 @@ public final class DebugLaunchTool implements IMcpTool {
 				    "configuration":           {"type":"string","description":"Existing launch configuration name."},
 				    "project":                 {"type":"string","description":"Project of mainType, or of the configuration if the name is ambiguous."},
 				    "mainType":                {"type":"string","description":"Fully qualified main class."},
-				    "arguments":               {"type":"string"},
-				    "vmArguments":             {"type":"string"},
+				    "arguments":               {"type":"string","description":"Program arguments, added to those of the configuration for this launch."},
+				    "vmArguments":             {"type":"string","description":"VM arguments, added likewise."},
 				    "stopInMain":              {"type":"boolean","default":false,"description":"Suspend at the start of main."},
 				    "autoTerminateAfterSeconds":{"type":"integer","default":900,"minimum":0,"maximum":86400,"description":"TERMINATES the program after this time."},
 				    "waitForSuspendSeconds":   {"type":"integer","default":20,"minimum":0,"maximum":25,"description":"Wait for the first suspend."},
@@ -339,7 +339,7 @@ public final class DebugLaunchTool implements IMcpTool {
 		JsonObject result = new JsonObject();
 		boolean suspendSeen = false;
 		while (true) {
-			if (pattern != null && pattern.matcher(GetLaunchOutputTool.contents(session.launch())).find()) {
+			if (pattern != null && pattern.matcher(LaunchOutput.contents(session.launch())).find()) {
 				return result.put("ready", Boolean.TRUE).put("by", "output");
 			}
 			if (port > 0 && accepts(port)) {
@@ -480,7 +480,9 @@ public final class DebugLaunchTool implements IMcpTool {
 				throw new McpToolException(
 						"No launch configuration named '%s'. Existing ones: %s".formatted(name, String.join(", ", names)));
 			}
-			return pick(name, matches, args.getString("project")).getWorkingCopy();
+			ILaunchConfigurationWorkingCopy copy = pick(name, matches, args.getString("project")).getWorkingCopy();
+			applyArguments(copy, args);
+			return copy;
 		}
 		String projectName = args.getString("project");
 		String mainType = args.getString("mainType");
@@ -508,17 +510,25 @@ public final class DebugLaunchTool implements IMcpTool {
 		configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, projectName);
 		configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_MAIN_TYPE_NAME, mainType);
 		unattended(configuration);
+		applyArguments(configuration, args);
+		return configuration;
+	}
+
+	/** Adds the call's arguments behind the configuration's own; the working copy is launched, never saved. */
+	private static void applyArguments(ILaunchConfigurationWorkingCopy configuration, ToolArguments args)
+			throws CoreException {
 		if (args.getBoolean("stopInMain", false)) {
 			configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_STOP_IN_MAIN, true);
 		}
-		if (args.getString("arguments") != null) {
-			configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS,
-					args.getString("arguments"));
+		append(configuration, IJavaLaunchConfigurationConstants.ATTR_PROGRAM_ARGUMENTS, args.getString("arguments"));
+		append(configuration, IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, args.getString("vmArguments"));
+	}
+
+	private static void append(ILaunchConfigurationWorkingCopy configuration, String attribute, String added)
+			throws CoreException {
+		if (added != null) {
+			String own = configuration.getAttribute(attribute, "");
+			configuration.setAttribute(attribute, own.isBlank() ? added : own + " " + added);
 		}
-		if (args.getString("vmArguments") != null) {
-			configuration.setAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS,
-					args.getString("vmArguments"));
-		}
-		return configuration;
 	}
 }

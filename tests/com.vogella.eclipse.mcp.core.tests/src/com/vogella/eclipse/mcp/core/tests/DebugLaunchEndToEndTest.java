@@ -159,9 +159,9 @@ class DebugLaunchEndToEndTest {
 
 		Map<String, Object> resumed = TestFixture.callAndParse("eclipse_debug_control",
 				Map.of("sessionId", sessionId, "action", "resume", "waitForSuspendSeconds", Integer.valueOf(5)));
-		// the program has nothing left to stop at, so running out is expected
-		assertTrue(Boolean.TRUE.equals(resumed.get("timedOut")), "resume should report that nothing stopped: "
-				+ resumed);
+		// the program has nothing left to stop at, so it runs to its end, which ends the wait
+		assertEquals(Boolean.TRUE, resumed.get("terminated"), String.valueOf(resumed));
+		assertEquals(Boolean.FALSE, resumed.get("timedOut"), String.valueOf(resumed));
 
 		waitUntilTerminated(sessionId);
 	}
@@ -664,5 +664,118 @@ class DebugLaunchEndToEndTest {
 		}
 		assumeTrue(JavaRuntime.getDefaultVMInstall() != null,
 				() -> info.getDisplayName() + ": no JVM could be registered with the IDE");
+	}
+
+	@Test
+	void outputIsReadAfterTheConsoleTookTheBuffer() throws Exception {
+		ensureDefaultVmInstall();
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(project, "sample", "Ready", READY_SOURCE);
+		TestFixture.build(project.getProject());
+		// the registry listens from its first use, as it does in an IDE that debugged before
+		TestFixture.callAndParse("eclipse_debug_status", Map.of());
+		var console = new org.eclipse.debug.core.ILaunchListener() {
+			@Override
+			public void launchAdded(ILaunch launch) {
+				// the process comes with a change
+			}
+
+			@Override
+			public void launchRemoved(ILaunch launch) {
+				// nothing to give back
+			}
+
+			@Override
+			public void launchChanged(ILaunch launch) {
+				for (var process : launch.getProcesses()) {
+					var monitor = (org.eclipse.debug.core.model.IFlushableStreamMonitor) process.getStreamsProxy()
+							.getOutputStreamMonitor();
+					monitor.flushContents();
+					monitor.setBuffered(false);
+				}
+			}
+		};
+		DebugPlugin.getDefault().getLaunchManager().addLaunchListener(console);
+		try {
+			for (String mode : List.of("run", "debug")) {
+				Map<String, Object> launched = TestFixture.callAndParse("eclipse_debug_launch",
+						Map.of("project", PROJECT, "mainType", "sample.Ready", "mode", mode, "waitForOutput",
+								"Started \\w+ in", "readyTimeoutSeconds", Integer.valueOf(20)));
+				String sessionId = (String) launched.get("sessionId");
+				assertEquals(Boolean.TRUE, launched.get("ready"), String.valueOf(launched));
+				assertTrue(TestFixture.call("eclipse_get_launch_output", Map.of("sessionId", sessionId)).text()
+						.contains("booting"));
+				TestFixture.callAndParse("eclipse_debug_control", Map.of("sessionId", sessionId, "action", "terminate"));
+				waitUntilTerminated(sessionId);
+			}
+		} finally {
+			DebugPlugin.getDefault().getLaunchManager().removeLaunchListener(console);
+		}
+	}
+
+	@Test
+	void argumentsAreAddedToThoseOfTheConfiguration() throws Exception {
+		ensureDefaultVmInstall();
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(project, "sample", "Echo", """
+				package sample;
+				public class Echo {
+					public static void main(String[] args) {
+						System.out.println(String.join(",", args) + " " + System.getProperty("own") + System.getProperty("added"));
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+		var copy = DebugPlugin.getDefault().getLaunchManager()
+				.getLaunchConfigurationType("org.eclipse.jdt.launching.localJavaApplication").newInstance(null, "mcp-echo");
+		copy.setAttribute("org.eclipse.jdt.launching.PROJECT_ATTR", PROJECT);
+		copy.setAttribute("org.eclipse.jdt.launching.MAIN_TYPE", "sample.Echo");
+		copy.setAttribute("org.eclipse.jdt.launching.PROGRAM_ARGUMENTS", "one");
+		copy.setAttribute("org.eclipse.jdt.launching.VM_ARGUMENTS", "-Down=1");
+		var saved = copy.doSave();
+		try {
+			Map<String, Object> launched = TestFixture.callAndParse("eclipse_debug_launch", Map.of("configuration", "mcp-echo",
+					"arguments", "two", "vmArguments", "-Dadded=2", "waitForOutput", "one,two 12"));
+			assertEquals(Boolean.TRUE, launched.get("ready"), String.valueOf(launched));
+			waitUntilTerminated((String) launched.get("sessionId"));
+			assertEquals("one", saved.getAttribute("org.eclipse.jdt.launching.PROGRAM_ARGUMENTS", ""));
+		} finally {
+			saved.delete();
+		}
+	}
+
+	@Test
+	void theBreakpointOfACloseStopsOnlyTheProgramItCloses() throws Exception {
+		ensureDefaultVmInstall();
+		IJavaProject project = fixture.createJavaProject(PROJECT);
+		TestFixture.addType(project, "sample", "Loop", """
+				package sample;
+				public class Loop {
+					public static void main(String[] args) throws Exception {
+						for (int i = 0; i < 1200; i++) {
+							Thread.sleep(100);
+						}
+					}
+				}
+				""");
+		TestFixture.build(project.getProject());
+		Map<String, Object> loop = Map.of("project", PROJECT, "mainType", "sample.Loop", "waitForSuspendSeconds",
+				Integer.valueOf(0));
+		String other = (String) TestFixture.callAndParse("eclipse_debug_launch", loop).get("sessionId");
+		String closed = (String) TestFixture.callAndParse("eclipse_debug_launch", loop).get("sessionId");
+		assertTrue(hasDebugTarget(other));
+		assertTrue(hasDebugTarget(closed));
+
+		Map<String, Object> answer = TestFixture.callAndParse("eclipse_debug_control",
+				Map.of("sessionId", closed, "action", "close", "breakpoint", "sample.Loop:5"));
+		assertEquals(Boolean.TRUE, answer.get("breakpointHit"), String.valueOf(answer));
+		Map<String, Object> status = TestFixture.callAndParse("eclipse_debug_status",
+				Map.of("sessionId", other, "waitForSuspendSeconds", Integer.valueOf(1)));
+		assertEquals(Boolean.TRUE, status.get("timedOut"), String.valueOf(status));
+
+		for (String sessionId : List.of(other, closed)) {
+			TestFixture.callAndParse("eclipse_debug_control", Map.of("sessionId", sessionId, "action", "terminate"));
+			waitUntilTerminated(sessionId);
+		}
 	}
 }

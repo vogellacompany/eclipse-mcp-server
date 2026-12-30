@@ -10,8 +10,6 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.debug.core.DebugException;
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.model.IProcess;
-import org.eclipse.debug.core.model.IStreamMonitor;
-import org.eclipse.debug.core.model.IStreamsProxy;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
@@ -132,35 +130,18 @@ public final class GetLaunchOutputTool implements IMcpTool {
 				// a process that cannot say how it ended still ended
 			}
 		}
-		IStreamsProxy streams = process.getStreamsProxy();
-		if (streams == null) {
+		LaunchOutput output = LaunchOutput.of(process);
+		if (output == null) {
 			return entry.put("note", "This process has no console streams, so its output is not captured.");
 		}
-		return entry.put("stdout", tail(streams.getOutputStreamMonitor(), tailLines, pattern))
-				.put("stderr", tail(streams.getErrorStreamMonitor(), tailLines, pattern));
-	}
-
-	/** Everything the launch's processes printed so far, both streams. */
-	static String contents(ILaunch launch) {
-		StringBuilder text = new StringBuilder();
-		if (launch != null) {
-			for (IProcess process : launch.getProcesses()) {
-				IStreamsProxy streams = process.getStreamsProxy();
-				if (streams != null) {
-					for (IStreamMonitor monitor : new IStreamMonitor[] { streams.getOutputStreamMonitor(),
-							streams.getErrorStreamMonitor() }) {
-						if (monitor != null && monitor.getContents() != null) {
-							text.append(monitor.getContents()).append('\n');
-						}
-					}
-				}
-			}
+		if (output.incomplete()) {
+			entry.put("note", "The oldest output is missing: it was printed before this server collected it, or is beyond what is kept.");
 		}
-		return text.toString();
+		return entry.put("stdout", tail(output.stdout(), tailLines, pattern))
+				.put("stderr", tail(output.stderr(), tailLines, pattern));
 	}
 
-	private static JsonObject tail(IStreamMonitor monitor, int tailLines, Pattern pattern) {
-		String contents = monitor == null || monitor.getContents() == null ? "" : monitor.getContents();
+	private static JsonObject tail(String contents, int tailLines, Pattern pattern) {
 		String[] lines = contents.isEmpty() ? new String[0] : contents.split("\\R", -1);
 		int count = lines.length;
 		if (count > 0 && lines[count - 1].isEmpty()) {

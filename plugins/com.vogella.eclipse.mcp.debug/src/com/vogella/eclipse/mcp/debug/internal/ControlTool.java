@@ -34,7 +34,7 @@ public final class ControlTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Controls a debug session: step, resume, suspend, terminate, disconnect or close. CHANGES THE STATE OF THE DEBUGGED PROGRAM; terminate KILLS THE PROCESS without a workspace save. close shuts a workbench application down cleanly, falling back to terminate; check the answer for which happened. suspend stops all threads (undo with resumeAll). Run-mode launches only support terminate. After resume, step or suspend it waits for the next suspend; timedOut on resume usually means still running.";
+		return "Controls a debug session: step, resume, suspend, terminate, disconnect or close. CHANGES THE STATE OF THE DEBUGGED PROGRAM; terminate KILLS THE PROCESS without a workspace save. close shuts a workbench application down cleanly, falling back to terminate; check the answer for which happened. suspend stops all threads (undo with resumeAll). Run-mode launches only support terminate. After resume, step or suspend it waits for the next suspend; timedOut on resume usually means still running, terminated that the program ended.";
 	}
 
 	@Override
@@ -95,23 +95,26 @@ public final class ControlTool implements IMcpTool {
 			}
 			perform(session, target, thread, action);
 
-			boolean arrived = signal != null && signal.await(CallBudget.boundedWaitSeconds(waitSeconds));
+			int waited = CallBudget.boundedWaitSeconds(waitSeconds);
+			boolean arrived = signal != null && signal.await(waited);
 			JsonObject json = DebugSupport.sessionJson(session, 50);
 			json.put("action", action);
 			if (signal != null) {
 				boolean nowSuspended = session.suspended();
-				if (!arrived && !nowSuspended) {
+				if (session.terminated()) {
+					json.put("timedOut", Boolean.FALSE).put("waitNote", "The program ended.");
+				} else if (!arrived && (thread != null || !nowSuspended)) {
 					json.put("timedOut", Boolean.TRUE).put("waitNote",
 							action.equals("resume")
-									? "No suspend within %d seconds; the program most likely kept running.".formatted(Integer.valueOf(waitSeconds))
+									? "No suspend within %d seconds; the program most likely kept running.".formatted(Integer.valueOf(waited))
 									: action.equals("suspend")
-											? "The suspend was requested, but the program did not report suspended within %d seconds.".formatted(Integer.valueOf(waitSeconds))
-											: "No suspend within %d seconds.".formatted(Integer.valueOf(waitSeconds)));
+											? "The suspend was requested, but the program did not report suspended within %d seconds.".formatted(Integer.valueOf(waited))
+											: "No suspend within %d seconds.".formatted(Integer.valueOf(waited)));
 				} else {
 					json.put("timedOut", Boolean.FALSE);
 					// after a suspend every thread is stopped, and threads already names each one's location
 					if (!action.equals("suspend")) {
-						json.put("location", locationOf(session));
+						json.put("location", locationOf(session, thread));
 					}
 				}
 			}
@@ -126,7 +129,14 @@ public final class ControlTool implements IMcpTool {
 		}
 	}
 
-	private static String locationOf(DebugSessionRegistry.Session session) {
+	/** Where the thread that stopped last is, or else the one acted on, or else any that is suspended. */
+	private static String locationOf(DebugSessionRegistry.Session session, IThread acted) {
+		for (IThread stopped : new IThread[] { session.suspendedThread(), acted }) {
+			String location = stopped != null && stopped.isSuspended() ? DebugSupport.location(stopped) : null;
+			if (location != null) {
+				return location;
+			}
+		}
 		var target = DebugSupport.liveTarget(session);
 		if (target == null) {
 			return null;
