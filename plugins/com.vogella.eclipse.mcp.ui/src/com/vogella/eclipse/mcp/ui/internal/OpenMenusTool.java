@@ -3,6 +3,7 @@ package com.vogella.eclipse.mcp.ui.internal;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.accessibility.ACC;
@@ -93,12 +94,12 @@ public final class OpenMenusTool implements IMcpTool {
 		if (window == null) {
 			return null;
 		}
-		for (Object child : children(window)) {
-			if (child instanceof Accessible accessible && role(accessible, ACC.CHILDID_SELF) == ACC.ROLE_MENUBAR) {
-				return accessible;
-			}
-		}
-		return null;
+		// on GTK the shell announces the bar only by index, behind its native children, so its own list has to do
+		List<?> created = field(Accessible.class, window, "children") instanceof List<?> list ? list : List.of();
+		return Stream.concat(Stream.of(children(window)), created.stream())
+				.filter(Accessible.class::isInstance).map(Accessible.class::cast)
+				.filter(child -> role(child, ACC.CHILDID_SELF) == ACC.ROLE_MENUBAR && children(child).length > 0)
+				.findFirst().orElse(null);
 	}
 
 	private static JsonObject describe(Accessible menu, int maxResults, int[] total) {

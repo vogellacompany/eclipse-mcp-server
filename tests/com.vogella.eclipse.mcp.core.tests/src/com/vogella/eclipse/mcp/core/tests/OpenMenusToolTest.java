@@ -13,6 +13,7 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.accessibility.ACC;
+import org.eclipse.swt.accessibility.Accessible;
 import org.eclipse.swt.accessibility.AccessibleAdapter;
 import org.eclipse.swt.accessibility.AccessibleControlAdapter;
 import org.eclipse.swt.accessibility.AccessibleControlEvent;
@@ -62,7 +63,7 @@ class OpenMenusToolTest {
 	@SuppressWarnings("unchecked")
 	void theEntriesOfADrawnMenuAreRead() {
 		Shell popup = new Shell(display, SWT.NO_TRIM | SWT.ON_TOP);
-		describeAsMenu(new Canvas(popup, SWT.NONE));
+		describeAsMenu(new Canvas(popup, SWT.NONE).getAccessible(), ACC.ROLE_MENU);
 		popup.open();
 
 		List<Object> menus = (List<Object>) read(null).get("menus");
@@ -79,23 +80,37 @@ class OpenMenusToolTest {
 		assertTrue(popup.isVisible());
 	}
 
+	@Test
+	@SuppressWarnings("unchecked")
+	void aMenuBarTheShellDoesNotListIsRead() {
+		assumeTrue(!"cocoa".equals(SWT.getPlatform()), "SWT on Cocoa does not record the children of an accessible");
+		Shell shell = new Shell(display);
+		describeAsMenu(new Accessible(shell.getAccessible()), ACC.ROLE_MENUBAR);
+
+		Map<String, Object> bar = (Map<String, Object>) read(shell).get("menuBar");
+		assertNotNull(bar);
+		List<Map<String, Object>> items = (List<Map<String, Object>>) bar.get("items");
+		assertEquals("Merge", items.get(0).get("label"));
+		assertNotNull(items.get(0).get("boundsInDisplay"));
+	}
+
 	@SuppressWarnings("unchecked")
 	private Map<String, Object> read(Shell barOwner) {
 		return (Map<String, Object>) Json.parse(OpenMenusTool.read(display, barOwner, 100).toString());
 	}
 
 	/** Three entries: a selected submenu, a separator and a disabled entry out of view. */
-	private static void describeAsMenu(Canvas canvas) {
-		canvas.getAccessible().addAccessibleListener(new AccessibleAdapter() {
+	private static void describeAsMenu(Accessible menu, int role) {
+		menu.addAccessibleListener(new AccessibleAdapter() {
 			@Override
 			public void getName(AccessibleEvent e) {
 				e.result = e.childID == 0 ? "Merge" : e.childID == 2 ? "Rebase" : null;
 			}
 		});
-		canvas.getAccessible().addAccessibleControlListener(new AccessibleControlAdapter() {
+		menu.addAccessibleControlListener(new AccessibleControlAdapter() {
 			@Override
 			public void getRole(AccessibleControlEvent e) {
-				e.detail = e.childID == ACC.CHILDID_SELF ? ACC.ROLE_MENU
+				e.detail = e.childID == ACC.CHILDID_SELF ? role
 						: e.childID == 1 ? ACC.ROLE_SEPARATOR : ACC.ROLE_MENUITEM;
 			}
 
