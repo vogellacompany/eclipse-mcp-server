@@ -41,7 +41,15 @@ final class GracefulClose {
 
 	private static final int EVALUATION_SECONDS = 15;
 
+	/** Left after the breakpoint wait for the evaluation and the exit. */
+	private static final int RESERVED_SECONDS = 8;
+
 	private GracefulClose() {
+	}
+
+	/** The seconds asked for, or what is left of the call less {@code reserved}, at least one. */
+	private static int within(int seconds, int reserved) {
+		return (int) Math.max(1, Math.min(seconds, TimeUnit.MILLISECONDS.toSeconds(CallBudget.leftMillis()) - reserved));
 	}
 
 	/**
@@ -52,12 +60,9 @@ final class GracefulClose {
 	static JsonObject close(DebugSessionRegistry.Session session, int waitSeconds, boolean fallback, String breakpointSpec,
 			int breakpointWaitSeconds) throws DebugException, InterruptedException {
 		JsonObject json = new JsonObject().put("sessionId", session.id());
-		long started = System.nanoTime();
 		if (breakpointWaitSeconds > CallBudget.maxWaitSeconds() || waitSeconds > CallBudget.maxWaitSeconds()) {
 			json.put("waitNote",
 					"A wait was cut to what fits in one call. The application may still be starting: call close again when it has come up.");
-			breakpointWaitSeconds = CallBudget.boundedWaitSeconds(breakpointWaitSeconds);
-			waitSeconds = CallBudget.boundedWaitSeconds(waitSeconds);
 		}
 		ILaunch launchValue = session.launch();
 		IDebugTarget target = DebugSupport.target(session);
@@ -70,14 +75,12 @@ final class GracefulClose {
 		try {
 			if (thread == null && !"none".equals(breakpointSpec)) {
 				String spec = breakpointSpec == null ? DEFAULT_BREAKPOINT : breakpointSpec;
-				ours = install(spec, json);
+				ours = install(spec, target, json);
 				if (ours == null) {
 					return json;
 				}
+				breakpointWaitSeconds = within(breakpointWaitSeconds, RESERVED_SECONDS);
 				thread = awaitBreakpoint(target, breakpointWaitSeconds);
-				// what the breakpoint wait used is gone from the exit wait
-				waitSeconds = (int) Math.max(1, Math.min(waitSeconds,
-						CallBudget.maxWaitSeconds() - (System.nanoTime() - started) / 1_000_000_000L - EVALUATION_SECONDS));
 				if (thread == null) {
 					return refuse(json.put("breakpoint", spec)
 							.put("breakpointHit", Boolean.FALSE),
@@ -94,7 +97,7 @@ final class GracefulClose {
 		} finally {
 			// a breakpoint this call set is this call's to remove, or the person at the
 			// IDE keeps one they never asked for
-			remove(ours);
+			remove(ours, target);
 		}
 	}
 
@@ -119,7 +122,7 @@ final class GracefulClose {
 			IEvaluationResult result = evaluate(project, (IJavaDebugTarget) target, frame);
 			if (result == null) {
 				return refuse(json,
-						"The close call did not finish evaluating in the target within %d seconds, so it was not queued.".formatted(Integer.valueOf(EVALUATION_SECONDS)));
+						"The close call did not finish evaluating in the target in time, so it was not queued.");
 			}
 			if (result.hasErrors()) {
 				return refuse(json.put("evaluationErrors", String.join("; ", result.getErrorMessages())),
@@ -134,6 +137,7 @@ final class GracefulClose {
 			}
 		}
 
+		waitSeconds = within(waitSeconds, fallback ? 2 : 0);
 		boolean gone = waitForExit(launchValue, waitSeconds);
 		json.put("closedGracefully", Boolean.valueOf(gone))
 				.put("waitedSeconds", Integer.valueOf(waitSeconds));
@@ -147,7 +151,7 @@ final class GracefulClose {
 					.put("note",
 							"It was still running when the wait ran out and nothing was killed, so it may yet close on its own, or it may be waiting on a dialog of its own that nothing here can answer.");
 		}
-		DebugSessionRegistry.terminateAndWait(session, 10);
+		DebugSessionRegistry.terminateAndWait(session, within(10, 0));
 		return json.put("terminatedInstead", Boolean.TRUE)
 				.put("note",
 						"It did not close in time and was terminated, which is Process.destroy: SIGTERM on Linux, where Equinox's shutdown hook still runs, and an immediate kill on Windows. Either way the workbench shutdown did not happen, so treat the state it left as unsaved.");
@@ -168,7 +172,7 @@ final class GracefulClose {
 				done.countDown();
 			};
 			engine.evaluate(CLOSE_WORKBENCH, frame, listener, org.eclipse.debug.core.DebugEvent.EVALUATION, false);
-			return done.await(EVALUATION_SECONDS, TimeUnit.SECONDS) ? box[0] : null;
+			return done.await(within(EVALUATION_SECONDS, 0), TimeUnit.SECONDS) ? box[0] : null;
 		} finally {
 			engine.dispose();
 		}
@@ -188,7 +192,8 @@ final class GracefulClose {
 	}
 
 	/** Sets the temporary breakpoint, reporting into {@code json} when it cannot. */
-	private static org.eclipse.jdt.debug.core.IJavaLineBreakpoint install(String spec, JsonObject json) {
+	private static org.eclipse.jdt.debug.core.IJavaLineBreakpoint install(String spec, IDebugTarget target,
+			JsonObject json) {
 		int colon = spec.lastIndexOf(':');
 		if (colon <= 0) {
 			refuse(json, "'breakpoint' is typeName:line, such as %s, or 'none'.".formatted(DEFAULT_BREAKPOINT));
@@ -204,10 +209,12 @@ final class GracefulClose {
 		}
 		try {
 			org.eclipse.jdt.debug.core.IJavaLineBreakpoint breakpoint = org.eclipse.jdt.debug.core.JDIDebugModel
-					.createLineBreakpoint(SetBreakpointTool.resourceForType(typeName), typeName, line, -1, -1, 0, true,
+					.createLineBreakpoint(SetBreakpointTool.resourceForType(typeName), typeName, line, -1, -1, 0, false,
 							null);
 			// the UI thread alone: closing needs the other threads to keep running
 			breakpoint.setSuspendPolicy(org.eclipse.jdt.debug.core.IJavaBreakpoint.SUSPEND_THREAD);
+			// given to this target alone, or every other program debugged here would stop at it as well
+			target.breakpointAdded(breakpoint);
 			return breakpoint;
 		} catch (org.eclipse.core.runtime.CoreException e) {
 			refuse(json, "Could not set the breakpoint at %s: %s".formatted(spec, e.getMessage()));
@@ -215,8 +222,9 @@ final class GracefulClose {
 		}
 	}
 
-	private static void remove(org.eclipse.jdt.debug.core.IJavaLineBreakpoint breakpoint) {
+	private static void remove(org.eclipse.jdt.debug.core.IJavaLineBreakpoint breakpoint, IDebugTarget target) {
 		if (breakpoint != null) {
+			target.breakpointRemoved(breakpoint, null);
 			try {
 				breakpoint.delete();
 			} catch (org.eclipse.core.runtime.CoreException e) {

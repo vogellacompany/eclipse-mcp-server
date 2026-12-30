@@ -313,23 +313,8 @@ final class DebugSupport {
 
 	/** The tail of what the processes printed, which is where a refusal to start says why. */
 	private static String output(ILaunch launchValue) {
-		StringBuilder text = new StringBuilder();
-		for (org.eclipse.debug.core.model.IProcess process : launchValue.getProcesses()) {
-			org.eclipse.debug.core.model.IStreamsProxy streams = process.getStreamsProxy();
-			if (streams == null) {
-				continue;
-			}
-			append(text, streams.getOutputStreamMonitor());
-			append(text, streams.getErrorStreamMonitor());
-		}
-		String all = text.toString();
+		String all = LaunchOutput.contents(launchValue);
 		return all.length() <= OUTPUT_TAIL ? all : "..." + all.substring(all.length() - OUTPUT_TAIL);
-	}
-
-	private static void append(StringBuilder text, org.eclipse.debug.core.model.IStreamMonitor monitor) {
-		if (monitor != null && monitor.getContents() != null) {
-			text.append(monitor.getContents());
-		}
 	}
 
 	/** One entry per session, the shape status, launch and control answers carry. */

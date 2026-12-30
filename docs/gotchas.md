@@ -133,7 +133,7 @@ Do not undo one without understanding why it is there.
 
 ## Debug
 
-- `eclipse_get_launch_output` reads the `IStreamMonitor` buffers of the launch's processes, which the platform fills from process start, so it needs no listener and shows output printed before the first call; `eclipse_debug_launch` points to it in `outputNote` when the program has already ended.
+- `eclipse_get_launch_output` reads what `LaunchOutput` collects with its own stream listener from the moment a process joins its launch, never the `IStreamMonitor` buffers, which the Console view empties and turns off as soon as it shows a process; `eclipse_debug_launch` points to it in `outputNote` when the program has already ended.
 - `eclipse_get_launch_output` `includeLog` reads the launched application's `.metadata/.log` and its rotated backups, filtered by the launch's start and terminate timestamps, since the log is appended across runs.
   Prompt variables are never substituted while resolving the workspace, since they open a dialog.
 - `eclipse_debug_launch` `waitForOutput` (regex over both streams) and `waitForPort` (localhost) poll within `CallBudget` and answer `ready`, `terminated` with the exit code and output tail, or `timedOut`, never an error; either one makes the default suspend wait 0, which would only delay a running program. Run-mode launches this server started are registered too, so the output tool reads them; run-mode launches a person started are not adopted.
