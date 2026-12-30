@@ -11,6 +11,7 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 
 import com.vogella.eclipse.mcp.core.Deadline;
+import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
  * Notices a dialog that work on the UI thread opened and is still running inside.
@@ -22,6 +23,19 @@ public final class DialogWatch {
 
 	/** A dialog seen open; {@code key} tells the same dialog on two probes from two dialogs. */
 	public record Seen(Object key, String title, boolean nativeDialog) {
+
+		/** Adds the dialog to an answer. */
+		JsonObject addTo(JsonObject answer) {
+			return answer.put("dialogOpen", Boolean.TRUE).put("dialog", title)
+					.put("nativeDialog", Boolean.valueOf(nativeDialog));
+		}
+
+		/** The sentence that says how a client reads and answers it. */
+		String howToAnswer() {
+			return nativeDialog
+					? "eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog answers it."
+					: "Read it with eclipse_get_widget_tree and shellTitle, and answer it with eclipse_dismiss_dialog.";
+		}
 	}
 
 	private static final long PROBE_MILLIS = 100;

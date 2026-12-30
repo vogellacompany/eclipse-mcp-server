@@ -7,9 +7,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -38,6 +36,7 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
+import com.vogella.eclipse.mcp.core.UiDispatch.StillRunning;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -73,28 +72,15 @@ public final class ScreenshotTools {
 		if (!Workbenches.running()) {
 			return McpToolResult.error("There is no running workbench.");
 		}
-		CompletableFuture<T> pending = new CompletableFuture<>();
 		int wait = CallBudget.uiWaitSeconds(UI_TIMEOUT_SECONDS);
-		// asyncExec, never syncExec: a busy UI must not block the HTTP worker
-		UiThread.exec(() -> {
-			if (pending.isDone()) {
-				return;
-			}
-			try {
-				pending.complete(work.get());
-			} catch (Throwable e) {
-				pending.completeExceptionally(e);
-			}
-		});
 		try {
-			return McpToolResult.of(render.apply(pending.get(wait, TimeUnit.SECONDS)));
+			return McpToolResult.of(render.apply(UiThread.submit(work::get).await(wait * 1000L)));
+		} catch (StillRunning e) {
+			return McpToolResult.error(UiThread.STILL_RUNNING.formatted(Integer.valueOf(wait)));
 		} catch (TimeoutException e) {
-			pending.cancel(false);
 			return McpToolResult.error(UiThread.withdrawn(wait));
 		} catch (InterruptedException e) {
-			pending.cancel(false);
-			Thread.currentThread().interrupt();
-			return McpToolResult.error("The request was interrupted.");
+			return McpToolResult.error(UiThread.failure(e));
 		} catch (ExecutionException e) {
 			Throwable cause = e.getCause() == null ? e : e.getCause();
 			return McpToolResult.error("The capture failed: " + cause);
@@ -242,28 +228,15 @@ public final class ScreenshotTools {
 
 		/** One capture on the UI thread, as the object rather than as a result. */
 		static Encoding onUiValue(Supplier<Encoding> work, int waitSeconds) {
-			CompletableFuture<Encoding> pending = new CompletableFuture<>();
-			UiThread.exec(() -> {
-				if (pending.isDone()) {
-					return;
-				}
-				try {
-					pending.complete(work.get());
-				} catch (Throwable e) {
-					pending.completeExceptionally(e);
-				}
-			});
 			try {
-				return pending.get(waitSeconds, TimeUnit.SECONDS);
+				return UiThread.submit(work::get).await(waitSeconds * 1000L);
 			} catch (InterruptedException e) {
-				pending.cancel(false);
 				Thread.currentThread().interrupt();
 				return null;
 			} catch (ExecutionException e) {
 				Throwable cause = e.getCause() == null ? e : e.getCause();
 				return Encoding.done(failure("The capture failed: " + cause));
 			} catch (TimeoutException e) {
-				pending.cancel(false);
 				return null;
 			}
 		}

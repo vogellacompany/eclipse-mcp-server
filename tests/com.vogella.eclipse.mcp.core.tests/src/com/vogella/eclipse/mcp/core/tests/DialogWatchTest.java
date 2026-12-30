@@ -146,11 +146,11 @@ class DialogWatchTest {
 			dialog.dispose();
 		});
 		DialogWatch watch = new DialogWatch();
-		CompletableFuture<JsonObject> press = new CompletableFuture<>();
-		display.asyncExec(() -> UiThread.completeFrom(press, () -> {
+		UiThread.Request<JsonObject> press = new UiThread.Request<>(() -> {
 			watch.mark(display);
 			return PressWidgetTool.pressRow(row, "r0", null, true);
-		}));
+		});
+		display.asyncExec(press);
 		new Thread(() -> {
 			try {
 				answered.complete(UiThread.awaitTimed(press, 10, watch, dialog -> PressWidgetTool.dialogOpen("r0", dialog)));

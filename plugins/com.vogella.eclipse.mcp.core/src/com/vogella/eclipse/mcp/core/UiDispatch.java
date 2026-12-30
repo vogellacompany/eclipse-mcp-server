@@ -1,6 +1,7 @@
 package com.vogella.eclipse.mcp.core;
 
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeoutException;
 
 /**
  * A shared bridge for code outside the UI bundle when work must run on the UI
@@ -15,9 +16,16 @@ public final class UiDispatch {
 
 		/**
 		 * Never blocks the UI thread on the caller: queue, wait on a future, and throw
-		 * {@link java.util.concurrent.TimeoutException} when the UI did not get to it.
+		 * {@link TimeoutException} when the UI did not get to it, in which case it never runs, or
+		 * {@link StillRunning} when it did not finish.
 		 */
 		<T> T call(Callable<T> work, int timeoutSeconds) throws Exception;
+	}
+
+	/** The wait ended while the work was running; it goes on, so what it changes still happens. */
+	public static final class StillRunning extends TimeoutException {
+
+		private static final long serialVersionUID = 1L;
 	}
 
 	private static volatile Executor executor;

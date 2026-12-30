@@ -104,9 +104,10 @@ public final class SetPreferenceTool implements IMcpTool {
 				return null;
 			}, CallBudget.maxWaitSeconds());
 		} catch (TimeoutException e) {
-			return McpToolResult.error(
-					"The Eclipse UI did not process the write of %s/%s within %d seconds. It is still queued and may land later; read it back with eclipse_get_preferences."
-							.formatted(qualifier, key, Integer.valueOf(CallBudget.maxWaitSeconds())));
+			return McpToolResult.error("The Eclipse UI did not process the write of %s/%s in time. %s".formatted(qualifier, key,
+					e instanceof UiDispatch.StillRunning
+							? "It had started and may still land; read it back with eclipse_get_preferences."
+							: "It was withdrawn and nothing was written."));
 		} catch (BackingStoreException e) {
 			throw new McpToolException("Could not save the preference %s/%s".formatted(qualifier, key), e);
 		} catch (Exception e) {

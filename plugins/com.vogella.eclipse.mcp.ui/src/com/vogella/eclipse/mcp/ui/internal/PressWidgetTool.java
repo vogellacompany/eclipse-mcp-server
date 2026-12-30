@@ -109,14 +109,9 @@ public final class PressWidgetTool implements IMcpTool {
 
 	/** The answer for a press whose listener opened a dialog and has not returned from it. */
 	public static JsonObject dialogOpen(String path, DialogWatch.Seen dialog) {
-		return new JsonObject().put("path", path).put("pressed", Boolean.TRUE)
-				.put("dialogOpen", Boolean.TRUE)
-				.put("dialog", dialog.title())
-				.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
-				.put("note", "The press has not returned, most likely because a listener is waiting in this dialog; the rest of the press follows once it closes, and a failure then goes to the Error Log. %s"
-						.formatted(dialog.nativeDialog()
-								? "eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog answers it."
-								: "Read it with eclipse_get_widget_tree and shellTitle, and answer it with eclipse_dismiss_dialog."));
+		return dialog.addTo(new JsonObject().put("path", path).put("pressed", Boolean.TRUE))
+				.put("note", "The press has not returned, most likely because a listener is waiting in this dialog; the rest of the press follows once it closes, and a failure then goes to the Error Log. "
+						+ dialog.howToAnswer());
 	}
 
 	private static JsonObject press(Request request, AtomicReference<String> pressing) {

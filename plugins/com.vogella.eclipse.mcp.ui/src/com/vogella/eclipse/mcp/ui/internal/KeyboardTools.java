@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -30,6 +29,7 @@ import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPartReference;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.texteditor.IDocumentProviderExtension;
 import org.eclipse.ui.texteditor.ITextEditor;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
@@ -129,6 +129,9 @@ public final class KeyboardTools {
 				if (document == null) {
 					throw new IllegalStateException("The editor '%s' has no document.".formatted(editor.getTitle()));
 				}
+				if (editor.getDocumentProvider() instanceof IDocumentProviderExtension && !editor.isEditable()) {
+					throw new IllegalStateException("The editor '%s' is read-only, so nothing was inserted.".formatted(editor.getTitle()));
+				}
 				int offset = 0;
 				int length = 0;
 				if (editor.getSelectionProvider() != null
@@ -156,7 +159,7 @@ public final class KeyboardTools {
 						.put("caretOffset", Integer.valueOf(caret))
 						.put("caretLine", Integer.valueOf(line))
 						.put("dirty", Boolean.valueOf(editor.isDirty()))
-						.put("note", "Inserted through the document. The editor is dirty and not saved.");
+						.put("note", "Inserted through the document, not saved.");
 			});
 		}
 	}
@@ -171,6 +174,9 @@ public final class KeyboardTools {
 	private static JsonObject intoFocusedWidget(String text) {
 		Control focus = Workbenches.display().getFocusControl();
 		int caret;
+		if (focus instanceof Text field && !field.getEditable() || focus instanceof StyledText styled && !styled.getEditable()) {
+			throw new IllegalStateException("The focused text widget is read-only, so nothing was inserted.");
+		}
 		switch (focus) {
 		case StyledText styled -> {
 			caret = styled.getSelectionRange().x + text.length();
@@ -372,17 +378,12 @@ public final class KeyboardTools {
 
 		/** The answer for a synthetic key whose listener opened a dialog and is waiting inside it. */
 		private static JsonObject dialogOpen(String key, int count, DialogWatch.Seen dialog, String osFailure) {
-			return new JsonObject().put("key", key).put("count", Integer.valueOf(count))
+			return dialog.addTo(new JsonObject().put("key", key).put("count", Integer.valueOf(count))
 					.put("delivery", "synthetic")
-					.put("synthetic", Boolean.TRUE)
-					.put("dialogOpen", Boolean.TRUE)
-					.put("dialog", dialog.title())
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+					.put("synthetic", Boolean.TRUE))
 					.put("osFailure", osFailure)
-					.put("note", "The dialog '%s' opened while the key's listener was running and the listener has not returned, so it is most likely waiting inside that dialog, and the remaining repeats of count are skipped once it returns; a failure after the dialog closes goes to the Error Log. %s"
-							.formatted(dialog.title(), dialog.nativeDialog()
-									? "It is a native dialog: eclipse_list_ui_targets reports its buttons under nativeDialogs, and eclipse_dismiss_dialog closes it or presses one."
-									: "Read it with eclipse_get_widget_tree and shellTitle, answer it with eclipse_dismiss_dialog or by pressing its buttons."));
+					.put("note", "The key's listener has not returned, most likely because it is waiting in this dialog; the remaining repeats of count are skipped once it returns, and a failure then goes to the Error Log. "
+							+ dialog.howToAnswer());
 		}
 
 		/** One short hop to the UI thread; a probe the UI does not answer in time is withdrawn and reads as unknown. */
@@ -391,23 +392,21 @@ public final class KeyboardTools {
 			if (display == null || display.isDisposed()) {
 				throw new IllegalStateException("no display");
 			}
-			CompletableFuture<JsonObject> pending = new CompletableFuture<>();
+			UiThread.Request<Boolean> pending = new UiThread.Request<>(
+					() -> Boolean.valueOf(NativeForeground.isForeground(display)));
 			try {
-				display.asyncExec(() -> UiThread.completeFrom(pending,
-						() -> NativeForeground.isForeground(display) ? new JsonObject() : null));
+				display.asyncExec(pending);
 			} catch (SWTException | NullPointerException e) {
 				throw new IllegalStateException(e);
 			}
 			try {
-				return Boolean.valueOf(pending.get(timeoutMillis, TimeUnit.MILLISECONDS) != null);
+				return pending.await(timeoutMillis);
 			} catch (TimeoutException e) {
-				pending.cancel(false);
 				return null;
 			} catch (ExecutionException e) {
 				throw new IllegalStateException(e.getCause());
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
-				pending.cancel(false);
 				return null;
 			}
 		}

@@ -389,7 +389,9 @@ public final class RestartTool implements IMcpTool {
 		content.append(McpPreferences.KEY_ENABLED).append('=')
 				.append(node.getBoolean(McpPreferences.KEY_ENABLED, McpPreferences.DEFAULT_ENABLED)).append('\n');
 		for (String key : new String[] { McpPreferences.KEY_PORT, McpPreferences.KEY_BIND_ADDRESS,
-				McpPreferences.KEY_CALL_TIMEOUT_SECONDS }) {
+				McpPreferences.KEY_CALL_TIMEOUT_SECONDS, McpPreferences.KEY_UI_WAIT_SECONDS,
+				McpPreferences.KEY_MAX_CONCURRENT_CALLS, McpPreferences.KEY_TOOL_SETS,
+				McpPreferences.KEY_EXCLUDED_TOOLS, McpPreferences.KEY_COMPACT_TOOLS }) {
 			String value = node.get(key, null);
 			if (value != null) {
 				content.append(key).append('=').append(value).append('\n');

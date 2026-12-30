@@ -333,12 +333,7 @@ public sealed interface WaitCondition {
 
 		/** A widget's text as it holds it; mnemonic markers are stripped only from labels, never from what a user typed. */
 		private static String text(Widget widget) {
-			String content = switch (widget) {
-			case org.eclipse.swt.widgets.Text field -> field.getText();
-			case org.eclipse.swt.custom.StyledText field -> field.getText();
-			case org.eclipse.swt.widgets.Combo combo -> combo.getText();
-			default -> null;
-			};
+			String content = WidgetTools.contentOf(widget);
 			if (content != null) {
 				return content;
 			}
@@ -370,17 +365,7 @@ public sealed interface WaitCondition {
 		}
 
 		private static Control owner(Widget widget) {
-			return switch (widget) {
-			case Control control -> control;
-			case TreeItem row -> row.getParent();
-			case TableItem row -> row.getParent();
-			case ToolItem item -> item.getParent();
-			case CTabItem item -> item.getParent();
-			case TabItem item -> item.getParent();
-			case org.eclipse.swt.widgets.TableColumn column -> column.getParent();
-			case org.eclipse.swt.widgets.TreeColumn column -> column.getParent();
-			default -> null;
-			};
+			return widget instanceof Control control ? control : WidgetTools.parentOf(widget);
 		}
 
 		private static Integer rowCount(Widget widget) {
@@ -389,6 +374,7 @@ public sealed interface WaitCondition {
 			case Table table -> Integer.valueOf(table.getItemCount());
 			case TreeItem row -> Integer.valueOf(row.getItemCount());
 			case org.eclipse.swt.widgets.Combo combo -> Integer.valueOf(combo.getItemCount());
+			case org.eclipse.swt.custom.CCombo combo -> Integer.valueOf(combo.getItemCount());
 			case org.eclipse.swt.widgets.List list -> Integer.valueOf(list.getItemCount());
 			default -> null;
 			};

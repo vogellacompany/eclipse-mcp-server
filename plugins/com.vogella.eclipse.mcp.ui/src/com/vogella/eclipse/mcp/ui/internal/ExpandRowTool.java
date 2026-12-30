@@ -9,6 +9,7 @@ import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Widget;
 
+import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
@@ -16,6 +17,11 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /** Opens or closes a tree row, so what is under it becomes addressable. */
 public final class ExpandRowTool implements IMcpTool {
+
+	/** Every opened row computes its children on the UI thread, which a deep tree of jars would hold for minutes. */
+	private static final int MAX_OPENED = 500;
+
+	private static final long MAX_MILLIS = 5_000;
 
 	@Override
 	public String getName() {
@@ -92,7 +98,9 @@ public final class ExpandRowTool implements IMcpTool {
 									.formatted(path, target.getClass().getSimpleName()));
 		}
 		int before = row.getItemCount();
-		int opened = expand ? open(row, depth) : 0;
+		Deadline deadline = Deadline.inMillis(MAX_MILLIS);
+		int opened = expand ? open(row, depth, 0, deadline) : 0;
+		boolean truncated = opened >= MAX_OPENED || expand && depth > 1 && deadline.passed();
 		if (!expand) {
 			collapse(row);
 		}
@@ -102,8 +110,10 @@ public final class ExpandRowTool implements IMcpTool {
 				.put("childCountBefore", Integer.valueOf(before))
 				.put("childCount", Integer.valueOf(row.getItemCount()))
 				.put("rowsOpened", Integer.valueOf(opened))
-				.put("note",
-						"The child rows exist now and did not before, so their paths are new: ask eclipse_get_widget_tree with includeRows again to read them, then eclipse_set_selection to select one.");
+				.put("truncated", truncated ? Boolean.TRUE : null)
+				.put("note", !expand ? null
+						: truncated ? "Opening every level would hold up the UI for too long, so it stopped early. Open the rows that matter one by one."
+								: "The child rows can be new, and so are their paths: ask eclipse_get_widget_tree with includeRows again to read them, then eclipse_set_selection to select one.");
 	}
 
 	/** Collapses a row, telling the viewer as a click on the handle does. */
@@ -123,8 +133,8 @@ public final class ExpandRowTool implements IMcpTool {
 	 * alone leaves a node that looks open with nothing under it, which is exactly
 	 * the state a caller cannot tell from a genuine leaf.
 	 */
-	private static int open(org.eclipse.swt.widgets.TreeItem row, int depth) {
-		if (depth <= 0) {
+	private static int open(org.eclipse.swt.widgets.TreeItem row, int depth, int alreadyOpened, Deadline deadline) {
+		if (depth <= 0 || alreadyOpened >= MAX_OPENED || deadline.passed()) {
 			return 0;
 		}
 		org.eclipse.swt.widgets.Event event = new org.eclipse.swt.widgets.Event();
@@ -135,7 +145,7 @@ public final class ExpandRowTool implements IMcpTool {
 		int opened = 1;
 		for (org.eclipse.swt.widgets.TreeItem child : row.getItems()) {
 			if (child.getItemCount() > 0) {
-				opened += open(child, depth - 1);
+				opened += open(child, depth - 1, alreadyOpened + opened, deadline);
 			}
 		}
 		return opened;

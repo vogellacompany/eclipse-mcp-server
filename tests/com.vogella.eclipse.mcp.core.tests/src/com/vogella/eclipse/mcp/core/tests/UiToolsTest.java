@@ -20,6 +20,7 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.CCombo;
+import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.events.FocusListener;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Control;
@@ -35,6 +36,7 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.ide.internal.CompareTool;
 import com.vogella.eclipse.mcp.ui.internal.SetWidgetTextTool;
+import com.vogella.eclipse.mcp.ui.internal.WidgetTools;
 import com.vogella.eclipse.mcp.ui.internal.Shells;
 
 /**
@@ -215,6 +217,33 @@ class UiToolsTest {
 	void settingWidgetTextRefusesWithoutAWorkbench() throws Exception {
 		assertRefused(TestFixture.call("eclipse_set_widget_text", Map.of("path", "0/0/1", "text", "44")),
 				"no running workbench");
+	}
+
+	@Test
+	void aStyledTextTakesEmojiAndAPasswordIsNotReported() {
+		Display display;
+		try {
+			display = new Display();
+		} catch (SWTError | SWTException | LinkageError e) {
+			assumeTrue(false, "no display: " + e.getMessage());
+			return;
+		}
+		try {
+			Shell shell = new Shell(display);
+			StyledText styled = new StyledText(shell, SWT.MULTI);
+			String emoji = "a" + Character.toString(0x1F600) + "b";
+			SetWidgetTextTool.typeText(styled, emoji, true);
+			assertEquals(emoji, styled.getText());
+
+			Text password = new Text(shell, SWT.SINGLE | SWT.PASSWORD);
+			password.setText("secret");
+			assertEquals(null, WidgetTools.contentOf(password));
+			CCombo combo = new CCombo(shell, SWT.NONE);
+			combo.setText("entry");
+			assertEquals("entry", WidgetTools.contentOf(combo));
+		} finally {
+			display.dispose();
+		}
 	}
 
 	@Test

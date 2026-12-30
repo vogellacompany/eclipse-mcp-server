@@ -75,8 +75,18 @@ class SetPreferenceToolTest {
 				}
 			});
 			McpToolResult timedOut = TestFixture.call(TOOL, Map.of("qualifier", QUALIFIER, "key", KEY, "value", "late"));
-			assertTrue(timedOut.isError() && timedOut.text().contains("eclipse_get_preferences"),
+			assertTrue(timedOut.isError() && timedOut.text().contains("nothing was written"),
 					"a UI that did not get to it has to be an answer, got " + timedOut.text());
+
+			UiDispatch.set(new UiDispatch.Executor() {
+				@Override
+				public <T> T call(Callable<T> work, int timeoutSeconds) throws Exception {
+					throw new UiDispatch.StillRunning();
+				}
+			});
+			McpToolResult running = TestFixture.call(TOOL, Map.of("qualifier", QUALIFIER, "key", KEY, "value", "late"));
+			assertTrue(running.isError() && running.text().contains("eclipse_get_preferences"),
+					"a write that had started can still land, got " + running.text());
 		} finally {
 			UiDispatch.set(null);
 		}

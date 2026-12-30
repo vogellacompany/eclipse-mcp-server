@@ -135,9 +135,8 @@ public final class SetWidgetTextTool implements IMcpTool {
 							? " Select an entry with 'item' or 'itemIndex' instead."
 							: ""));
 		}
-		String before = textOf(control);
 		EventCounter counter = new EventCounter(control);
-		JsonObject result = new JsonObject().put("widget", kind(control)).put("previousText", before);
+		JsonObject result = new JsonObject().put("widget", kind(control)).put("previousText", WidgetTools.contentOf(control));
 		try {
 			if (request.focus()) {
 				result.put("focused", Boolean.valueOf(control.setFocus()));
@@ -161,15 +160,15 @@ public final class SetWidgetTextTool implements IMcpTool {
 			if (control.isDisposed()) {
 				result.put("widgetDisposed", Boolean.TRUE);
 			} else if (!request.pressEnter()) {
-				result.put("text", textOf(control));
+				result.put("text", WidgetTools.contentOf(control));
 				addCaret(control, result);
 			} else {
-				result.put("text", textOf(control));
+				result.put("text", WidgetTools.contentOf(control));
 				pressEnter(control);
 				boolean disposed = control.isDisposed();
 				result.put("enterPressed", Boolean.TRUE).put("widgetDisposed", Boolean.valueOf(disposed));
 				if (!disposed) {
-					result.put("text", textOf(control));
+					result.put("text", WidgetTools.contentOf(control));
 					addCaret(control, result);
 				}
 			}
@@ -215,8 +214,8 @@ public final class SetWidgetTextTool implements IMcpTool {
 			if (control.isDisposed()) {
 				break;
 			}
-			if (control instanceof StyledText) {
-				// StyledText types from its own KeyDown listener, VerifyKey and Verify included
+			if (control instanceof StyledText && character != 0) {
+				// StyledText types from its own KeyDown listener, VerifyKey and Verify included, but not character 0
 			} else if (down.doit) {
 				insertKeyed(control, unit, character);
 			} else {
@@ -287,8 +286,10 @@ public final class SetWidgetTextTool implements IMcpTool {
 		switch (control) {
 		case Text text -> text.insert(value);
 		case StyledText styled -> {
+			// insert already moves the caret when it replaces a selection
+			int start = styled.getSelection().x;
 			styled.insert(value);
-			styled.setCaretOffset(styled.getSelection().x + value.length());
+			styled.setCaretOffset(start + value.length());
 		}
 		case Combo combo -> {
 			Point selection = combo.getSelection();

@@ -6,11 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.Test;
 
+import com.vogella.eclipse.mcp.core.UiDispatch;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 import com.vogella.eclipse.mcp.ui.internal.UiThread;
 
@@ -27,10 +29,10 @@ class UiThreadTest {
 
 	@Test
 	void anAnswerCompletesTheFuture() {
-		CompletableFuture<JsonObject> pending = new CompletableFuture<>();
 		JsonObject answer = new JsonObject().put("ok", Boolean.TRUE);
+		UiThread.Request<JsonObject> pending = new UiThread.Request<>(() -> answer);
 
-		UiThread.completeFrom(pending, () -> answer);
+		pending.run();
 
 		assertTrue(pending.isDone());
 		assertSame(answer, pending.getNow(null));
@@ -38,12 +40,12 @@ class UiThreadTest {
 
 	@Test
 	void anExceptionIsReportedRatherThanSwallowed() {
-		CompletableFuture<JsonObject> pending = new CompletableFuture<>();
 		IllegalStateException thrown = new IllegalStateException("the part was disposed");
-
-		UiThread.completeFrom(pending, () -> {
+		UiThread.Request<JsonObject> pending = new UiThread.Request<>(() -> {
 			throw thrown;
 		});
+
+		pending.run();
 
 		assertTrue(pending.isCompletedExceptionally());
 		assertSame(thrown, assertThrows(ExecutionException.class, pending::get).getCause());
@@ -54,12 +56,12 @@ class UiThreadTest {
 		// SWT reports an exhausted handle table as SWTError, which is an Error and not
 		// a RuntimeException. Catching only the latter left this future uncompleted,
 		// so the caller waited out its timeout and then blamed a frozen UI for it
-		CompletableFuture<JsonObject> pending = new CompletableFuture<>();
 		Error thrown = new Error("no more handles");
-
-		UiThread.completeFrom(pending, () -> {
+		UiThread.Request<JsonObject> pending = new UiThread.Request<>(() -> {
 			throw thrown;
 		});
+
+		pending.run();
 
 		assertTrue(pending.isCompletedExceptionally(), "an Error has to complete the future, not escape it");
 		assertSame(thrown, assertThrows(ExecutionException.class, pending::get).getCause());
@@ -70,16 +72,37 @@ class UiThreadTest {
 		// three eclipse_close_editor calls once answered with a timeout and then
 		// closed the editors minutes later, when the UI thread got round to the
 		// queued runnables; the wait cancels the future, and that has to be enough
-		CompletableFuture<JsonObject> pending = new CompletableFuture<>();
-		pending.cancel(false);
 		boolean[] ran = { false };
-
-		UiThread.completeFrom(pending, () -> {
+		UiThread.Request<JsonObject> pending = new UiThread.Request<>(() -> {
 			ran[0] = true;
 			return new JsonObject();
 		});
 
+		assertThrows(TimeoutException.class, () -> pending.await(1));
+		pending.run();
+
 		assertFalse(ran[0], "withdrawn work must not run");
+	}
+
+	@Test
+	void workThatHasStartedIsReportedAsRunningAndNotAsWithdrawn() throws Exception {
+		CountDownLatch started = new CountDownLatch(1);
+		CountDownLatch finish = new CountDownLatch(1);
+		UiThread.Request<JsonObject> pending = new UiThread.Request<>(() -> {
+			started.countDown();
+			finish.await();
+			return new JsonObject();
+		});
+		Thread ui = Thread.ofVirtual().start(pending);
+		started.await();
+
+		assertThrows(UiDispatch.StillRunning.class, () -> pending.await(1));
+		assertFalse(pending.withdraw());
+
+		finish.countDown();
+		ui.join();
+		assertTrue(pending.isDone() && !pending.isCancelled(), "the work goes on to its end");
+		assertTrue(UiThread.STILL_RUNNING.contains("do not repeat"));
 	}
 
 	@Test
