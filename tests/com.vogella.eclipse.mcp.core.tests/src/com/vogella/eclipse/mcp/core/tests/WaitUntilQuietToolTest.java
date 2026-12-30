@@ -8,8 +8,17 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.Job;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+
+import com.vogella.eclipse.mcp.core.Deadline;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 
 /**
  * Waiting for the workspace to stop building.
@@ -64,6 +73,52 @@ class WaitUntilQuietToolTest {
 			}
 		}
 		fail("every idle start waited for something, got " + result);
+	}
+
+	@Test
+	void aScheduledAutoBuildRunsAtOnceInsteadOfAfterItsDelay() throws Exception {
+		Job scheduled = scheduleAutoBuildInAMinute();
+		try {
+			Map<String, Object> result = TestFixture.callAndParse(TOOL, Map.of("timeoutSeconds", 15));
+			assertEquals("quiet", result.get("state"), "got " + result);
+			assertNotNull(scheduled.getResult(), "the scheduled build did not run");
+		} finally {
+			scheduled.cancel();
+		}
+	}
+
+	@Test
+	void waitingForABuildDoesNotSitOutItsDelay() {
+		Job scheduled = scheduleAutoBuildInAMinute();
+		try {
+			Deadline deadline = Deadline.inSeconds(15);
+			assertTrue(WorkspaceSync.waitForBuild(new NullProgressMonitor() {
+				@Override
+				public boolean isCanceled() {
+					return deadline.passed();
+				}
+			}), "the wait ran into its deadline");
+			assertNotNull(scheduled.getResult(), "the scheduled build did not run");
+		} finally {
+			scheduled.cancel();
+		}
+	}
+
+	/** Stands in for the platform's auto-build, whose own delay of up to a second is too short to tell apart. */
+	private static Job scheduleAutoBuildInAMinute() {
+		Job job = new Job("Scheduled auto-build") {
+			@Override
+			protected IStatus run(IProgressMonitor monitor) {
+				return Status.OK_STATUS;
+			}
+
+			@Override
+			public boolean belongsTo(Object family) {
+				return family == ResourcesPlugin.FAMILY_AUTO_BUILD;
+			}
+		};
+		job.schedule(60_000);
+		return job;
 	}
 
 	@Test

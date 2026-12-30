@@ -10,6 +10,7 @@ import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.jobs.Job;
 
 import com.vogella.eclipse.mcp.core.Deadline;
+import com.vogella.eclipse.mcp.core.WorkspaceSync;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -111,6 +112,10 @@ final class WorkspaceJobs {
 		for (Object[] family : FAMILIES) {
 			long startedAt = Deadline.now();
 			boolean wasBusy = !state(family[1]).equals("none");
+			if (family[1] == ResourcesPlugin.FAMILY_AUTO_BUILD) {
+				// or the join sits out the delay the platform schedules it with
+				WorkspaceSync.wakeAutoBuild();
+			}
 			try {
 				Job.getJobManager().join(family[1], deadlineMonitor(deadline));
 			} catch (OperationCanceledException | InterruptedException e) {
