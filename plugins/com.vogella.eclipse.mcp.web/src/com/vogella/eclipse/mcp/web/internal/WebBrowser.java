@@ -11,11 +11,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import com.vogella.eclipse.mcp.core.CallBudget;
@@ -37,6 +41,9 @@ final class WebBrowser {
 	private static final Set<String> STREAMING_TYPES = Set.of("WebSocket", "EventSource");
 
 	private static final long COMMAND_MILLIS = 15_000;
+
+	/** How long a request holds the settle wait on an attached page, since an application such as VS Code keeps some open for good. */
+	private static final long ATTACHED_REQUEST_NANOS = Duration.ofSeconds(2).toNanos();
 
 	/** The most JavaScript dialogs, and downloads, kept for one answer. */
 	private static final int MAX_REPORTED = 20;
@@ -62,8 +69,14 @@ final class WebBrowser {
 	private double scale = 1;
 
 	private final Object state = new Object();
-	/** Requests in flight, by request id, with the loader id of the document that made them. */
-	private final Map<String, String> inflight = new HashMap<>();
+	/** A request in flight: the frame and the loader id of the document that made it, its url and when it started. */
+	private record Request(String frame, String loader, String url, long started) {
+	}
+
+	/** Requests in flight, by request id. */
+	private final Map<String, Request> inflight = new LinkedHashMap<>();
+	/** When the last action on the page began, guarded by {@code state}. */
+	private long actionStarted = System.nanoTime();
 	private final List<JsonObject> dialogs = new ArrayList<>();
 	private final List<JsonObject> downloads = new ArrayList<>();
 	/** Dialogs answered beyond {@link #MAX_REPORTED} since the last report, guarded by {@code state}. */
@@ -488,7 +501,10 @@ final class WebBrowser {
 		}
 		case "Network.requestWillBeSent" -> {
 			if (!STREAMING_TYPES.contains(params.get("type"))) {
-				inflight.put(String.valueOf(params.get("requestId")), String.valueOf(params.get("loaderId")));
+				String url = params.get("request") instanceof Map<?, ?> request ? String.valueOf(request.get("url")) : "";
+				inflight.put(String.valueOf(params.get("requestId")),
+						new Request(String.valueOf(params.get("frameId")), String.valueOf(params.get("loaderId")), url,
+								System.nanoTime()));
 			}
 		}
 		case "Network.responseReceived" -> {
@@ -503,9 +519,12 @@ final class WebBrowser {
 			// drops what the documents before it left in flight
 			if (params.get("frame") instanceof Map<?, ?> frame && frame.get("parentId") == null
 					&& isMainFrame(frame.get("id")) && frame.get("loaderId") instanceof String loader) {
-				inflight.values().removeIf(other -> !other.equals(loader));
+				inflight.values().removeIf(other -> !other.loader().equals(loader));
 			}
 		}
+		// a frame of another site moves to a process of its own, and this connection never hears of its requests again
+		case "Page.frameDetached" -> inflight.values()
+				.removeIf(request -> request.frame().equals(String.valueOf(params.get("frameId"))));
 		case "Network.loadingFinished", "Network.loadingFailed" ->
 			inflight.remove(String.valueOf(params.get("requestId")));
 		case "Page.javascriptDialogOpening" -> answerDialog(params);
@@ -598,7 +617,31 @@ final class WebBrowser {
 
 	/** Sends a command, waiting at most what is left of the tool call, so a wedged page still gets an answer in time. */
 	Map<String, Object> send(String method, JsonObject params) throws IOException {
-		return page.send(method, params, Math.max(1, Math.min(COMMAND_MILLIS, CallBudget.leftMillis())));
+		long timeout = Math.max(1, Math.min(COMMAND_MILLIS, CallBudget.leftMillis()));
+		// an application can close its window and keep the connection open, and would then never answer
+		ScheduledFuture<?> check = CLOSED_PAGES.scheduleWithFixedDelay(this::endIfClosed, 1, 1, TimeUnit.SECONDS);
+		try {
+			return page.send(method, params, timeout);
+		} finally {
+			check.cancel(false);
+		}
+	}
+
+	private static final ScheduledExecutorService CLOSED_PAGES = Executors.newSingleThreadScheduledExecutor(task -> {
+		Thread thread = new Thread(task, "mcp-web-closed-pages");
+		thread.setDaemon(true);
+		return thread;
+	});
+
+	private void endIfClosed() {
+		try {
+			if (page.isOpen() && Json.parse(http(endpoint + "/json/list", "GET")) instanceof List<?> targets && targets
+					.stream().noneMatch(target -> target instanceof Map<?, ?> map && targetId.equals(map.get("id")))) {
+				page.failPending("The page was closed.");
+			}
+		} catch (IOException | IllegalArgumentException e) {
+			// a browser too busy to list its pages may still answer the command
+		}
 	}
 
 	/** What {@link #navigate} answers while the server has not yet sent the response the navigation waits for. */
@@ -661,7 +704,7 @@ final class WebBrowser {
 					return false;
 				}
 				long now = System.nanoTime();
-				if (!loading && inflight.isEmpty()) {
+				if (!loading && inflight.values().stream().noneMatch(request -> holds(request, now))) {
 					if (quietSince == 0) {
 						quietSince = now;
 					}
@@ -684,6 +727,18 @@ final class WebBrowser {
 		}
 	}
 
+	/** Notes that an action on the page begins, so an attached page does not wait for the requests made before it. */
+	void beginAction() {
+		synchronized (state) {
+			actionStarted = System.nanoTime();
+		}
+	}
+
+	private boolean holds(Request request, long now) {
+		return !attached
+				|| request.started() - actionStarted >= 0 && now - request.started() < ATTACHED_REQUEST_NANOS;
+	}
+
 	/** Records that the page handed out refs below {@code next}, in case it went past its reserved block. */
 	static synchronized void refsUsedBelow(long next) {
 		nextRef = Math.max(nextRef, next);
@@ -702,6 +757,16 @@ final class WebBrowser {
 	int pendingRequests() {
 		synchronized (state) {
 			return inflight.size();
+		}
+	}
+
+	/** The addresses of up to {@code max} requests in flight, oldest first, without their query. */
+	List<String> pendingUrls(int max) {
+		synchronized (state) {
+			return inflight.values().stream().limit(max).map(request -> {
+				String url = request.url().replaceFirst("[?#].*", "");
+				return url.length() > 120 ? url.substring(0, 117) + "..." : url;
+			}).toList();
 		}
 	}
 

@@ -16,41 +16,35 @@ final class UserInput {
 	private UserInput() {
 	}
 
-	/** Moves to the point and presses and releases the left button {@code clicks} times. */
-	static void click(WebBrowser browser, double x, double y, int clicks) throws IOException {
-		browser.send("Input.dispatchMouseEvent", event("mouseMoved", x, y, 0));
+	/** Moves the pointer to the point. */
+	static void move(WebBrowser browser, double x, double y) throws IOException {
+		browser.send("Input.dispatchMouseEvent", event("mouseMoved", x, y, null, 0));
+	}
+
+	/** Presses and releases the button, left or right, {@code clicks} times at the point the pointer is at. */
+	static void click(WebBrowser browser, double x, double y, String button, int clicks) throws IOException {
 		for (int count = 1; count <= clicks; count++) {
-			browser.send("Input.dispatchMouseEvent", event("mousePressed", x, y, count));
-			browser.send("Input.dispatchMouseEvent", event("mouseReleased", x, y, count));
+			browser.send("Input.dispatchMouseEvent", event("mousePressed", x, y, button, count));
+			browser.send("Input.dispatchMouseEvent", event("mouseReleased", x, y, button, count));
 		}
 	}
 
-	private static JsonObject event(String type, double x, double y, int clickCount) {
+	private static JsonObject event(String type, double x, double y, String button, int clickCount) {
 		JsonObject event = new JsonObject().put("type", type).put("x", Double.valueOf(x)).put("y", Double.valueOf(y));
 		if (clickCount > 0) {
 			// the button is held while pressed and no longer once released, as a page reading event.buttons expects
-			event.put("button", "left").put("buttons", Integer.valueOf("mousePressed".equals(type) ? 1 : 0))
+			int held = "right".equals(button) ? 2 : 1;
+			event.put("button", button).put("buttons", Integer.valueOf("mousePressed".equals(type) ? held : 0))
 					.put("clickCount", Integer.valueOf(clickCount));
 		}
 		return event;
 	}
 
-	/** Presses and releases a key without text, such as Enter or Backspace. */
-	static void press(WebBrowser browser, String key, int keyCode, String text) throws IOException {
-		JsonObject down = new JsonObject().put("type", text == null ? "rawKeyDown" : "keyDown").put("key", key)
-				.put("code", key).put("windowsVirtualKeyCode", Integer.valueOf(keyCode))
-				.put("nativeVirtualKeyCode", Integer.valueOf(keyCode));
-		if (text != null) {
-			down.put("text", text).put("unmodifiedText", text);
-		}
-		browser.send("Input.dispatchKeyEvent", down);
-		browser.send("Input.dispatchKeyEvent", new JsonObject().put("type", "keyUp").put("key", key).put("code", key)
-				.put("windowsVirtualKeyCode", Integer.valueOf(keyCode))
-				.put("nativeVirtualKeyCode", Integer.valueOf(keyCode)));
-	}
-
 	/** Types text into the focused element as one input, the way an input method commits it. */
 	static void insertText(WebBrowser browser, String text) throws IOException {
+		// a shortcut that moved the focus had its key released elsewhere, and a terminal such as xterm.js ignores text
+		// while it believes a key is down
+		browser.send("Input.dispatchKeyEvent", keyEvent("keyUp", MODIFIER_KEYS.get(Integer.valueOf(8)), 0, null));
 		browser.send("Input.insertText", new JsonObject().put("text", text));
 	}
 
@@ -82,8 +76,15 @@ final class UserInput {
 	/** Punctuation on a US layout: the character, its code and its Windows key code. */
 	private static final String PUNCTUATION = ",Comma,188 .Period,190 /Slash,191 ;Semicolon,186 'Quote,222 [BracketLeft,219 ]BracketRight,221 \\Backslash,220 -Minus,189 =Equal,187 `Backquote,192";
 
-	/** A key combination such as {@code Control+Shift+P}, with the modifier bits it holds down. */
-	record Chord(int modifiers, Key key) {
+	/** What Command does with a letter in a text field on a Mac, where Chromium leaves that to the key event's sender. */
+	private static final Map<String, String> MAC_COMMANDS = Map.of("a", "selectAll", "c", "copy", "x", "cut", "v", "paste",
+			"z", "undo");
+
+	/**
+	 * A key combination such as {@code Control+Shift+P}, with the modifier bits it holds down and the editing command it
+	 * stands for, or {@code null}.
+	 */
+	record Chord(int modifiers, Key key, String command) {
 	}
 
 	/**
@@ -115,7 +116,14 @@ final class UserInput {
 			throw new IllegalArgumentException("'" + last + "' in " + spelled
 					+ " is not a key; use one character or a name such as Enter, Escape, Tab, Backspace, Delete, Space, ArrowDown, Home, PageUp or F5.");
 		}
-		return new Chord(modifiers, key);
+		return new Chord(modifiers, key, mac ? macCommand(modifiers, name.toLowerCase(Locale.ROOT)) : null);
+	}
+
+	private static String macCommand(int modifiers, String letter) {
+		if (modifiers == (4 | 8) && "z".equals(letter)) {
+			return "redo";
+		}
+		return modifiers == 4 ? MAC_COMMANDS.get(letter) : null;
 	}
 
 	private static Key key(String name, boolean shift) {
@@ -169,7 +177,11 @@ final class UserInput {
 		Key key = chord.key();
 		// a shortcut with Control, Alt or Meta types nothing; Shift alone still types its character
 		String text = (held & 7) == 0 ? key.text() : null;
-		browser.send("Input.dispatchKeyEvent", keyEvent(text == null ? "rawKeyDown" : "keyDown", key, held, text));
+		JsonObject down = keyEvent(text == null ? "rawKeyDown" : "keyDown", key, held, text);
+		if (chord.command() != null) {
+			down.put("commands", List.of(chord.command()));
+		}
+		browser.send("Input.dispatchKeyEvent", down);
 		browser.send("Input.dispatchKeyEvent", keyEvent("keyUp", key, held, null));
 		for (Integer bit : pressed) {
 			held &= ~bit.intValue();

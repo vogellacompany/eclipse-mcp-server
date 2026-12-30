@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,6 +69,11 @@ class WebToolsTest {
 			<button type="button" onclick="this.remove()">Remove me</button>
 			<input id="age" type="number" value="41"> <input id="locked" value="fixed" readonly> <input id="off" disabled>
 			<a href="/second">Next page</a>
+			<button type="button" id="hold" onclick="fetch('/hold')">Hold</button>
+			<button type="button" id="load" onclick="setTimeout(() => { document.getElementById('busy').hidden = true; document.getElementById('ready').hidden = false; }, 1500)">Load</button>
+			<div id="busy">Working</div> <div id="ready" hidden>Loaded 3 items</div>
+			<section id="left"><button type="button" onclick="document.getElementById('out').textContent = 'Left'">Stage</button></section>
+			<section id="right"><button type="button" onclick="document.getElementById('out').textContent = 'Right'">Stage</button></section>
 			<div id="overlay-host"></div>
 			<shadow-greeter></shadow-greeter>
 			<ul><li><shadow-tag><b>slotted</b></shadow-tag></li></ul>
@@ -111,7 +117,86 @@ class WebToolsTest {
 			  requestAnimationFrame(step)">Show</button>
 			</body></html>""";
 
+	/** A pane header that is itself a button and holds a tool bar, whose menu renders into a shadow root, as VS Code's do. */
+	private static final String PANES = """
+			<!doctype html><html><head><title>Panes</title><style>.more { display: none } .row:hover .more { display: inline }</style></head><body>
+			<div class="pane-header" role="button" aria-label="Changes Section" tabindex="0" style="width:400px;height:24px">
+			  <h3>Changes</h3>
+			  <ul role="toolbar"><li role="presentation"><div class="dropdown"><a class="label" role="button" aria-label="More Actions...">...</a></div></li></ul>
+			</div>
+			<div class="row" role="treeitem" style="width:300px;margin-top:200px">readme.md <a class="more" role="button" aria-label="Stage">+</a></div>
+			<p id="out">nothing yet</p>
+			<script>
+			const out = t => document.getElementById('out').textContent = t;
+			document.querySelector('.label').onclick = () => {
+			  const host = document.createElement('div');
+			  host.className = 'shadow-root-host';
+			  host.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0';
+			  document.querySelector('.dropdown').append(host);
+			  host.attachShadow({mode: 'open'}).innerHTML = `<style>:host { all: initial }</style>
+			    <div class="context-view" style="position:fixed;top:60px;left:40px;width:200px;background:#eee"><ul role="menu">
+			    <li role="presentation"><a class="item" role="menuitemcheckbox" aria-checked="true"><span>View as Tree</span></a></li>
+			    <li role="presentation"><a class="item" id="pull" role="menuitem"><span>Pull</span></a></li></ul></div><slot></slot>`;
+			  host.shadowRoot.getElementById('pull').onclick = e => { e.stopPropagation(); host.remove(); out('Pulled'); };
+			};
+			document.querySelector('.row').oncontextmenu = e => { e.preventDefault(); out('Menu, button ' + e.button); };
+			</script></body></html>""";
+
+	/** Containers that clip and undo scrolling, as an editor does, a real scroller, and buttons that move or are replaced. */
+	private static final String SHIFTING = """
+			<!doctype html><html><head><title>Shifting</title></head><body style="margin:0">
+			<div id="clip" style="position:relative;overflow:hidden;width:400px;height:200px">
+			  <div style="width:800px;height:600px"></div>
+			  <button id="float" style="position:absolute;left:330px;top:170px" onclick="out('Floated. Clip at ' + this.parentNode.scrollLeft + ',' + this.parentNode.scrollTop)">Float</button>
+			  <button id="below" style="position:absolute;left:10px;top:500px" onclick="out('Below')">Below</button>
+			</div>
+			<div id="list" style="overflow:auto;width:300px;height:100px"><div style="height:900px"></div><button id="deep" onclick="out('Deep')">Deep</button></div>
+			<button id="shy" style="position:absolute;left:10px;top:400px" onmouseenter="this.style.left = '200px'" onclick="out('Caught')">Shy</button>
+			<button id="swap" style="position:absolute;left:10px;top:440px" onmousedown="this.replaceWith(this.cloneNode(true))">Swap</button>
+			<p id="out" style="position:absolute;top:480px">nothing yet</p>
+			<script>const out = t => document.getElementById('out').textContent = t;</script>
+			</body></html>""";
+
+	/** Buttons that are drawn anew under the pointer, once and always, and a key that closes the page. */
+	private static final String REDRAWN = """
+			<!doctype html><html><head><title>Redrawn</title></head><body>
+			<div id="once"><button>Trust</button></div><div id="always"><button>Never</button></div><p id="got"></p>
+			<script>
+			  function redraw(id, times) {
+			    const button = document.querySelector('#' + id + ' button');
+			    button.addEventListener('click', () => document.getElementById('got').textContent = 'took ' + id);
+			    if (times > 0) button.addEventListener('mouseover', () => {
+			      const fresh = button.cloneNode(true);
+			      setTimeout(() => { button.replaceWith(fresh); redraw(id, times - 1); }, 0);
+			    });
+			  }
+			  redraw('once', 1); redraw('always', 100000);
+			  addEventListener('keydown', e => { if (e.key === 'F4') { const r = new XMLHttpRequest(); r.open('GET', '/close', false); r.send(); } });
+			</script>
+			</body></html>""";
+
+	/** A frame of another site, and a field that behaves like xterm.js: it drops text while a key is down for it. */
+	private static final String FRAMES = """
+			<!doctype html><html><head><title>Frames</title></head><body>
+			<input id="term" aria-label="Terminal"><input id="other" aria-label="Other"><p id="got"></p>
+			<div id="frame"></div>
+			<script>
+			  const term = document.getElementById('term'); let down = false;
+			  term.addEventListener('keydown', e => { down = true; if (e.key === 'F2') document.getElementById('other').focus(); });
+			  term.addEventListener('keyup', () => down = false);
+			  term.addEventListener('input', e => { if (!down) document.getElementById('got').textContent = 'got ' + e.data; });
+			  const frame = document.createElement('iframe');
+			  frame.src = 'http://localhost:' + location.port + '/second';
+			  document.getElementById('frame').append(frame);
+			</script>
+			</body></html>""";
+
+	/** The DevTools endpoint the page served at {@code /close} is closed through. */
+	private static volatile String endpoint;
+
 	private static final CountDownLatch RELEASE_SLOW = new CountDownLatch(1);
+
+	private static final CountDownLatch RELEASE_HELD = new CountDownLatch(1);
 
 	private static HttpServer server;
 	private static String base;
@@ -123,12 +208,39 @@ class WebToolsTest {
 		case "/second" -> SECOND;
 		case "/sticky" -> STICKY;
 		case "/fade" -> FADE;
+		case "/panes" -> PANES;
+		case "/shifting" -> SHIFTING;
+		case "/frames" -> FRAMES;
+		case "/redrawn" -> REDRAWN;
 		default -> FORM;
 		}));
 		// a server that holds its answer, as one stopped at a breakpoint does
 		server.createContext("/slow", exchange -> {
 			try {
 				RELEASE_SLOW.await(30, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			respond(exchange, SECOND);
+		});
+		// a request that stays open for good, as an application such as VS Code keeps some
+		server.createContext("/hold", exchange -> {
+			try {
+				RELEASE_HELD.await(60, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			respond(exchange, SECOND);
+		});
+		// closes the page that asks, which waits for the answer meanwhile, as an application that ends its own window
+		server.createContext("/close", exchange -> {
+			String pages = new String(URI.create(endpoint + "/json/list").toURL().openStream().readAllBytes(), StandardCharsets.UTF_8);
+			var id = Pattern.compile("\"id\": \"([^\"]+)\"").matcher(pages);
+			while (id.find()) {
+				URI.create(endpoint + "/json/close/" + id.group(1)).toURL().openStream().close();
+			}
+			try {
+				RELEASE_HELD.await(60, TimeUnit.SECONDS);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
@@ -142,6 +254,7 @@ class WebToolsTest {
 	@AfterAll
 	static void stop() throws Exception {
 		RELEASE_SLOW.countDown();
+		RELEASE_HELD.countDown();
 		TestFixture.call("eclipse_web_close", Map.of());
 		server.stop(0);
 	}
@@ -368,6 +481,186 @@ class WebToolsTest {
 	}
 
 	@Test
+	void reachesAMenuInAShadowRootInsideAButton() throws Exception {
+		open("/panes");
+		assertTrue(snapshot().contains("button \"More Actions...\""), snapshot());
+		TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "More Actions...", "selector", ".pane-header"));
+		String opened = snapshot();
+		assertTrue(opened.contains("menuitemcheckbox \"View as Tree\" [checked]"), opened);
+		assertTrue(opened.contains("menuitem \"Pull\""), opened);
+		assertTrue(String.valueOf(TestFixture.callAndParse("eclipse_web_snapshot", Map.of("selector", ".context-view")).get("snapshot"))
+				.contains("menuitem \"Pull\""));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", ".context-view", "text", "Pull")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", ".pane-header", "text", "Pull")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "menuitem", "name", "Pull")).get("met"));
+		assertEquals("a", TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".context-view #pull")).get("clicked"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "menuitem", "gone", Boolean.TRUE)).get("met"));
+		assertTrue(snapshot().contains("Pulled"), snapshot());
+	}
+
+	@Test
+	void scrollsOnlyWhatAPersonCanScroll() throws Exception {
+		open("/shifting");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#float"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Floated")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Clip at 0,0")).get("met"), "a container that only clips was scrolled");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#deep"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Deep")).get("met"));
+		// out of reach for a person, but a page that scrolls by script hides it the same way
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#below"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", "#out", "text", "Below")).get("met"));
+	}
+
+	@Test
+	void followsAnElementThatMovesAndReportsAMissedClick() throws Exception {
+		open("/shifting");
+		Map<String, Object> caught = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#shy"));
+		assertEquals(null, caught.get("missed"), caught.toString());
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Caught")).get("met"));
+		Map<String, Object> swapped = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#swap"));
+		assertEquals(null, swapped.get("missed"), "it did take the press: " + swapped);
+		assertEquals(Boolean.FALSE, swapped.get("clickCompleted"), swapped.toString());
+	}
+
+	@Test
+	void anElementDrawnAnewUnderThePointerIsLookedUpAgain() throws Exception {
+		open("/redrawn");
+		Map<String, Object> clicked = TestFixture.callAndParse("eclipse_web_click",
+				Map.of("role", "button", "name", "Trust"));
+		assertEquals(Integer.valueOf(1), clicked.get("redrawn"), clicked.toString());
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "took once")).get("met"));
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("selector", "#always button")),
+				"nothing was pressed");
+	}
+
+	@Test
+	void aKeyThatClosesThePageIsAnsweredAtOnce() throws Exception {
+		endpoint = String.valueOf(((Map<?, ?>) open("/redrawn").get("browser")).get("endpoint"));
+		long start = System.nanoTime();
+		Map<String, Object> pressed = TestFixture.callAndParse("eclipse_web_press", Map.of("keys", "F4"));
+		assertTrue(pressed.get("pageGone") instanceof String, pressed.toString());
+		assertEquals(Integer.valueOf(1), pressed.get("pressed"), pressed.toString());
+		assertTrue(System.nanoTime() - start < 10_000_000_000L, "took too long: " + pressed);
+	}
+
+	@Test
+	void aFrameOfAnotherSiteDoesNotKeepThePageFromSettling() throws Exception {
+		assertEquals(Boolean.TRUE, open("/frames").get("settled"));
+	}
+
+	@Test
+	void textArrivesAfterAShortcutThatMovedTheFocusAway() throws Exception {
+		open("/frames");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#term"));
+		TestFixture.callAndParse("eclipse_web_press", Map.of("keys", "F2"));
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#term"));
+		TestFixture.callAndParse("eclipse_web_press", Map.of("text", "echo"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "got echo")).get("met"));
+	}
+
+	@Test
+	void selectAllReplacesTheContentOnEveryPlatform() throws Exception {
+		open("/frames");
+		TestFixture.callAndParse("eclipse_web_type", Map.of("selector", "#other", "text", "first"));
+		TestFixture.callAndParse("eclipse_web_press", Map.of("keys", "Mod+A", "text", "second"));
+		Map<String, Object> typed = TestFixture.callAndParse("eclipse_web_type",
+				Map.of("selector", "#other", "text", "!", "clear", Boolean.FALSE));
+		assertEquals("second!", typed.get("value"), typed.toString());
+	}
+
+	@Test
+	void hoversAndRightClicks() throws Exception {
+		open("/panes");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Stage")), "No visible");
+		Map<String, Object> hovered = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".row", "button", "none"));
+		assertEquals("div", hovered.get("hovered"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "button", "name", "Stage")).get("met"));
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", ".row", "button", "right"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Menu, button 2")).get("met"));
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("selector", ".row", "button", "middle")), "left, right or none");
+	}
+
+	@Test
+	void writesACaptureToTheFileAskedFor() throws Exception {
+		open("/");
+		Path directory = Files.createTempDirectory("mcp-web-shot-");
+		Path file = directory.resolve("greet.png");
+		try {
+			McpToolResult result = TestFixture.call("eclipse_web_screenshot", Map.of("selector", "#greet", "outputPath", file.toString()));
+			assertFalse(result.isError(), result.text());
+			assertEquals(file.toString(), TestFixture.parse(result.text()).get("path"));
+			assertTrue(result.images().isEmpty(), "the file replaces the attached image");
+			assertTrue(ImageIO.read(file.toFile()).getWidth() > 10);
+			TestFixture.assertRefused(TestFixture.call("eclipse_web_screenshot", Map.of("outputPath", "greet.png")), "absolute");
+			TestFixture.assertRefused(TestFixture.call("eclipse_web_screenshot",
+					Map.of("outputPath", directory.resolve("missing/greet.png").toString())), "Could not write");
+		} finally {
+			Files.deleteIfExists(file);
+			Files.deleteIfExists(directory);
+		}
+	}
+
+	@Test
+	void namesWhatAnUnsettledPageWaitsFor() throws Exception {
+		open("/");
+		Map<String, Object> click = TestFixture.callAndParse("eclipse_web_click",
+				Map.of("selector", "#hold", "timeoutSeconds", Integer.valueOf(1)));
+		assertEquals(Boolean.FALSE, click.get("settled"), click.toString());
+		assertEquals(List.of(base + "/hold"), click.get("pendingUrls"));
+	}
+
+	@Test
+	void addressesAnElementByRoleAndName() throws Exception {
+		open("/");
+		assertEquals("button", TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "Greet")).get("clicked"));
+		assertTrue(snapshot().contains("Hello old"), snapshot());
+		TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "Shadow greet"));
+		assertTrue(snapshot().contains("From the shadow"), snapshot());
+		assertEquals("Ada", TestFixture.callAndParse("eclipse_web_type",
+				Map.of("role", "textbox", "name", "Name", "text", "Ada")).get("value"));
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Stage")),
+				"2 visible elements");
+		TestFixture.callAndParse("eclipse_web_click", Map.of("role", "button", "name", "Stage", "selector", "#right"));
+		assertTrue(snapshot().contains("text: \"Right\"") || snapshot().contains("\"Right\""), snapshot());
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Gree")), "\"Greet\"");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("role", "button", "name", "Invisible")), "No visible");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of("name", "Greet")), "role together with name");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_click", Map.of()), "role and name");
+		assertFalse(TestFixture.call("eclipse_web_screenshot", Map.of("role", "button", "name", "Greet")).isError());
+	}
+
+	@Test
+	void waitsUntilThePageShowsOrLosesSomething() throws Exception {
+		open("/");
+		Map<String, Object> notYet = waitFor(Map.of("selector", "#ready", "timeoutSeconds", Integer.valueOf(0)));
+		assertEquals(Boolean.FALSE, notYet.get("met"));
+		assertTrue(String.valueOf(notYet.get("seen")).contains("hidden"), notYet.toString());
+
+		TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#load", "timeoutSeconds", Integer.valueOf(0)));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Loaded 3 items")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", "#ready", "text", "3 items")).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Working", "gone", Boolean.TRUE)).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("selector", "#busy", "gone", Boolean.TRUE)).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("text", "Shadow greet")).get("met"), "text in a shadow root");
+
+		Map<String, Object> other = waitFor(Map.of("selector", "#ready", "text", "4 items", "timeoutSeconds", Integer.valueOf(1)));
+		assertEquals(Boolean.FALSE, other.get("met"));
+		assertTrue(String.valueOf(other.get("seen")).contains("Loaded 3 items"), other.toString());
+		assertEquals(Boolean.FALSE, waitFor(Map.of("role", "button", "name", "Greet", "gone", Boolean.TRUE, "timeoutSeconds", Integer.valueOf(0))).get("met"));
+		assertEquals(Boolean.TRUE, waitFor(Map.of("role", "button", "name", "Stage")).get("met"), "several matches are fine for a wait");
+
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_wait_for", Map.of("selector", "a[")), "not a valid CSS selector");
+		TestFixture.assertRefused(TestFixture.call("eclipse_web_wait_for", Map.of("gone", Boolean.TRUE)), "Pass selector");
+	}
+
+	private static Map<String, Object> waitFor(Map<String, Object> condition) throws Exception {
+		return TestFixture.callAndParse("eclipse_web_wait_for", condition);
+	}
+
+	@Test
 	void waitsForAPanelToFadeInBeforeAnswering() throws Exception {
 		open("/fade");
 		Map<String, Object> click = TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#show"));
@@ -502,13 +795,19 @@ class WebToolsTest {
 			TestFixture.assertRefused(TestFixture.call("eclipse_web_attach", Map.of("connectUrl", endpoint, "target", "no such page")),
 					"\"title\":\"Greeter\"");
 			TestFixture.call("eclipse_web_click", Map.of("selector", "#name"));
-			// the keys first, select all and delete, then the text, then Enter submits the form
+			// the keys first, which delete the old value, then the text, then Enter submits the form
 			Map<String, Object> pressed = TestFixture.callAndParse("eclipse_web_press",
-					Map.of("keys", "Control+A Backspace", "text", "Grace", "submit", Boolean.TRUE));
-			assertEquals(Integer.valueOf(3), Integer.valueOf(((Number) pressed.get("pressed")).intValue()), pressed.toString());
+					Map.of("keys", "Backspace Backspace Backspace", "text", "Grace", "submit", Boolean.TRUE));
+			assertEquals(Integer.valueOf(4), Integer.valueOf(((Number) pressed.get("pressed")).intValue()), pressed.toString());
 			assertEquals("input#name", pressed.get("focused"));
 			assertTrue(snapshot().contains("Submitted Grace"), snapshot());
 			TestFixture.assertRefused(TestFixture.call("eclipse_web_press", Map.of("keys", "Hyper+X")), "modifier");
+			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#hold")).get("settled"),
+					"a request that stays open holds an attached page only briefly");
+			long clickStarted = System.nanoTime();
+			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_click", Map.of("selector", "#greet")).get("settled"));
+			long clickMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - clickStarted);
+			assertTrue(clickMillis < 1_900, "A request made before the click held it for " + clickMillis + " ms");
 			assertEquals(Boolean.TRUE, TestFixture.callAndParse("eclipse_web_close", Map.of()).get("closed"));
 			String pages = new String(java.net.URI.create(endpoint + "/json/list").toURL().openStream().readAllBytes(),
 					StandardCharsets.UTF_8);

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -122,8 +123,14 @@ final class BrowserLocator {
 				if (directory.isBlank()) {
 					continue;
 				}
-				for (String name : PATH_NAMES) {
-					result.add(Path.of(directory, os.contains("win") ? name + ".exe" : name));
+				try {
+					// Windows allows quotes around an entry, which a path must not contain
+					Path folder = Path.of(directory.replace("\"", ""));
+					for (String name : PATH_NAMES) {
+						result.add(folder.resolve(os.contains("win") ? name + ".exe" : name));
+					}
+				} catch (InvalidPathException e) {
+					// one broken entry must not hide the browsers in the usual places
 				}
 			}
 		}

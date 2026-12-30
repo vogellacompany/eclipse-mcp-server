@@ -1,6 +1,8 @@
 package com.vogella.eclipse.mcp.web.internal;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Base64;
 import java.util.Map;
 
@@ -37,7 +39,7 @@ public final class WebScreenshotTool implements IMcpTool {
 
 	@Override
 	public String getDescription() {
-		return "Captures the open web page as PNG: viewport, fullPage, or one element by ref or selector (scrolls to it).";
+		return "Captures the open web page as PNG: viewport, fullPage, or one element by ref, selector or role and name (scrolls to it). Attaches the picture, or with outputPath WRITES it to that file, replacing one that exists.";
 	}
 
 	@Override
@@ -52,7 +54,8 @@ public final class WebScreenshotTool implements IMcpTool {
 				  "type": "object",
 				  "properties": {
 				%s,
-				%s    "fullPage": {"type":"boolean","default":false,"description":"Whole page; very large pages are cut (cutAtHeight, cutAtWidth)."}
+				%s    "fullPage": {"type":"boolean","default":false,"description":"Whole page; very large pages are cut (cutAtHeight, cutAtWidth)."},
+				    "outputPath": {"type":"string","description":"Absolute file to write the PNG to instead of attaching it."}
 				  },
 				  "additionalProperties": false
 				}""".formatted(WebPage.TARGET_PROPERTIES.indent(4).stripTrailing(), extraProperties);
@@ -82,6 +85,10 @@ public final class WebScreenshotTool implements IMcpTool {
 		if (browser == null) {
 			return McpToolResult.error(WebPage.NO_PAGE);
 		}
+		String outputPath = args.getString("outputPath");
+		if (outputPath != null && !Path.of(outputPath).isAbsolute()) {
+			return McpToolResult.error("outputPath must be absolute, not " + outputPath + ".");
+		}
 		try {
 			JsonObject params = new JsonObject().put("format", "png");
 			double originX = 0;
@@ -89,7 +96,7 @@ public final class WebScreenshotTool implements IMcpTool {
 			double sizeX;
 			double sizeY;
 			JsonObject answer = browser.describe();
-			boolean element = args.has("ref") || args.has("selector");
+			boolean element = args.has("ref") || args.has("selector") || args.has("role") || args.has("name");
 			if (element) {
 				WebPage.Target target = WebPage.locate(browser, args, true);
 				if (target.error() != null) {
@@ -178,8 +185,16 @@ public final class WebScreenshotTool implements IMcpTool {
 				return WebPage.refused("The browser answered no image.");
 			}
 			WebPage.addDialogs(browser, answer);
-			return McpToolResult.of(answer.toString())
-					.withImage(image != null ? image : Base64.getDecoder().decode(data), "image/png");
+			byte[] png = image != null ? image : Base64.getDecoder().decode(data);
+			if (outputPath != null) {
+				try {
+					Files.write(Path.of(outputPath), png);
+				} catch (IOException e) {
+					return McpToolResult.error("Could not write " + outputPath + ": " + e);
+				}
+				return McpToolResult.of(answer.put("path", outputPath).toString());
+			}
+			return McpToolResult.of(answer.toString()).withImage(png, "image/png");
 		} catch (IOException e) {
 			return WebPage.failure(e);
 		}

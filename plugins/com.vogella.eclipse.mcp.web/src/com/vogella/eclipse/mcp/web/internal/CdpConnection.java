@@ -76,6 +76,10 @@ final class CdpConnection implements AutoCloseable {
 		int id = nextId.incrementAndGet();
 		CompletableFuture<Map<String, Object>> answer = new CompletableFuture<>();
 		pending.put(Integer.valueOf(id), answer);
+		if (closed.isDone()) {
+			// closed between the check above and the put, after the pending commands were failed
+			answer.completeExceptionally(new IOException("The browser closed the connection."));
+		}
 		JsonObject message = new JsonObject().put("id", Integer.valueOf(id)).put("method", method)
 				.put("params", params == null ? new JsonObject() : params);
 		long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
@@ -130,6 +134,10 @@ final class CdpConnection implements AutoCloseable {
 		if (method instanceof String name) {
 			Object params = message.get("params");
 			Map<String, Object> values = params instanceof Map<?, ?> ? (Map<String, Object>) params : Map.of();
+			if ("Inspector.detached".equals(name)) {
+				failPending("The page was closed.");
+				return;
+			}
 			for (BiConsumer<String, Map<String, Object>> listener : listeners) {
 				try {
 					listener.accept(name, values);
@@ -140,7 +148,8 @@ final class CdpConnection implements AutoCloseable {
 		}
 	}
 
-	private void failPending(String reason) {
+	/** Ends every command that waits and refuses further ones. */
+	void failPending(String reason) {
 		closed.complete(null);
 		IOException failure = new IOException(reason);
 		pending.values().forEach(answer -> answer.completeExceptionally(failure));
