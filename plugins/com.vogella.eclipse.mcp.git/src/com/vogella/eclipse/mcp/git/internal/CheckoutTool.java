@@ -5,8 +5,6 @@ import java.util.Map;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.egit.core.op.BranchOperation;
-import org.eclipse.jgit.api.CheckoutResult;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
@@ -15,7 +13,6 @@ import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.ToolArguments;
-import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -102,19 +99,12 @@ public final class CheckoutTool implements IMcpTool {
 					.toString());
 		}
 
-		BranchOperation operation = new BranchOperation(repository, target.strip());
+		boolean ok;
 		try {
-			operation.execute(monitor);
+			ok = GitOperations.describe(GitOperations.checkout(repository, target.strip(), monitor), result);
 		} catch (CoreException e) {
 			return McpToolResult.error("The checkout of '%s' failed: %s".formatted(target, e.getMessage()));
 		}
-		CheckoutResult outcome = operation.getResult(repository);
-		JsonArray conflicts = new JsonArray();
-		if (outcome != null && outcome.getConflictList() != null) {
-			outcome.getConflictList().forEach(conflicts::add);
-		}
-		String status = outcome == null ? null : outcome.getStatus().name();
-		boolean ok = outcome == null || outcome.getStatus() == CheckoutResult.Status.OK;
 		try {
 			result.put("toBranch", repository.getBranch())
 					.put("toHead", String.valueOf(repository.resolve("HEAD")));
@@ -123,8 +113,6 @@ public final class CheckoutTool implements IMcpTool {
 			// is worth reporting as unknown rather than as a failure
 		}
 		return McpToolResult.of(result.put("switched", Boolean.valueOf(ok))
-				.put("checkoutStatus", status)
-				.put("conflicts", conflicts)
 				.put("note", ok
 						? "The affected projects were refreshed as part of the switch, so problem markers describe the new tree once a build has run."
 						: "The switch did not complete. The working tree is as it was, and the conflicting paths are listed.")

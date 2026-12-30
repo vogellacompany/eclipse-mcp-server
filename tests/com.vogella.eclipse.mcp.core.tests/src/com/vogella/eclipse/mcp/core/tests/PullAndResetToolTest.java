@@ -146,6 +146,29 @@ class PullAndResetToolTest {
 		assertTrue(Files.readString(clone.resolve("added.txt")).startsWith("untracked"));
 	}
 
+	@Test
+	void aNestedRepositoryIsNotTakenForTheOneAroundIt() throws Exception {
+		Path nested = clone.resolve("nested");
+		// as git lays out a submodule: the git directory lies inside the outer one
+		Path gitDir = clone.resolve(".git/modules/nested");
+		try (Git git = Git.init().setDirectory(nested.toFile()).setGitDir(gitDir.toFile()).setInitialBranch("inner").call()) {
+			commit(git, nested, "inner.txt", "inner\n");
+		}
+		// puts the outer repository into EGit's cache first
+		TestFixture.callAndParse("eclipse_get_git_status", Map.of("directory", clone.toString()));
+		Files.writeString(clone.resolve("tracked.txt"), "outer edit\n");
+		Files.writeString(nested.resolve("inner.txt"), "inner edit\n");
+
+		TestFixture.callAndParse("eclipse_reset",
+				Map.of("directory", nested.toString(), "mode", "hard", "dryRun", Boolean.FALSE));
+
+		assertEquals("inner\n", Files.readString(nested.resolve("inner.txt")));
+		assertEquals("outer edit\n", Files.readString(clone.resolve("tracked.txt")));
+		Map<String, Object> pulled = TestFixture.callAndParse("eclipse_pull", Map.of("directory", nested.toString()));
+		Map<?, ?> entry = (Map<?, ?>) ((List<?>) pulled.get("repositories")).get(0);
+		assertTrue(String.valueOf(entry.get("reason")).contains("no remote"), "got " + entry);
+	}
+
 	private Map<?, ?> pull(Map<String, Object> extra) throws Exception {
 		var arguments = new java.util.HashMap<String, Object>(extra);
 		arguments.put("directory", clone.toString());

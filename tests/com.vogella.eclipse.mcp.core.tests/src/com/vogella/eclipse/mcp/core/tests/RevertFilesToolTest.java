@@ -203,6 +203,24 @@ class RevertFilesToolTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void lineEndingsFollowTheCheckout() throws Exception {
+		try (Git git = Git.open(directory.toFile())) {
+			var config = git.getRepository().getConfig();
+			config.setString("core", null, "autocrlf", "true");
+			config.save();
+		}
+		Files.writeString(tracked, "committed\r\n");
+		Map<String, Object> clean = TestFixture.callAndParse(NAME, Map.of("paths", List.of(tracked.toString())));
+		assertEquals("unchanged", ((List<Map<String, Object>>) clean.get("files")).get(0).get("state"), "got " + clean);
+
+		Files.writeString(tracked, "local edit\r\n");
+		TestFixture.callAndParse(NAME, Map.of("paths", List.of(tracked.toString()), "dryRun", Boolean.FALSE));
+
+		assertEquals("committed\r\n", Files.readString(tracked));
+	}
+
+	@Test
 	void pathsIsRequired() throws Exception {
 		McpToolResult result = TestFixture.call(NAME, Map.of());
 

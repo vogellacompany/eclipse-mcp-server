@@ -46,6 +46,7 @@ class FetchPullRequestToolTest {
 	private Path local;
 	private HttpServer api;
 	private String headSha;
+	private String headBranch = HEAD_BRANCH;
 
 	@BeforeEach
 	void createRepositories() throws Exception {
@@ -71,7 +72,7 @@ class FetchPullRequestToolTest {
 					 "head":{"ref":"%s","sha":"%s","repo":{"full_name":"dev/widgets"}},
 					 "base":{"ref":"main"},
 					 "html_url":"https://github.com/acme/widgets/pull/7"}
-					""".formatted(HEAD_BRANCH, headSha).getBytes(StandardCharsets.UTF_8);
+					""".formatted(headBranch, headSha).getBytes(StandardCharsets.UTF_8);
 			exchange.getResponseHeaders().add("Content-Type", "application/json");
 			exchange.sendResponseHeaders(200, body.length);
 			try (OutputStream out = exchange.getResponseBody()) {
@@ -126,6 +127,43 @@ class FetchPullRequestToolTest {
 		}
 		assertEquals("from the pull request\n", workingCopy("tracked.txt"),
 				"the working tree has to hold the pull request's version");
+	}
+
+	@Test
+	void theMainBranchOfAForkDoesNotMoveTheLocalOne() throws Exception {
+		headBranch = "main";
+		String before;
+		try (Git git = Git.open(local.toFile())) {
+			before = git.getRepository().resolve("refs/heads/main").name();
+		}
+
+		Map<String, Object> answer = call(Map.of("number", Integer.valueOf(7), "dryRun", Boolean.FALSE));
+
+		assertEquals("pr-7", answer.get("branch"), "got " + answer);
+		assertEquals("forkMain", answer.get("branchSource"), "got " + answer);
+		try (Git git = Git.open(local.toFile())) {
+			assertEquals(before, git.getRepository().resolve("refs/heads/main").name());
+			assertEquals("pr-7", git.getRepository().getBranch());
+		}
+	}
+
+	@Test
+	void localEditsInTheWayAreNamedAsTheReason() throws Exception {
+		call(Map.of("number", Integer.valueOf(7), "dryRun", Boolean.FALSE));
+		try (Git git = Git.open(upstream.toFile())) {
+			git.checkout().setName(HEAD_BRANCH).call();
+			String moved = commit(git, "tracked.txt", "revised\n", "revised").name();
+			git.checkout().setName("main").call();
+			advertise(git.getRepository(), ObjectId.fromString(moved));
+		}
+		Files.writeString(local.resolve("tracked.txt"), "an edit nobody committed\n");
+
+		McpToolResult result = TestFixture.call(NAME,
+				Map.of("directory", local.toString(), "number", Integer.valueOf(7), "dryRun", Boolean.FALSE));
+
+		TestFixture.assertRefused(result, "uncommitted changes");
+		TestFixture.assertRefused(result, "tracked.txt");
+		assertEquals("an edit nobody committed\n", workingCopy("tracked.txt"));
 	}
 
 	@Test

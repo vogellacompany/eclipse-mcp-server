@@ -385,7 +385,7 @@ public final class PullTool implements IMcpTool {
 				BranchOperation operation = new BranchOperation(repository, localRef);
 				operation.execute(monitor);
 				CheckoutResult checkout = operation.getResult(repository);
-				if (checkout != null && checkout.getStatus() != CheckoutResult.Status.OK) {
+				if (!GitOperations.describe(checkout, entry)) {
 					return outcome(entry, "failed", "%sThe checkout answered %s %s".formatted(
 							moves ? "The branch was updated. " : "", checkout.getStatus(), checkout.getConflictList()));
 				}
