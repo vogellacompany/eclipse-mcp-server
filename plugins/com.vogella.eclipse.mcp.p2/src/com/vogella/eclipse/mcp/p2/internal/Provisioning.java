@@ -329,19 +329,6 @@ final class Provisioning {
 		}
 	}
 
-	static List<String> stringList(Map<String, Object> arguments, String name) {
-		List<String> values = new ArrayList<>();
-		if (arguments != null && arguments.get(name) instanceof List<?> list) {
-			for (Object entry : list) {
-				String value = String.valueOf(entry).trim();
-				if (!value.isEmpty()) {
-					values.add(value);
-				}
-			}
-		}
-		return values;
-	}
-
 	/** The installed units matching {@code ids}, for scoping an update to named things. */
 	static Set<org.eclipse.equinox.p2.metadata.IInstallableUnit> installedUnits(IProvisioningAgent agent,
 			List<String> ids) {

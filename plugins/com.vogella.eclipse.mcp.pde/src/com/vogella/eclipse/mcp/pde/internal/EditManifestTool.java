@@ -126,9 +126,9 @@ public final class EditManifestTool implements IMcpTool {
 		List<IPackageImportDescription> importsBefore = List
 				.of(description.getPackageImports() == null ? new IPackageImportDescription[0]
 						: description.getPackageImports());
-		List<String> removeExports = strings(arguments, "removeExportPackage");
-		List<String> removeRequires = strings(arguments, "removeRequireBundle");
-		List<String> removeImports = strings(arguments, "removeImportPackage");
+		List<String> removeExports = ToolArguments.of(arguments).getStrings("removeExportPackage");
+		List<String> removeRequires = ToolArguments.of(arguments).getStrings("removeRequireBundle");
+		List<String> removeImports = ToolArguments.of(arguments).getStrings("removeImportPackage");
 
 		JsonObject result = new JsonObject().put("project", project.getName())
 				.put("bundle", description.getSymbolicName())
@@ -173,7 +173,7 @@ public final class EditManifestTool implements IMcpTool {
 		for (Map<String, Object> entry : objects(arguments, "addExportPackage")) {
 			String name = string(entry, "package");
 			String version = string(entry, "version");
-			List<String> friends = strings(entry, "friends");
+			List<String> friends = ToolArguments.of(entry).getStrings("friends");
 			boolean internal = Boolean.TRUE.equals(entry.get("internal"));
 			exports.removeIf(export -> export.getName().equals(name));
 			// api false is what PDE writes as x-internal, and a friend list is written
@@ -430,18 +430,6 @@ public final class EditManifestTool implements IMcpTool {
 	private static String string(Map<String, Object> entry, String key) {
 		Object value = entry.get(key);
 		return value == null || String.valueOf(value).isBlank() ? null : String.valueOf(value).trim();
-	}
-
-	private static List<String> strings(Map<String, Object> arguments, String name) {
-		List<String> values = new ArrayList<>();
-		if (arguments != null && arguments.get(name) instanceof List<?> list) {
-			for (Object value : list) {
-				if (value != null && !String.valueOf(value).isBlank()) {
-					values.add(String.valueOf(value).trim());
-				}
-			}
-		}
-		return values;
 	}
 
 	@SuppressWarnings("unchecked")

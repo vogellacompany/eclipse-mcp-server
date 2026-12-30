@@ -93,8 +93,8 @@ public final class ListDeclarationsTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) throws McpToolException {
 		ToolArguments args = ToolArguments.of(arguments);
-		List<String> names = names(arguments, args);
-		List<String> kinds = strings(arguments, "kinds");
+		List<String> names = names(args);
+		List<String> kinds = args.getStrings("kinds");
 		if (kinds.isEmpty()) {
 			kinds = List.of("types");
 		}
@@ -103,7 +103,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 				return McpToolResult.error("Unknown kind '%s', expected types, methods or fields.".formatted(kind));
 			}
 		}
-		Set<String> visibility = new LinkedHashSet<>(strings(arguments, "visibility"));
+		Set<String> visibility = new LinkedHashSet<>(args.getStrings("visibility"));
 		String status = args.getString("status", "all");
 		String deprecated = args.getString("deprecated", "all");
 		boolean includeTest = args.getBoolean("includeTest", false);
@@ -134,7 +134,7 @@ public final class ListDeclarationsTool implements IMcpTool {
 		}
 
 		try {
-			List<String> typeNames = strings(arguments, "typeNames");
+			List<String> typeNames = args.getStrings("typeNames");
 			JavaModelSupport.Refreshed refreshed = JavaModelSupport.refreshUnlessSkipped(args, null, monitor);
 			RegistryIndex index = RegistryIndex.build(monitor);
 			Unreferenced unreferenced = args.getBoolean("unreferenced", false)
@@ -654,24 +654,12 @@ public final class ListDeclarationsTool implements IMcpTool {
 		return "package";
 	}
 
-	private static List<String> names(Map<String, Object> arguments, ToolArguments args) {
-		List<String> names = new ArrayList<>(strings(arguments, "projects"));
+	private static List<String> names(ToolArguments args) {
+		List<String> names = new ArrayList<>(args.getStrings("projects"));
 		String single = args.getString("project");
 		if (single != null && !names.contains(single)) {
 			names.add(single);
 		}
 		return names;
-	}
-
-	private static List<String> strings(Map<String, Object> arguments, String name) {
-		List<String> values = new ArrayList<>();
-		if (arguments.get(name) instanceof List<?> list) {
-			for (Object value : list) {
-				if (value != null && !String.valueOf(value).isBlank()) {
-					values.add(String.valueOf(value).trim());
-				}
-			}
-		}
-		return values;
 	}
 }

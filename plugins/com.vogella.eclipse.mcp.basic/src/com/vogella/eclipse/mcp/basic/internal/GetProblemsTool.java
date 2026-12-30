@@ -150,8 +150,8 @@ public final class GetProblemsTool implements IMcpTool {
 			throw new McpToolException("Could not read the problem markers of the workspace", e);
 		}
 
-		List<String> types = stringList(arguments, "types");
-		List<String> excludeTypes = stringList(arguments, "excludeTypes");
+		List<String> types = args.getStrings("types");
+		List<String> excludeTypes = args.getStrings("excludeTypes");
 		String lowerFilter = messageFilter == null ? null : messageFilter.toLowerCase(Locale.ROOT);
 		List<Problem> problems = new ArrayList<>();
 		for (IMarker marker : markers) {
@@ -436,13 +436,6 @@ public final class GetProblemsTool implements IMcpTool {
 			// the marker disappeared between findMarkers and this read
 			return false;
 		}
-	}
-
-	private static List<String> stringList(Map<String, Object> arguments, String name) {
-		if (arguments == null || !(arguments.get(name) instanceof List<?> list)) {
-			return List.of();
-		}
-		return list.stream().map(String::valueOf).map(String::strip).filter(value -> !value.isEmpty()).toList();
 	}
 
 	private static Problem toProblem(IMarker marker, String severity, String projectName, String pathPrefix) {

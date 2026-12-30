@@ -1,6 +1,5 @@
 package com.vogella.eclipse.mcp.basic.internal;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -52,7 +51,7 @@ public final class RefreshTool implements IMcpTool {
 	@Override
 	public McpToolResult call(Map<String, Object> arguments, IProgressMonitor monitor) {
 		ToolArguments args = ToolArguments.of(arguments);
-		List<String> projects = projectNames(arguments, args);
+		List<String> projects = ProjectSelection.named(arguments);
 		for (String name : projects) {
 			IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
 			if (!project.isAccessible()) {
@@ -80,19 +79,5 @@ public final class RefreshTool implements IMcpTool {
 			json.put("waitNote", clamped);
 		}
 		return McpToolResult.of(json.toString());
-	}
-
-	private static List<String> projectNames(Map<String, Object> arguments, ToolArguments args) {
-		List<String> names = new ArrayList<>();
-		String single = args.getString("project");
-		if (single != null) {
-			names.add(single);
-		}
-		for (String name : ProjectSelection.names(arguments)) {
-			if (!names.contains(name)) {
-				names.add(name);
-			}
-		}
-		return names;
 	}
 }

@@ -19,9 +19,6 @@ import org.eclipse.jdt.core.search.IJavaSearchConstants;
 import org.eclipse.jdt.core.search.IJavaSearchScope;
 import org.eclipse.jdt.core.search.SearchEngine;
 import org.eclipse.jdt.core.search.SearchMatch;
-import org.eclipse.jdt.core.search.SearchParticipant;
-import org.eclipse.jdt.core.search.SearchPattern;
-import org.eclipse.jdt.core.search.SearchRequestor;
 
 import com.vogella.eclipse.mcp.core.IMcpTool;
 import com.vogella.eclipse.mcp.core.McpToolException;
@@ -249,26 +246,9 @@ public final class GetCallHierarchyTool implements IMcpTool {
 
 	private List<SearchMatch> search(List<IMember> targets, IJavaSearchScope scope, IProgressMonitor monitor)
 			throws McpToolException {
-		SearchPattern combined = null;
-		for (IMember target : targets) {
-			SearchPattern pattern = SearchPattern.createPattern(target, IJavaSearchConstants.REFERENCES);
-			if (pattern != null) {
-				combined = combined == null ? pattern : SearchPattern.createOrPattern(combined, pattern);
-			}
-		}
-		if (combined == null) {
-			return List.of();
-		}
 		List<SearchMatch> matches = new ArrayList<>();
-		SearchRequestor requestor = new SearchRequestor() {
-			@Override
-			public void acceptSearchMatch(SearchMatch match) {
-				matches.add(match);
-			}
-		};
 		try {
-			new SearchEngine().search(combined, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
-					scope, requestor, monitor);
+			JavaSearch.run(JavaSearch.pattern(targets, IJavaSearchConstants.REFERENCES), scope, matches::add, monitor);
 		} catch (CoreException e) {
 			throw new McpToolException("The JDT search for callers failed", e);
 		}

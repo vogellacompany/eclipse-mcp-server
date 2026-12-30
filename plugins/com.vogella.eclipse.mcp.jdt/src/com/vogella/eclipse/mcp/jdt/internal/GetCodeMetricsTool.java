@@ -95,10 +95,7 @@ public final class GetCodeMetricsTool implements IMcpTool {
 		int longMethod = args.getInt("longMethod", 50, 1, Integer.MAX_VALUE);
 		int complexMethod = args.getInt("complexMethod", 10, 1, Integer.MAX_VALUE);
 		int maxResults = args.getInt("maxResults", 10, 1, 500);
-		List<String> named = new ArrayList<>();
-		if (arguments.get("projects") instanceof List<?> list) {
-			list.forEach(value -> named.add(String.valueOf(value)));
-		}
+		List<String> named = args.getStrings("projects");
 		if (named.isEmpty() && namePattern == null) {
 			return McpToolResult.error("Name the projects with 'projects' or 'namePattern'.");
 		}

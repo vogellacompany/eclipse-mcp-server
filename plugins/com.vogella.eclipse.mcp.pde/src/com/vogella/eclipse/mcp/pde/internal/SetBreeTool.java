@@ -84,7 +84,7 @@ public final class SetBreeTool implements IMcpTool {
 					String.join(", ", knownEnvironments())));
 		}
 		Pattern namePattern = Globs.compile(args.getString("namePattern"));
-		Set<String> named = names(arguments);
+		Set<String> named = new LinkedHashSet<>(args.getStrings("projects"));
 		if (named.isEmpty() && namePattern == null) {
 			return McpToolResult
 					.error("Select projects with 'projects' or 'namePattern'; refusing to act on every plug-in.");
@@ -327,18 +327,5 @@ public final class SetBreeTool implements IMcpTool {
 		}
 		ids.sort(null);
 		return ids;
-	}
-
-	private static Set<String> names(Map<String, Object> arguments) {
-		Set<String> names = new LinkedHashSet<>();
-		if (arguments != null && arguments.get("projects") instanceof List<?> list) {
-			for (Object entry : list) {
-				String name = String.valueOf(entry).trim();
-				if (!name.isEmpty()) {
-					names.add(name);
-				}
-			}
-		}
-		return names;
 	}
 }
