@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import org.eclipse.core.runtime.ILog;
@@ -25,11 +26,15 @@ import org.eclipse.core.runtime.jobs.JobChangeAdapter;
 import org.eclipse.equinox.p2.core.IProvisioningAgent;
 import org.eclipse.equinox.p2.engine.IProfileRegistry;
 import org.eclipse.equinox.p2.engine.ProvisioningContext;
+import org.eclipse.equinox.p2.operations.ProfileChangeOperation;
+import org.eclipse.equinox.p2.operations.ProvisioningJob;
 import org.eclipse.equinox.p2.repository.metadata.IMetadataRepositoryManager;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 
+import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.Stopwatch;
+import com.vogella.eclipse.mcp.core.ToolArguments;
 import com.vogella.eclipse.mcp.core.json.JsonArray;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
@@ -154,6 +159,53 @@ final class Provisioning {
 		});
 		job.schedule();
 		return operation;
+	}
+
+	/**
+	 * Starts the resolved operation's job, answering p2's trust prompts for it, or answers {@code null} when p2 made no
+	 * job for it.
+	 *
+	 * @param describe records what the operation changes, before anyone can see it
+	 */
+	static Operation apply(IProvisioningAgent agent, ProfileChangeOperation resolved, String kind, boolean trustUnsigned,
+			Consumer<Operation> describe) {
+		HeadlessTrust trust = new HeadlessTrust(trustUnsigned);
+		HeadlessTrust.install(agent, trust);
+		ProvisioningJob job = resolved.getProvisioningJob(null);
+		if (job == null) {
+			HeadlessTrust.restore(agent, trust);
+			return null;
+		}
+		Operation handle = start(kind, tracked -> {
+			describe.accept(tracked);
+			return job;
+		});
+		onFinished(handle, () -> {
+			setTrust(handle, trust, trustUnsigned);
+			HeadlessTrust.restore(agent, trust);
+		});
+		return handle;
+	}
+
+	/** The operation's answer, after waiting for it as {@code wait} and {@code timeoutSeconds} ask. */
+	static JsonObject answer(Operation handle, ToolArguments args) {
+		String waitNote = null;
+		if (args.getBoolean("wait", false)) {
+			int requested = args.getInt("timeoutSeconds", 25, 1, 3600);
+			int bounded = CallBudget.boundedWaitSeconds(requested);
+			boolean finished = false;
+			try {
+				finished = handle.await(bounded);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			waitNote = finished ? null : CallBudget.clampNote(requested, bounded, "eclipse_get_provisioning_status");
+		}
+		JsonObject answer = handle.toJson();
+		if (waitNote != null) {
+			answer.put("waitNote", waitNote);
+		}
+		return answer;
 	}
 
 	/** Records a finished operation that never needed a job, such as a failed resolve. */
@@ -295,7 +347,7 @@ final class Provisioning {
 	 * document has to be re-read too, because a release replaces the child rather than adding one.
 	 */
 	private static JsonArray describe(IProvisioningAgent agent, boolean refresh, List<URI> locations,
-			IProgressMonitor monitor) {
+			Collection<String> unread, IProgressMonitor monitor) {
 		IMetadataRepositoryManager manager = agent.getService(IMetadataRepositoryManager.class);
 		JsonArray reported = new JsonArray();
 		if (manager == null) {
@@ -310,6 +362,7 @@ final class Provisioning {
 					entry.put("refreshed", Boolean.TRUE);
 				} catch (org.eclipse.equinox.p2.core.ProvisionException | OperationCanceledException e) {
 					entry.put("refreshed", Boolean.FALSE).put("error", e.getMessage());
+					unread.add(uri.toString());
 				}
 			} else {
 				entry.put("refreshed", Boolean.FALSE);
@@ -366,12 +419,13 @@ final class Provisioning {
 	 * first resolution, so re-resolving the scoped one returns the same empty answer.
 	 */
 	static org.eclipse.equinox.p2.operations.UpdateOperation widenToAllRepositories(IProvisioningAgent agent,
-			Collection<org.eclipse.equinox.p2.metadata.IInstallableUnit> units, IProgressMonitor monitor) {
+			Collection<org.eclipse.equinox.p2.metadata.IInstallableUnit> units, Collection<String> unread,
+			IProgressMonitor monitor) {
 		// the metadata was refreshed for the scoped repositories only, so the enabled
 		// ones, the composite among them, are still whatever p2 had cached. Widening
 		// the scope without widening the refresh reads the same stale answer from a
 		// bigger set: the composite's child list is exactly what has changed
-		describeRepositories(agent, true, null, monitor);
+		describeRepositories(agent, true, null, unread, monitor);
 		var operation = new org.eclipse.equinox.p2.operations.UpdateOperation(
 				new org.eclipse.equinox.p2.operations.ProvisioningSession(agent), units);
 		operation.setProvisioningContext(new ProvisioningContext(agent));
@@ -413,7 +467,7 @@ final class Provisioning {
 	 * Skipping this leaves the cached artifact composite pointing at a replaced child, so the
 	 * update resolves and then fails in the download phase with "No repository found containing".
 	 */
-	private static void refreshArtifacts(IProvisioningAgent agent, URI uri, IProgressMonitor monitor) {
+	static void refreshArtifacts(IProvisioningAgent agent, URI uri, IProgressMonitor monitor) {
 		var artifacts = agent.getService(org.eclipse.equinox.p2.repository.artifact.IArtifactRepositoryManager.class);
 		if (artifacts == null || !artifacts.contains(uri)) {
 			return;
@@ -426,11 +480,14 @@ final class Provisioning {
 		}
 	}
 
-	/** Refreshes just {@code locations}, or every configured repository when null. */
+	/**
+	 * Refreshes just {@code locations}, or every configured repository when null, and adds the ones that could not be read
+	 * to {@code unread}.
+	 */
 	static JsonArray describeRepositories(IProvisioningAgent agent, boolean refresh, URI[] locations,
-			IProgressMonitor monitor) {
+			Collection<String> unread, IProgressMonitor monitor) {
 		List<URI> scoped = locations == null ? knownRepositories(agent) : List.of(locations);
-		return describe(agent, refresh, scoped, monitor);
+		return describe(agent, refresh, scoped, unread, monitor);
 	}
 
 	/** The timestamp of the current configuration, which is the revert point. */
