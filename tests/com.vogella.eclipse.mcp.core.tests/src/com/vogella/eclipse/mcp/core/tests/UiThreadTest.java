@@ -6,10 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 
+import org.eclipse.core.runtime.ILogListener;
+import org.eclipse.core.runtime.Platform;
 import org.junit.jupiter.api.Test;
 
 import com.vogella.eclipse.mcp.core.UiDispatch;
@@ -103,6 +107,31 @@ class UiThreadTest {
 		ui.join();
 		assertTrue(pending.isDone() && !pending.isCancelled(), "the work goes on to its end");
 		assertTrue(UiThread.STILL_RUNNING.contains("do not repeat"));
+	}
+
+	@Test
+	void aFailureAfterTheAnswerIsLogged() throws Exception {
+		CountDownLatch started = new CountDownLatch(1);
+		CountDownLatch finish = new CountDownLatch(1);
+		IllegalStateException thrown = new IllegalStateException("failed late");
+		UiThread.Request<JsonObject> pending = new UiThread.Request<>(() -> {
+			started.countDown();
+			finish.await();
+			throw thrown;
+		});
+		List<Throwable> logged = new CopyOnWriteArrayList<>();
+		ILogListener listener = (status, plugin) -> logged.add(status.getException());
+		Platform.addLogListener(listener);
+		try {
+			Thread ui = Thread.ofVirtual().start(pending);
+			started.await();
+			assertThrows(UiDispatch.StillRunning.class, () -> pending.await(1));
+			finish.countDown();
+			ui.join();
+		} finally {
+			Platform.removeLogListener(listener);
+		}
+		assertTrue(logged.contains(thrown), "the failure has nobody else to go to, logged " + logged);
 	}
 
 	@Test

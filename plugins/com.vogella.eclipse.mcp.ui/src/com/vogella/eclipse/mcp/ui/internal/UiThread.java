@@ -168,6 +168,7 @@ public final class UiThread {
 				if (isDone()) {
 					return get();
 				}
+				logLateFailure(this, "had answered that it was still running");
 				throw new StillRunning();
 			} catch (InterruptedException e) {
 				withdraw();
@@ -227,7 +228,7 @@ public final class UiThread {
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
-				logLateFailure(pending, dialog);
+				logLateFailure(pending, "had answered that the dialog '%s' was open".formatted(dialog.title()));
 				return new TimedOutcome(onDialog.apply(dialog), false, null);
 			}
 			return new TimedOutcome(
@@ -239,11 +240,10 @@ public final class UiThread {
 		}
 	}
 
-	private static void logLateFailure(CompletableFuture<?> pending, DialogWatch.Seen dialog) {
+	private static void logLateFailure(CompletableFuture<?> pending, String answered) {
 		pending.whenComplete((value, error) -> {
 			if (error != null) {
-				ILog.get().error("A UI request failed after its call had answered that the dialog '%s' was open."
-						.formatted(dialog.title()), error);
+				ILog.get().error("A UI request failed after its call %s.".formatted(answered), error);
 			}
 		});
 	}
@@ -298,7 +298,7 @@ public final class UiThread {
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
-				logLateFailure(pending, dialog);
+				logLateFailure(pending, "had answered that the dialog '%s' was open".formatted(dialog.title()));
 				return new Outcome(onDialog.apply(dialog), null, null);
 			}
 			return new Outcome(pending.await(deadline.leftMillis()), null, null);
