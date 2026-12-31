@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.ui.IEditorPart;
@@ -158,6 +160,12 @@ public final class EditorTools {
 				}
 				if (save) {
 					IEditorPart editor = reference.getEditor(true);
+					IFile file = editor == null ? null : editor.getEditorInput().getAdapter(IFile.class);
+					if (file != null && !(file.exists() && file.isSynchronized(IResource.DEPTH_ZERO))) {
+						// the editor would ask in a modal dialog whether to overwrite
+						refused.add(entry.put("reason", "The file changed on disk or was deleted since the editor opened it, so saving would ask. Pass discardUnsaved to lose the editor's changes, or let the user save."));
+						continue;
+					}
 					if (editor != null) {
 						// through the editor, not through closeEditors(refs, true), which is
 						// the path that can raise a save prompt nobody is there to answer
@@ -181,7 +189,10 @@ public final class EditorTools {
 			if (!closing.isEmpty()) {
 				page.closeEditors(closing.toArray(IEditorReference[]::new), false);
 			}
-			return new JsonObject().put("closed", Integer.valueOf(closed.size()))
+			List<IEditorReference> open = List.of(page.getEditorReferences());
+			long left = closing.stream().filter(open::contains).count();
+			return new JsonObject().put("closed", Long.valueOf(closed.size() - left))
+					.put("stillOpen", left == 0 ? null : Long.valueOf(left))
 					.put("refused", Integer.valueOf(refused.size()))
 					.put("saved", saved)
 					.put("closedEditors", closed)

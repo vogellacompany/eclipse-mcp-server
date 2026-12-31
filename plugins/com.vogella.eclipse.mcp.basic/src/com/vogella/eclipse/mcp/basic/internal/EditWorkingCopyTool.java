@@ -113,6 +113,10 @@ public final class EditWorkingCopyTool implements IMcpTool {
 				return buffer == null || buffer.getDocument() == null ? noWorkingCopy(file)
 						: edit(buffer, path, oldText, newText, replaceAll, dryRun);
 			}, CallBudget.uiWaitSeconds(0));
+		} catch (UiDispatch.StillRunning e) {
+			return McpToolResult.error(
+					"The UI thread started the edit of the working copy of '%s' but did not finish it in time, so it can still take effect. Read the working copy again before repeating it."
+							.formatted(path));
 		} catch (TimeoutException e) {
 			return McpToolResult.error(
 					"The UI thread did not hand over the working copy of '%s' in time, probably because a modal dialog is open or the IDE is busy. Nothing was changed."

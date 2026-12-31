@@ -65,8 +65,19 @@ public final class DismissDialogTool implements IMcpTool {
 		boolean dryRun = args.getBoolean("dryRun", true);
 
 		// a modal runs a nested event loop, so queued runnables still execute
-		return UiThread.call(UI_TIMEOUT_SECONDS,
-				() -> dismiss(Workbenches.display(), shellSpec, shellTitle, button, dryRun));
+		DialogWatch watch = new DialogWatch();
+		UiThread.Outcome outcome = UiThread.run(UI_TIMEOUT_SECONDS, () -> {
+			watch.mark(Workbenches.display());
+			return dismiss(Workbenches.display(), shellSpec, shellTitle, button, dryRun);
+		}, watch, dialog -> dialogOpen(button, dialog));
+		return outcome.error() == null ? McpToolResult.of(outcome.value().toString()) : outcome.errorResult();
+	}
+
+	/** The answer for a button or a close that opened another dialog and has not returned from it. */
+	public static JsonObject dialogOpen(String button, DialogWatch.Seen dialog) {
+		return dialog.addTo(new JsonObject().put("action", button == null ? "closing" : "pressed " + button))
+				.put("note", "This dialog opened in turn and the first one waits for it, so do not repeat the call. Name this one with shellTitle. "
+						+ dialog.howToAnswer());
 	}
 
 	/** Reports or closes the dialog that {@code shellSpec}, else {@code shellTitle}, else the state of the IDE names. */

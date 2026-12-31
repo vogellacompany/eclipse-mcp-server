@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -16,6 +17,7 @@ import com.vogella.eclipse.mcp.core.CallBudget;
 import com.vogella.eclipse.mcp.core.Deadline;
 import com.vogella.eclipse.mcp.core.McpToolResult;
 import com.vogella.eclipse.mcp.core.UiDispatch;
+import com.vogella.eclipse.mcp.core.UiDispatch.StillRunning;
 import com.vogella.eclipse.mcp.core.json.JsonObject;
 
 /**
@@ -32,6 +34,9 @@ public final class UiThread {
 
 	/** The answer for a wait that gave up, which also says the work will not run later. */
 	public static final String TIMED_OUT = "The Eclipse UI did not process the request within %d seconds. The request was withdrawn and will not run later, so retry it once the UI is responsive; a thread dump of the IDE, from jstack or jcmd, shows what it is doing. The wait is 'UI thread wait' (uiWaitSeconds) in Preferences > General > MCP Server, capped by the tool call timeout.";
+
+	/** The answer for a wait that gave up on work that had already started. */
+	public static final String STILL_RUNNING = "The Eclipse UI started the request but did not finish it within %d seconds. It was NOT withdrawn and is still running, behind a dialog it opened or because it is slow, so do not repeat it. Look for a dialog with eclipse_list_ui_targets, and check what the request changed before doing anything else.";
 
 	private UiThread() {
 	}
@@ -117,40 +122,69 @@ public final class UiThread {
 	}
 
 	/**
-	 * Queues the work and hands back the pending answer, or {@code null} when there
-	 * is no workbench to queue it on.
+	 * Work for the UI thread that either runs or is withdrawn, never both.
 	 * <p>
-	 * Catches {@link Throwable} and not {@link RuntimeException}: SWT reports an
+	 * It catches {@link Throwable} and not {@link RuntimeException}: SWT reports an
 	 * exhausted handle table as {@code SWTError}, and an {@code Error} that only
-	 * escaped into the event loop would leave this future uncompleted, so the caller
-	 * would wait out its whole timeout and then blame a frozen UI for what was
-	 * really an exception it could have named.
+	 * escaped into the event loop would leave the caller waiting out its timeout and
+	 * then blaming a frozen UI.
 	 */
-	private static CompletableFuture<JsonObject> submit(Supplier<JsonObject> work) {
-		Display display = Workbenches.display();
-		if (display == null) {
-			return null;
+	public static final class Request<T> extends CompletableFuture<T> implements Runnable {
+
+		private final Callable<T> work;
+
+		/** Claimed by whichever comes first, the work starting or the wait giving up. */
+		private final AtomicBoolean claimed = new AtomicBoolean();
+
+		public Request(Callable<T> work) {
+			this.work = work;
 		}
-		CompletableFuture<JsonObject> pending = new CompletableFuture<>();
-		display.asyncExec(() -> completeFrom(pending, work));
-		return pending;
+
+		@Override
+		public void run() {
+			if (!claimed.compareAndSet(false, true)) {
+				return;
+			}
+			try {
+				complete(work.call());
+			} catch (Throwable e) {
+				completeExceptionally(e);
+			}
+		}
+
+		/** Gives up on work that has not started; answers false when it runs or has run. */
+		public boolean withdraw() {
+			return claimed.compareAndSet(false, true) && cancel(false);
+		}
+
+		/** Waits for the answer and withdraws the work when it does not come; {@link StillRunning} when it had started. */
+		public T await(long millis) throws TimeoutException, InterruptedException, ExecutionException {
+			try {
+				return get(millis, TimeUnit.MILLISECONDS);
+			} catch (TimeoutException e) {
+				if (withdraw()) {
+					throw e;
+				}
+				if (isDone()) {
+					return get();
+				}
+				logLateFailure(this, "had answered that it was still running");
+				throw new StillRunning();
+			} catch (InterruptedException e) {
+				withdraw();
+				throw e;
+			}
+		}
 	}
 
-	/**
-	 * Runs the work into the future, treating an {@link Error} exactly like an
-	 * exception. Separate from {@link #submit} so that it can be exercised without
-	 * a workbench, which is the only place the distinction is visible.
-	 */
-	public static void completeFrom(CompletableFuture<JsonObject> pending, Supplier<JsonObject> work) {
-		if (pending.isDone()) {
-			// the wait gave up and cancelled the future: running it minutes after the answer said nothing happened is worse than the timeout
-			return;
+	/** Queues the work, or runs it here on the UI thread; {@code null} when there is no workbench to queue it on. */
+	static <T> Request<T> submit(Callable<T> work) {
+		if (Workbenches.display() == null) {
+			return null;
 		}
-		try {
-			pending.complete(work.get());
-		} catch (Throwable e) {
-			pending.completeExceptionally(e);
-		}
+		Request<T> request = new Request<>(work);
+		exec(request);
+		return request;
 	}
 
 	/** The message for a wait that ended in neither an answer nor a timeout. */
@@ -180,7 +214,7 @@ public final class UiThread {
 			Outcome outcome = inline(work);
 			return new TimedOutcome(outcome.value(), false, outcome.error());
 		}
-		CompletableFuture<JsonObject> pending = submit(work);
+		Request<JsonObject> pending = submit(work::get);
 		if (pending == null) {
 			return new TimedOutcome(null, false, NO_WORKBENCH);
 		}
@@ -194,7 +228,7 @@ public final class UiThread {
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
-				logLateFailure(pending, dialog);
+				logLateFailure(pending, "had answered that the dialog '%s' was open".formatted(dialog.title()));
 				return new TimedOutcome(onDialog.apply(dialog), false, null);
 			}
 			return new TimedOutcome(
@@ -206,11 +240,10 @@ public final class UiThread {
 		}
 	}
 
-	private static void logLateFailure(CompletableFuture<?> pending, DialogWatch.Seen dialog) {
+	private static void logLateFailure(CompletableFuture<?> pending, String answered) {
 		pending.whenComplete((value, error) -> {
 			if (error != null) {
-				ILog.get().error("A UI request failed after its call had answered that the dialog '%s' was open."
-						.formatted(dialog.title()), error);
+				ILog.get().error("A UI request failed after its call %s.".formatted(answered), error);
 			}
 		});
 	}
@@ -226,22 +259,8 @@ public final class UiThread {
 			if (!Workbenches.running() || onUiThread()) {
 				return work.call();
 			}
-			CompletableFuture<T> pending = new CompletableFuture<>();
-			Workbenches.display().asyncExec(() -> {
-				if (pending.isDone()) {
-					return;
-				}
-				try {
-					pending.complete(work.call());
-				} catch (Throwable e) {
-					pending.completeExceptionally(e);
-				}
-			});
 			try {
-				return pending.get(CallBudget.uiWaitSeconds(timeoutSeconds), TimeUnit.SECONDS);
-			} catch (TimeoutException | InterruptedException e) {
-				pending.cancel(false);
-				throw e;
+				return submit(work).await(CallBudget.uiWaitSeconds(timeoutSeconds) * 1000L);
 			} catch (ExecutionException e) {
 				throw e.getCause() instanceof Exception cause ? cause : e;
 			}
@@ -270,7 +289,7 @@ public final class UiThread {
 		if (onUiThread()) {
 			return inline(work);
 		}
-		CompletableFuture<JsonObject> pending = submit(work);
+		Request<JsonObject> pending = submit(work::get);
 		if (pending == null) {
 			return new Outcome(null, NO_WORKBENCH, null);
 		}
@@ -279,17 +298,16 @@ public final class UiThread {
 		try {
 			DialogWatch.Seen dialog = watch == null ? null : watch.await(pending, deadline);
 			if (dialog != null) {
-				logLateFailure(pending, dialog);
+				logLateFailure(pending, "had answered that the dialog '%s' was open".formatted(dialog.title()));
 				return new Outcome(onDialog.apply(dialog), null, null);
 			}
-			return new Outcome(pending.get(deadline.leftMillis(), TimeUnit.MILLISECONDS),
-					null, null);
+			return new Outcome(pending.await(deadline.leftMillis()), null, null);
+		} catch (StillRunning e) {
+			return new Outcome(null, STILL_RUNNING.formatted(Integer.valueOf(wait)), null);
 		} catch (TimeoutException e) {
-			// cancelling is what makes the queued runnable skip the work, see completeFrom
-			pending.cancel(false);
 			return new Outcome(null, TIMED_OUT.formatted(Integer.valueOf(wait)), Integer.valueOf(wait));
 		} catch (InterruptedException | ExecutionException e) {
-			pending.cancel(false);
+			pending.withdraw();
 			return new Outcome(null, failure(e), null);
 		}
 	}

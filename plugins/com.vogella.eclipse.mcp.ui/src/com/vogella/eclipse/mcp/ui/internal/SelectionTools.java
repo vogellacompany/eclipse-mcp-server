@@ -33,6 +33,9 @@ import com.vogella.eclipse.mcp.core.json.JsonObject;
  */
 public final class SelectionTools {
 
+	/** A select-all in a view with thousands of rows would otherwise fill the answer with them. */
+	private static final int MAX_ELEMENTS = 200;
+
 	private static final long UI_TIMEOUT_SECONDS = 15;
 
 	/** A Java element's toString prints its whole subtree, so labels are capped. */
@@ -82,6 +85,10 @@ public final class SelectionTools {
 		}
 		JsonArray elements = new JsonArray();
 		for (Object element : structured) {
+			if (elements.size() == MAX_ELEMENTS) {
+				result.put("truncated", Boolean.TRUE);
+				break;
+			}
 			elements.add(describe(element));
 		}
 		return result.put("size", Integer.valueOf(structured.size())).put("elements", elements);

@@ -3,7 +3,7 @@ package com.vogella.eclipse.mcp.ui.internal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.UUID;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -43,8 +43,6 @@ public final class MovePartTool implements IMcpTool {
 	private static final long UI_TIMEOUT_SECONDS = 15;
 
 	private static final int MAX_STACKS = 50;
-
-	private static final AtomicLong STACK_IDS = new AtomicLong();
 
 	@Override
 	public String getName() {
@@ -181,11 +179,12 @@ public final class MovePartTool implements IMcpTool {
 				result.put("moved", Boolean.FALSE).put("reason",
 						"'%s' is already in that stack.".formatted(request.partId()));
 			} else if ("stack".equals(request.position())) {
-				modelService.move(toMove, targetStack, clamp(request.index(), targetStack));
+				modelService.move(toMove, targetStack, clamp(request.index(), targetStack, targetStack == oldParentElement));
 				result.put("stack", targetStack.getElementId());
 			} else {
 				MPartStack newStack = modelService.createModelElement(MPartStack.class);
-				newStack.setElementId("com.vogella.eclipse.mcp.stack.%d".formatted(STACK_IDS.incrementAndGet()));
+				// the layout outlives the session, so a counter would hand out the id of a stack that is still there
+				newStack.setElementId("com.vogella.eclipse.mcp.stack." + UUID.randomUUID());
 				newStack.setToBeRendered(true);
 				newStack.setVisible(true);
 				// into the new stack first, then insert it: an empty stack that is already
@@ -237,8 +236,9 @@ public final class MovePartTool implements IMcpTool {
 		return new JsonObject().put("moved", Boolean.FALSE).put("reason", reason);
 	}
 
-	private static int clamp(int index, MPartStack stack) {
-		return index < 0 ? -1 : Math.min(index, stack.getChildren().size());
+	/** An index the stack takes; a part that is in the stack already leaves its own place first. */
+	private static int clamp(int index, MPartStack stack, boolean within) {
+		return index < 0 ? -1 : Math.min(index, stack.getChildren().size() - (within ? 1 : 0));
 	}
 
 	private static int where(String position) {

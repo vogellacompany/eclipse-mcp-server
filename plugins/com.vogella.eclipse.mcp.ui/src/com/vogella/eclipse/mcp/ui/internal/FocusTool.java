@@ -87,12 +87,9 @@ public final class FocusTool implements IMcpTool {
 
 	private static String textOf(Control control) {
 		return switch (control) {
-		case org.eclipse.swt.widgets.Text field -> field.getText();
-		case org.eclipse.swt.custom.StyledText field -> field.getText();
-		case org.eclipse.swt.widgets.Combo combo -> combo.getText();
 		case org.eclipse.swt.widgets.Button button -> button.getText();
 		case org.eclipse.swt.widgets.Link link -> link.getText();
-		default -> null;
+		default -> WidgetTools.contentOf(control);
 		};
 	}
 

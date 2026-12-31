@@ -245,6 +245,23 @@ public final class WidgetTools {
 		return Bounds.describe(rectangle);
 	}
 
+	/** Whether a field hides what is typed into it, which then must not reach an answer. */
+	static boolean isPassword(Control control) {
+		return control instanceof org.eclipse.swt.widgets.Text field
+				&& ((field.getStyle() & SWT.PASSWORD) != 0 || field.getEchoChar() != 0);
+	}
+
+	/** What a text field or combo holds; {@code null} for a password field and for any other widget. */
+	public static String contentOf(Widget widget) {
+		return switch (widget) {
+		case org.eclipse.swt.widgets.Text field -> isPassword(field) ? null : field.getText();
+		case org.eclipse.swt.custom.StyledText field -> field.getText();
+		case org.eclipse.swt.widgets.Combo combo -> combo.getText();
+		case org.eclipse.swt.custom.CCombo combo -> combo.getText();
+		default -> null;
+		};
+	}
+
 	/** The control a widget hangs under, which for an item is the widget that owns it. */
 	static Control parentOf(Widget widget) {
 		return switch (widget) {
@@ -493,10 +510,7 @@ public final class WidgetTools {
 			if (Json.parse(snapshot) instanceof Map<?, ?> fields) {
 				fields.forEach((key, value) -> result.put(String.valueOf(key), value));
 			}
-			return result.put("clicked", Boolean.valueOf(button != 0))
-					.put("dialogOpen", Boolean.TRUE)
-					.put("dialog", dialog.title())
-					.put("nativeDialog", Boolean.valueOf(dialog.nativeDialog()))
+			return dialog.addTo(result.put("clicked", Boolean.valueOf(button != 0)))
 					.put("note", "This dialog opened while the click was delivered, most likely by a listener that now waits in it; the rest of the click follows once it closes. Answer it with eclipse_dismiss_dialog or eclipse_press_widget.");
 		}
 

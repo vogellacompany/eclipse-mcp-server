@@ -3,9 +3,7 @@ package com.vogella.eclipse.mcp.ui.internal;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jface.viewers.ILabelProvider;
@@ -46,25 +44,12 @@ public final class DialogContents {
 		if (!Workbenches.running()) {
 			return null;
 		}
-		CompletableFuture<List<LaunchDialogs.Dialog>> pending = new CompletableFuture<>();
 		try {
 			Display display = Workbenches.display();
-			UiThread.exec(() -> {
-				if (pending.isDone()) {
-					return;
-				}
-				try {
-					pending.complete(read(display, maxDetails));
-				} catch (Throwable e) {
-					pending.completeExceptionally(e);
-				}
-			});
-			return pending.get(ANSWER_MILLIS, TimeUnit.MILLISECONDS);
+			return UiThread.submit(() -> read(display, maxDetails)).await(ANSWER_MILLIS);
 		} catch (TimeoutException e) {
-			pending.cancel(false);
 			return null;
 		} catch (InterruptedException e) {
-			pending.cancel(false);
 			Thread.currentThread().interrupt();
 			return null;
 		} catch (ExecutionException | SWTException e) {

@@ -245,12 +245,14 @@ public final class GetWidgetTreeTool implements IMcpTool {
 		case org.eclipse.swt.widgets.Item item -> item.getText();
 		case org.eclipse.swt.widgets.Label label -> label.getText();
 		case org.eclipse.swt.widgets.Button button -> button.getText();
+		case org.eclipse.swt.widgets.Text field when WidgetTools.isPassword(field) -> null;
 		// only the head: an editor's getText copies the whole document for one node
 		case org.eclipse.swt.widgets.Text field -> field.getCharCount() == 0 ? null
 				: field.getText(0, Math.min(field.getCharCount(), MAX_TEXT + 1) - 1);
 		case org.eclipse.swt.custom.StyledText field -> field.getCharCount() == 0 ? null
 				: field.getTextRange(0, Math.min(field.getCharCount(), MAX_TEXT + 1));
 		case org.eclipse.swt.widgets.Combo combo -> combo.getText();
+		case org.eclipse.swt.custom.CCombo combo -> combo.getText();
 		case org.eclipse.swt.widgets.Link link -> link.getText();
 		case org.eclipse.swt.widgets.Group group -> group.getText();
 		case org.eclipse.swt.custom.CLabel label -> label.getText();
